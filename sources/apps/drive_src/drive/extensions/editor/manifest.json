@@ -2,8 +2,8 @@
     "extension_id": "editor",
     "parent_plugin": "DRIVE",
     "display_name": "Hecos Code Editor",
-    "version": "1.0.0",
-    "description": "VS Code-like file editor for the Hecos Drive. Supports syntax highlighting, code folding, and Ctrl+S save.",
+    "version": "1.5.0",
+    "description": "Full Monaco Workspace IDE for Hecos Drive & Workspace Runner (Explorer, Git diff/history, diagnostics, and CLI/Aider bridge).",
     "lazy_load": true,
     "config_schema": {
         "max_file_size_kb": {
@@ -14,7 +14,11 @@
         "theme": {
             "type": "str",
             "default": "vs-dark",
-            "options": ["vs-dark", "vs-light", "hc-black"],
+            "options": [
+                "vs-dark",
+                "vs-light",
+                "hc-black"
+            ],
             "description": "Monaco editor color theme."
         },
         "spell_check": {

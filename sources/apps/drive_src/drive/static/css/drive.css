@@ -141,6 +141,7 @@ input[type="file"] { display:none; }
 /* ── File area ───────────────────────────────────────────── */
 #file-area {
   flex:1;
+  min-width: 240px;
   display:flex;
   flex-direction:column;
   overflow:hidden;
@@ -682,9 +683,108 @@ td.actions-cell button:hover { background:rgba(255,75,75,.15); }
 }
 .grid-actions button:hover { background: rgba(0,0,0,0.9); }
 
-#view-mode-toggles .btn.active {
+#view-mode-toggles .btn.active,
+#btn-code-panel.active {
   background: var(--accent);
   color: var(--bg);
   border-color: var(--accent);
+}
+
+/* ── Hybrid Monaco Split Panel ───────────────────────────── */
+#code-split-resizer {
+  width: 5px;
+  cursor: col-resize;
+  background: var(--border);
+  flex-shrink: 0;
+  transition: background 0.15s;
+}
+#code-split-resizer:hover,
+#code-split-resizer.dragging {
+  background: var(--accent);
+}
+#code-split-resizer.collapsed {
+  display: none;
+}
+#code-split-pane {
+  width: 48%;
+  min-width: 300px;
+  max-width: 78%;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg2);
+  border-left: 1px solid var(--border);
+  flex-shrink: 0;
+  overflow: hidden;
+}
+#code-split-pane.collapsed {
+  display: none;
+}
+.code-split-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(0, 0, 0, 0.16);
+  flex-shrink: 0;
+}
+.code-split-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--text);
+}
+.code-split-title span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.code-split-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+#code-split-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  position: relative;
+  background: #0d0f18;
+}
+#code-split-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+#drive-monaco-frame {
+  width: 100%;
+  height: 100%;
+  border: none;
+  flex: 1;
+}
+@media (max-width: 900px) {
+  #main-layout { flex-direction: column; }
+  #code-split-resizer { display: none; }
+  #code-split-pane {
+    width: 100% !important;
+    max-width: 100%;
+    height: 52%;
+    min-width: 0;
+    border-left: none;
+    border-top: 1px solid var(--border);
+  }
 }
 

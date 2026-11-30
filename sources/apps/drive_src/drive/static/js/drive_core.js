@@ -50,6 +50,43 @@ async function loadDir(path) {
   }
 }
 
+let _isSilentRefreshingDrive = false;
+
+function _computeEntriesSig(entries) {
+  if (!Array.isArray(entries)) return '';
+  return entries
+    .map((e) => `${e.name}|${e.is_dir ? 1 : 0}|${e.size ?? ''}|${e.mtime ?? ''}`)
+    .sort()
+    .join('\n');
+}
+
+async function silentRefreshCurrentDir() {
+  if (_isSilentRefreshingDrive) return;
+  const searchPanel = document.getElementById('search-results-panel');
+  if (searchPanel && !searchPanel.classList.contains('hidden')) return;
+  _isSilentRefreshingDrive = true;
+  try {
+    const res = await fetch(`/drive/api/list?path=${encodeURIComponent(currentPath)}`);
+    if (!res.ok) return;
+    const data = await res.json();
+    if (!data || !data.ok || !Array.isArray(data.entries)) return;
+    if (_computeEntriesSig(data.entries) === _computeEntriesSig(allEntries)) return;
+
+    allEntries = data.entries;
+    currentAbsPath = data.abs_path || currentAbsPath;
+    currentRootLabel = data.root_label || currentRootLabel;
+    treeData[currentPath] = data.entries.filter((e) => e.is_dir);
+
+    renderBreadcrumb(data.breadcrumb || [], data.root_label || "");
+    renderTable();
+    updateLocationBar(currentPath, data.entries, data.abs_path, data.root_label);
+    renderTree();
+  } catch (e) {
+  } finally {
+    _isSilentRefreshingDrive = false;
+  }
+}
+
 function navigateTo(path) { loadDir(path); }
 
 function goUp() {

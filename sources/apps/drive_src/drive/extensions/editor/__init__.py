@@ -1,4 +1,4 @@
-﻿"""
+"""
 Extension: Hecos Code Editor
 Parent: DRIVE
 Description: Serves a Monaco (VS Code) editor UI for reading and saving files in the Drive.

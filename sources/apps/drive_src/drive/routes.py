@@ -400,12 +400,14 @@ def drive_delete():
         return jsonify({"ok": False, "error": "Cannot delete root."}), 403
 
     try:
-        if os.path.isdir(target):
-            shutil.rmtree(target)
-        else:
-            os.remove(target)
-        logger.info(f"[Drive] Delete: {target} by {current_user.username}")
-        return jsonify({"ok": True})
+        from hecos.modules.executor.process_runner import get_process_registry, safe_remove_path
+        from hecos.modules.executor.main import tools as _exec_tools
+        ws_dir = _exec_tools._resolve_workspace_dir()
+        res = safe_remove_path(target, registry=get_process_registry(), workspace_dir=ws_dir)
+        if not res.get("ok"):
+            return jsonify({"ok": False, "error": res.get("error", "Delete failed.")}), 500
+        logger.info(f"[Drive] Delete: {target} by {current_user.username} (stopped_pids={res.get('stopped_pids')})")
+        return jsonify({"ok": True, "stopped_pids": res.get("stopped_pids") or []})
     except Exception as e:
         return jsonify({"ok": False, "error": str(e)}), 500
 

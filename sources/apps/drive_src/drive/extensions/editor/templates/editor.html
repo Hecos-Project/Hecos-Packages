@@ -7,37 +7,50 @@
 <link rel="icon" type="image/png" href="/assets/Hecos_Logo_SQR_NBG_LogoOnly.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Inter:wght@300;400;500;600&display=swap">
-<link rel="stylesheet" href="/assets/css/core/variables.css?v=5">
-<link rel="stylesheet" href="/editor_static/css/editor.css?v=5">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="/assets/css/core/variables.css?v=6">
+<link rel="stylesheet" href="/editor_static/css/editor.css?v=9">
+</head>
+<body>
 <script>
-  (function() {
+  try {
     var autoTheme = localStorage.getItem('hecos-ui-auto-theme') === 'true';
     var savedTheme = localStorage.getItem('hecos-ui-theme') || 'cyberpunk';
     var theme = autoTheme ? 'native' : savedTheme;
-    if (theme && theme !== 'default') {
+    if (theme && theme !== 'default' && document.body) {
       document.body.classList.add('theme-' + theme);
     }
-  })();
+  } catch (e) {}
 </script>
-</head>
-<body>
 <div id="layout">
 
   <!-- ── TOP BAR ── -->
   <div id="topbar">
-    <a class="logo" href="/drive" id="back-btn">
+    {% if not nosidebar %}
+    <button class="btn btn-sidebar-toggle" id="sidebar-toggle-btn" title="Toggle Project Explorer (Ctrl+B)"><i class="fas fa-bars"></i></button>
+    {% endif %}
+    {% if not embed %}
+    <a class="logo" href="{{ drive_back_url }}" id="back-btn" style="margin-left:8px;">
       <img src="/assets/Hecos_Logo_SQR_NBG_LogoOnly.png" alt="Hecos">
       Hecos Drive
     </a>
-    <div class="tab-bar">
-      <div class="tab" id="file-tab">
-        <span class="dot" id="modified-dot"></span>
-        <span id="tab-filename">{{ filename }}</span>
-        <span class="lang-badge" id="lang-badge">{{ language }}</span>
-      </div>
-    </div>
+    {% endif %}
+    <div class="tab-bar" id="tab-bar"></div>
     <div class="topbar-actions">
-      <button class="btn btn-drive" onclick="window.location='/drive'">← Drive</button>
+      {% if embed %}
+      <a class="btn btn-drive" id="open-full-tab-btn" href="{{ open_tab_url }}" target="_blank" rel="noopener noreferrer" title="Open full IDE tab">↗ Full Tab</a>
+      {% else %}
+      <a class="btn btn-drive" id="drive-back-link" href="{{ drive_back_url }}" title="Return to current folder in Drive">← Drive</a>
+      {% endif %}
+      <span id="diff-stats-pill" class="diff-stats-pill" style="display:none;" title="Changed lines vs Git baseline"></span>
+      <button type="button" class="btn btn-drive" id="quick-open-btn" title="Quick Open File (Ctrl+P)"><i class="fas fa-search"></i> Open</button>
+      <button type="button" class="btn btn-drive" id="diff-toggle-btn" title="Toggle Side-by-Side Diff View against Git baseline (Alt+D)"><i class="fas fa-columns"></i> Diff</button>
+      <button type="button" class="btn btn-drive" id="git-commit-btn" title="Stage &amp; Commit changes to Git"><i class="fas fa-check"></i> Commit</button>
+      <button type="button" class="btn btn-live is-active" id="live-sync-btn" title="Auto-reload external disk changes in real time (preserves Ctrl+Z)"><i class="fas fa-bolt"></i> Live</button>
+      <button type="button" class="btn btn-drive" id="git-restore-btn" title="View Git checkpoints &amp; rollback changes"><i class="fas fa-history"></i> History / Restore</button>
+      <button type="button" class="btn btn-drive" id="open-native-shell-btn" title="Open native Windows PowerShell in current project"><i class="fas fa-terminal"></i> CLI</button>
+      <button type="button" class="btn btn-drive" id="open-native-aider-btn" title="Launch interactive Aider CLI in native terminal for current project"><i class="fas fa-bolt"></i> Aider CLI</button>
+      <button type="button" class="btn btn-drive" id="panel-toggle-btn" title="Toggle IDE Drawer: Problems / Run / Terminal / Live Actions / Preview (Ctrl+`)"><i class="fas fa-columns"></i> Panel</button>
       <button class="btn btn-save" id="save-btn" disabled>
         <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M2 1a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4.5L10.5 1H2Zm0 1h8v3h3v10H2V2Zm6 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z"/></svg>
         Save (Ctrl+S)
@@ -45,14 +58,161 @@
     </div>
   </div>
 
-  <!-- ── EDITOR ── -->
-  <div id="editor-container">
-    <div id="monaco-editor"></div>
+  <!-- ── MAIN CONTENT (Explorer Sidebar + Monaco) ── -->
+  <div id="main-content">
+    {% if not nosidebar %}
+    <aside id="sidebar">
+      <div id="sidebar-header">
+        <span class="sidebar-title" id="sidebar-root-label" title="{{ workspace_root }}"><i class="fas fa-folder-open"></i> Explorer</span>
+        <div class="sidebar-header-actions">
+          <button type="button" class="sidebar-icon-btn" id="sb-up-btn" title="Parent folder"><i class="fas fa-arrow-up"></i></button>
+          <button type="button" class="sidebar-icon-btn" id="sb-search-btn" title="Search across files (Ctrl+Shift+F)"><i class="fas fa-search"></i></button>
+          <button type="button" class="sidebar-icon-btn" id="sb-changes-btn" title="Show only modified/new files (Git changes)"><i class="fas fa-code-branch"></i></button>
+          <button type="button" class="sidebar-icon-btn" id="sb-newfile-btn" title="New file in current folder"><i class="fas fa-file-medical"></i></button>
+          <button type="button" class="sidebar-icon-btn" id="sb-newfolder-btn" title="New folder in current folder"><i class="fas fa-folder-plus"></i></button>
+          <button type="button" class="sidebar-icon-btn" id="sb-refresh-btn" title="Refresh Explorer"><i class="fas fa-sync-alt"></i></button>
+          <button type="button" class="sidebar-close-btn" id="sb-close-btn" title="Hide Explorer"><i class="fas fa-times"></i></button>
+        </div>
+      </div>
+      <div id="sidebar-search-pane" style="display:none;">
+        <div class="sb-search-row">
+          <input type="text" id="sb-search-input" class="sb-search-input" placeholder="Search text or regex…">
+          <button type="button" id="sb-search-run" class="sidebar-icon-btn" title="Search"><i class="fas fa-arrow-right"></i></button>
+        </div>
+        <div class="sb-search-row">
+          <input type="text" id="sb-search-glob" class="sb-search-input" placeholder="Glob e.g. *.py (optional)">
+          <label style="font-size:10.5px;color:var(--muted);display:flex;align-items:center;gap:3px;cursor:pointer;" title="Case sensitive">
+            <input type="checkbox" id="sb-search-case"> Aa
+          </label>
+        </div>
+        <div class="sb-search-meta" id="sb-search-meta">Enter query to search workspace</div>
+        <div class="sb-search-results" id="sb-search-results"></div>
+      </div>
+      <div id="sidebar-path" title="{{ workspace_root }}">{{ workspace_root }}</div>
+      <div id="sidebar-body">
+        <div class="sb-empty">Loading project tree…</div>
+      </div>
+    </aside>
+    {% endif %}
+
+    <div id="editor-container">
+      <div id="disk-conflict-banner" style="display:none;">
+        <span><i class="fas fa-exclamation-triangle"></i> File modified externally on disk while you have unsaved edits.</span>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn btn-sm" id="conflict-reload-btn">Reload Disk Version</button>
+          <button type="button" class="btn btn-sm" id="conflict-keep-btn">Keep My Edits</button>
+        </div>
+      </div>
+      <div id="editor-stage">
+        <div id="hunk-toolbar" style="display:none;">
+          <span id="hunk-counter">Hunk 1/1</span>
+          <button type="button" class="hunk-btn" id="hunk-prev-btn" title="Previous change hunk (Alt+[)"><i class="fas fa-chevron-up"></i></button>
+          <button type="button" class="hunk-btn" id="hunk-next-btn" title="Next change hunk (Alt+])"><i class="fas fa-chevron-down"></i></button>
+          <button type="button" class="hunk-btn accept" id="hunk-accept-btn" title="Accept this hunk in current view"><i class="fas fa-check"></i> Accept</button>
+          <button type="button" class="hunk-btn revert" id="hunk-revert-btn" title="Revert this hunk back to baseline (supports Ctrl+Z)"><i class="fas fa-undo"></i> Revert</button>
+        </div>
+        <div id="monaco-editor"></div>
+        <div id="monaco-diff-editor" style="display:none;"></div>
+      </div>
+      <div id="ide-panel-resizer" style="display:none;"></div>
+      <section id="ide-bottom-panel" style="display:none;">
+        <div class="ide-panel-header">
+          <div class="ide-panel-tabs">
+            <button type="button" class="ide-ptab active" data-ide-tab="problems"><i class="fas fa-exclamation-circle"></i> Problems <span class="ide-pbadge" id="ide-prob-badge">0</span></button>
+            <button type="button" class="ide-ptab" data-ide-tab="runner"><i class="fas fa-play-circle"></i> Run &amp; Test</button>
+            <button type="button" class="ide-ptab" data-ide-tab="terminal"><i class="fas fa-terminal"></i> Terminal / Aider</button>
+            <button type="button" class="ide-ptab" data-ide-tab="actions"><i class="fas fa-stream"></i> Live Actions <span class="ide-pbadge" id="ide-actions-badge">0</span></button>
+            <button type="button" class="ide-ptab" data-ide-tab="preview"><i class="fas fa-globe"></i> Preview</button>
+          </div>
+          <button type="button" class="sidebar-close-btn" id="ide-panel-close" title="Hide Bottom Panel"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="ide-panel-body">
+          <div class="ide-pane active" id="ide-pane-problems">
+            <div class="sb-empty">No syntax or lint issues detected.</div>
+          </div>
+          <div class="ide-pane" id="ide-pane-runner">
+            <div class="ide-toolbar-row">
+              <button type="button" class="btn btn-sm" id="ide-run-btn" title="Run active file or project"><i class="fas fa-play"></i> Run</button>
+              <button type="button" class="btn btn-sm" id="ide-test-btn" title="Run project test suite"><i class="fas fa-vial"></i> Run Tests</button>
+              <button type="button" class="btn btn-sm" id="ide-stop-btn" style="display:none;"><i class="fas fa-stop"></i> Stop</button>
+              <span id="ide-run-status" style="color:var(--muted);font-size:11px;">Ready</span>
+              <span id="ide-run-urls" style="display:inline-flex;gap:6px;margin-left:auto;"></span>
+            </div>
+            <pre class="ide-pre" id="ide-run-console">Click Run or Run Tests to execute active workspace code directly inside Monaco IDE.</pre>
+          </div>
+          <div class="ide-pane" id="ide-pane-terminal">
+            <div class="ide-toolbar-row" style="flex-wrap:wrap;gap:6px;">
+              <select id="ide-term-mode" class="sb-search-input" style="width:auto;max-width:145px;padding:2px 6px;font-weight:600;" title="Switch between workspace shell and direct Aider coding prompt">
+                <option value="shell">$ Shell</option>
+                <option value="aider">⚡ Direct Aider</option>
+              </select>
+              <span id="ide-shell-prefix" style="color:var(--accent);font-family:'JetBrains Mono',monospace;">$</span>
+              <input type="text" id="ide-shell-input" class="sb-search-input" style="flex:1;min-width:180px;" placeholder="Shell command (e.g. pytest -v, ruff check .) or /aider &lt;instruction&gt;…">
+              <button type="button" class="btn btn-sm" id="ide-shell-run">Execute</button>
+              <button type="button" class="btn btn-sm" id="ide-aider-stop-btn" style="display:none;" title="Stop active Direct Aider run"><i class="fas fa-stop"></i> Stop Aider</button>
+              <button type="button" class="btn btn-sm" data-ide-quick-cmd="pytest -v" title="Run pytest in workspace">pytest</button>
+              <button type="button" class="btn btn-sm" data-ide-quick-cmd="ruff check ." title="Run Ruff linter">ruff</button>
+              <button type="button" class="btn btn-sm" data-ide-quick-cmd="git status -s" title="Check Git status">git status</button>
+              <button type="button" class="btn btn-sm" id="ide-term-pop-shell-btn" title="Pop out native Windows PowerShell in this project"><i class="fas fa-external-link-alt"></i> Native CLI</button>
+              <button type="button" class="btn btn-sm" id="ide-term-pop-aider-btn" title="Pop out interactive Aider CLI in native Windows terminal"><i class="fas fa-bolt"></i> Interactive Aider</button>
+            </div>
+            <pre class="ide-pre" id="ide-shell-output">Interactive workspace shell &amp; Direct Aider ready. Tip: switch to '⚡ Direct Aider' or type '/aider &lt;prompt&gt;' for instant coding edits.</pre>
+          </div>
+          <div class="ide-pane" id="ide-pane-actions">
+            <div class="ide-toolbar-row">
+              <span style="font-size:11px;color:var(--muted);"><i class="fas fa-satellite-dish"></i> Real-time feed of every Coder, Executor, Runner, and Aider action</span>
+              <div style="margin-left:auto;display:inline-flex;gap:6px;">
+                <button type="button" class="btn btn-sm" id="ide-open-trace-win-btn" title="Open native Windows PowerShell Live Action Trace console"><i class="fas fa-terminal"></i> Pop Out Trace Console</button>
+                <button type="button" class="btn btn-sm" id="ide-actions-clear-btn" title="Clear action feed"><i class="fas fa-trash-alt"></i> Clear</button>
+              </div>
+            </div>
+            <div id="ide-actions-list" class="ide-pre" style="overflow-y:auto;padding:0;">
+              <div class="sb-empty">No coding actions recorded yet. Run a tool, test, or Aider prompt.</div>
+            </div>
+          </div>
+          <div class="ide-pane" id="ide-pane-preview">
+            <div class="ide-toolbar-row">
+              <span id="ide-preview-url-label" style="font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace;flex:1;overflow:hidden;text-overflow:ellipsis;"></span>
+              <button type="button" class="btn btn-sm" id="ide-preview-refresh"><i class="fas fa-sync-alt"></i> Reload</button>
+              <a href="#" id="ide-preview-open" target="_blank" rel="noopener noreferrer" class="btn btn-sm" style="display:none;"><i class="fas fa-external-link-alt"></i> Pop Out</a>
+            </div>
+            <iframe id="ide-preview-frame" class="ide-preview-frame" src="about:blank" title="Live Web Preview"></iframe>
+          </div>
+        </div>
+      </section>
+    </div>
   </div>
+
+<!-- ── CTRL+P QUICK OPEN MODAL ── -->
+<div id="quick-open-backdrop" style="display:none;">
+  <div id="quick-open-modal">
+    <input type="text" id="quick-open-input" placeholder="Type filename to jump (Ctrl+P)…">
+    <div id="quick-open-list"></div>
+  </div>
+</div>
+
+<!-- ── GIT HISTORY / ROLLBACK MODAL ── -->
+<div id="history-modal-backdrop" style="display:none;">
+  <div id="history-modal">
+    <div id="history-modal-header">
+      <div><strong><i class="fas fa-history"></i> Checkpoints &amp; Rollback</strong> <span id="history-modal-sub" style="font-size:11px; color:var(--muted);"></span></div>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <button type="button" class="btn btn-drive" id="history-snapshot-btn" title="Save manual Git checkpoint now"><i class="fas fa-camera"></i> Snapshot Now</button>
+        <button type="button" class="sidebar-close-btn" id="history-close-btn" title="Close"><i class="fas fa-times"></i></button>
+      </div>
+    </div>
+    <div id="history-modal-body">
+      <div class="sb-empty">Loading history…</div>
+    </div>
+  </div>
+</div>
 
   <!-- ── STATUS BAR ── -->
   <div id="statusbar">
     <span>✏️ Hecos Code Editor</span>
+    <span class="sep">|</span>
+    <button type="button" class="status-pill-btn" id="status-problems-btn" title="Open Problems panel"><i class="fas fa-times-circle"></i> <span id="status-err-count">0</span> &nbsp;<i class="fas fa-exclamation-triangle"></i> <span id="status-warn-count">0</span></button>
+    <button type="button" class="status-pill-btn" id="status-panel-btn" title="Toggle Terminal / Run / Preview (Ctrl+`)"><i class="fas fa-terminal"></i> Console</button>
     <span class="sep">|</span>
     <span id="status-lang">{{ language }}</span>
     <span class="sep">|</span>
@@ -69,12 +229,20 @@
 <!-- ── Monaco Loader ── -->
 <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.44.0/min/vs/loader.js"></script>
 <script>
-  window.FILE_PATH  = {{ file_path | tojson }};
-  window.LANGUAGE   = {{ language  | tojson }};
-  window.THEME      = {{ theme     | tojson }};
-  window.WORD_WRAP  = {{ word_wrap | tojson }};
-  window.SPELL_CHK  = {{ spell_check | tojson | lower }};
+  window.FILE_PATH      = {{ file_path | tojson }};
+  window.LANGUAGE       = {{ language  | tojson }};
+  window.THEME          = {{ theme     | tojson }};
+  window.WORD_WRAP      = {{ word_wrap | tojson }};
+  window.SPELL_CHK      = {{ spell_check | tojson | lower }};
+  window.WORKSPACE_ROOT = {{ workspace_root | tojson }};
+  window.NO_SIDEBAR     = {{ nosidebar | tojson }};
+  window.EDITABLE_EXTS  = {{ editable_exts | tojson }};
 </script>
-<script src="/editor_static/js/editor.js?v=5"></script>
+<script src="/editor_static/js/editor.js?v=11"></script>
+<script src="/editor_static/js/editor_diff.js?v=1"></script>
+<script src="/editor_static/js/editor_explorer.js?v=1"></script>
+<script src="/editor_static/js/editor_history_sync.js?v=2"></script>
+<script src="/editor_static/js/editor_ide_panels.js?v=1"></script>
+<script src="/editor_static/js/cli_bridge/editor_cli_bridge.js?v=1"></script>
 </body>
 </html>

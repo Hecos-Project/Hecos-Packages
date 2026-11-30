@@ -22,6 +22,13 @@ document.addEventListener('DOMContentLoaded', () => {
   // Set active button state on first load
   const btn = document.getElementById('vm-' + currentDriveViewMode);
   if (btn) btn.classList.add('active');
+  // Restore hybrid code panel preference
+  try {
+    if (localStorage.getItem('hecos_drive_code_panel') === 'on') {
+      toggleCodePanel(true);
+    }
+  } catch (e) {}
+  _initCodeSplitResizer();
   // Install delegated event listeners on the main container
   _installDriveEvents();
   // Build the built-in slideshow modal
@@ -56,11 +63,113 @@ function updateLocationBar(path, entries, absPath, rootLabel) {
 }
 
 const EDITABLE_EXTS = new Set([
-  'py','js','ts','json','yaml','yml','toml','html','htm','css','scss',
-  'sh','bat','ps1','md','txt','ini','cfg','conf','log','xml','env'
+  'py','js','mjs','cjs','ts','tsx','jsx','json','yaml','yml','toml',
+  'html','htm','css','scss','sh','bat','cmd','ps1','md','txt',
+  'ini','cfg','conf','log','sql','xml','csv','env'
 ]);
-function isEditable(name) { return EDITABLE_EXTS.has(name.split('.').pop().toLowerCase()); }
-function openEditor(path) { window.open(`/drive/editor?path=${encodeURIComponent(path)}`, '_blank'); }
+function isEditable(name) { return EDITABLE_EXTS.has(String(name || '').split('.').pop().toLowerCase()); }
+
+let _splitLoadedPath = '';
+function isCodePanelOpen() {
+  const pane = document.getElementById('code-split-pane');
+  return Boolean(pane && !pane.classList.contains('collapsed'));
+}
+
+function toggleCodePanel(forceOpen) {
+  const pane = document.getElementById('code-split-pane');
+  const resizer = document.getElementById('code-split-resizer');
+  const btn = document.getElementById('btn-code-panel');
+  if (!pane) return;
+  const shouldOpen = (typeof forceOpen === 'boolean') ? forceOpen : pane.classList.contains('collapsed');
+  pane.classList.toggle('collapsed', !shouldOpen);
+  if (resizer) resizer.classList.toggle('collapsed', !shouldOpen);
+  if (btn) btn.classList.toggle('active', shouldOpen);
+  try { localStorage.setItem('hecos_drive_code_panel', shouldOpen ? 'on' : 'off'); } catch (e) {}
+}
+
+function openInCodePanel(path) {
+  if (!path) return;
+  toggleCodePanel(true);
+
+  const frame = document.getElementById('drive-monaco-frame');
+  const emptyEl = document.getElementById('code-split-empty');
+  const titleEl = document.getElementById('code-split-filename');
+  const ideLink = document.getElementById('code-split-open-ide');
+  const norm = String(path).replace(/\\/g, '/');
+  const fname = norm.split('/').pop() || norm;
+
+  if (titleEl) {
+    titleEl.textContent = fname;
+    titleEl.title = norm;
+  }
+  if (ideLink) {
+    const ws = (typeof currentAbsPath === 'string' && currentAbsPath) ? currentAbsPath : '';
+    ideLink.href = `/drive/editor?path=${encodeURIComponent(norm)}` + (ws ? `&workspace=${encodeURIComponent(ws)}` : '');
+    ideLink.style.display = 'inline-flex';
+  }
+  if (emptyEl) emptyEl.style.display = 'none';
+  if (!frame) {
+    window.open(`/drive/editor?path=${encodeURIComponent(norm)}`, '_blank');
+    return;
+  }
+  frame.style.display = 'block';
+
+  // Reuse single Monaco instance via postMessage after first load (instant file switch)
+  if (_splitLoadedPath && frame.contentWindow && frame.src && frame.src.includes('/drive/editor')) {
+    _splitLoadedPath = norm;
+    frame.contentWindow.postMessage({ type: 'hecos-open-file', path: norm }, window.location.origin);
+  } else {
+    _splitLoadedPath = norm;
+    frame.src = `/drive/editor?path=${encodeURIComponent(norm)}&embed=1&nosidebar=1`;
+  }
+}
+
+function openEditor(path) {
+  openInCodePanel(path);
+}
+
+function _initCodeSplitResizer() {
+  const resizer = document.getElementById('code-split-resizer');
+  const pane = document.getElementById('code-split-pane');
+  const layout = document.getElementById('main-layout');
+  const frame = document.getElementById('drive-monaco-frame');
+  if (!resizer || !pane || !layout) return;
+
+  let dragging = false;
+  resizer.addEventListener('mousedown', (e) => {
+    e.preventDefault();
+    dragging = true;
+    resizer.classList.add('dragging');
+    if (frame) frame.style.pointerEvents = 'none';
+  });
+  window.addEventListener('mousemove', (e) => {
+    if (!dragging) return;
+    const rect = layout.getBoundingClientRect();
+    const newWidthPx = rect.right - e.clientX;
+    const minW = 280;
+    const maxW = Math.max(minW, rect.width - 260);
+    const clamped = Math.min(maxW, Math.max(minW, newWidthPx));
+    pane.style.width = `${clamped}px`;
+  });
+  window.addEventListener('mouseup', () => {
+    if (!dragging) return;
+    dragging = false;
+    resizer.classList.remove('dragging');
+    if (frame) frame.style.pointerEvents = '';
+  });
+}
+
+window.addEventListener('message', (event) => {
+  if (event.origin !== window.location.origin) return;
+  const payload = event.data;
+  if (payload && payload.type === 'hecos-editor-saved') {
+    if (typeof showMsg === 'function') {
+      const msg = payload.syntax_ok === false ? '⚠️ Salvato con warning di sintassi' : '✓ File salvato da Monaco';
+      showMsg(msg, payload.syntax_ok === false ? 'err' : 'ok');
+    }
+    if (typeof silentRefreshCurrentDir === 'function') silentRefreshCurrentDir();
+  }
+});
 
 function sortBy(key) {
   sortAsc = (sortKey === key) ? !sortAsc : true;
@@ -239,9 +348,16 @@ function _installDriveEvents() {
         downloadFile(path);
       }
     } else {
-      // SINGLE CLICK — just record for potential double-click
+      // SINGLE CLICK — preview code immediately when hybrid Code Panel is active
       _lastClickTime = now;
       _lastClickPath = path;
+      const fname = item.dataset.name || path;
+      if (action === 'file' && isCodePanelOpen() && isEditable(fname)) {
+        document.querySelectorAll('#file-scroll tr.selected').forEach(r => r.classList.remove('selected'));
+        const row = item.closest('tr') || item;
+        if (row) row.classList.add('selected');
+        openInCodePanel(path);
+      }
     }
   });
 

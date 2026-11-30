@@ -1,33 +1,49 @@
 {
-    "tag": "DRIVE",
-    "display_name": "Hecos Drive",
-    "description": "Interfaccia Web per la gestione dei file (Upload, Download, Folder Explorer). È lo spazio di archiviazione personale dell'utente accessibile da WebUI.",
-    "version": "1.1.0",
-    "author": "Hecos Team",
-    "lazy_load": false,
-    "is_class_based": false,
-    "status": "ONLINE",
-    "config_schema": {
-        "root_dir": {
-            "type": "str",
-            "default": "",
-            "description": "Root directory del Drive (vuoto = C:\\ su Windows, / su Linux)."
-        },
-        "max_upload_mb": {
-            "type": "int",
-            "default": 100,
-            "min": 1,
-            "max": 2048,
-            "description": "Dimensione massima upload in MB."
-        },
-        "allowed_extensions": {
-            "type": "str",
-            "default": "",
-            "description": "Estensioni consentite in upload (es: jpg,png,pdf,txt). Vuoto = tutte."
-        }
+  "tag": "DRIVE",
+  "display_name": "Hecos Drive",
+  "description": "Native file manager and editor for Hecos. Provides Web UI interface to browse, upload, download, and edit files on the server.",
+  "version": "1.5.0",
+  "author": "Hecos Team",
+  "lazy_load": false,
+  "is_class_based": false,
+  "status": "ONLINE",
+  "config_schema": {
+    "root_dir": {
+      "type": "str",
+      "default": "",
+      "description": "Root directory del Drive (vuoto = C:\\ su Windows, / su Linux)."
     },
-    "commands": {
-        "/drive": "Apre il File Manager nel browser"
+    "max_upload_mb": {
+      "type": "int",
+      "default": 100,
+      "min": 1,
+      "max": 2048,
+      "description": "Dimensione massima upload in MB."
     },
-    "tool_schema": []
+    "allowed_extensions": {
+      "type": "str",
+      "default": "",
+      "description": "Estensioni consentite in upload (es: jpg,png,pdf,txt). Vuoto = tutte."
+    }
+  },
+  "commands": {},
+  "tool_schema": [],
+  "name": "Hecos Drive",
+  "slash_commands": [],
+  "icon": "fas fa-hdd",
+  "config_panel": {
+    "tab_id": "drive",
+    "tab_label": "Hecos Drive",
+    "tab_icon": "fas fa-hdd",
+    "template_file": "drive/templates/config_drive.html",
+    "js_file": "drive/static/config_mapper_drive.js",
+    "js_files": [
+      "drive/static/config_mapper_drive.js"
+    ],
+    "css_file": null,
+    "category": "RESOURCES",
+    "api_routes_file": "drive/routes.py",
+    "config_api_get": null,
+    "config_api_post": null
+  }
 }
