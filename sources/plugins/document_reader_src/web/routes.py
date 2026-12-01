@@ -31,17 +31,22 @@ def init_plugin_routes(app, cfg_mgr, root_dir, logger, get_sm=None):
         if os.path.exists(config_file):
             try:
                 with open(config_file, "r", encoding="utf-8") as f:
-                    data = json.load(f)
-                    default_cfg.update(data)
-                    return default_cfg
+                    raw = f.read().strip()
+                if raw:
+                    data = json.loads(raw)
+                    if isinstance(data, dict):
+                        default_cfg.update(data)
+                return default_cfg
             except Exception as e:
                 logger.error(f"[DocReader] Error reading config: {e}")
         return default_cfg
 
     def save_config(data):
         try:
-            with open(config_file, "w", encoding="utf-8") as f:
+            tmp_file = f"{config_file}.tmp"
+            with open(tmp_file, "w", encoding="utf-8") as f:
                 json.dump(data, f, indent=4)
+            os.replace(tmp_file, config_file)
             return True
         except Exception as e:
             logger.error(f"[DocReader] Error writing config: {e}")

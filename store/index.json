@@ -1,7 +1,7 @@
 {
   "version": "1",
   "catalog_url": "https://hecos-project.github.io/store/index.json",
-  "generated_at": "2026-11-30T10:54:28Z",
+  "generated_at": "2026-12-01T04:39:34Z",
   "packages": [
     {
       "id": "org.hecos.testbuilder",
@@ -171,8 +171,8 @@
       "description": "Native file manager and Monaco Workspace IDE for Hecos. Provides Web UI file manager, live project explorer, Git diff/history, diagnostics, and CLI/Aider bridge.",
       "tags": [],
       "download_url": "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/packages/apps/drive-1.5.0.hpkg",
-      "size_bytes": 98794,
-      "sha256": "f262d1dd82d4c2d7b3c205a9342ca19770a692bebb1c015662164dd328e3b5d9",
+      "size_bytes": 98870,
+      "sha256": "38287151b4b8039bf78d54fe16c3ce9bbd4eb6dd0bbca1d9c33d1c1f4ca4f958",
       "screenshots": [
         "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/Hecos_module_Image_preview.png"
       ],
@@ -286,8 +286,8 @@
       "description": "Schedule time-based reminders with TTS alerts and WebUI notifications. Supports natural language and recurring CRON expressions.",
       "tags": [],
       "download_url": "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/packages/apps/reminder-1.0.4.hpkg",
-      "size_bytes": 848719,
-      "sha256": "c28f5b019f20429ee638005e339699302fe8cc4c5db14fb4026bc435a4e5e334",
+      "size_bytes": 848904,
+      "sha256": "c6d3bcf002f0eb4c07ac1036e213a0ce2f3a0b26bf6b7a06e228012a1e368073",
       "screenshots": [
         "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/sources/apps/reminder_src/preview.png"
       ],
@@ -1151,8 +1151,8 @@
       "description": "Universal document reader with TTS. Fullscreen reading mode, visual PDF canvas rendering, text selection reading, word-by-word highlighting, audiobook-style controls.",
       "tags": [],
       "download_url": "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/packages/plugins/document_reader-1.0.1.hpkg",
-      "size_bytes": 880689,
-      "sha256": "438db93c20e5a660c6f37c12d81b8ac856917774750c3dd26c437243e1568eaf",
+      "size_bytes": 880695,
+      "sha256": "c0d440c63c3bbf63a418485cd3d5e38ca10e3be3e33e204389af66c3f2a10898",
       "screenshots": [
         "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/sources/plugins/document_reader_src/preview_1.png"
       ],

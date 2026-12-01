@@ -21,7 +21,7 @@ readme_url = ""
 dependencies = []
 pip_requirements = []
 python_requires = ">=3.11"
-signature = "xmAGt48R5EctbgsQ/Bt9zhY/WQie6Bt41L4QdMSEk2ysHyBsQrXKViyMQmXyAvBpQBd3t/PsDYxs4DaCdXlsDA=="
+signature = "8j5oxw2SYBERcXW8bRuwZw3VjE3YGQjAP74izo0/391oasRTqqujfZPOgATHh5obTr512nTzr60mhx45UicFCw=="
 
 [config_panel]
 category = "RESOURCES"
@@ -51,7 +51,7 @@ notes = ""
 "drive/__init__.py" = "8d9ce11880907a4559ae2b5b769116093f61fa66af1c8a6221cddec5da11eb76"
 "drive/extensions/__init__.py" = "feaa5535b022f88e60e62895dfdc7d1b1728a11037a6aa8c845a76fd44086a93"
 "drive/extensions/editor/ide_services.py" = "780f32e62c11b7749828e66b550cc5352cd31c73566b9641b2fee3710593bc67"
-"drive/extensions/editor/main.py" = "250000e7724b30c2c1f7ed3de4ab6922ea82e6c7c061fb7a647ccd25d120f8c4"
+"drive/extensions/editor/main.py" = "2f80f6d1a4015184c232d92d4b1b3f696a7f2b1a25bf789a65739409e50a6b31"
 "drive/extensions/editor/manifest.json" = "a6745266d19cc99ec655dd59f454ca23ae19f6e059e3e9b62964032438b52097"
 "drive/extensions/editor/routes_git.py" = "c4a58aa3fb554742d24e638350e16c5fa0521c88e6240c93a9f0e41b4e032e76"
 "drive/extensions/editor/routes_ide.py" = "780af3fc87cd432ee01ae6fe7b7360d470682a1ea12dab9b8ec890a236d7e1ba"

@@ -38,3 +38,7 @@ env/
 Thumbs.db
 *.log
 *.tmp
+
+# ── Local Backups (never commit) ──────────────────────────────────────────
+livebackup/
+backups/

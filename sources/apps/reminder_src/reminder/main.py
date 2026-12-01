@@ -16,6 +16,14 @@ def init_routes(app, root_dir: str = None):
     from flask import request, jsonify, render_template
     from flask_login import login_required
 
+    def _route(rule, **options):
+        def _decorator(fn):
+            ep = options.pop("endpoint", None) or fn.__name__
+            if ep not in app.view_functions:
+                app.add_url_rule(rule, endpoint=ep, view_func=fn, **options)
+            return fn
+        return _decorator
+
     # ── Internal helpers ──────────────────────────────────────────────────────
 
     def _get_plugin():
@@ -43,13 +51,13 @@ def init_routes(app, root_dir: str = None):
     # ── Static assets ─────────────────────────────────────────────────────────
     _static_dir = os.path.join(os.path.dirname(__file__), "static")
 
-    @app.route("/ext/reminder/static/<path:filename>")
+    @_route("/ext/reminder/static/<path:filename>")
     def reminder_static(filename):
         from flask import send_from_directory
         return send_from_directory(_static_dir, filename)
 
     # ── GET /api/ext/reminder — upcoming reminders for sidebar ────────────────
-    @app.route("/api/ext/reminder", methods=["GET"])
+    @_route("/api/ext/reminder", methods=["GET"])
     @login_required
     def reminder_get():
         """Returns the next N active reminders (for sidebar widget)."""
@@ -61,7 +69,7 @@ def init_routes(app, root_dir: str = None):
         return jsonify({"ok": True, "reminders": reminders})
 
     # ── GET /api/ext/reminder/all — full list ─────────────────────────────────
-    @app.route("/api/ext/reminder/all", methods=["GET"])
+    @_route("/api/ext/reminder/all", methods=["GET"])
     @login_required
     def reminder_get_all():
         """Returns all reminders (for the Config tab panel)."""
@@ -73,7 +81,7 @@ def init_routes(app, root_dir: str = None):
         return jsonify({"ok": True, "reminders": reminders})
 
     # ── POST /api/ext/reminder — quick-add from sidebar ───────────────────────
-    @app.route("/api/ext/reminder", methods=["POST"])
+    @_route("/api/ext/reminder", methods=["POST"])
     @login_required
     def reminder_add():
         """
@@ -98,7 +106,7 @@ def init_routes(app, root_dir: str = None):
         return jsonify({"ok": success, "message": result})
 
     # ── DELETE /api/ext/reminder/<id> — cancel ────────────────────────────────
-    @app.route("/api/ext/reminder/<reminder_id>", methods=["DELETE"])
+    @_route("/api/ext/reminder/<reminder_id>", methods=["DELETE"])
     @login_required
     def reminder_cancel(reminder_id):
         """Cancels (deletes) a reminder by ID."""
@@ -109,7 +117,7 @@ def init_routes(app, root_dir: str = None):
         return jsonify({"ok": "❌" not in result, "message": result})
 
     # ── GET /api/ext/reminder/ringtones — list preset ringtones ─────────────
-    @app.route("/api/ext/reminder/ringtones", methods=["GET"])
+    @_route("/api/ext/reminder/ringtones", methods=["GET"])
     @login_required
     def reminder_get_ringtones():
         """Lists preset ringtones from assets/sounds."""
@@ -123,7 +131,7 @@ def init_routes(app, root_dir: str = None):
         return jsonify({"ok": True, "ringtones": files})
 
     # ── DELETE /api/ext/reminder/history — clear history ────────────────────────
-    @app.route("/api/ext/reminder/history", methods=["DELETE"])
+    @_route("/api/ext/reminder/history", methods=["DELETE"])
     @login_required
     def reminder_clear_history():
         """Deletes all fired or cancelled reminders."""
@@ -135,7 +143,7 @@ def init_routes(app, root_dir: str = None):
         return jsonify({"ok": ok})
 
     # ── POST /api/ext/reminder/<id>/snooze — snooze ───────────────────────────
-    @app.route("/api/ext/reminder/<reminder_id>/snooze", methods=["POST"])
+    @_route("/api/ext/reminder/<reminder_id>/snooze", methods=["POST"])
     @login_required
     def reminder_snooze(reminder_id):
         """Snoozes a reminder. Body: { minutes?: int } — default 15."""
@@ -148,7 +156,7 @@ def init_routes(app, root_dir: str = None):
         return jsonify({"ok": "❌" not in result, "message": result})
 
     # ── POST /api/ext/reminder/stop — stop audio ──────────────────────────────
-    @app.route("/api/ext/reminder/stop", methods=["POST"])
+    @_route("/api/ext/reminder/stop", methods=["POST"])
     @login_required
     def reminder_stop_audio():
         """Stops an active reminder audio loop."""
@@ -159,7 +167,7 @@ def init_routes(app, root_dir: str = None):
         return jsonify({"ok": True, "message": result})
 
     # ── POST /api/ext/reminder/<id>/interactive — toggle mode ─────────────────
-    @app.route("/api/ext/reminder/<reminder_id>/interactive", methods=["POST"])
+    @_route("/api/ext/reminder/<reminder_id>/interactive", methods=["POST"])
     @login_required
     def reminder_set_interactive(reminder_id):
         """Sets or toggles the interactive flag for a specific reminder."""
@@ -174,7 +182,7 @@ def init_routes(app, root_dir: str = None):
         return jsonify({"ok": ok})
 
     # ── GET /api/ext/reminder/backup — Full Reminder Backup ───────────────────
-    @app.route("/api/ext/reminder/backup", methods=["GET"])
+    @_route("/api/ext/reminder/backup", methods=["GET"])
     @login_required
     def reminder_backup():
         """Exports all reminders to a JSON backup."""
@@ -190,7 +198,7 @@ def init_routes(app, root_dir: str = None):
         })
 
     # ── POST /api/ext/reminder/restore — Restore from backup ──────────────────
-    @app.route("/api/ext/reminder/restore", methods=["POST"])
+    @_route("/api/ext/reminder/restore", methods=["POST"])
     @login_required
     def reminder_restore():
         """
@@ -221,7 +229,7 @@ def init_routes(app, root_dir: str = None):
         })
 
     # ── GET /hecos/config/reminder — config tab page ──────────────────────────
-    @app.route("/hecos/config/reminder")
+    @_route("/hecos/config/reminder")
     @login_required
     def reminder_config_page():
         """Serves the Reminder config/management page."""

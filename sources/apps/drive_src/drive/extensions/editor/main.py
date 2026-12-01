@@ -196,6 +196,9 @@ def init_routes(app):
         return
 
     _register_editor_submodules()
+    lm = getattr(app, "login_manager", None)
+    if lm is not None and getattr(lm, "_user_callback", None) is None and getattr(lm, "_request_callback", None) is None:
+        lm.user_loader(lambda _uid: None)
     if "hecos_editor" not in app.blueprints:
         app.register_blueprint(editor_bp)
         logger.info("[Editor] Blueprint 'hecos_editor' registered.")
