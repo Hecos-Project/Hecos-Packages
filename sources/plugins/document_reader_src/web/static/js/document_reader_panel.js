@@ -1,12 +1,11 @@
 /**
  * document_reader_panel.js
- * Controller script for Document Reader configuration panel in Hecos Central Hub.
+ * Controller script for Document Reader v1.3.2 configuration panel in Hecos Central Hub.
  */
 
 let _docreaderSaveTimer = null;
 let _docreaderVoices = [];
-let _docreaderPresets = [];
-let _docreaderActiveSoulName = 'Urania 9800 GP';
+let _docreaderActiveSoulName = 'Current Active Voice';
 let _docreaderActiveSoulId = 'urania_9800_gp';
 let _docreaderTestAudio = null;
 
@@ -22,7 +21,6 @@ function docreaderInit() {
     }
 }
 
-// ── Update Dynamic Label on Voice Engine Mode ──────────────────────────────
 function docreaderUpdateVoiceSourceLabel() {
     const hecosLabel = document.getElementById('docreader-opt-voice-hecos-label');
     const presetSelect = document.getElementById('docreader-opt-hecos-preset');
@@ -31,12 +29,9 @@ function docreaderUpdateVoiceSourceLabel() {
     const selectedVal = presetSelect.value;
     let labelText = _docreaderActiveSoulName || 'Current Active Voice';
 
-    if (selectedVal === 'current') {
-        labelText = _docreaderActiveSoulName ? `${_docreaderActiveSoulName}` : 'Current Active Voice';
-    } else {
+    if (selectedVal !== 'current') {
         const selectedOpt = presetSelect.options[presetSelect.selectedIndex];
         if (selectedOpt) {
-            // Strip engine info to get clean preset name
             labelText = selectedOpt.textContent.split('(')[0].trim();
         }
     }
@@ -49,13 +44,11 @@ function docreaderOnPresetChange() {
     docreaderSaveConfig();
 }
 
-// ── Load Presets from Core API & Plugin ─────────────────────────────────────
 async function docreaderLoadPresets() {
     const select = document.getElementById('docreader-opt-hecos-preset');
     if (!select) return;
 
     try {
-        // Fetch active soul and all souls in parallel from core endpoints
         const [soulsRes, cfgRes] = await Promise.all([
             fetch('/api/souls', { cache: 'no-store' }).catch(() => null),
             fetch('/hecos/config', { cache: 'no-store' }).catch(() => null)
@@ -76,7 +69,6 @@ async function docreaderLoadPresets() {
             }
         }
 
-        // Also try plugin route if available
         if (souls.length === 0) {
             try {
                 const pRes = await fetch('/hecos/api/plugins/document_reader/presets');
@@ -93,28 +85,23 @@ async function docreaderLoadPresets() {
                         });
                     }
                 }
-            } catch(e) {}
+            } catch (e) {}
         }
 
-        // Find active soul name
         if (souls.length > 0) {
             const matchedActive = souls.find(s => s.meta && s.meta.id === _docreaderActiveSoulId);
             if (matchedActive && matchedActive.meta && matchedActive.meta.name) {
                 _docreaderActiveSoulName = matchedActive.meta.name;
             }
 
-            // Save currently selected value before rebuilding
             const currentSelected = select.value;
-
-            // Rebuild options with fresh data
             select.innerHTML = '';
-            
+
             const currOpt = document.createElement('option');
             currOpt.value = 'current';
             currOpt.textContent = `✨ Use Current Hecos Voice (Local) [${_docreaderActiveSoulName}]`;
             select.appendChild(currOpt);
 
-            // Sort presets alphabetically
             souls.sort((a, b) => (a.meta?.name || '').localeCompare(b.meta?.name || ''));
 
             souls.forEach(s => {
@@ -129,27 +116,19 @@ async function docreaderLoadPresets() {
             if (currentSelected) {
                 select.value = currentSelected;
             }
-        } else {
-            // If network failed, update the first option with current known soul name
-            const firstOpt = select.querySelector('option[value="current"]');
-            if (firstOpt) {
-                firstOpt.textContent = `✨ Use Current Hecos Voice (Local) [${_docreaderActiveSoulName}]`;
-            }
         }
 
         docreaderUpdateVoiceSourceLabel();
-
     } catch (e) {
         console.warn('[DocReader] Failed to load presets:', e);
         docreaderUpdateVoiceSourceLabel();
     }
 }
 
-// ── Populate Browser Voices ────────────────────────────────────────────────
 function docreaderPopulateVoices() {
     if (!('speechSynthesis' in window)) return;
     _docreaderVoices = window.speechSynthesis.getVoices() || [];
-    
+
     const select = document.getElementById('docreader-opt-voice');
     if (!select) return;
 
@@ -171,12 +150,9 @@ function docreaderPopulateVoices() {
         select.appendChild(opt);
     });
 
-    if (currentVal) {
-        select.value = currentVal;
-    }
+    if (currentVal) select.value = currentVal;
 }
 
-// ── Toggle Engine Mode Visibility ──────────────────────────────────────────
 function docreaderOnVoiceSourceChange() {
     const srcEl = document.getElementById('docreader-opt-voice-source');
     const hecosField = document.getElementById('docreader-hecos-preset-field');
@@ -195,7 +171,25 @@ function docreaderOnVoiceSourceChange() {
     docreaderSaveConfig();
 }
 
-// ── Load User Config ───────────────────────────────────────────────────────
+function _updateHotkeyBadge(hkStatus) {
+    const badge = document.getElementById('docreader-hotkey-status-badge');
+    if (!badge || !hkStatus) return;
+    if (!hkStatus.enabled) {
+        badge.textContent = 'Disabled';
+        badge.style.background = 'rgba(148,163,184,0.16)';
+        badge.style.color = '#94a3b8';
+    } else if (hkStatus.registered_read) {
+        badge.textContent = `Active (${(hkStatus.read_combo || 'ctrl+alt+space').toUpperCase()})`;
+        badge.style.background = 'rgba(16,185,129,0.15)';
+        badge.style.color = '#6ee7b7';
+    } else if (hkStatus.last_error) {
+        badge.textContent = 'Conflict / Unavailable';
+        badge.title = hkStatus.last_error;
+        badge.style.background = 'rgba(239,68,68,0.16)';
+        badge.style.color = '#fca5a5';
+    }
+}
+
 async function docreaderLoadConfig() {
     try {
         const res = await fetch('/hecos/api/plugins/document_reader/config');
@@ -203,25 +197,19 @@ async function docreaderLoadConfig() {
         const cfg = await res.json();
 
         const srcEl = document.getElementById('docreader-opt-voice-source');
-        if (srcEl && cfg.voice_source) {
-            srcEl.value = cfg.voice_source;
-        }
+        if (srcEl && cfg.voice_source) srcEl.value = cfg.voice_source;
 
         const presetEl = document.getElementById('docreader-opt-hecos-preset');
-        if (presetEl && cfg.hecos_preset) {
-            presetEl.value = cfg.hecos_preset;
-        }
+        if (presetEl && cfg.hecos_preset) presetEl.value = cfg.hecos_preset;
 
         const voiceEl = document.getElementById('docreader-opt-voice');
-        if (voiceEl && cfg.default_voice) {
-            voiceEl.value = cfg.default_voice;
-        }
+        if (voiceEl && cfg.default_voice) voiceEl.value = cfg.default_voice;
 
         const rateEl = document.getElementById('docreader-opt-rate');
         const rateValEl = document.getElementById('docreader-val-rate');
         if (rateEl) {
             rateEl.value = cfg.default_rate || 1.0;
-            if (rateValEl) rateValEl.textContent = parseFloat(rateEl.value).toFixed(1) + '×';
+            if (rateValEl) rateValEl.textContent = parseFloat(rateEl.value).toFixed(2) + '×';
         }
 
         const pitchEl = document.getElementById('docreader-opt-pitch');
@@ -234,7 +222,7 @@ async function docreaderLoadConfig() {
         const volEl = document.getElementById('docreader-opt-volume');
         const volValEl = document.getElementById('docreader-val-volume');
         if (volEl) {
-            volEl.value = cfg.default_volume || 1.0;
+            volEl.value = cfg.default_volume !== undefined ? cfg.default_volume : 1.0;
             if (volValEl) volValEl.textContent = Math.round(parseFloat(volEl.value) * 100) + '%';
         }
 
@@ -246,13 +234,24 @@ async function docreaderLoadConfig() {
         }
 
         const wordEl = document.getElementById('docreader-opt-word-highlight');
-        if (wordEl) {
-            wordEl.checked = cfg.word_highlight !== false;
-        }
+        if (wordEl) wordEl.checked = cfg.word_highlight !== false;
+
+        const cbModeEl = document.getElementById('docreader-opt-codeblock-mode');
+        if (cbModeEl && cfg.code_block_mode) cbModeEl.value = cfg.code_block_mode;
+
+        const hkEnEl = document.getElementById('docreader-opt-global-hotkey');
+        if (hkEnEl) hkEnEl.checked = cfg.global_hotkey_enabled !== false;
+
+        const hkReadEl = document.getElementById('docreader-opt-hk-read');
+        if (hkReadEl && cfg.hotkey_read_selection) hkReadEl.value = cfg.hotkey_read_selection;
+
+        const hkStopEl = document.getElementById('docreader-opt-hk-stop');
+        if (hkStopEl && cfg.hotkey_stop) hkStopEl.value = cfg.hotkey_stop;
+
+        if (cfg.hotkey_status) _updateHotkeyBadge(cfg.hotkey_status);
 
         docreaderOnVoiceSourceChange();
         docreaderUpdateVoiceSourceLabel();
-
     } catch (e) {
         console.warn('[DocReader] Failed to load config:', e);
     }
@@ -263,7 +262,6 @@ function docreaderDebounceSave() {
     _docreaderSaveTimer = setTimeout(docreaderSaveConfig, 400);
 }
 
-// ── Save User Config ───────────────────────────────────────────────────────
 async function docreaderSaveConfig() {
     const srcEl = document.getElementById('docreader-opt-voice-source');
     const presetEl = document.getElementById('docreader-opt-hecos-preset');
@@ -273,6 +271,10 @@ async function docreaderSaveConfig() {
     const volEl = document.getElementById('docreader-opt-volume');
     const colEl = document.getElementById('docreader-opt-color');
     const wordEl = document.getElementById('docreader-opt-word-highlight');
+    const cbModeEl = document.getElementById('docreader-opt-codeblock-mode');
+    const hkEnEl = document.getElementById('docreader-opt-global-hotkey');
+    const hkReadEl = document.getElementById('docreader-opt-hk-read');
+    const hkStopEl = document.getElementById('docreader-opt-hk-stop');
 
     const payload = {
         enabled: true,
@@ -283,7 +285,11 @@ async function docreaderSaveConfig() {
         default_pitch: pitchEl ? parseFloat(pitchEl.value) : 1.0,
         default_volume: volEl ? parseFloat(volEl.value) : 1.0,
         highlight_color: colEl ? colEl.value : '#a78bfa',
-        word_highlight: wordEl ? wordEl.checked : true
+        word_highlight: wordEl ? wordEl.checked : true,
+        code_block_mode: cbModeEl ? cbModeEl.value : 'announce',
+        global_hotkey_enabled: hkEnEl ? hkEnEl.checked : true,
+        hotkey_read_selection: hkReadEl ? hkReadEl.value.trim().toLowerCase() : 'ctrl+alt+space',
+        hotkey_stop: hkStopEl ? hkStopEl.value.trim().toLowerCase() : 'ctrl+alt+s'
     };
 
     try {
@@ -294,6 +300,10 @@ async function docreaderSaveConfig() {
         });
 
         if (res.ok) {
+            const data = await res.json().catch(() => ({}));
+            if (data.config && data.config.hotkey_status) {
+                _updateHotkeyBadge(data.config.hotkey_status);
+            }
             const statusEl = document.getElementById('docreader-save-status');
             if (statusEl) {
                 statusEl.style.display = 'inline-flex';
@@ -308,7 +318,6 @@ async function docreaderSaveConfig() {
     }
 }
 
-// ── Test Voice Playback ────────────────────────────────────────────────────
 async function docreaderTestVoice() {
     const srcEl = document.getElementById('docreader-opt-voice-source');
     const presetEl = document.getElementById('docreader-opt-hecos-preset');
@@ -322,13 +331,13 @@ async function docreaderTestVoice() {
     const rate = rateEl ? parseFloat(rateEl.value) : 1.0;
     const pitch = pitchEl ? parseFloat(pitchEl.value) : 1.0;
     const volume = volEl ? parseFloat(volEl.value) : 1.0;
-    const sampleText = "This is a voice reading test with Hecos Document Reader. The system is operating properly.";
+    const sampleText = 'This is a voice reading test with Hecos Document Reader version one point three point two.';
 
     if (_docreaderTestAudio) {
         try {
             _docreaderTestAudio.pause();
             _docreaderTestAudio.currentTime = 0;
-        } catch(e) {}
+        } catch (e) {}
         _docreaderTestAudio = null;
     }
     if ('speechSynthesis' in window) {
@@ -362,28 +371,18 @@ async function docreaderTestVoice() {
             audio.volume = volume;
             _docreaderTestAudio = audio;
 
-            if (btn) {
-                btn.innerHTML = '<i class="fas fa-volume-up"></i> Playing...';
-            }
+            if (btn) btn.innerHTML = '<i class="fas fa-volume-up"></i> Playing...';
 
-            audio.onended = () => {
+            const resetBtn = () => {
                 _docreaderTestAudio = null;
                 if (btn) {
                     btn.disabled = false;
                     btn.innerHTML = '<i class="fas fa-play"></i> Test Voice';
                 }
             };
-
-            audio.onerror = () => {
-                _docreaderTestAudio = null;
-                if (btn) {
-                    btn.disabled = false;
-                    btn.innerHTML = '<i class="fas fa-play"></i> Test Voice';
-                }
-            };
-
+            audio.onended = resetBtn;
+            audio.onerror = resetBtn;
             await audio.play();
-
         } catch (err) {
             console.error('[DocReader] Test voice error:', err);
             alert('Voice test failed: ' + err.message);
@@ -392,34 +391,27 @@ async function docreaderTestVoice() {
                 btn.innerHTML = '<i class="fas fa-play"></i> Test Voice';
             }
         }
-
     } else {
         if (!('speechSynthesis' in window)) {
-            alert('Your browser does not support the Web Speech API speech synthesis.');
+            alert('Your browser does not support Web Speech API synthesis.');
             return;
         }
-
         const voiceName = voiceEl ? voiceEl.value : '';
         const u = new SpeechSynthesisUtterance(sampleText);
         u.rate = rate;
         u.pitch = pitch;
         u.volume = volume;
-
         if (voiceName) {
             const matched = _docreaderVoices.find(v => v.name === voiceName);
             if (matched) u.voice = matched;
         }
-
         window.speechSynthesis.speak(u);
     }
 }
 
-// ── Tab Navigation Listeners ───────────────────────────────────────────────
 document.addEventListener('click', (e) => {
     const tabBtn = e.target.closest('[onclick*="document_reader"]');
-    if (tabBtn) {
-        setTimeout(docreaderInit, 120);
-    }
+    if (tabBtn) setTimeout(docreaderInit, 120);
 });
 
 if (document.readyState === 'loading') {
@@ -428,35 +420,15 @@ if (document.readyState === 'loading') {
     docreaderInit();
 }
 
-// ── Ensure DocReader and dependencies are loaded ──────────────────────────
 async function _ensureDocReaderLoaded() {
-    if (window.DocReader && typeof window.DocReader.open === 'function') {
-        return true;
-    }
-    // 1. Ensure CSS
+    if (window.DocReader && typeof window.DocReader.open === 'function') return true;
     if (!document.querySelector('link[href*="document_reader.css"]')) {
         const link = document.createElement('link');
         link.rel = 'stylesheet';
         link.href = '/hpm_plugin/document_reader/web/static/css/document_reader.css?t=' + Date.now();
+        link.onerror = () => { link.href = '/static/css/document_reader.css?t=' + Date.now(); };
         document.head.appendChild(link);
     }
-    // 2. Ensure PDF.js
-    if (typeof window.pdfjsLib === 'undefined') {
-        await new Promise((resolve) => {
-            const s = document.createElement('script');
-            s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
-            s.onload = () => {
-                if (window.pdfjsLib) {
-                    window.pdfjsLib.GlobalWorkerOptions.workerSrc = 
-                        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-                }
-                resolve();
-            };
-            s.onerror = resolve;
-            document.head.appendChild(s);
-        });
-    }
-    // 3. Ensure document_reader.js
     if (!window.DocReader) {
         await new Promise((resolve) => {
             const s = document.createElement('script');
@@ -475,65 +447,25 @@ async function _ensureDocReaderLoaded() {
     return !!(window.DocReader && typeof window.DocReader.open === 'function');
 }
 
-// ── Direct Document Reader Launcher Helpers ────────────────────────────────
-window.docReaderOpenFilePicker = function() {
-    if (typeof HecosFilePicker !== 'undefined') {
-        HecosFilePicker.open({
-            title: "Select Document to Read",
-            mode: 'file',
-            initialPath: 'C:\\Hecos\\hecos\\media\\documents',
-            onSelect: async function(path) {
-                if (!path) return;
-                const ext = path.split('.').pop().toLowerCase();
-                const supported = ['pdf', 'txt', 'md', 'html', 'htm', 'docx'];
-                if (!supported.includes(ext)) {
-                    if (window.showToast) window.showToast('Format not supported by reader: .' + ext);
-                    return;
-                }
-                const ready = await _ensureDocReaderLoaded();
-                if (ready && window.DocReader && typeof window.DocReader.open === 'function') {
-                    window.DocReader.open(path);
-                } else if (typeof window.openDocReader === 'function') {
-                    window.openDocReader(path);
-                } else {
-                    if (window.showToast) window.showToast('Could not launch Document Reader');
-                }
-            }
-        });
-    } else {
-        let fi = document.getElementById('docreader-direct-file-input');
-        if (!fi) {
-            fi = document.createElement('input');
-            fi.id = 'docreader-direct-file-input';
-            fi.type = 'file';
-            fi.accept = '.pdf,.txt,.md,.html,.htm,.docx';
-            fi.style.display = 'none';
-            document.body.appendChild(fi);
-            fi.addEventListener('change', async (e) => {
-                const file = e.target.files[0];
-                if (!file) return;
-                const fd = new FormData();
-                fd.append('files', file);
-                try {
-                    const r = await fetch('/api/upload', { method: 'POST', body: fd });
-                    const d = await r.json();
-                    if (d.ok && d.saved_files && d.saved_files.length > 0) {
-                        const savedPath = d.saved_files[0].path;
-                        const ready = await _ensureDocReaderLoaded();
-                        if (ready && window.DocReader && typeof window.DocReader.open === 'function') {
-                            window.DocReader.open(savedPath);
-                        } else if (typeof window.openDocReader === 'function') {
-                            window.openDocReader(savedPath);
-                        }
-                    }
-                } catch(err) {
-                    if (window.showToast) window.showToast('Error opening file: ' + err.message);
-                }
-                fi.value = '';
-            });
+async function docreaderLaunchMiniPlayer() {
+    await _ensureDocReaderLoaded();
+    if (window.DocReader && typeof window.DocReader.openMiniPlayer === 'function') {
+        window.DocReader.openMiniPlayer();
+    }
+}
+
+window.docReaderOpenFilePicker = async function(options) {
+    const opts = options || {};
+    const ready = await _ensureDocReaderLoaded();
+    if (!opts.browseDirectly && ready && window.DocReader) {
+        if (typeof window.DocReader.restoreOrShowFull === 'function') {
+            await window.DocReader.restoreOrShowFull();
+        } else if (typeof window.DocReader.showHome === 'function') {
+            await window.DocReader.showHome();
         }
-        fi.click();
+        return;
+    }
+    if (ready && window.DocReader && typeof window.DocReader.browseFiles === 'function') {
+        window.DocReader.browseFiles(opts.initialPath);
     }
 };
-
-

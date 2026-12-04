@@ -7,7 +7,7 @@
 .docreader-overlay {
     position: fixed;
     inset: 0;
-    z-index: 99999 !important;
+    z-index: 99950;
     background: linear-gradient(135deg, #0f0f1a 0%, #1a1a2e 30%, #16213e 60%, #0f0f1a 100%);
     display: flex;
     flex-direction: column;
@@ -25,6 +25,8 @@
 
 /* ── Header Bar ──────────────────────────────────────────────────────────── */
 .docreader-header {
+    position: relative;
+    z-index: 50;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -143,6 +145,7 @@
     display: flex;
     overflow: hidden;
     position: relative;
+    z-index: 1;
 }
 
 /* ── Document Pane ───────────────────────────────────────────────────────── */
@@ -247,8 +250,8 @@
 
 /* ── Selection Reader Tooltip ────────────────────────────────────────────── */
 .docreader-selection-tooltip {
-    position: absolute;
-    z-index: 10001;
+    position: fixed;
+    z-index: 99956;
     background: rgba(30, 30, 50, 0.95);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
@@ -1007,7 +1010,7 @@
     display: none;
     align-items: center;
     gap: 16px;
-    z-index: 10002;
+    z-index: 99955;
     box-shadow: 0 16px 48px rgba(0, 0, 0, 0.7), 0 0 25px rgba(139, 92, 246, 0.25);
     animation: docreader-hud-pop 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -1133,9 +1136,645 @@
     .docreader-document { padding: 20px 16px; }
     .docreader-player { padding: 10px 16px; gap: 10px; flex-wrap: wrap; }
     .docreader-controls { display: none; }
-    .docreader-header { padding: 10px 16px; }
+    .docreader-header { padding: 10px 14px; flex-wrap: wrap; gap: 8px; }
     .docreader-content { font-size: 1em; }
     .docreader-sidebar.open { width: 100%; position: absolute; right: 0; top: 0; bottom: 0; z-index: 10; }
     .docreader-view-modes { display: none; }
     .docreader-readalong-hud { width: calc(100% - 24px); bottom: 120px; }
+    .docreader-btn span { display: none; }
+    .docreader-home-hero { flex-direction: column; align-items: stretch; }
+    .docreader-home-grid { grid-template-columns: 1fr; }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Document Reader v1.1 — File Hub, Rich Markdown/Code, Monaco & Modal Stacking
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Ensure File Picker & Monaco stack cleanly above the Reader overlay */
+.hecos-picker-modal {
+    z-index: 99996 !important;
+}
+#wr-monaco-backdrop {
+    z-index: 99995 !important;
+}
+
+.docreader-logo-btn {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 8px;
+    font-family: inherit;
+    transition: background 0.15s ease;
+}
+.docreader-logo-btn:hover {
+    background: rgba(167, 139, 250, 0.12);
+}
+
+.docreader-file-hub {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.docreader-btn-open {
+    background: rgba(139, 92, 246, 0.18);
+    border-color: rgba(139, 92, 246, 0.38);
+    color: #ddd6fe;
+    font-weight: 600;
+}
+.docreader-btn-open:hover {
+    background: rgba(139, 92, 246, 0.32);
+    border-color: rgba(167, 139, 250, 0.6);
+    color: #fff;
+}
+
+.docreader-btn-monaco {
+    background: rgba(56, 189, 248, 0.14);
+    border-color: rgba(56, 189, 248, 0.35);
+    color: #bae6fd;
+}
+.docreader-btn-monaco:hover {
+    background: rgba(56, 189, 248, 0.28);
+    border-color: rgba(56, 189, 248, 0.6);
+    color: #fff;
+}
+
+.docreader-btn-mini {
+    background: rgba(192, 132, 252, 0.15);
+    border-color: rgba(192, 132, 252, 0.35);
+    color: #e9d5ff;
+}
+.docreader-btn-mini:hover {
+    background: rgba(192, 132, 252, 0.3);
+    border-color: rgba(192, 132, 252, 0.6);
+    color: #fff;
+}
+
+/* ── Sibling File Switcher Bar ───────────────────────────────────────────── */
+.docreader-sibling-bar {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 9px;
+    padding: 2px 4px;
+    min-width: 0;
+}
+
+.docreader-sibling-nav-btn {
+    background: transparent;
+    border: none;
+    color: rgba(255, 255, 255, 0.65);
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.78em;
+    transition: all 0.15s ease;
+}
+.docreader-sibling-nav-btn:hover:not(:disabled) {
+    background: rgba(167, 139, 250, 0.2);
+    color: #fff;
+}
+.docreader-sibling-nav-btn:disabled {
+    opacity: 0.25;
+    cursor: default;
+}
+
+.docreader-filename-pill {
+    background: transparent;
+    border: none;
+    color: #e2e8f0;
+    padding: 4px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-family: inherit;
+    font-size: 0.85em;
+    max-width: 310px;
+    transition: background 0.15s ease;
+}
+.docreader-filename-pill:hover {
+    background: rgba(255, 255, 255, 0.08);
+}
+.docreader-filename-pill .docreader-filename {
+    color: #f1f5f9;
+    font-weight: 600;
+    max-width: 210px;
+}
+.docreader-sibling-count {
+    font-size: 0.78em;
+    color: rgba(196, 181, 253, 0.8);
+    font-weight: 600;
+}
+
+/* ── Popovers (Recents, Quick Folders, Siblings) ─────────────────────────── */
+.docreader-popover-anchor {
+    position: relative;
+    display: inline-flex;
+}
+
+.docreader-popover {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    width: 370px;
+    max-width: 92vw;
+    max-height: 440px;
+    overflow-y: auto;
+    background: rgba(17, 20, 36, 0.98);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    border: 1px solid rgba(167, 139, 250, 0.35);
+    border-radius: 12px;
+    padding: 12px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+    z-index: 99962;
+    display: none;
+}
+.docreader-popover.open {
+    display: block;
+    animation: docreader-tooltip-in 0.16s ease;
+}
+
+.docreader-pop-section-title {
+    font-size: 0.72em;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: rgba(255, 255, 255, 0.45);
+    margin: 4px 0 8px;
+}
+
+.docreader-quick-folders-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+}
+
+.docreader-qf-pill {
+    background: rgba(139, 92, 246, 0.12);
+    border: 1px solid rgba(139, 92, 246, 0.28);
+    color: #ddd6fe;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 0.78em;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s ease;
+}
+.docreader-qf-pill.large {
+    padding: 7px 13px;
+    font-size: 0.84em;
+}
+.docreader-qf-pill:hover {
+    background: rgba(139, 92, 246, 0.28);
+    border-color: rgba(167, 139, 250, 0.55);
+    color: #fff;
+}
+
+.docreader-recents-list {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.docreader-recent-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 9px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.14s ease;
+    border: 1px solid transparent;
+}
+.docreader-recent-row:hover {
+    background: rgba(255, 255, 255, 0.07);
+}
+.docreader-recent-row.active-sibling {
+    background: rgba(139, 92, 246, 0.18);
+    border-color: rgba(139, 92, 246, 0.4);
+}
+.docreader-recent-icon {
+    color: #a78bfa;
+    width: 18px;
+    text-align: center;
+    flex-shrink: 0;
+}
+.docreader-recent-meta {
+    flex: 1;
+    min-width: 0;
+}
+.docreader-recent-name {
+    font-size: 0.84em;
+    font-weight: 600;
+    color: #f1f5f9;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.docreader-recent-sub {
+    font-size: 0.72em;
+    color: rgba(255, 255, 255, 0.42);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.docreader-resume-badge {
+    background: rgba(16, 185, 129, 0.18);
+    border: 1px solid rgba(16, 185, 129, 0.4);
+    color: #6ee7b7;
+    font-size: 0.7em;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+.docreader-ext-tag {
+    background: rgba(255, 255, 255, 0.07);
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 0.68em;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 5px;
+}
+.docreader-recent-del {
+    background: transparent;
+    border: none;
+    color: rgba(255, 255, 255, 0.35);
+    cursor: pointer;
+    font-size: 1.1em;
+    padding: 0 4px;
+    border-radius: 4px;
+}
+.docreader-recent-del:hover {
+    color: #fca5a5;
+    background: rgba(239, 68, 68, 0.18);
+}
+.docreader-link-btn {
+    background: transparent;
+    border: none;
+    color: #a78bfa;
+    font-size: 0.95em;
+    cursor: pointer;
+    font-family: inherit;
+}
+.docreader-pop-empty {
+    font-size: 0.82em;
+    color: rgba(255, 255, 255, 0.45);
+    padding: 14px 8px;
+    text-align: center;
+}
+
+/* ── Minimal Landing / Scratchpad View (No Duplicate Top-Bar Buttons) ─────── */
+.docreader-home {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding-top: 24px;
+}
+.docreader-home-minimal {
+    max-width: 780px;
+    margin: 0 auto;
+    width: 100%;
+}
+.docreader-scratchpad-card {
+    padding: 22px 24px !important;
+}
+.docreader-scratchpad-head {
+    margin-bottom: 14px;
+}
+.docreader-scratchpad-sub {
+    font-size: 0.82em;
+    color: #94a3b8;
+    line-height: 1.5;
+}
+.docreader-scratchpad-sub kbd {
+    background: rgba(255, 255, 255, 0.1);
+    padding: 1px 6px;
+    border-radius: 4px;
+    color: #e2e8f0;
+    font-size: 0.92em;
+}
+.docreader-cta-btn {
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: #f1f5f9;
+    padding: 9px 15px;
+    border-radius: 9px;
+    font-size: 0.85em;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    transition: all 0.18s ease;
+}
+.docreader-cta-btn:hover {
+    background: rgba(255, 255, 255, 0.14);
+    transform: translateY(-1px);
+}
+.docreader-cta-btn.primary {
+    background: linear-gradient(135deg, #8b5cf6, #6366f1);
+    border: none;
+    color: #fff;
+    box-shadow: 0 4px 16px rgba(139, 92, 246, 0.38);
+}
+.docreader-home-card {
+    background: rgba(22, 27, 46, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 14px;
+    padding: 16px 18px;
+}
+.docreader-home-card-title {
+    font-size: 0.92em;
+    font-weight: 700;
+    color: #e2e8f0;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.docreader-home-card-title i {
+    color: #a78bfa;
+}
+@media (max-width: 1280px) {
+    .docreader-header { padding: 10px 16px; gap: 8px; }
+    .docreader-header-left { gap: 8px; }
+    .docreader-btn { padding: 5px 9px; font-size: 0.8em; }
+    .docreader-filename-pill .docreader-filename { max-width: 150px; }
+}
+.docreader-paste-area {
+    width: 100%;
+    box-sizing: border-box;
+    background: rgba(10, 12, 24, 0.75);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 9px;
+    color: #f1f5f9;
+    padding: 10px 12px;
+    font-family: inherit;
+    font-size: 0.88em;
+    line-height: 1.5;
+    resize: vertical;
+    outline: none;
+}
+.docreader-paste-area:focus {
+    border-color: rgba(167, 139, 250, 0.55);
+}
+
+/* ── Drag & Drop Overlay Cue ─────────────────────────────────────────────── */
+.docreader-drop-banner {
+    position: absolute;
+    inset: 60px 16px 84px;
+    background: rgba(15, 17, 32, 0.88);
+    border: 2px dashed #a78bfa;
+    border-radius: 18px;
+    z-index: 99958;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+.docreader-drop-banner.visible {
+    display: flex;
+}
+.docreader-drop-box {
+    text-align: center;
+    color: #ddd6fe;
+    font-size: 1.15em;
+    font-weight: 600;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.docreader-drop-box i {
+    font-size: 2.2em;
+    color: #a78bfa;
+}
+
+/* ── Rich Markdown / DOCX / HTML Article Styling ─────────────────────────── */
+.docreader-rich-article {
+    padding: 32px 40px;
+}
+.docreader-markdown-body {
+    color: #dbe4f0;
+    line-height: 1.82;
+    font-size: 1em;
+}
+.docreader-markdown-body h1,
+.docreader-markdown-body h2,
+.docreader-markdown-body h3,
+.docreader-markdown-body h4 {
+    color: #f8fafc;
+    line-height: 1.35;
+    margin-top: 1.4em;
+    margin-bottom: 0.55em;
+    font-weight: 700;
+}
+.docreader-markdown-body h1 {
+    font-size: 1.75em;
+    border-bottom: 1px solid rgba(167, 139, 250, 0.22);
+    padding-bottom: 0.3em;
+    margin-top: 0.2em;
+}
+.docreader-markdown-body h2 {
+    font-size: 1.38em;
+    color: #ddd6fe;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    padding-bottom: 0.22em;
+}
+.docreader-markdown-body h3 {
+    font-size: 1.15em;
+    color: #c4b5fd;
+}
+.docreader-markdown-body ul,
+.docreader-markdown-body ol {
+    padding-left: 1.6em;
+    margin: 0.6em 0 1em;
+}
+.docreader-markdown-body li {
+    margin-bottom: 0.38em;
+}
+.docreader-markdown-body a {
+    color: #93c5fd;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+.docreader-markdown-body a:hover {
+    color: #bfdbfe;
+}
+.docreader-markdown-body :not(pre) > code {
+    background: rgba(139, 92, 246, 0.16);
+    border: 1px solid rgba(139, 92, 246, 0.25);
+    color: #e9d5ff;
+    padding: 1px 6px;
+    border-radius: 5px;
+    font-family: 'JetBrains Mono', 'Cascadia Code', 'Consolas', monospace;
+    font-size: 0.88em;
+}
+.docreader-markdown-body blockquote {
+    margin: 1em 0;
+    padding: 10px 16px;
+    border-left: 3px solid #8b5cf6;
+    background: rgba(139, 92, 246, 0.08);
+    border-radius: 0 8px 8px 0;
+    color: #cbd5e1;
+}
+.docreader-markdown-body hr {
+    border: none;
+    height: 1px;
+    background: rgba(255, 255, 255, 0.1);
+    margin: 24px 0;
+}
+.docreader-markdown-body table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0;
+    font-size: 0.92em;
+    border-radius: 8px;
+    overflow: hidden;
+}
+.docreader-markdown-body th,
+.docreader-markdown-body td {
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 8px 12px;
+    text-align: left;
+}
+.docreader-markdown-body th {
+    background: rgba(139, 92, 246, 0.16);
+    color: #f1f5f9;
+    font-weight: 700;
+}
+.docreader-table-row-sentence.reading td,
+.docreader-table-row-sentence.reading th {
+    background: rgba(251, 191, 36, 0.2) !important;
+}
+.docreader-rich-img {
+    max-width: 100%;
+    border-radius: 10px;
+    margin: 12px 0;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+}
+
+/* GitHub-style Callout Alerts */
+.docreader-md-alert {
+    margin: 14px 0;
+    padding: 12px 16px;
+    border-radius: 10px;
+    border-left: 4px solid #60a5fa;
+    background: rgba(59, 130, 246, 0.1);
+}
+.docreader-md-alert-title {
+    font-weight: 700;
+    font-size: 0.86em;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: #93c5fd;
+}
+.docreader-md-alert-tip { border-left-color: #34d399; background: rgba(16, 185, 129, 0.1); }
+.docreader-md-alert-tip .docreader-md-alert-title { color: #6ee7b7; }
+.docreader-md-alert-important { border-left-color: #a78bfa; background: rgba(139, 92, 246, 0.12); }
+.docreader-md-alert-important .docreader-md-alert-title { color: #c4b5fd; }
+.docreader-md-alert-warning { border-left-color: #fbbf24; background: rgba(245, 158, 11, 0.12); }
+.docreader-md-alert-warning .docreader-md-alert-title { color: #fde68a; }
+.docreader-md-alert-caution { border-left-color: #f87171; background: rgba(239, 68, 68, 0.12); }
+.docreader-md-alert-caution .docreader-md-alert-title { color: #fca5a5; }
+.docreader-md-alert-body p:last-child { margin-bottom: 0; }
+
+/* Fenced Code Blocks inside Markdown */
+.docreader-fenced-code {
+    background: #0d1117;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    overflow: hidden;
+    margin: 14px 0;
+    padding: 0;
+}
+.docreader-codeblock-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 12px;
+    background: rgba(255, 255, 255, 0.04);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    font-size: 0.75em;
+    color: #94a3b8;
+    font-family: 'Inter', system-ui, sans-serif;
+}
+.docreader-fenced-code > code {
+    display: block;
+    padding: 12px 14px;
+    overflow-x: auto;
+    font-family: 'JetBrains Mono', 'Cascadia Code', 'Consolas', monospace;
+    font-size: 0.86em;
+    line-height: 1.55;
+    background: transparent !important;
+}
+.docreader-code-sentence.reading {
+    border-color: rgba(251, 191, 36, 0.75);
+    box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.25);
+}
+
+/* ── Source Code File Viewer ─────────────────────────────────────────────── */
+.docreader-code-card {
+    padding: 16px 18px;
+}
+.docreader-code-lines {
+    background: #0d1117;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    padding: 10px 0;
+    overflow-x: auto;
+    font-family: 'JetBrains Mono', 'Cascadia Code', 'Consolas', monospace;
+    font-size: 0.86em;
+    line-height: 1.6;
+}
+.docreader-code-line {
+    display: flex;
+    padding: 1px 14px 1px 0;
+    margin-bottom: 0 !important;
+    border-left: 3px solid transparent;
+}
+.docreader-code-line.docreader-sentence:hover {
+    background: rgba(167, 139, 250, 0.1);
+}
+.docreader-code-line.reading {
+    background: rgba(251, 191, 36, 0.18) !important;
+    border-left-color: #fbbf24;
+    box-shadow: none;
+}
+.docreader-ln {
+    width: 48px;
+    flex-shrink: 0;
+    text-align: right;
+    padding-right: 14px;
+    color: rgba(255, 255, 255, 0.26);
+    user-select: none;
+}
+.docreader-lc {
+    white-space: pre;
+    flex: 1;
+    background: transparent !important;
+    padding: 0 !important;
+}
+
+/* Outline TOC Levels */
+.docreader-toc-lvl-2 { padding-left: 20px; font-size: 0.82em; }
+.docreader-toc-lvl-3 { padding-left: 30px; font-size: 0.79em; opacity: 0.88; }
+.docreader-toc-lvl-4 { padding-left: 38px; font-size: 0.76em; opacity: 0.8; }

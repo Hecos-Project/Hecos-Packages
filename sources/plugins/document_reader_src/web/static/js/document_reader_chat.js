@@ -1,14 +1,19 @@
 /**
- * Hecos Document Reader — Chat Integration
- * Dynamically injects the "Read Document" button next to the "Download" button
- * in .chat-file-card elements when the plugin is active.
- * Never touches the preview bar.
+ * Hecos Document Reader — Chat Integration & Toolbar Launcher
+ * Injects "Read Document" onto readable file cards in chat, injects the compact
+ * Floating Mini-Player button next to the Reader toolbar button, and handles
+ * last-folder-aware file opening without hardcoding media/documents.
  */
 
 (function() {
     'use strict';
 
-    const SUPPORTED_EXTS = ['.pdf', '.txt', '.md', '.html', '.htm'];
+    const SUPPORTED_EXTS = [
+        '.pdf', '.txt', '.md', '.markdown', '.mdx', '.html', '.htm', '.docx',
+        '.py', '.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx',
+        '.json', '.yaml', '.yml', '.toml', '.ini', '.cfg', '.conf',
+        '.css', '.scss', '.sh', '.bat', '.cmd', '.ps1', '.sql', '.xml', '.csv', '.log'
+    ];
 
     function _extractCleanPath(raw) {
         if (!raw || typeof raw !== 'string') return '';
@@ -19,7 +24,7 @@
                 const val = u.searchParams.get('path');
                 if (val) p = decodeURIComponent(val);
                 else break;
-            } catch(e) {
+            } catch (e) {
                 const m = p.match(/[?&]path=([^&]+)/);
                 if (m) p = decodeURIComponent(m[1]);
                 else break;
@@ -33,9 +38,24 @@
         return p.replace(/\\/g, '/');
     }
 
-    // ── Scan for document cards and inject "Read Document" next to "Download" ─
+    // ── Keep Chat Input Toolbar Clean (Single Reader Button Only) ────────────
+    function _upgradeToolbarReaderTooltip() {
+        const toolbar = document.getElementById('input-toolbar');
+        if (!toolbar) return;
+        // Remove legacy duplicate mini-player button if present from an earlier session
+        document.getElementById('btn-toolbar-docreader-mini')?.remove();
+        const readerBtn = Array.from(toolbar.querySelectorAll('button')).find(
+            b => (b.getAttribute('onclick') || '').includes('docReaderOpenFilePicker')
+        );
+        if (readerBtn) {
+            readerBtn.title = 'Open Document Reader (Markdown, PDF, DOCX, Code & Floating Player)';
+        }
+    }
+
+    // ── Scan for document/code cards and inject "Read Document" ──────────────
     function _scanAndInject() {
-        // Find all file cards in the chat
+        _upgradeToolbarReaderTooltip();
+
         document.querySelectorAll('.chat-file-card').forEach(card => {
             if (card.querySelector('.docreader-chat-btn')) return;
 
@@ -51,15 +71,12 @@
             const actionDiv = card.querySelector('.chat-file-action');
             if (!actionDiv) return;
 
-            // Extract document path
             let rawPath = title;
             if (!rawPath) {
                 const dlLink = actionDiv.querySelector('a[href]');
                 if (dlLink) {
                     const href = dlLink.getAttribute('href') || '';
-                    if (href.includes('?path=')) {
-                        rawPath = href;
-                    }
+                    if (href.includes('?path=')) rawPath = href;
                 }
             }
             if (!rawPath) rawPath = name;
@@ -67,28 +84,12 @@
             const docPath = _extractCleanPath(rawPath);
             if (!docPath) return;
 
-            // Create "Read Document" button
             const btn = document.createElement('button');
             btn.className = 'docreader-chat-btn';
-            btn.innerHTML = '<i class="fas fa-book-reader"></i> Read Document';
-            btn.title = 'Read document aloud with TTS';
-            btn.style.cssText = `
-                background: rgba(139, 92, 246, 0.15);
-                border: 1px solid rgba(139, 92, 246, 0.35);
-                color: #c4b5fd;
-                padding: 4px 10px;
-                border-radius: 5px;
-                cursor: pointer;
-                font-size: 0.8em;
-                font-family: inherit;
-                font-weight: 500;
-                transition: all 0.2s ease;
-                display: inline-flex;
-                align-items: center;
-                gap: 5px;
-            `;
+            btn.innerHTML = '<i class="fas fa-book-reader"></i> Read';
+            btn.title = 'Open and read aloud in Document Reader';
 
-            btn.onclick = (e) => {
+            btn.onclick = async (e) => {
                 e.preventDefault();
                 e.stopPropagation();
                 let curRaw = '';
@@ -101,16 +102,12 @@
                     curRaw = (nameEl.textContent || '').trim();
                 }
                 const targetPath = _extractCleanPath(curRaw) || docPath;
+                await _ensureDocReaderLoaded();
                 if (window.DocReader && typeof window.DocReader.open === 'function') {
-                    window.DocReader.open(targetPath);
-                } else if (typeof window.openDocReader === 'function') {
-                    window.openDocReader(targetPath);
-                } else {
-                    console.error('[DocReader] Document reader not loaded');
+                    window.DocReader.open(targetPath, { resume: true });
                 }
             };
 
-            // Place immediately after the Download link, or append
             const dlBtn = actionDiv.querySelector('a[download]');
             if (dlBtn && dlBtn.nextSibling) {
                 actionDiv.insertBefore(btn, dlBtn.nextSibling);
@@ -125,7 +122,7 @@
             if (path) {
                 _ensureDocReaderLoaded().then(() => {
                     if (window.DocReader && typeof window.DocReader.open === 'function') {
-                        window.DocReader.open(_extractCleanPath(path));
+                        window.DocReader.open(_extractCleanPath(path), { resume: true });
                     }
                 });
             }
@@ -148,7 +145,7 @@
             el.remove();
         });
 
-        // Detect text tag [DOCREADER:open:PATH] in chat messages (if HTML tags were sanitized)
+        // Detect sanitized [DOCREADER:open:PATH] / [DOCREADER:stop] tags
         document.querySelectorAll('.chat-bubble, .message-content, .chat-message').forEach(bubble => {
             if (bubble._docReaderHandled) return;
             const text = bubble.innerHTML || '';
@@ -160,7 +157,7 @@
                 if (cleanP) {
                     _ensureDocReaderLoaded().then(() => {
                         if (window.DocReader && typeof window.DocReader.open === 'function') {
-                            window.DocReader.open(cleanP);
+                            window.DocReader.open(cleanP, { resume: true });
                         }
                     });
                 }
@@ -174,11 +171,10 @@
         });
     }
 
-    // ── MutationObserver to detect new cards dynamically ─────────────────────
     function _startObserver() {
-        const targetContainer = document.getElementById('chat-area') || 
-                                document.getElementById('chat') || 
-                                document.getElementById('main') || 
+        const targetContainer = document.getElementById('chat-area') ||
+                                document.getElementById('chat') ||
+                                document.getElementById('main') ||
                                 document.body;
 
         const observer = new MutationObserver((mutations) => {
@@ -195,28 +191,21 @@
             }
         });
 
-        observer.observe(targetContainer, {
-            childList: true,
-            subtree: true
-        });
+        observer.observe(targetContainer, { childList: true, subtree: true });
 
-        // Initial scan and periodic safety scans
         _scanAndInject();
         setTimeout(_scanAndInject, 500);
         setTimeout(_scanAndInject, 1500);
     }
 
-    // ── Init ─────────────────────────────────────────────────────────────────
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', _startObserver);
     } else {
         _startObserver();
     }
 
-    // Also expose scan trigger globally for external UI updates
     window.docReaderScanCards = _scanAndInject;
 
-    // ── Ensure DocReader and dependencies are loaded ──────────────────────────
     async function _ensureDocReaderLoaded() {
         if (window.DocReader && typeof window.DocReader.open === 'function') {
             return true;
@@ -225,22 +214,8 @@
             const link = document.createElement('link');
             link.rel = 'stylesheet';
             link.href = '/hpm_plugin/document_reader/web/static/css/document_reader.css?t=' + Date.now();
+            link.onerror = () => { link.href = '/static/css/document_reader.css?t=' + Date.now(); };
             document.head.appendChild(link);
-        }
-        if (typeof window.pdfjsLib === 'undefined') {
-            await new Promise((resolve) => {
-                const s = document.createElement('script');
-                s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
-                s.onload = () => {
-                    if (window.pdfjsLib) {
-                        window.pdfjsLib.GlobalWorkerOptions.workerSrc = 
-                            'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-                    }
-                    resolve();
-                };
-                s.onerror = resolve;
-                document.head.appendChild(s);
-            });
         }
         if (!window.DocReader) {
             await new Promise((resolve) => {
@@ -260,28 +235,38 @@
         return !!(window.DocReader && typeof window.DocReader.open === 'function');
     }
 
-    // Direct Reader Picker
-    window.docReaderOpenFilePicker = function() {
+    // ── Smart Reader Launcher & File Picker (Remembers Last Folder, Supports All Text/Code/Docs) ──
+    window.docReaderOpenFilePicker = async function(options) {
+        const opts = options || {};
+        const ready = await _ensureDocReaderLoaded();
+
+        // When clicked from the chat toolbar without browseDirectly:
+        // Restore or open Fullscreen Reader (automatically closes Float Mini-Player if open)
+        if (!opts.browseDirectly && ready && window.DocReader) {
+            if (typeof window.DocReader.restoreOrShowFull === 'function') {
+                await window.DocReader.restoreOrShowFull();
+            } else if (typeof window.DocReader.showHome === 'function') {
+                await window.DocReader.showHome();
+            }
+            return;
+        }
+
+        const initialDir = opts.initialPath ||
+            (window.DocReaderState ? window.DocReaderState.getLastFolder() : (localStorage.getItem('hecos_docreader_last_folder') || 'C:\\Hecos\\hecos\\media\\documents'));
+
         if (typeof HecosFilePicker !== 'undefined') {
             HecosFilePicker.open({
-                title: "Select Document to Read",
+                title: 'Open File in Document Reader',
                 mode: 'file',
-                initialPath: 'C:\\Hecos\\hecos\\media\\documents',
+                initialPath: initialDir,
                 onSelect: async function(path) {
                     if (!path) return;
-                    const ext = path.split('.').pop().toLowerCase();
-                    const supported = ['pdf', 'txt', 'md', 'html', 'htm', 'docx'];
-                    if (!supported.includes(ext)) {
-                        if (window.showToast) window.showToast('Format not supported by reader: .' + ext);
-                        return;
+                    if (window.DocReaderState) {
+                        const fld = window.DocReaderState.extractFolderFromPath(path);
+                        if (fld) window.DocReaderState.setLastFolder(fld);
                     }
-                    const ready = await _ensureDocReaderLoaded();
-                    if (ready && window.DocReader && typeof window.DocReader.open === 'function') {
-                        window.DocReader.open(path);
-                    } else if (typeof window.openDocReader === 'function') {
-                        window.openDocReader(path);
-                    } else {
-                        if (window.showToast) window.showToast('Could not launch Document Reader');
+                    if (window.DocReader && typeof window.DocReader.open === 'function') {
+                        window.DocReader.open(path, { resume: true });
                     }
                 }
             });
@@ -291,7 +276,6 @@
                 fi = document.createElement('input');
                 fi.id = 'docreader-direct-file-input';
                 fi.type = 'file';
-                fi.accept = '.pdf,.txt,.md,.html,.htm,.docx';
                 fi.style.display = 'none';
                 document.body.appendChild(fi);
                 fi.addEventListener('change', async (e) => {
@@ -304,14 +288,11 @@
                         const d = await r.json();
                         if (d.ok && d.saved_files && d.saved_files.length > 0) {
                             const savedPath = d.saved_files[0].path;
-                            const ready = await _ensureDocReaderLoaded();
-                            if (ready && window.DocReader && typeof window.DocReader.open === 'function') {
-                                window.DocReader.open(savedPath);
-                            } else if (typeof window.openDocReader === 'function') {
-                                window.openDocReader(savedPath);
+                            if (window.DocReader && typeof window.DocReader.open === 'function') {
+                                window.DocReader.open(savedPath, { resume: true });
                             }
                         }
-                    } catch(err) {
+                    } catch (err) {
                         if (window.showToast) window.showToast('Error opening file: ' + err.message);
                     }
                     fi.value = '';
@@ -322,4 +303,3 @@
     };
 
 })();
-

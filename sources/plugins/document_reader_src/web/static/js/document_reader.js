@@ -1,6 +1,6 @@
 /**
  * Hecos Document Reader — Main Controller & Public API Facade
- * Fullscreen document reader with Web Speech API TTS, Hecos Local Neural TTS, and PDF.js extraction.
+ * Universal document, Markdown, DOCX, source code, and system-wide text reader with TTS.
  */
 
 (function() {
@@ -18,6 +18,7 @@
     }
 
     const _basePath = _getBaseScriptPath();
+    let _initPromise = null;
 
     async function _loadScript(fileName) {
         return new Promise((resolve) => {
@@ -30,89 +31,109 @@
     }
 
     async function _ensureModulesLoaded() {
-        if (!window.DocReaderState) await _loadScript('docreader_state.js');
-        if (!window.DocReaderLoader) await _loadScript('docreader_loader.js');
-        if (!window.DocReaderAudio) await _loadScript('docreader_audio.js');
-        if (!window.DocReaderUI) await _loadScript('docreader_ui.js');
+        if (!_initPromise) {
+            _initPromise = (async () => {
+                if (!window.DocReaderState) await _loadScript('docreader_state.js');
+                if (!window.DocReaderLoader) await _loadScript('docreader_loader.js');
+                if (!window.DocReaderAudio) await _loadScript('docreader_audio.js');
+                if (!window.DocReaderUI) await _loadScript('docreader_ui.js');
+                if (!window.DocReaderMiniPlayer) await _loadScript('docreader_miniplayer.js');
+                // Ensure overlay config & voice presets are initialized at least once even before fullscreen open
+                if (window.DocReaderUI && !document.getElementById('docreader-overlay')) {
+                    window.DocReaderUI.createOverlay();
+                }
+            })();
+        }
+        return _initPromise;
     }
 
-    // Immediately trigger module load in the background
     _ensureModulesLoaded();
 
     function _getState() {
         return (window.DocReaderState && window.DocReaderState.state) ? window.DocReaderState.state : {};
     }
 
+    function _sanitizePath(raw) {
+        if (typeof raw !== 'string') return '';
+        let filePath = raw.trim();
+        while (filePath.includes('?path=')) {
+            try {
+                const u = new URL(filePath, window.location.origin);
+                const p = u.searchParams.get('path');
+                if (p) filePath = decodeURIComponent(p);
+                else break;
+            } catch (e) {
+                const m = filePath.match(/[?&]path=([^&]+)/);
+                if (m) filePath = decodeURIComponent(m[1]);
+                else break;
+            }
+        }
+        if (filePath.startsWith('file:///')) {
+            filePath = decodeURIComponent(filePath.substring(8));
+        } else if (filePath.startsWith('file://')) {
+            filePath = decodeURIComponent(filePath.substring(7));
+        }
+        return filePath.replace(/\\/g, '/');
+    }
+
     // ── Public API ───────────────────────────────────────────────────────────
     window.DocReader = {
-        // Open the reader with a document path
-        open: async function(filePath) {
+        open: async function(filePath, options = {}) {
             await _ensureModulesLoaded();
             const STATE = _getState();
 
-            if (!filePath) {
-                console.error('[DocReader] open called with empty filePath');
-                return;
+            // Mutual exclusion: close Float Mini-Player whenever Fullscreen Reader opens
+            if (window.DocReaderMiniPlayer && typeof window.DocReaderMiniPlayer.close === 'function') {
+                window.DocReaderMiniPlayer.close();
             }
 
-            // Clean, unwrap, and sanitize filePath
-            if (typeof filePath === 'string') {
-                filePath = filePath.trim();
-                while (filePath.includes('?path=')) {
-                    try {
-                        const u = new URL(filePath, window.location.origin);
-                        const p = u.searchParams.get('path');
-                        if (p) filePath = decodeURIComponent(p);
-                        else break;
-                    } catch(e) {
-                        const m = filePath.match(/[?&]path=([^&]+)/);
-                        if (m) filePath = decodeURIComponent(m[1]);
-                        else break;
-                    }
-                }
-                if (filePath.startsWith('file:///')) {
-                    filePath = decodeURIComponent(filePath.substring(8));
-                } else if (filePath.startsWith('file://')) {
-                    filePath = decodeURIComponent(filePath.substring(7));
-                }
-                filePath = filePath.replace(/\\/g, '/');
+            if (!filePath || typeof filePath !== 'string' || !filePath.trim()) {
+                return this.showHome();
             }
 
-            // Immediately stop current playback and clear all caches
+            filePath = _sanitizePath(filePath);
+            let targetAnchor = options.anchor || '';
+            if (filePath.includes('#')) {
+                const hashSplit = filePath.split('#');
+                filePath = hashSplit[0];
+                if (!targetAnchor) targetAnchor = hashSplit.slice(1).join('#');
+            }
+
+            // Check saved resume position before clearing state
+            let resumeIdx = 0;
+            if (typeof options.startIndex === 'number') {
+                resumeIdx = options.startIndex;
+            } else if (options.resume !== false && window.DocReaderState) {
+                const saved = window.DocReaderState.getRecentEntry(filePath);
+                if (saved && saved.currentIndex > 0) {
+                    resumeIdx = saved.currentIndex;
+                }
+            }
+
             this.stop();
             STATE._audioCache.clear();
             STATE._prefetchSet.clear();
             STATE.sentences = [];
             STATE.pages = [];
             if (STATE.pdfDoc && typeof STATE.pdfDoc.destroy === 'function') {
-                try { STATE.pdfDoc.destroy(); } catch(e) {}
+                try { STATE.pdfDoc.destroy(); } catch (e) {}
                 STATE.pdfDoc = null;
             }
 
-            // Establish fresh document session ID to discard any in-flight async tasks
             const sessionId = Date.now();
             STATE._sessionId = sessionId;
             STATE.currentPath = filePath;
+            STATE.currentFilename = filePath.split('/').pop() || 'Document';
             STATE.isOpen = true;
+            STATE.isHomeView = false;
             STATE.currentIndex = 0;
 
             const overlay = window.DocReaderUI ? window.DocReaderUI.createOverlay() : document.getElementById('docreader-overlay');
             if (overlay) overlay.classList.add('active');
-
-            let filename = filePath.split('/').pop() || 'document.pdf';
-            let displayFilename = filename;
-            if (/^[A-Za-z]:/i.test(displayFilename)) {
-                displayFilename = displayFilename.substring(2);
-                const lastUnder = displayFilename.lastIndexOf('documents');
-                if (lastUnder !== -1) {
-                    displayFilename = displayFilename.substring(lastUnder + 9);
-                }
-            }
-            const filenameEl = document.getElementById('docreader-filename');
-            if (filenameEl) filenameEl.textContent = displayFilename || filename;
-
             if (window.DocReaderUI) {
+                window.DocReaderUI.closePopovers();
                 window.DocReaderUI.updateSpeedUI(STATE.rate || 1.0);
+                window.DocReaderUI.updateHeaderMeta();
             }
 
             const contentEl = document.getElementById('docreader-content');
@@ -122,56 +143,285 @@
                 contentEl.innerHTML = `
                     <div class="docreader-loading" id="docreader-loading">
                         <div class="docreader-spinner"></div>
-                        <div class="docreader-loading-text">Loading document...</div>
+                        <div class="docreader-loading-text">Loading ${_sanitizePath(STATE.currentFilename)}...</div>
                     </div>
                 `;
             }
 
             try {
-                const ext = (filename.match(/\.([a-z0-9]+)$/i) || ['', 'pdf'])[1].toLowerCase();
-                const cleanFile = filePath.split('#')[0];
-                const hash = filePath.includes('#') ? ('#' + filePath.split('#')[1]) : '';
-                const sep = cleanFile.includes('?') ? '&' : '?';
-                const apiUrl = (cleanFile.startsWith('http://') || cleanFile.startsWith('https://'))
-                    ? `${cleanFile}${sep}_t=${sessionId}${hash}`
-                    : `/api/local_file?path=${encodeURIComponent(cleanFile)}&_t=${sessionId}${hash}`;
-                
-                let docData;
-                if (ext === 'pdf') {
-                    docData = await window.DocReaderLoader.loadPDFDocument(apiUrl, sessionId);
-                } else {
-                    docData = await window.DocReaderLoader.loadTextDocument(apiUrl, ext, filePath);
-                }
-
+                const docData = await window.DocReaderLoader.loadAnyDocument(filePath, sessionId);
                 if (STATE._sessionId !== sessionId) return;
 
-                if (!docData || !docData.pages || docData.pages.length === 0) {
+                if (!docData || (!docData.pages?.length && !docData.codeLines?.length)) {
                     contentEl.innerHTML = `
                         <div class="docreader-loading">
                             <i class="fas fa-exclamation-triangle" style="font-size:2em; color:#fbbf24;"></i>
-                            <div class="docreader-loading-text">No content found in this document.</div>
+                            <div class="docreader-loading-text">No readable content found in this file.</div>
                         </div>
                     `;
                     return;
                 }
 
-                STATE.pages = docData.pages;
+                STATE.pages = docData.pages || [];
                 STATE.docData = docData;
                 STATE.pdfDoc = docData.pdfDoc || null;
-                if (window.DocReaderUI) {
-                    window.DocReaderUI.renderContent(docData, sessionId);
-                    window.DocReaderUI.updateStatus('ready', 'Ready');
-                }
 
+                if (window.DocReaderUI) {
+                    window.DocReaderUI.renderContent(docData, sessionId, targetAnchor ? 0 : resumeIdx);
+                    if (targetAnchor && typeof window.DocReaderUI.scrollToAnchor === 'function') {
+                        setTimeout(() => window.DocReaderUI.scrollToAnchor(targetAnchor), 50);
+                        window.DocReaderUI.updateStatus('ready', 'Ready');
+                    } else if (resumeIdx > 0 && resumeIdx < STATE.sentences.length) {
+                        window.DocReaderUI.updateStatus('ready', `Resumed (${resumeIdx + 1}/${STATE.sentences.length})`);
+                    } else {
+                        window.DocReaderUI.updateStatus('ready', 'Ready');
+                    }
+                }
             } catch (e) {
                 if (STATE._sessionId !== sessionId) return;
-                console.error('[DocReader] Failed to load document:', e);
+                console.error('[DocReader] Failed to load file:', e);
                 contentEl.innerHTML = `
                     <div class="docreader-loading">
                         <i class="fas fa-exclamation-triangle" style="font-size:2em; color:#ef4444;"></i>
-                        <div class="docreader-loading-text">Failed to load document: ${e.message}</div>
+                        <div class="docreader-loading-text">${e.message || 'Failed to load document'} — use <strong>Open</strong> or <strong>Folders</strong> in the top bar to pick another file.</div>
                     </div>
                 `;
+            }
+        },
+
+        showHome: async function() {
+            await _ensureModulesLoaded();
+            // Mutual exclusion: close Float Mini-Player whenever Fullscreen Reader opens
+            if (window.DocReaderMiniPlayer && typeof window.DocReaderMiniPlayer.close === 'function') {
+                window.DocReaderMiniPlayer.close();
+            }
+            const STATE = _getState();
+            const overlay = window.DocReaderUI ? window.DocReaderUI.createOverlay() : document.getElementById('docreader-overlay');
+            if (overlay) overlay.classList.add('active');
+            STATE.isOpen = true;
+            if (window.DocReaderUI) {
+                window.DocReaderUI.closePopovers();
+                await window.DocReaderUI.renderHomeView();
+            }
+        },
+
+        hideFullscreen: function() {
+            const STATE = _getState();
+            const overlay = document.getElementById('docreader-overlay');
+            if (overlay) overlay.classList.remove('active');
+            STATE.isOpen = false;
+            const tooltip = document.getElementById('docreader-selection-tooltip');
+            if (tooltip) tooltip.classList.remove('visible');
+            const hud = document.getElementById('docreader-readalong-hud');
+            if (hud) hud.classList.remove('visible');
+            if (window.DocReaderUI) window.DocReaderUI.closePopovers();
+        },
+
+        restoreOrShowFull: async function() {
+            await _ensureModulesLoaded();
+            if (window.DocReaderMiniPlayer && typeof window.DocReaderMiniPlayer.close === 'function') {
+                window.DocReaderMiniPlayer.close();
+            }
+            const STATE = _getState();
+            if (STATE.currentPath && STATE.sentences.length > 0) {
+                const overlay = window.DocReaderUI ? window.DocReaderUI.createOverlay() : document.getElementById('docreader-overlay');
+                if (overlay) overlay.classList.add('active');
+                STATE.isOpen = true;
+                STATE.isHomeView = false;
+                if (window.DocReaderUI) {
+                    window.DocReaderUI.closePopovers();
+                    window.DocReaderUI.updateHeaderMeta();
+                    window.DocReaderUI.updatePlayBtn();
+                    window.DocReaderUI.updateProgress();
+                    if (STATE.isReading) window.DocReaderUI.highlightSentence(STATE.currentIndex);
+                }
+            } else if (STATE.currentPath) {
+                await this.open(STATE.currentPath, { resume: true });
+            } else {
+                await this.showHome();
+            }
+        },
+
+        browseFiles: async function(explicitInitialFolder) {
+            await _ensureModulesLoaded();
+            let startDir = explicitInitialFolder || (window.DocReaderState ? window.DocReaderState.getLastFolder() : 'C:\\Hecos\\hecos\\media');
+            if (/^[A-Za-z]:/.test(startDir)) {
+                startDir = startDir.replace(/\//g, '\\').replace(/\\+$/, '');
+                if (/^[A-Za-z]:$/.test(startDir)) startDir += '\\';
+            }
+
+            if (typeof window.HecosFilePicker === 'undefined') {
+                await new Promise((resolve) => {
+                    const s = document.createElement('script');
+                    s.src = '/static/js/hecos_file_picker.js';
+                    s.onload = resolve;
+                    s.onerror = resolve;
+                    document.head.appendChild(s);
+                });
+            }
+
+            if (typeof window.HecosFilePicker !== 'undefined') {
+                window.HecosFilePicker.close();
+                window.HecosFilePicker.open({
+                    title: 'Open File in Document Reader',
+                    mode: 'file',
+                    initialPath: startDir,
+                    onSelect: (chosenPath) => {
+                        if (!chosenPath) return;
+                        if (window.DocReaderState) {
+                            const fld = window.DocReaderState.extractFolderFromPath(chosenPath);
+                            if (fld) window.DocReaderState.setLastFolder(fld);
+                        }
+                        this.open(chosenPath, { resume: true });
+                    }
+                });
+                return;
+            }
+
+            if (typeof window.docReaderOpenFilePicker === 'function') {
+                window.docReaderOpenFilePicker({ browseDirectly: true, initialPath: startDir });
+            }
+        },
+
+        prevSiblingFile: function() {
+            const STATE = _getState();
+            if (!Array.isArray(STATE.siblings) || STATE.siblingIndex <= 0) return;
+            const target = STATE.siblings[STATE.siblingIndex - 1];
+            if (target && target.path) {
+                this.open(target.path, { resume: true });
+            }
+        },
+
+        nextSiblingFile: function() {
+            const STATE = _getState();
+            if (!Array.isArray(STATE.siblings) || STATE.siblingIndex < 0 || STATE.siblingIndex >= STATE.siblings.length - 1) return;
+            const target = STATE.siblings[STATE.siblingIndex + 1];
+            if (target && target.path) {
+                this.open(target.path, { resume: true });
+            }
+        },
+
+        reloadCurrent: function(silent = false) {
+            const STATE = _getState();
+            if (!STATE.currentPath) return;
+            const curIdx = STATE.currentIndex || 0;
+            this.open(STATE.currentPath, { startIndex: curIdx }).then(() => {
+                if (!silent && window.showToast) {
+                    window.showToast('↻ Reloaded file from disk', 'info');
+                }
+            });
+        },
+
+        openInMonaco: function() {
+            const STATE = _getState();
+            if (!STATE.currentPath) return;
+            if (this.isReading()) {
+                this.stop();
+            }
+            if (window._HecosWorkspaceShared && typeof window._HecosWorkspaceShared.openMonacoModal === 'function') {
+                window._HecosWorkspaceShared.openMonacoModal(STATE.currentPath);
+                return;
+            }
+            window.open(`/drive/editor?path=${encodeURIComponent(STATE.currentPath)}`, '_blank', 'noopener');
+        },
+
+        setCodeBlockMode: function(mode) {
+            if (!['announce', 'skip', 'read'].includes(mode)) return;
+            const STATE = _getState();
+            STATE.codeBlockMode = mode;
+            STATE._audioCache.clear();
+
+            // Update existing Markdown code block sentence entries dynamically
+            STATE.sentences.forEach(s => {
+                if (!s.isCodeBlock) return;
+                if (mode === 'skip') {
+                    s.skipInFlow = true;
+                    s.speechText = `Code block, ${s.codeLines || 1} lines.`;
+                } else if (mode === 'read') {
+                    s.skipInFlow = false;
+                    s.speechText = (s.rawCode || '').replace(/[{}()[\];]/g, ' ').replace(/\s+/g, ' ').trim();
+                } else {
+                    s.skipInFlow = false;
+                    const langPart = (s.codeLang && s.codeLang !== 'code') ? ` in ${s.codeLang}` : '';
+                    s.speechText = `Code block${langPart}, ${s.codeLines || 1} line${s.codeLines === 1 ? '' : 's'}.`;
+                }
+            });
+
+            if (window.DocReaderUI) window.DocReaderUI.saveConfig();
+        },
+
+        setCodeFileMode: function(mode) {
+            if (!['all', 'comments'].includes(mode)) return;
+            const STATE = _getState();
+            const wasReading = STATE.isReading;
+            this.stop();
+            STATE.codeFileMode = mode;
+            STATE._audioCache.clear();
+            if (STATE.docType === 'code' && STATE.docData && window.DocReaderUI) {
+                window.DocReaderUI.renderContent(STATE.docData, STATE._sessionId, 0);
+            }
+            if (window.DocReaderUI) window.DocReaderUI.saveConfig();
+            if (wasReading && STATE.sentences.length > 0) {
+                this.readFromIndex(0);
+            }
+        },
+
+        speakText: async function(text, sourceLabel = 'External Text') {
+            await _ensureModulesLoaded();
+            if (!text || !String(text).trim()) return false;
+            if (window.DocReaderAudio) {
+                return window.DocReaderAudio.speakAdhocText(String(text).trim(), sourceLabel, 0);
+            }
+            return false;
+        },
+
+        readOSClipboard: async function() {
+            await _ensureModulesLoaded();
+            let text = '';
+            try {
+                const res = await fetch('/hecos/api/plugins/document_reader/clipboard', { cache: 'no-store' });
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data.ok && data.text) text = data.text;
+                }
+            } catch (e) {}
+
+            if (!text && navigator.clipboard && typeof navigator.clipboard.readText === 'function') {
+                try { text = await navigator.clipboard.readText(); } catch (e2) {}
+            }
+
+            if (!text || !text.trim()) {
+                if (window.showToast) window.showToast('Clipboard is empty or contains no text', 'warning');
+                return false;
+            }
+            return this.speakText(text, 'Clipboard');
+        },
+
+        setClipboardWatch: async function(enabled) {
+            await _ensureModulesLoaded();
+            const STATE = _getState();
+            STATE.clipboardWatch = !!enabled;
+            try {
+                const res = await fetch('/hecos/api/plugins/document_reader/clipboard_watch', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ enabled: !!enabled })
+                });
+                if (res.ok) {
+                    const d = await res.json();
+                    if (d.hotkey_status) STATE.hotkeyStatus = d.hotkey_status;
+                }
+            } catch (e) {}
+            if (window.DocReaderState) {
+                window.DocReaderState.notifySubscribers('clipboard_watch', STATE.clipboardWatch);
+            }
+            return STATE.clipboardWatch;
+        },
+
+        openMiniPlayer: async function() {
+            await _ensureModulesLoaded();
+            if (window.DocReaderMiniPlayer && typeof window.DocReaderMiniPlayer.open === 'function') {
+                return window.DocReaderMiniPlayer.open();
             }
         },
 
@@ -185,6 +435,7 @@
             const overlay = document.getElementById('docreader-overlay');
             if (overlay) overlay.classList.remove('active');
             STATE.isOpen = false;
+            STATE.isHomeView = false;
             STATE.sentences = [];
             STATE.pages = [];
             STATE.currentPath = null;
@@ -200,6 +451,7 @@
             if (tooltip) tooltip.classList.remove('visible');
             const hud = document.getElementById('docreader-readalong-hud');
             if (hud) hud.classList.remove('visible');
+            if (window.DocReaderUI) window.DocReaderUI.closePopovers();
             document.querySelectorAll('.docreader-page-card.reading-page').forEach(c => c.classList.remove('reading-page'));
         },
 
@@ -227,13 +479,23 @@
                     window.DocReaderUI.updatePlayBtn();
                     window.DocReaderUI.updateStatus('reading', 'Reading...');
                 }
+            } else if (Array.isArray(STATE._adhocQueue) && STATE._adhocQueue.length > 0 && window.DocReaderAudio) {
+                const label = STATE.sourceLabel || 'External Text';
+                const joined = STATE._adhocQueue.map(u => u.text).join(' ');
+                window.DocReaderAudio.speakAdhocText(joined, label, STATE._adhocIndex || 0);
+            } else if (STATE.sentences.length > 0) {
+                this.readFromIndex(STATE.currentIndex || 0);
             } else {
-                this.readFromIndex(STATE.currentIndex);
+                this.readOSClipboard();
             }
         },
 
-        stop: function() {
+        stop: function(fromSSE = false) {
             const STATE = _getState();
+            if (!fromSSE && STATE._bgNativeReading) {
+                fetch('/hecos/api/plugins/document_reader/stop', { method: 'POST' }).catch(() => {});
+            }
+            STATE._bgNativeReading = false;
             if (window.DocReaderState) window.DocReaderState.clearColdLoadTracker();
             if (window.DocReaderAudio) window.DocReaderAudio.stopAudio();
             STATE.isReading = false;
@@ -242,6 +504,7 @@
             if (window.DocReaderUI) {
                 window.DocReaderUI.highlightSentence(-1, true);
                 window.DocReaderUI.updatePlayBtn();
+                window.DocReaderUI.updateProgress();
                 window.DocReaderUI.updateStatus('ready', 'Ready');
             }
             const hud = document.getElementById('docreader-readalong-hud');
@@ -260,8 +523,9 @@
         readFromIndex: function(index) {
             const STATE = _getState();
             this.stop();
+            if (STATE.sentences.length === 0) return;
             STATE.isReading = true;
-            STATE.currentIndex = index;
+            STATE.currentIndex = Math.max(0, Math.min(STATE.sentences.length - 1, index));
             if (window.DocReaderUI) {
                 window.DocReaderUI.updatePlayBtn();
                 window.DocReaderUI.updateStatus('reading', 'Reading...');
@@ -284,11 +548,19 @@
                 }
             };
 
-            readNext(index);
+            readNext(STATE.currentIndex);
         },
 
         prevSentence: function() {
             const STATE = _getState();
+            if (Array.isArray(STATE._adhocQueue) && STATE._adhocQueue.length > 0 && window.DocReaderAudio) {
+                const target = Math.max(0, (STATE._adhocIndex || 0) - 1);
+                const queueCopy = STATE._adhocQueue.map(u => u.text).join(' ');
+                const label = STATE.sourceLabel || 'External Text';
+                window.DocReaderAudio.speakAdhocText(queueCopy, label, target);
+                return;
+            }
+            if (STATE.sentences.length === 0) return;
             const wasReading = STATE.isReading;
             this.stop();
             STATE.currentIndex = Math.max(0, STATE.currentIndex - 1);
@@ -303,6 +575,14 @@
 
         nextSentence: function() {
             const STATE = _getState();
+            if (Array.isArray(STATE._adhocQueue) && STATE._adhocQueue.length > 0 && window.DocReaderAudio) {
+                const target = Math.min(STATE._adhocQueue.length - 1, (STATE._adhocIndex || 0) + 1);
+                const queueCopy = STATE._adhocQueue.map(u => u.text).join(' ');
+                const label = STATE.sourceLabel || 'External Text';
+                window.DocReaderAudio.speakAdhocText(queueCopy, label, target);
+                return;
+            }
+            if (STATE.sentences.length === 0) return;
             const wasReading = STATE.isReading;
             this.stop();
             STATE.currentIndex = Math.min(STATE.sentences.length - 1, STATE.currentIndex + 1);
@@ -328,15 +608,15 @@
             const range = sel.getRangeAt(0);
             const startNode = range.startContainer;
 
-            let sentenceEl = startNode.nodeType === Node.TEXT_NODE 
-                ? startNode.parentElement 
+            let sentenceEl = startNode.nodeType === Node.TEXT_NODE
+                ? startNode.parentElement
                 : startNode;
             while (sentenceEl && !sentenceEl.classList?.contains('docreader-sentence')) {
                 sentenceEl = sentenceEl.parentElement;
             }
 
             if (sentenceEl && sentenceEl.dataset.sentenceIdx !== undefined) {
-                const idx = parseInt(sentenceEl.dataset.sentenceIdx);
+                const idx = parseInt(sentenceEl.dataset.sentenceIdx, 10);
                 this.readFromIndex(idx);
             }
 
@@ -345,22 +625,30 @@
         },
 
         seekProgress: function(e) {
-            const STATE = _getState();
             const bar = document.getElementById('docreader-progress-bar');
-            if (!bar || STATE.sentences.length === 0) return;
-            
+            if (!bar) return;
             const rect = bar.getBoundingClientRect();
-            const pct = (e.clientX - rect.left) / rect.width;
-            const idx = Math.floor(pct * STATE.sentences.length);
-            
+            const pct = Math.max(0, Math.min(0.999, (e.clientX - rect.left) / rect.width));
+            this.seekToFraction(pct);
+        },
+
+        seekToFraction: function(pct) {
+            const STATE = _getState();
+            if (Array.isArray(STATE._adhocQueue) && STATE._adhocQueue.length > 0 && window.DocReaderAudio) {
+                const idx = Math.max(0, Math.min(STATE._adhocQueue.length - 1, Math.floor(pct * STATE._adhocQueue.length)));
+                const queueCopy = STATE._adhocQueue.map(u => u.text).join(' ');
+                window.DocReaderAudio.speakAdhocText(queueCopy, STATE.sourceLabel || 'External Text', idx);
+                return;
+            }
+            if (STATE.sentences.length === 0) return;
+            const idx = Math.max(0, Math.min(STATE.sentences.length - 1, Math.floor(pct * STATE.sentences.length)));
             const wasReading = STATE.isReading;
             this.stop();
-            STATE.currentIndex = Math.max(0, Math.min(STATE.sentences.length - 1, idx));
+            STATE.currentIndex = idx;
             if (window.DocReaderUI) {
                 window.DocReaderUI.highlightSentence(STATE.currentIndex);
                 window.DocReaderUI.updateProgress();
             }
-            
             if (wasReading) {
                 this.readFromIndex(STATE.currentIndex);
             }
@@ -372,7 +660,7 @@
             if (isNaN(rate)) rate = 1.0;
             rate = Math.max(0.5, Math.min(3.0, Math.round(rate * 100) / 100));
             STATE.rate = rate;
-            
+
             if (window.DocReaderUI) {
                 window.DocReaderUI.updateSpeedUI(rate);
             }
@@ -382,7 +670,7 @@
             } else if (STATE.voiceSource === 'browser' && STATE.isReading && !STATE.isPaused) {
                 clearTimeout(this._speedRestartTimer);
                 this._speedRestartTimer = setTimeout(() => {
-                    if (STATE.isReading && !STATE.isPaused) {
+                    if (STATE.isReading && !STATE.isPaused && STATE.sentences.length > 0 && !STATE._adhocQueue) {
                         const idx = STATE.currentIndex;
                         this.stop();
                         this.readFromIndex(idx);
@@ -440,6 +728,7 @@
             STATE.audioVoice = 'default';
 
             if (window.DocReaderUI) {
+                window.DocReaderUI.populateEngineSelect();
                 window.DocReaderUI.populateVoiceAndPresetSelect();
                 window.DocReaderUI.saveConfig();
             }
@@ -448,7 +737,7 @@
             STATE._audioCache.clear();
             STATE._prefetchSet.clear();
 
-            if (STATE.isReading && !STATE.isPaused) {
+            if (STATE.isReading && !STATE.isPaused && STATE.sentences.length > 0 && !STATE._adhocQueue) {
                 const idx = STATE.currentIndex;
                 this.stop();
                 this.readFromIndex(idx);
@@ -482,9 +771,12 @@
             STATE._pendingEngineSwitch = true;
             STATE._audioCache.clear();
             STATE._prefetchSet.clear();
-            if (window.DocReaderUI) window.DocReaderUI.saveConfig();
+            if (window.DocReaderUI) {
+                window.DocReaderUI.syncVoiceUI();
+                window.DocReaderUI.saveConfig();
+            }
 
-            if (STATE.isReading && !STATE.isPaused) {
+            if (STATE.isReading && !STATE.isPaused && STATE.sentences.length > 0 && !STATE._adhocQueue) {
                 const idx = STATE.currentIndex;
                 this.stop();
                 this.readFromIndex(idx);
@@ -497,9 +789,12 @@
             STATE._pendingEngineSwitch = true;
             STATE._audioCache.clear();
             STATE._prefetchSet.clear();
-            if (window.DocReaderUI) window.DocReaderUI.saveConfig();
+            if (window.DocReaderUI) {
+                window.DocReaderUI.populatePresetSelect();
+                window.DocReaderUI.saveConfig();
+            }
 
-            if (STATE.isReading && !STATE.isPaused) {
+            if (STATE.isReading && !STATE.isPaused && STATE.sentences.length > 0 && !STATE._adhocQueue) {
                 const idx = STATE.currentIndex;
                 this.stop();
                 this.readFromIndex(idx);
@@ -543,7 +838,7 @@
             if (container) {
                 container.className = `docreader-pages-container docreader-view-${mode}`;
             }
-            document.querySelectorAll('.docreader-view-btn').forEach(btn => {
+            document.querySelectorAll('#docreader-view-modes .docreader-view-btn').forEach(btn => {
                 btn.classList.toggle('active', btn.id === `docreader-mode-${mode}`);
             });
             if (STATE.sentences[STATE.currentIndex] && window.DocReaderUI) {
@@ -569,16 +864,61 @@
         }
     };
 
-    // ── Listen for SSE events from the backend ───────────────────────────────
-    if (window.addEventListener) {
+    // ── Register SSE Listeners for Global Hotkey & External Text Reading ──────
+    function _registerSSEBridge() {
+        window._hecosSSEHandlers = window._hecosSSEHandlers || {};
+
+        // Native background hotkey status (never pops open any window!)
+        window._hecosSSEHandlers.docreader_bg_status = (ev) => {
+            const STATE = _getState();
+            if (ev && ev.reading) {
+                // Pause any active browser playback so two voices never collide
+                if (STATE.isReading) {
+                    window.DocReader.stop(true);
+                }
+                STATE._bgNativeReading = true;
+                STATE.isReading = true;
+                STATE.isPaused = false;
+                STATE.sourceLabel = 'Hotkey Selection';
+                if (window.DocReaderUI) {
+                    window.DocReaderUI.updatePlayBtn();
+                    window.DocReaderUI.updateStatus('reading', 'Reading selection...');
+                }
+                if (window.DocReaderState) window.DocReaderState.notifySubscribers('bg_status', ev);
+            } else {
+                STATE._bgNativeReading = false;
+                STATE.isReading = false;
+                STATE.isPaused = false;
+                if (window.DocReaderUI) {
+                    window.DocReaderUI.updatePlayBtn();
+                    window.DocReaderUI.updateStatus('ready', 'Ready');
+                }
+                if (window.DocReaderState) window.DocReaderState.notifySubscribers('bg_status', ev);
+            }
+        };
+
+        window._hecosSSEHandlers.docreader_speak = (ev) => {
+            if (!ev || !ev.text) return;
+            if (window.DocReaderMiniPlayer && typeof window.DocReaderMiniPlayer.shouldHandleGlobalSSE === 'function') {
+                if (!window.DocReaderMiniPlayer.shouldHandleGlobalSSE()) return;
+            }
+            window.DocReader.speakText(ev.text, 'External Text');
+        };
+
+        window._hecosSSEHandlers.docreader_stop = () => {
+            window.DocReader.stop(true);
+        };
+
         window.addEventListener('hecos_sse', function(e) {
             if (!e.detail) return;
             if (e.detail.type === 'document_reader_open' && e.detail.path) {
                 window.DocReader.open(e.detail.path);
             } else if (e.detail.type === 'document_reader_stop') {
-                window.DocReader.stop();
+                window.DocReader.stop(true);
             }
         });
     }
+
+    _registerSSEBridge();
 
 })();
