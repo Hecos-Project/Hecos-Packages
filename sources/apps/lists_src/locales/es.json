@@ -48,5 +48,14 @@
     "lists_priority": "Prioridad",
     "lists_prio_none": "—",
     "lists_label": "Etiqueta",
-    "lists_add_btn": "Agregar"
+    "lists_add_btn": "Agregar",
+    "lists_ai_section_title": "Enrutamiento IA & Guardia Anti-Alucinación (Transparente)",
+    "lists_ai_section_desc": "Inspecciona, edita, desactiva o restablece las directivas enviadas a la IA para el Gestor de Listas y la guardia en tiempo de ejecución.",
+    "lists_routing_override_title": "Instrucciones Dinámicas de Enrutamiento [LISTS] (Override)",
+    "lists_routing_override_desc": "Inyectadas en ### DYNAMIC ROUTING RULES ### ([LISTS]) y sincronizadas en hecos/hpm/lists/routing_override.yaml.",
+    "lists_anti_hallucination_title": "Guardia Anti-Alucinación del Gestor de Listas",
+    "lists_anti_hallucination_desc": "Intercepta turnos donde pides gestionar listas pero la IA no ejecuta ninguna herramienta LISTS__* ni comando directo /list*.",
+    "lists_reset_default": "Restablecer Predeterminado",
+    "lists_ai_saved": "✅ Ajustes IA de Listas guardados y sincronizados.",
+    "lists_ai_save_err": "⚠️ Error al guardar los ajustes IA de Listas."
 }

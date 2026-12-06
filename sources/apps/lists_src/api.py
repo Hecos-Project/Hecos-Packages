@@ -7,12 +7,79 @@ from flask import Blueprint, request, jsonify
 from hecos.core.logging import logger
 
 lists_bp = Blueprint("lists", __name__, url_prefix="/api/lists")
+lists_cfg_bp = Blueprint("lists_plugin_config", __name__, url_prefix="/hecos/api/plugins/lists")
 
-def init_plugin_routes(app, cfg_mgr, root_dir, logger):
-    """Registers the lists blueprint on the Flask app (idempotent)."""
+
+@lists_cfg_bp.route("/config", methods=["GET"])
+def get_lists_plugin_config():
+    try:
+        from hecos.hpm.lists.lists_config.config_manager import get_lists_config
+        from hecos.hpm.lists.defaults import get_lists_ui_defaults
+        return jsonify({
+            "ok": True,
+            "config": get_lists_config(),
+            "defaults": get_lists_ui_defaults(),
+        })
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@lists_cfg_bp.route("/config", methods=["POST"])
+def post_lists_plugin_config():
+    try:
+        from hecos.hpm.lists.lists_config.config_manager import (
+            get_lists_config,
+            save_lists_section,
+        )
+        from hecos.hpm.lists.defaults import get_lists_ui_defaults
+        payload = request.get_json(force=True) or {}
+        if isinstance(payload.get("lists"), dict):
+            payload = payload["lists"]
+
+        allowed_fields = {
+            "export_folder",
+            "default_icon",
+            "max_items_per_list",
+            "max_lists",
+            "show_completed",
+            "routing_override_enabled",
+            "routing_override_prompt",
+            "anti_hallucination_guard_enabled",
+            "anti_hallucination_prompt",
+        }
+        updates = {k: v for k, v in payload.items() if k in allowed_fields}
+        if updates:
+            if not save_lists_section(updates):
+                return jsonify({"ok": False, "error": "Configuration validation or save failed."}), 400
+            try:
+                from hecos.hpm.lists.main import tools as lists_tools
+                lists_tools._cfg = get_lists_config()
+            except Exception:
+                pass
+
+        return jsonify({
+            "ok": True,
+            "config": get_lists_config(),
+            "defaults": get_lists_ui_defaults(),
+        })
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+def init_plugin_routes(app, cfg_mgr, root_dir, log_arg=None):
+    """Registers the lists and config blueprints on the Flask app (idempotent)."""
+    log = log_arg or logger
     if "lists" not in app.blueprints:
         app.register_blueprint(lists_bp)
-        logger.debug("LISTS", "API blueprint registered at /api/lists")
+        log.debug("LISTS", "API blueprint registered at /api/lists")
+    if "lists_plugin_config" not in app.blueprints:
+        app.register_blueprint(lists_cfg_bp)
+        log.debug("LISTS", "Config blueprint registered at /hecos/api/plugins/lists")
+
+
+def register_routes(app):
+    """Backwards-compatible route registration helper called by main.on_load()."""
+    init_plugin_routes(app, None, None, logger)
 
 # ── Lists CRUD ────────────────────────────────────────────────────────────────
 

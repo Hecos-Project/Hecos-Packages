@@ -559,10 +559,11 @@
             // if previously selected list still exists, refresh items
             if (_lw_activeId && _lw_lists.find(l => l.id === _lw_activeId)) {
                 await _lwFetchItems(_lw_activeId);
-            } else if (_lw_lists.length > 0 && !_lw_activeId) {
-                // auto-select first list
-                _lwSelectList(_lw_lists[0].id);
-            } else if (_lw_lists.length === 0) {
+            } else if (_lw_lists.length > 0) {
+                await _lwSelectList(_lw_lists[0].id);
+            } else {
+                _lw_activeId = null;
+                localStorage.removeItem('hecos-lw-active');
                 _lwShowPlaceholder();
             }
         } catch(e) {
@@ -919,7 +920,15 @@
         _lwApplyCollapsed(_lw_collapsed);
         _lwFetchLists();
         _lwFetchCategories();
-        setInterval(_lwFetchLists, 60000);
+        if (window._lwPollTimer) clearInterval(window._lwPollTimer);
+        window._lwPollTimer = setInterval(_lwFetchLists, 60000);
+
+        window.listsWidget = {
+            refresh: async function() {
+                await _lwFetchLists();
+                await _lwFetchCategories();
+            }
+        };
 
         // -- Resizer logic --
         const resizer = document.getElementById('lw-items-resizer');

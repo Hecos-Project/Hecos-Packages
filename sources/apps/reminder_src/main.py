@@ -35,21 +35,51 @@ class ReminderTools:
         except Exception as e:
             logger.error(f"[REMINDER] Failed to auto-start scheduler: {e}")
 
+        self.routing_instructions = (
+            "REMINDER RULES: When the user asks to set, list, snooze, or cancel a reminder/alarm/promemoria "
+            "(e.g. 'metti un reminder fra 5 minuti', 'ricordami alle 18'), ALWAYS call `REMINDER__set_reminder` "
+            "(passing `interactive=True` for interactive loop+Snooze/Stop or `interactive=False` for simple alert) "
+            "OR emit `/reminder <titolo> tra <tempo> [--simple|--interactive]` (or `/reminder_simple` / `/reminder_interactive`) on its own line. "
+            "NEVER use `EXECUTOR` scripts (`write_file`, `run_aider_task`, `reminder.js`) or `MESSENGER` to fake a reminder!"
+        )
+
         self.slash_commands = [
             {
                 "id": "reminder",
                 "aliases": ["/reminder", "/ricorda", "/promemoria"],
-                "description": "Imposta un nuovo promemoria",
-                "usage": "/reminder <titolo> alle <ora>",
-                "example": "/reminder chiamata Marco alle 15:30",
+                "description": "Imposta un nuovo promemoria (supporta --simple o --interactive)",
+                "usage": "/reminder <titolo> [tra|fra|alle <tempo>] [--simple|--interactive]",
+                "example": "/reminder Controllare il forno tra 5 minuti --interactive",
                 "icon": "⏰",
                 "method": "parse_and_set_reminder",
                 "args_schema": {"query": "str"},
                 "requires_args": True,
             },
             {
+                "id": "reminder_simple",
+                "aliases": ["/reminder_simple", "/ricorda_simple"],
+                "description": "Imposta un promemoria in modalità SIMPLE (avviso singolo)",
+                "usage": "/reminder_simple <titolo> [tra|fra|alle <tempo>]",
+                "example": "/reminder_simple Bere acqua tra 5 minuti",
+                "icon": "🔔",
+                "method": "parse_and_set_reminder_simple",
+                "args_schema": {"query": "str"},
+                "requires_args": True,
+            },
+            {
+                "id": "reminder_interactive",
+                "aliases": ["/reminder_interactive", "/ricorda_interactive", "/sveglia"],
+                "description": "Imposta un promemoria in modalità INTERACTIVE (loop + Snooze/Stop)",
+                "usage": "/reminder_interactive <titolo> [tra|fra|alle <tempo>]",
+                "example": "/reminder_interactive Riunione tra 5 minuti",
+                "icon": "🚨",
+                "method": "parse_and_set_reminder_interactive",
+                "args_schema": {"query": "str"},
+                "requires_args": True,
+            },
+            {
                 "id": "reminders",
-                "aliases": ["/reminders", "/promemoria list"],
+                "aliases": ["/reminders", "/promemoria_list"],
                 "description": "Elenca tutti i promemoria attivi",
                 "usage": "/reminders",
                 "example": "/reminders",
@@ -57,41 +87,109 @@ class ReminderTools:
                 "method": "list_reminders",
                 "args_schema": {},
                 "requires_args": False,
-            }
+            },
+            {
+                "id": "reminder_cancel",
+                "aliases": ["/reminder_cancel", "/cancella_reminder"],
+                "description": "Cancella un promemoria attivo tramite ID",
+                "usage": "/reminder_cancel <id>",
+                "example": "/reminder_cancel a1b2c3d4",
+                "icon": "🗑️",
+                "method": "cancel_reminder",
+                "args_schema": {"reminder_id": "str"},
+                "requires_args": True,
+            },
+            {
+                "id": "reminder_snooze",
+                "aliases": ["/reminder_snooze", "/posticipa_reminder"],
+                "description": "Posticipa un promemoria attivo di N minuti",
+                "usage": "/reminder_snooze <id> [minuti]",
+                "example": "/reminder_snooze a1b2c3d4 10",
+                "icon": "💤",
+                "method": "slash_snooze_reminder",
+                "args_schema": {"raw_args": "str"},
+                "requires_args": True,
+            },
         ]
 
         # Autonomous config is handled via reminder_config module.
 
     # ── Public Tools ──────────────────────────────────────────────────────────
 
-    def parse_and_set_reminder(self, query: str) -> str:
+    def _notify_widget_refresh(self) -> None:
+        """Broadcast SSE widgets_refresh so the sidebar & Control Room Reminder widgets update immediately."""
+        try:
+            from hecos.modules.web_ui.server import get_state_manager
+            sm = get_state_manager()
+            if sm is not None:
+                sm.add_event("widgets_refresh", {"ext_id": "reminder"})
+        except Exception as e:
+            logger.debug("REMINDER", f"Widget SSE refresh skipped: {e}")
+
+    def parse_and_set_reminder(self, query: str, interactive: bool = None) -> str:
         """
-        Helper for HDCS (Direct Commands). Parses a raw string like 'chiamare Marco alle 18:30 --interactive'
-        into title, when, and interactive flag, and then calls set_reminder.
+        Helper for HDCS (Direct Commands). Parses natural language strings like
+        'chiamare Marco alle 18:30 --interactive', 'bere acqua tra 5 minuti --simple',
+        or bare time expressions like 'fra 5 minuti' into title, when, and interactive mode.
         """
         import re
-        
-        # Extract flags
-        interactive = None
-        if " --interactive" in query or " -i" in query:
+
+        clean_q = (query or "").strip()
+        if re.search(r"(?:^|\s)(?:--interactive|-i)(?=\s|$)", clean_q, re.IGNORECASE):
             interactive = True
-            query = query.replace(" --interactive", "").replace(" -i", "")
-            
-        # Look for the last occurrence of a time preposition to split title and time
-        m = re.split(r'\s+(alle?|at|in|tra|fra|il|on)\s+', query.strip(), flags=re.IGNORECASE)
-        if len(m) >= 3:
-            m2 = re.match(r'^(.*?)\s+(alle?|at|in|tra|fra|il|on)\s+(.*)$', query.strip(), flags=re.IGNORECASE | re.DOTALL)
-            if m2:
-                title = m2.group(1).strip()
-                when = f"{m2.group(2)} {m2.group(3)}".strip()
-            else:
-                title = m[0].strip()
-                when = "".join(m[-2:]).strip()
+            clean_q = re.sub(r"(?:^|\s)(?:--interactive|-i)(?=\s|$)", " ", clean_q, flags=re.IGNORECASE).strip()
+        elif re.search(r"(?:^|\s)(?:--simple|-s)(?=\s|$)", clean_q, re.IGNORECASE):
+            interactive = False
+            clean_q = re.sub(r"(?:^|\s)(?:--simple|-s)(?=\s|$)", " ", clean_q, flags=re.IGNORECASE).strip()
+
+        # Bare time expression without leading title (e.g. "/reminder fra 5 minuti", "/reminder alle 15:30")
+        if re.match(
+            r"^(?:alle?|at|in|tra|fra|per|dopo|il|on|domani|oggi|stasera|ogni)\b",
+            clean_q,
+            flags=re.IGNORECASE,
+        ):
+            title = "Promemoria"
+            when = clean_q
         else:
-            title = query.strip()
-            when = "tra 15 minuti"
-            
+            m2 = re.match(
+                r"^(.*?)\s+(alle?|at|in|tra|fra|per|dopo|il|on)\s+(.*)$",
+                clean_q,
+                flags=re.IGNORECASE | re.DOTALL,
+            )
+            if m2 and m2.group(1).strip():
+                title = m2.group(1).strip()
+                prep = m2.group(2).strip()
+                rest = m2.group(3).strip()
+                when = f"{prep} {rest}".strip()
+            elif clean_q:
+                title = clean_q
+                when = "tra 5 minuti"
+            else:
+                return "Usage: `/reminder <titolo> tra <N minuti> [--simple|--interactive]`"
+
         return self.set_reminder(title, when, interactive=interactive)
+
+    def parse_and_set_reminder_simple(self, query: str) -> str:
+        """Direct command `/reminder_simple <titolo> tra <tempo>` forcing SIMPLE mode."""
+        return self.parse_and_set_reminder(query, interactive=False)
+
+    def parse_and_set_reminder_interactive(self, query: str) -> str:
+        """Direct command `/reminder_interactive <titolo> tra <tempo>` forcing INTERACTIVE mode."""
+        return self.parse_and_set_reminder(query, interactive=True)
+
+    def slash_snooze_reminder(self, raw_args: str) -> str:
+        """Direct command `/reminder_snooze <id> [minuti]`."""
+        parts = (raw_args or "").strip().split()
+        if not parts:
+            return "Usage: `/reminder_snooze <reminder_id> [minutes]`"
+        rid = parts[0]
+        mins = 15
+        if len(parts) > 1:
+            try:
+                mins = int(parts[1])
+            except ValueError:
+                mins = 15
+        return self.snooze_reminder(rid, minutes=mins)
 
     def set_reminder(self, title: str, when: str, repeat: str = None, interactive: bool = None) -> str:
         """
@@ -167,13 +265,18 @@ class ReminderTools:
             sched_info = when
 
         if scheduled:
-            logger.info("REMINDER", f"Set: '{title}' — {sched_info}")
+            self._notify_widget_refresh()
+            logger.info("REMINDER", f"Set: '{title}' — {sched_info} (interactive={interactive})")
             msg = translator.t("ext_reminder_set_success")
             short_id = reminder['id'][:8]
+            mode_label = (
+                "INTERACTIVE" if interactive is True
+                else ("SIMPLE" if interactive is False else "DEFAULT")
+            )
             return (
                 f"{msg}\n"
                 f"📌 **{title}**\n"
-                f"⏰ {sched_info}\n"
+                f"⏰ {sched_info} · Mode: `{mode_label}`\n"
                 f"🆔 ID: `{short_id}...`"
             )
         else:
@@ -220,6 +323,7 @@ class ReminderTools:
         rid = reminder["id"]
         scheduler.cancel_job(rid)
         store.cancel(rid)
+        self._notify_widget_refresh()
         logger.info("REMINDER", f"Cancelled: [{rid}] '{reminder['title']}'")
         return translator.t("ext_reminder_cancelled", title=reminder["title"])
 
@@ -239,6 +343,7 @@ class ReminderTools:
 
         store.update_when(rid, new_iso)
         scheduler.reschedule_job(rid, new_iso)
+        self._notify_widget_refresh()
 
         time_str = new_dt.strftime("%H:%M")
         logger.info("REMINDER", f"Snoozed: [{rid}] '{reminder['title']}' → {new_iso}")

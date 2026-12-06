@@ -1,48 +1,55 @@
 {
     "tag": "REMINDER",
     "name": "Reminder",
-    "version": "1.0.3",
-    "description": "Schedule time-based reminders with TTS alerts and WebUI notifications. Supports natural language and recurring CRON expressions.",
-    "lazy_load": true,
+    "version": "1.0.5",
+    "description": "Schedule time-based reminders with TTS alerts and WebUI notifications (Simple & Interactive modes). Supports natural language and recurring CRON expressions.",
+    "lazy_load": false,
     "is_class_based": true,
+    "routing_instructions": "REMINDER RULES: When the user asks to set, list, snooze, or cancel a reminder/alarm/timer/promemoria (e.g. 'metti un reminder fra 5 minuti', 'ricordami alle 18'), ALWAYS call `REMINDER__set_reminder` (with `interactive=True` for interactive loop+Snooze/Stop or `interactive=False` for simple single alert) OR emit `/reminder <titolo> tra <tempo> [--simple|--interactive]` (or `/reminder_simple` / `/reminder_interactive`) on its own line. NEVER use `EXECUTOR` to write reminder scripts or `MESSENGER` instead of `REMINDER`!",
     "commands": {
-        "set_reminder": "Creates a reminder. Fires TTS + WebUI alert at the specified time.",
-        "list_reminders": "Lists all active reminders with their scheduled time and ID.",
         "cancel_reminder": "Cancels an active reminder by ID.",
+        "list_reminders": "Lists all active reminders with their scheduled time and ID.",
+        "set_reminder": "Creates a reminder in Simple or Interactive mode. Fires TTS + WebUI alert at the specified time.",
         "snooze_reminder": "Postpones a reminder by N minutes from now."
     },
     "tool_schema": [
         {
+            "type": "function",
             "function": {
+                "description": "Creates a new reminder that fires a voice alert and WebUI notification at the specified time (visible in the sidebar Reminder widget). Supports natural language ('domani alle 15:00', 'tra 5 minuti', 'fra 5 minuti') and CRON recurrence ('every Monday at 9:00', 'ogni giorno alle 8'), plus 'interactive' mode (True = looping alarm with Snooze/Stop buttons, False = simple single notification). Always use this when the user says 'remind me', 'ricordami', 'metti un reminder', 'promemoria', 'svegliami'.",
                 "name": "REMINDER__set_reminder",
-                "description": "Creates a new reminder that fires a voice alert and WebUI notification at the specified time. Supports natural language ('tomorrow at 15:00', 'in 20 minutes') and CRON-style recurrence ('every Monday at 9:00', 'ogni giorno alle 8'). Always use this when the user says 'remind me', 'ricordami', 'svegliami', 'imposta un promemoria'.",
                 "parameters": {
-                    "type": "object",
                     "required": [
                         "title",
                         "when"
                     ],
+                    "type": "object",
                     "properties": {
-                        "title": {
-                            "type": "string",
-                            "description": "What to remind the user about. Be concise and descriptive (e.g. 'Call the doctor', 'Check the oven', 'Daily standup')."
-                        },
-                        "when": {
-                            "type": "string",
-                            "description": "When to fire the reminder. Accepts natural language: 'domani alle 15:00', 'tra 20 minuti', 'every Monday at 9:00', 'ogni giorno alle 8', 'next Friday at 18:30'."
+                        "interactive": {
+                            "description": "Optional mode selector: true = Interactive alarm (loops until Snooze/Stop), false = Simple notification (plays once). Omit to use system default.",
+                            "type": "boolean"
                         },
                         "repeat": {
-                            "type": "string",
-                            "description": "Optional: explicit CRON expression (5 fields: min hour day month day_of_week) for advanced recurring schedules. Leave empty and use 'when' for natural language recurrence."
+                            "description": "Optional: explicit CRON expression (5 fields: min hour day month day_of_week) for advanced recurring schedules. Leave empty and use 'when' for natural language recurrence.",
+                            "type": "string"
+                        },
+                        "title": {
+                            "description": "What to remind the user about. Be concise and descriptive (e.g. 'Promemoria', 'Controllare il forno', 'Call the doctor').",
+                            "type": "string"
+                        },
+                        "when": {
+                            "description": "When to fire the reminder. Accepts natural language: 'tra 5 minuti', 'fra 5 minuti', 'domani alle 15:00', 'in 20 minutes', 'ogni giorno alle 8'.",
+                            "type": "string"
                         }
                     }
                 }
             }
         },
         {
+            "type": "function",
             "function": {
-                "name": "REMINDER__list_reminders",
                 "description": "Returns a formatted list of all active reminders (title, scheduled time, ID). Use this when the user asks 'what reminders do I have?', 'mostrami i promemoria', 'lista promemoria'.",
+                "name": "REMINDER__list_reminders",
                 "parameters": {
                     "type": "object",
                     "properties": {}
@@ -50,40 +57,42 @@
             }
         },
         {
+            "type": "function",
             "function": {
-                "name": "REMINDER__cancel_reminder",
                 "description": "Cancels an active reminder. The reminder_id can be the full UUID or the first 8 characters shown in list_reminders. Use this when the user says 'cancel reminder', 'cancella promemoria', 'elimina promemoria'.",
+                "name": "REMINDER__cancel_reminder",
                 "parameters": {
-                    "type": "object",
                     "required": [
                         "reminder_id"
                     ],
+                    "type": "object",
                     "properties": {
                         "reminder_id": {
-                            "type": "string",
-                            "description": "The full ID or first 8 characters of the reminder ID (as shown in list_reminders)."
+                            "description": "The full ID or first 8 characters of the reminder ID (as shown in list_reminders).",
+                            "type": "string"
                         }
                     }
                 }
             }
         },
         {
+            "type": "function",
             "function": {
-                "name": "REMINDER__snooze_reminder",
                 "description": "Postpones a reminder by a specified number of minutes from the current time. Use when the user says 'snooze', 'posticipa', 'rimandalo di X minuti'.",
+                "name": "REMINDER__snooze_reminder",
                 "parameters": {
-                    "type": "object",
                     "required": [
                         "reminder_id"
                     ],
+                    "type": "object",
                     "properties": {
-                        "reminder_id": {
-                            "type": "string",
-                            "description": "The full ID or first 8 characters of the reminder to snooze."
-                        },
                         "minutes": {
-                            "type": "integer",
-                            "description": "How many minutes to postpone the reminder. Default: 15."
+                            "description": "How many minutes to postpone the reminder. Default: 15.",
+                            "type": "integer"
+                        },
+                        "reminder_id": {
+                            "description": "The full ID or first 8 characters of the reminder to snooze.",
+                            "type": "string"
                         }
                     }
                 }
@@ -92,47 +101,97 @@
     ],
     "slash_commands": [
         {
-            "id": "reminder",
-            "manifest_version": "1",
             "aliases": [
                 "/reminder",
                 "/ricorda",
                 "/promemoria"
             ],
-            "description": "Imposta un nuovo promemoria",
-            "usage": "/reminder <titolo> alle <ora>",
-            "example": "/reminder chiamata Marco alle 15:30",
-            "icon": "⏱",
-            "method": "set_reminder",
-            "requires_args": true
+            "description": "Imposta un nuovo promemoria (aggiungi --simple o --interactive)",
+            "example": "/reminder Controllare il forno tra 5 minuti --interactive",
+            "icon": "⏰",
+            "id": "reminder",
+            "manifest_version": "1",
+            "method": "parse_and_set_reminder",
+            "args_schema": {"query": "str"},
+            "requires_args": true,
+            "usage": "/reminder <titolo> [tra|fra|alle <tempo>] [--simple|--interactive]"
         },
         {
-            "id": "reminders",
+            "aliases": [
+                "/reminder_simple",
+                "/ricorda_simple"
+            ],
+            "description": "Imposta un promemoria in modalità SIMPLE (avviso singolo)",
+            "example": "/reminder_simple Bere acqua tra 5 minuti",
+            "icon": "🔔",
+            "id": "reminder_simple",
             "manifest_version": "1",
+            "method": "parse_and_set_reminder_simple",
+            "args_schema": {"query": "str"},
+            "requires_args": true,
+            "usage": "/reminder_simple <titolo> [tra|fra|alle <tempo>]"
+        },
+        {
+            "aliases": [
+                "/reminder_interactive",
+                "/ricorda_interactive",
+                "/sveglia"
+            ],
+            "description": "Imposta un promemoria in modalità INTERACTIVE (loop + Snooze/Stop)",
+            "example": "/reminder_interactive Riunione tra 5 minuti",
+            "icon": "🚨",
+            "id": "reminder_interactive",
+            "manifest_version": "1",
+            "method": "parse_and_set_reminder_interactive",
+            "args_schema": {"query": "str"},
+            "requires_args": true,
+            "usage": "/reminder_interactive <titolo> [tra|fra|alle <tempo>]"
+        },
+        {
             "aliases": [
                 "/reminders",
-                "/promemoria list"
+                "/promemoria_list"
             ],
             "description": "Lists all active reminders",
-            "usage": "/reminders",
             "example": "/reminders",
             "icon": "📋",
+            "id": "reminders",
+            "manifest_version": "1",
             "method": "list_reminders",
-            "requires_args": false
+            "args_schema": {},
+            "requires_args": false,
+            "usage": "/reminders"
+        },
+        {
+            "aliases": [
+                "/reminder_cancel",
+                "/cancella_reminder"
+            ],
+            "description": "Cancels an active reminder by ID",
+            "example": "/reminder_cancel a1b2c3d4",
+            "icon": "🗑️",
+            "id": "reminder_cancel",
+            "manifest_version": "1",
+            "method": "cancel_reminder",
+            "args_schema": {"reminder_id": "str"},
+            "requires_args": true,
+            "usage": "/reminder_cancel <id>"
+        },
+        {
+            "aliases": [
+                "/reminder_snooze",
+                "/posticipa_reminder"
+            ],
+            "description": "Snoozes an active reminder by N minutes",
+            "example": "/reminder_snooze a1b2c3d4 10",
+            "icon": "💤",
+            "id": "reminder_snooze",
+            "manifest_version": "1",
+            "method": "slash_snooze_reminder",
+            "args_schema": {"raw_args": "str"},
+            "requires_args": true,
+            "usage": "/reminder_snooze <id> [minuti]"
         }
     ],
-    "icon": "fa-clock",
-    "config_panel": {
-        "tab_id": "reminder",
-        "tab_label": "Reminder",
-        "tab_icon": "fa-clock",
-        "template_file": "templates/config/config_reminder.html",
-        "js_file": null,
-        "js_files": null,
-        "css_file": null,
-        "category": "SISTEMA",
-        "api_routes_file": "web/routes.py",
-        "config_api_get": "/hecos/api/plugins/reminder/config",
-        "config_api_post": "/hecos/api/plugins/reminder/config"
-    }
+    "icon": "fa-clock"
 }

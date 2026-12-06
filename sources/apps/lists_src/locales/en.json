@@ -48,5 +48,14 @@
     "lists_priority": "Priority",
     "lists_prio_none": "—",
     "lists_label": "Label",
-    "lists_add_btn": "Add"
+    "lists_add_btn": "Add",
+    "lists_ai_section_title": "AI Routing & Anti-Hallucination Guard (Transparent)",
+    "lists_ai_section_desc": "Inspect, edit, toggle, or reset the AI directives for the Lists Manager and the runtime anti-hallucination guard.",
+    "lists_routing_override_title": "Dynamic Module Routing Instructions [LISTS] (Override)",
+    "lists_routing_override_desc": "Injected into ### DYNAMIC ROUTING RULES ### ([LISTS]) and synced to hecos/hpm/lists/routing_override.yaml.",
+    "lists_anti_hallucination_title": "Lists Manager Anti-Hallucination Guard",
+    "lists_anti_hallucination_desc": "Catches turns where you ask to manage lists but the AI executes no LISTS__* tool or /list* direct command (or falls back to EXECUTOR).",
+    "lists_reset_default": "Reset Default",
+    "lists_ai_saved": "✅ Lists AI settings saved & synced.",
+    "lists_ai_save_err": "⚠️ Error saving Lists AI settings."
 }

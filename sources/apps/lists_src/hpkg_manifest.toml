@@ -1,7 +1,7 @@
 id = "lists"
 manifest_version = "1"
 name = "Lists Manager"
-version = "2.0.1"
+version = "2.0.2"
 author = "Antonio Meloni"
 license = "GPL-3.0"
 description = "Create and manage multiple lists (e.g. groceries, todos) with Hecos. Supports custom colors, archived lists, item states, and LLM autonomous management."
@@ -17,11 +17,13 @@ dependencies = []
 optional_dependencies = []
 pip_requirements = []
 tag = "LISTS"
-lazy_load = true
+lazy_load = false
 is_class_based = true
 widgets = [
     { id = "lists_widget", extension_path = "lists_widget/" },
 ]
+update_date = "2026-12-05T09:48:26Z"
+signature = "XwYYGw1lOxLd+8dwKOvkt770uquyof2b7rizeQcJh4PhwJ6WIfHAHlwTeVVL7q/SQ8/3z3MfQcdc4mvJnOENBg=="
 
 [backup]
 enabled = true
@@ -40,6 +42,7 @@ uncheck_item = "Restores an item as to-do."
 remove_from_list = "Permanently deletes an item from a list."
 clear_done = "Removes all completed items from a list."
 delete_list = "Deletes an entire list."
+delete_all_lists = "Deletes all lists at once from the Lists Manager."
 archive_list = "Archives a list (hides it from the main view)."
 
 [[slash_commands]]
@@ -50,7 +53,7 @@ aliases = [
     "/lists",
     "/liste",
 ]
-description = "Shows all lists"
+description = "Mostra tutte le liste attive"
 usage = "/list"
 example = "/list"
 icon = "📋"
@@ -61,48 +64,147 @@ requires_args = false
 id = "list_show"
 manifest_version = "1"
 aliases = [
-    "/lista",
+    "/list_show",
+    "/mostra_lista",
+    "/vedi_lista",
 ]
-description = "Shows a list"
-usage = "/lista <nome>"
-example = "/lista Spesa"
+description = "Mostra il contenuto di una lista"
+usage = "/list_show <nome_lista>"
+example = "/list_show Spesa"
 icon = "🔍"
-method = "show_list"
+method = "slash_show_list"
 requires_args = true
+
+[slash_commands.args_schema]
+query = "str"
+
+[[slash_commands]]
+id = "list_new"
+manifest_version = "1"
+aliases = [
+    "/list_new",
+    "/nuova_lista",
+    "/crea_lista",
+]
+description = "Crea una nuova lista"
+usage = "/list_new <nome_lista>"
+example = "/list_new Spesa"
+icon = "📝"
+method = "slash_create_list"
+requires_args = true
+
+[slash_commands.args_schema]
+name = "str"
 
 [[slash_commands]]
 id = "list_add"
 manifest_version = "1"
 aliases = [
-    "/list add",
-    "/lista aggiungi",
+    "/list_add",
+    "/aggiungi_lista",
 ]
-description = "Adds item"
-usage = "/list add <lista> <elemento>"
-example = "/list add Spesa Uova"
+description = "Aggiunge uno o piu elementi a una lista"
+usage = "/list_add <lista> | <elemento1, elemento2>"
+example = "/list_add Spesa | Uova, Latte"
 icon = "➕"
-method = "add_to_list"
+method = "slash_add_to_list"
 requires_args = true
+
+[slash_commands.args_schema]
+raw = "str"
 
 [[slash_commands]]
 id = "list_done"
 manifest_version = "1"
 aliases = [
-    "/list done",
-    "/lista spunta",
+    "/list_done",
+    "/spunta_lista",
 ]
-description = "Checks item"
-usage = "/list done <lista> <elemento>"
-example = "/list done Spesa Uova"
+description = "Segna un elemento come completato"
+usage = "/list_done <lista> | <elemento>"
+example = "/list_done Spesa | Uova"
 icon = "✅"
-method = "check_item"
+method = "slash_check_item"
 requires_args = true
+
+[slash_commands.args_schema]
+raw = "str"
+
+[[slash_commands]]
+id = "list_remove"
+manifest_version = "1"
+aliases = [
+    "/list_remove",
+    "/rimuovi_lista",
+]
+description = "Rimuove un elemento da una lista"
+usage = "/list_remove <lista> | <elemento>"
+example = "/list_remove Spesa | Uova"
+icon = "🗑️"
+method = "slash_remove_from_list"
+requires_args = true
+
+[slash_commands.args_schema]
+raw = "str"
+
+[[slash_commands]]
+id = "list_clear_done"
+manifest_version = "1"
+aliases = [
+    "/list_clear_done",
+    "/pulisci_lista",
+]
+description = "Rimuove gli elementi completati da una lista"
+usage = "/list_clear_done <lista>"
+example = "/list_clear_done Spesa"
+icon = "🧹"
+method = "slash_clear_done"
+requires_args = true
+
+[slash_commands.args_schema]
+list_name = "str"
+
+[[slash_commands]]
+id = "list_delete"
+manifest_version = "1"
+aliases = [
+    "/list_delete",
+    "/elimina_lista",
+    "/cancella_lista",
+]
+description = "Elimina definitivamente una lista"
+usage = "/list_delete <lista>"
+example = "/list_delete Spesa"
+icon = "🗑️"
+method = "slash_delete_list"
+requires_args = true
+
+[slash_commands.args_schema]
+list_name = "str"
+
+[[slash_commands]]
+id = "list_delete_all"
+manifest_version = "1"
+aliases = [
+    "/list_delete_all",
+    "/list_clear_all",
+    "/cancella_tutte_le_liste",
+    "/elimina_tutte_le_liste",
+]
+description = "Elimina definitivamente tutte le liste attive"
+usage = "/list_delete_all"
+example = "/list_delete_all"
+icon = "💥"
+method = "delete_all_lists"
+requires_args = false
+
+[slash_commands.args_schema]
 
 [[tool_schema]]
 
 [tool_schema.function]
 name = "LISTS__create_list"
-description = "Creates a new empty list. Use this when the user asks to 'create a list', 'crea la lista della spesa'."
+description = "Creates a new list and optionally populates initial items in one call. Use when the user asks to create a list (with or without items)."
 
 [tool_schema.function.parameters]
 type = "object"
@@ -113,6 +215,10 @@ required = [
 [tool_schema.function.parameters.properties.name]
 type = "string"
 description = "The name of the list (e.g. 'Spesa', 'Cose da fare')."
+
+[tool_schema.function.parameters.properties.items]
+type = "string"
+description = "Optional comma-separated initial items to add immediately (e.g. 'Latte, Caffè')."
 
 [tool_schema.function.parameters.properties.icon]
 type = "string"
@@ -253,6 +359,51 @@ required = [
 type = "string"
 description = "The name of the list to clean up."
 
+[[tool_schema]]
+
+[tool_schema.function]
+name = "LISTS__delete_list"
+description = "Deletes one entire list and all its items by name. Use when the user asks to delete a specific list."
+
+[tool_schema.function.parameters]
+type = "object"
+required = [
+    "list_name",
+]
+
+[tool_schema.function.parameters.properties.list_name]
+type = "string"
+description = "The name of the list to delete permanently."
+
+[[tool_schema]]
+
+[tool_schema.function]
+name = "LISTS__delete_all_lists"
+description = "Deletes ALL lists from the Lists Manager at once. Use when the user asks to delete/clear all lists (e.g. 'cancella tutte le liste', 'svuota il list manager')."
+
+[tool_schema.function.parameters]
+type = "object"
+
+[tool_schema.function.parameters.properties.include_archived]
+type = "boolean"
+description = "Optional: if true, also deletes archived lists. Default is false."
+
+[[tool_schema]]
+
+[tool_schema.function]
+name = "LISTS__archive_list"
+description = "Archives a list so it is hidden from the active lists view."
+
+[tool_schema.function.parameters]
+type = "object"
+required = [
+    "list_name",
+]
+
+[tool_schema.function.parameters.properties.list_name]
+type = "string"
+description = "The name of the list to archive."
+
 [config_panel]
 tab_id = "lists"
 tab_label = "Liste"
@@ -273,16 +424,35 @@ llm_tools = [
     "uncheck_item",
     "remove_from_list",
     "clear_done",
+    "delete_list",
+    "delete_all_lists",
+    "archive_list",
 ]
 slash_commands = [
     "/list",
     "/lists",
     "/liste",
-    "/lista",
-    "/list add",
-    "/lista aggiungi",
-    "/list done",
-    "/lista spunta",
+    "/list_show",
+    "/mostra_lista",
+    "/vedi_lista",
+    "/list_new",
+    "/nuova_lista",
+    "/crea_lista",
+    "/list_add",
+    "/aggiungi_lista",
+    "/list_done",
+    "/spunta_lista",
+    "/list_remove",
+    "/rimuovi_lista",
+    "/list_clear_done",
+    "/pulisci_lista",
+    "/list_delete",
+    "/elimina_lista",
+    "/cancella_lista",
+    "/list_delete_all",
+    "/list_clear_all",
+    "/cancella_tutte_le_liste",
+    "/elimina_tutte_le_liste",
 ]
 has_widget = true
 has_config_panel = true
@@ -292,13 +462,21 @@ syscall_notes = ""
 notes = "Universal list manager: shopping, to-do, blacklists, any type. Supports item priorities, labels, and archiving. Data stored in local SQLite DB. Export to desktop supported."
 
 [file_hashes]
-"api.py" = "367f52f587dbfeedfbb4b9447181d75a94cfec75590dbcef7a3e94cd9f7f1207"
-"main.py" = "4dfdc59ec99f720a00015772345ad0dacfdb5ff293420f75c39a22196510b501"
+"api.py" = "0571edcb2356cab511ca44c114224f283d0815362d882676b1a3810eef1ba1c4"
+"defaults.py" = "b36bb1ef04ddd5eb87abce71ef1a32fe4a2c77f854ddd717450ee4d8aca77b68"
+"main.py" = "9faf6c4a593d800883a3ecae3e0b1db4c39139e9384a43e7feed5c370a6091f2"
+"manifest.json" = "346a0992d2d82ef137064370a8595902b8da9cbbe6e969b8170a9e8d819269db"
 "preview.png" = "2944f17517a4f92344db59ff4962e4a8e970130d424203a9169bfe0c5b495606"
 "README.md" = "d8e8ffbcaadd91d37970cc4f8a1625198d44d456f8ff7799187a6af47eda438d"
-"store.py" = "3087898e8ced3c1f3c8870e742be3d5ad4b524e0bdd2dbc0d0ad3d5fa855fe91"
+"routing_override.yaml" = "14de0f6fc2a40e3911df49117b28e041a3719271ac050baa4cd27a77e2cdda6a"
+"store.py" = "3a923b388c1ecf495fb362ad343471c1c1ec1ffa234d6c11aece6aec43253023"
 "__init__.py" = "4a9287339ec05fa025eb687ec2b67d6638b0cca86d94c1f71a8f7ecad27d08f1"
-"lists_widget/main.py" = "9091dbf9bf6b2a9accc179bcb3f3668c40fb380e1a2052ba42dc98fe8532f4a8"
+"lists_config/config_manager.py" = "0da1e3293e74aeef682d0adbd6e4a7855684016a9a06c96dcdadf72882f0248a"
+"lists_config/lists.toml" = "3758ddbff295f792212c5ea5d3577c18d765ab4744c818ec65cd4b48cbd49ae4"
+"lists_widget/main.py" = "9f29e16ed60bdb8ffdcb7fbf92eab7cd3c4d23e25544bb0f444a631b98976008"
 "lists_widget/manifest.json" = "bdfe38b880b90f209e2708086f187944ee24281d16c976bdf35047c84c44f2b7"
-"lists_widget/templates/lists_widget_widget.html" = "a33150366785e94adf175449b0c41ee3339a42c641e1877b406c7a6b4bbb2ecf"
-"templates/config/config_lists.html" = "278fd68e5ef51ef31094a1c7b92fa6cad76cf1ae7679a4b8c02c0c48c9c05acf"
+"lists_widget/templates/lists_widget_widget.html" = "d1f20882dd770dfa3be382399718ba906b6c6f2933146a54f7303ff56cb4090f"
+"locales/en.json" = "7825b845781ff9a3345136720cb42f9991a26799c3be2336ef224042c21ee040"
+"locales/es.json" = "2b50b6d75219c5c434e0fc9ddfac1b9a1f06a5fb71d6360401ab2dd80d9a5dd4"
+"locales/it.json" = "f5e0bba737a7675c564f2c0bef264aa46d9c2fc332cee310206f13553a1b63fa"
+"templates/config/config_lists.html" = "847a3bf620175fbb06d66b0aec18388f950f28dbb69768e4ed6034aa0640a778"

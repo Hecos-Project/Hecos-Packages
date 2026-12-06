@@ -441,8 +441,9 @@ window.reminderWidget = (function() {
     }
   }
 
-  // Auto-refresh every 60 seconds
-  setInterval(refresh, 60000);
+  // Auto-refresh every 60 seconds (clear prior timer if widget HTML is re-mounted)
+  if (window._remPollTimer) clearInterval(window._remPollTimer);
+  window._remPollTimer = setInterval(refresh, 60000);
   
   // Initial load
   if (document.readyState === 'loading') {

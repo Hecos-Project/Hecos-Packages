@@ -1,0 +1,416 @@
+{
+  "tag": "LISTS",
+  "name": "Lists Manager",
+  "version": "2.0.2",
+  "description": "Create and manage multiple lists (e.g. groceries, todos) with Hecos. Supports custom colors, archived lists, item states, and LLM autonomous management.",
+  "lazy_load": false,
+  "is_class_based": true,
+  "commands": {
+    "create_list": "Creates a new empty list.",
+    "list_lists": "Shows all active lists with the count of items.",
+    "show_list": "Shows all items of a specific list.",
+    "add_to_list": "Adds one or more items to a list. Creates the list if it doesn't exist.",
+    "check_item": "Marks an item as completed in a list.",
+    "uncheck_item": "Restores an item as to-do.",
+    "remove_from_list": "Permanently deletes an item from a list.",
+    "clear_done": "Removes all completed items from a list.",
+    "delete_list": "Deletes an entire list.",
+    "delete_all_lists": "Deletes all lists at once from the Lists Manager.",
+    "archive_list": "Archives a list (hides it from the main view)."
+  },
+  "tool_schema": [
+    {
+      "function": {
+        "name": "LISTS__create_list",
+        "description": "Creates a new list and optionally populates initial items in one call. Use when the user asks to create a list (with or without items).",
+        "parameters": {
+          "type": "object",
+          "required": [
+            "name"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "The name of the list (e.g. 'Spesa', 'Cose da fare')."
+            },
+            "items": {
+              "type": "string",
+              "description": "Optional comma-separated initial items to add immediately (e.g. 'Latte, Caffè')."
+            },
+            "icon": {
+              "type": "string",
+              "description": "Optional emoji icon for the list."
+            }
+          }
+        }
+      }
+    },
+    {
+      "function": {
+        "name": "LISTS__list_lists",
+        "description": "Lists all active lists.",
+        "parameters": {
+          "type": "object",
+          "properties": {}
+        }
+      }
+    },
+    {
+      "function": {
+        "name": "LISTS__show_list",
+        "description": "Shows the content of a specific list. Use when user asks 'what's in the shopping list?', 'cosa c'è nella spesa?'.",
+        "parameters": {
+          "type": "object",
+          "required": [
+            "list_name"
+          ],
+          "properties": {
+            "list_name": {
+              "type": "string",
+              "description": "The name of the list to show."
+            }
+          }
+        }
+      }
+    },
+    {
+      "function": {
+        "name": "LISTS__add_to_list",
+        "description": "Adds one or more items to a list. Use this when user says 'add milk to shopping list', 'aggiungi pane e latte alla spesa'.",
+        "parameters": {
+          "type": "object",
+          "required": [
+            "list_name",
+            "items"
+          ],
+          "properties": {
+            "list_name": {
+              "type": "string",
+              "description": "The name of the list."
+            },
+            "items": {
+              "type": "string",
+              "description": "The item(s) to add. Can be a single item or multiple items separated by comma."
+            },
+            "priority": {
+              "type": "integer",
+              "description": "Optional priority: 0 (normal), 1 (high), 2 (urgent). Default is 0."
+            },
+            "label": {
+              "type": "string",
+              "description": "Optional category/label for the item."
+            }
+          }
+        }
+      }
+    },
+    {
+      "function": {
+        "name": "LISTS__check_item",
+        "description": "Marks an item as done/completed. Use when user says 'I bought milk', 'ho preso il pane', 'spunta uova dalla spesa'.",
+        "parameters": {
+          "type": "object",
+          "required": [
+            "list_name",
+            "item_text"
+          ],
+          "properties": {
+            "list_name": {
+              "type": "string",
+              "description": "The name of the list."
+            },
+            "item_text": {
+              "type": "string",
+              "description": "The text or partial text of the item to check."
+            }
+          }
+        }
+      }
+    },
+    {
+      "function": {
+        "name": "LISTS__uncheck_item",
+        "description": "Restores a completed item back to pending.",
+        "parameters": {
+          "type": "object",
+          "required": [
+            "list_name",
+            "item_text"
+          ],
+          "properties": {
+            "list_name": {
+              "type": "string",
+              "description": "The name of the list."
+            },
+            "item_text": {
+              "type": "string",
+              "description": "The item to restore."
+            }
+          }
+        }
+      }
+    },
+    {
+      "function": {
+        "name": "LISTS__remove_from_list",
+        "description": "Deletes an item from a list completely.",
+        "parameters": {
+          "type": "object",
+          "required": [
+            "list_name",
+            "item_text"
+          ],
+          "properties": {
+            "list_name": {
+              "type": "string",
+              "description": "The name of the list."
+            },
+            "item_text": {
+              "type": "string",
+              "description": "The item to remove."
+            }
+          }
+        }
+      }
+    },
+    {
+      "function": {
+        "name": "LISTS__clear_done",
+        "description": "Clears all completed items from a list.",
+        "parameters": {
+          "type": "object",
+          "required": [
+            "list_name"
+          ],
+          "properties": {
+            "list_name": {
+              "type": "string",
+              "description": "The name of the list to clean up."
+            }
+          }
+        }
+      }
+    },
+    {
+      "function": {
+        "name": "LISTS__delete_list",
+        "description": "Deletes one entire list and all its items by name. Use when the user asks to delete a specific list.",
+        "parameters": {
+          "type": "object",
+          "required": [
+            "list_name"
+          ],
+          "properties": {
+            "list_name": {
+              "type": "string",
+              "description": "The name of the list to delete permanently."
+            }
+          }
+        }
+      }
+    },
+    {
+      "function": {
+        "name": "LISTS__delete_all_lists",
+        "description": "Deletes ALL lists from the Lists Manager at once. Use when the user asks to delete/clear all lists (e.g. 'cancella tutte le liste', 'svuota il list manager').",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "include_archived": {
+              "type": "boolean",
+              "description": "Optional: if true, also deletes archived lists. Default is false."
+            }
+          }
+        }
+      }
+    },
+    {
+      "function": {
+        "name": "LISTS__archive_list",
+        "description": "Archives a list so it is hidden from the active lists view.",
+        "parameters": {
+          "type": "object",
+          "required": [
+            "list_name"
+          ],
+          "properties": {
+            "list_name": {
+              "type": "string",
+              "description": "The name of the list to archive."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "slash_commands": [
+    {
+      "id": "lists",
+      "manifest_version": "1",
+      "aliases": [
+        "/list",
+        "/lists",
+        "/liste"
+      ],
+      "description": "Mostra tutte le liste attive",
+      "usage": "/list",
+      "example": "/list",
+      "icon": "📋",
+      "method": "list_lists",
+      "requires_args": false
+    },
+    {
+      "id": "list_show",
+      "manifest_version": "1",
+      "aliases": [
+        "/list_show",
+        "/mostra_lista",
+        "/vedi_lista"
+      ],
+      "description": "Mostra il contenuto di una lista",
+      "usage": "/list_show <nome_lista>",
+      "example": "/list_show Spesa",
+      "icon": "🔍",
+      "method": "slash_show_list",
+      "args_schema": {
+        "query": "str"
+      },
+      "requires_args": true
+    },
+    {
+      "id": "list_new",
+      "manifest_version": "1",
+      "aliases": [
+        "/list_new",
+        "/nuova_lista",
+        "/crea_lista"
+      ],
+      "description": "Crea una nuova lista",
+      "usage": "/list_new <nome_lista>",
+      "example": "/list_new Spesa",
+      "icon": "📝",
+      "method": "slash_create_list",
+      "args_schema": {
+        "name": "str"
+      },
+      "requires_args": true
+    },
+    {
+      "id": "list_add",
+      "manifest_version": "1",
+      "aliases": [
+        "/list_add",
+        "/aggiungi_lista"
+      ],
+      "description": "Aggiunge uno o piu elementi a una lista",
+      "usage": "/list_add <lista> | <elemento1, elemento2>",
+      "example": "/list_add Spesa | Uova, Latte",
+      "icon": "➕",
+      "method": "slash_add_to_list",
+      "args_schema": {
+        "raw": "str"
+      },
+      "requires_args": true
+    },
+    {
+      "id": "list_done",
+      "manifest_version": "1",
+      "aliases": [
+        "/list_done",
+        "/spunta_lista"
+      ],
+      "description": "Segna un elemento come completato",
+      "usage": "/list_done <lista> | <elemento>",
+      "example": "/list_done Spesa | Uova",
+      "icon": "✅",
+      "method": "slash_check_item",
+      "args_schema": {
+        "raw": "str"
+      },
+      "requires_args": true
+    },
+    {
+      "id": "list_remove",
+      "manifest_version": "1",
+      "aliases": [
+        "/list_remove",
+        "/rimuovi_lista"
+      ],
+      "description": "Rimuove un elemento da una lista",
+      "usage": "/list_remove <lista> | <elemento>",
+      "example": "/list_remove Spesa | Uova",
+      "icon": "🗑️",
+      "method": "slash_remove_from_list",
+      "args_schema": {
+        "raw": "str"
+      },
+      "requires_args": true
+    },
+    {
+      "id": "list_clear_done",
+      "manifest_version": "1",
+      "aliases": [
+        "/list_clear_done",
+        "/pulisci_lista"
+      ],
+      "description": "Rimuove gli elementi completati da una lista",
+      "usage": "/list_clear_done <lista>",
+      "example": "/list_clear_done Spesa",
+      "icon": "🧹",
+      "method": "slash_clear_done",
+      "args_schema": {
+        "list_name": "str"
+      },
+      "requires_args": true
+    },
+    {
+      "id": "list_delete",
+      "manifest_version": "1",
+      "aliases": [
+        "/list_delete",
+        "/elimina_lista",
+        "/cancella_lista"
+      ],
+      "description": "Elimina definitivamente una lista",
+      "usage": "/list_delete <lista>",
+      "example": "/list_delete Spesa",
+      "icon": "🗑️",
+      "method": "slash_delete_list",
+      "args_schema": {
+        "list_name": "str"
+      },
+      "requires_args": true
+    },
+    {
+      "id": "list_delete_all",
+      "manifest_version": "1",
+      "aliases": [
+        "/list_delete_all",
+        "/list_clear_all",
+        "/cancella_tutte_le_liste",
+        "/elimina_tutte_le_liste"
+      ],
+      "description": "Elimina definitivamente tutte le liste attive",
+      "usage": "/list_delete_all",
+      "example": "/list_delete_all",
+      "icon": "💥",
+      "method": "delete_all_lists",
+      "args_schema": {},
+      "requires_args": false
+    }
+  ],
+  "icon": "fa-list-check",
+  "config_panel": {
+    "tab_id": "lists",
+    "tab_label": "Liste",
+    "tab_icon": "fa-list-check",
+    "template_file": "templates/config/config_lists.html",
+    "js_file": null,
+    "js_files": null,
+    "css_file": null,
+    "category": "RESOURCES",
+    "api_routes_file": "api.py",
+    "config_api_get": "/hecos/api/plugins/lists/config",
+    "config_api_post": "/hecos/api/plugins/lists/config"
+  }
+}

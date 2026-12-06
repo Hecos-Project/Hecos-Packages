@@ -203,6 +203,60 @@
                 </div>
             </div>
 
+            <!-- Transparent AI Routing & Anti-Hallucination Guard -->
+            <div class="lhub-section">
+                <div class="lhub-section-title"><i class="fas fa-route"></i> <span data-i18n="lists_ai_section_title">{{ t('lists_ai_section_title') or "Routing IA & Protezione Anti-Allucinazione (Trasparente)" }}</span></div>
+                <p class="lhub-section-desc" data-i18n="lists_ai_section_desc">{{ t('lists_ai_section_desc') or "Ispeziona, modifica, disattiva o ripristina le direttive inviate all'IA per il Gestore Liste e la guardia anti-allucinazione runtime." }}</p>
+
+                <!-- 1. Dynamic Routing Override -->
+                <div id="lhub-box-routing" class="lhub-override-box" style="border-left: 3px solid #a855f7;">
+                    <div class="lhub-override-header">
+                        <div style="font-weight: 600; font-size: 12.5px; color: var(--text);">
+                            <i class="fas fa-compass" style="color: #a855f7; margin-right: 6px;"></i>
+                            <span data-i18n="lists_routing_override_title">{{ t('lists_routing_override_title') or "Istruzioni Dinamiche di Routing [LISTS] (Override)" }}</span>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <button type="button" class="lhub-reset-btn" onclick="listsResetAiDefault('routing')">
+                                <i class="fas fa-undo"></i> <span data-i18n="lists_reset_default">{{ t('lists_reset_default') or "Ripristina Default" }}</span>
+                            </button>
+                            <label class="switch is-small" style="margin: 0;">
+                                <input type="checkbox" id="lists-routing-override-enabled" onchange="listsUpdateAiBoxStates(); listsSaveAiConfig();">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                    </div>
+                    <p style="font-size: 11.5px; color: var(--muted); margin: 0 0 8px 0;" data-i18n="lists_routing_override_desc">
+                        {{ t('lists_routing_override_desc') or "Iniettate in ### DYNAMIC ROUTING RULES ### ([LISTS]) e sincronizzate su hecos/hpm/lists/routing_override.yaml." }}
+                    </p>
+                    <textarea id="lists-routing-override-prompt" class="lhub-override-textarea" rows="5" onchange="listsSaveAiConfig()"></textarea>
+                </div>
+
+                <!-- 2. Anti-Hallucination Guard -->
+                <div id="lhub-box-guard" class="lhub-override-box" style="border-left: 3px solid #f59e0b; margin-top: 12px;">
+                    <div class="lhub-override-header">
+                        <div style="font-weight: 600; font-size: 12.5px; color: var(--text);">
+                            <i class="fas fa-shield-halved" style="color: #f59e0b; margin-right: 6px;"></i>
+                            <span data-i18n="lists_anti_hallucination_title">{{ t('lists_anti_hallucination_title') or "Guardia Anti-Allucinazione Gestore Liste" }}</span>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <button type="button" class="lhub-reset-btn" onclick="listsResetAiDefault('guard')">
+                                <i class="fas fa-undo"></i> <span data-i18n="lists_reset_default">{{ t('lists_reset_default') or "Ripristina Default" }}</span>
+                            </button>
+                            <label class="switch is-small" style="margin: 0;">
+                                <input type="checkbox" id="lists-anti-hallucination-enabled" onchange="listsUpdateAiBoxStates(); listsSaveAiConfig();">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                    </div>
+                    <p style="font-size: 11.5px; color: var(--muted); margin: 0 0 8px 0;" data-i18n="lists_anti_hallucination_desc">
+                        {{ t('lists_anti_hallucination_desc') or "Intercetta i turni in cui chiedi operazioni sulle liste ma l'IA non esegue nessun tool LISTS__* o comando diretto /list* (o tenta EXECUTOR)." }}
+                    </p>
+                    <textarea id="lists-anti-hallucination-prompt" class="lhub-override-textarea" rows="4" onchange="listsSaveAiConfig()"></textarea>
+                </div>
+
+                <div id="lists-ai-status" style="margin-top: 10px; font-size: 0.82rem; display: none;"></div>
+            </div>
+
         </div>
 
     </div>
@@ -620,6 +674,52 @@
     font-size: 0.78rem;
     color: var(--muted);
     margin-bottom: 14px;
+}
+.lhub-override-box {
+    background: rgba(0, 0, 0, 0.16);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    transition: opacity 0.2s;
+}
+.lhub-override-box.is-disabled {
+    opacity: 0.52;
+}
+.lhub-override-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 6px;
+}
+.lhub-override-textarea {
+    width: 100%;
+    box-sizing: border-box;
+    background: var(--bg1, rgba(0, 0, 0, 0.28));
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    line-height: 1.45;
+    resize: vertical;
+}
+.lhub-reset-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 11px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+.lhub-reset-btn:hover {
+    color: var(--text);
+    border-color: var(--accent);
 }
 .lhub-loading {
     text-align: center;
@@ -1347,10 +1447,106 @@ function listsHubShowTab(tab) {
 }
 
 // ── Settings: load data ───────────────────────────────────────────────────────
+let _listsAiDefaults = {};
+
 async function listsHubLoadSettings() {
     listsHubLoadExportSelect();
     listsHubLoadArchived();
     listsHubLoadCategories();
+    await listsLoadAiConfig();
+}
+
+function listsUpdateAiBoxStates() {
+    const rOn = document.getElementById('lists-routing-override-enabled')?.checked;
+    const gOn = document.getElementById('lists-anti-hallucination-enabled')?.checked;
+    const rBox = document.getElementById('lhub-box-routing');
+    const gBox = document.getElementById('lhub-box-guard');
+    if (rBox) rBox.classList.toggle('is-disabled', rOn === false);
+    if (gBox) gBox.classList.toggle('is-disabled', gOn === false);
+}
+
+async function listsLoadAiConfig() {
+    try {
+        const res = await fetch('/hecos/api/plugins/lists/config', { cache: 'no-store' });
+        const data = await res.json();
+        if (data.defaults) _listsAiDefaults = data.defaults;
+        if (!data.ok || !data.config) return;
+        const c = data.config;
+
+        const folderInp = document.getElementById('lists-export-folder-input');
+        if (folderInp && typeof c.export_folder === 'string') {
+            folderInp.value = c.export_folder;
+        }
+        const rChk = document.getElementById('lists-routing-override-enabled');
+        const rTxt = document.getElementById('lists-routing-override-prompt');
+        const gChk = document.getElementById('lists-anti-hallucination-enabled');
+        const gTxt = document.getElementById('lists-anti-hallucination-prompt');
+        if (rChk) rChk.checked = c.routing_override_enabled !== false;
+        if (rTxt) rTxt.value = c.routing_override_prompt ?? (_listsAiDefaults.routing_override_prompt || '');
+        if (gChk) gChk.checked = c.anti_hallucination_guard_enabled !== false;
+        if (gTxt) gTxt.value = c.anti_hallucination_prompt ?? (_listsAiDefaults.anti_hallucination_prompt || '');
+        listsUpdateAiBoxStates();
+    } catch (e) {
+        console.error('[LHUB] load AI config error:', e);
+    }
+}
+
+async function listsSaveAiConfig() {
+    const status = document.getElementById('lists-ai-status');
+    const payload = {
+        routing_override_enabled: !!document.getElementById('lists-routing-override-enabled')?.checked,
+        routing_override_prompt: document.getElementById('lists-routing-override-prompt')?.value || '',
+        anti_hallucination_guard_enabled: !!document.getElementById('lists-anti-hallucination-enabled')?.checked,
+        anti_hallucination_prompt: document.getElementById('lists-anti-hallucination-prompt')?.value || '',
+    };
+    try {
+        const res = await fetch('/hecos/api/plugins/lists/config', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (status) {
+            status.style.display = 'block';
+            if (data.ok) {
+                status.style.color = 'var(--accent)';
+                status.textContent = (window.t && window.t('lists_ai_saved') !== 'lists_ai_saved')
+                    ? window.t('lists_ai_saved')
+                    : '✅ Impostazioni AI Liste salvate e sincronizzate.';
+            } else {
+                status.style.color = '#f87171';
+                status.textContent = data.error || 'Errore di salvataggio.';
+            }
+            setTimeout(() => { if (status) status.style.display = 'none'; }, 3500);
+        }
+    } catch (e) {
+        console.error('[LHUB] save AI config error:', e);
+        if (status) {
+            status.style.display = 'block';
+            status.style.color = '#f87171';
+            status.textContent = '⚠️ Errore di rete nel salvataggio.';
+        }
+    }
+}
+
+async function listsResetAiDefault(kind) {
+    if (kind === 'routing') {
+        const cb = document.getElementById('lists-routing-override-enabled');
+        const ta = document.getElementById('lists-routing-override-prompt');
+        if (cb) cb.checked = true;
+        if (ta && _listsAiDefaults.routing_override_prompt !== undefined) {
+            ta.value = _listsAiDefaults.routing_override_prompt;
+        }
+    } else if (kind === 'guard') {
+        const cb = document.getElementById('lists-anti-hallucination-enabled');
+        const ta = document.getElementById('lists-anti-hallucination-prompt');
+        if (cb) cb.checked = true;
+        if (ta && _listsAiDefaults.anti_hallucination_prompt !== undefined) {
+            ta.value = _listsAiDefaults.anti_hallucination_prompt;
+        }
+    }
+    listsUpdateAiBoxStates();
+    await listsSaveAiConfig();
 }
 
 // ── Inline labels bar (App tab) ───────────────────────────────────────────────
@@ -1417,10 +1613,11 @@ async function listsSaveExportFolder() {
     const folder = input.value.trim();
     if (!folder) return;
     try {
-        // Save via generic config API if available, else just show success
-        if (typeof window.savePluginConfig === 'function') {
-            await window.savePluginConfig('LISTS', { export_folder: folder });
-        }
+        await fetch('/hecos/api/plugins/lists/config', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ export_folder: folder }),
+        });
         listsHubShowStatus('✅ Cartella salvata.', 'success');
     } catch(e) {
         listsHubShowStatus('⚠️ Errore nel salvataggio.', 'error');

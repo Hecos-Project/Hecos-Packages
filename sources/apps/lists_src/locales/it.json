@@ -48,5 +48,14 @@
     "lists_priority": "Priorità",
     "lists_prio_none": "—",
     "lists_label": "Etichetta",
-    "lists_add_btn": "Aggiungi"
+    "lists_add_btn": "Aggiungi",
+    "lists_ai_section_title": "Routing IA & Protezione Anti-Allucinazione (Trasparente)",
+    "lists_ai_section_desc": "Ispeziona, modifica, disattiva o ripristina le direttive inviate all'IA per il Gestore Liste e la guardia anti-allucinazione runtime.",
+    "lists_routing_override_title": "Istruzioni Dinamiche di Routing [LISTS] (Override)",
+    "lists_routing_override_desc": "Iniettate in ### DYNAMIC ROUTING RULES ### ([LISTS]) e sincronizzate su hecos/hpm/lists/routing_override.yaml.",
+    "lists_anti_hallucination_title": "Guardia Anti-Allucinazione Gestore Liste",
+    "lists_anti_hallucination_desc": "Intercetta i turni in cui chiedi operazioni sulle liste ma l'IA non esegue nessun tool LISTS__* o comando diretto /list* (o tenta EXECUTOR).",
+    "lists_reset_default": "Ripristina Default",
+    "lists_ai_saved": "✅ Impostazioni AI Liste salvate e sincronizzate.",
+    "lists_ai_save_err": "⚠️ Errore nel salvataggio delle impostazioni AI Liste."
 }

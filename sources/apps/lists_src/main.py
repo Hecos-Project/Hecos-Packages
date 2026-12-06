@@ -41,48 +41,92 @@ class LISTSTools:
             },
             {
                 "id": "list_show",
-                "aliases": ["/list show", "/lista"],
+                "aliases": ["/list_show", "/mostra_lista", "/vedi_lista"],
                 "description": "Mostra il contenuto di una lista",
-                "usage": "/lista <nome_lista>",
-                "example": "/lista Spesa",
+                "usage": "/list_show <nome_lista>",
+                "example": "/list_show Spesa",
                 "icon": "🔍",
-                "method": "show_list",
-                "args_schema": {"list_name": "str"},
-                "requires_args": True,
-            },
-            {
-                "id": "list_add",
-                "aliases": ["/list add", "/lista aggiungi"],
-                "description": "Aggiunge un elemento a una lista",
-                "usage": "/list add <nome_lista> <elemento>",
-                "example": "/list add Spesa Uova",
-                "icon": "➕",
-                "method": "add_to_list",
-                "args_schema": {"list_name": "str", "items": "str"},
+                "method": "slash_show_list",
+                "args_schema": {"query": "str"},
                 "requires_args": True,
             },
             {
                 "id": "list_new",
-                "aliases": ["/list new", "/lista nuova"],
+                "aliases": ["/list_new", "/nuova_lista", "/crea_lista"],
                 "description": "Crea una nuova lista",
-                "usage": "/list new <nome_lista>",
-                "example": "/list new Film da vedere",
+                "usage": "/list_new <nome_lista>",
+                "example": "/list_new Spesa",
                 "icon": "📝",
-                "method": "create_list",
+                "method": "slash_create_list",
                 "args_schema": {"name": "str"},
                 "requires_args": True,
             },
             {
-                "id": "list_done",
-                "aliases": ["/list done", "/lista spunta"],
-                "description": "Segna un elemento come completato",
-                "usage": "/list done <nome_lista> <elemento>",
-                "example": "/list done Spesa Uova",
-                "icon": "✅",
-                "method": "check_item",
-                "args_schema": {"list_name": "str", "item_text": "str"},
+                "id": "list_add",
+                "aliases": ["/list_add", "/aggiungi_lista"],
+                "description": "Aggiunge uno o piu elementi a una lista",
+                "usage": "/list_add <nome_lista> | <elemento1, elemento2>",
+                "example": "/list_add Spesa | Uova, Latte",
+                "icon": "➕",
+                "method": "slash_add_to_list",
+                "args_schema": {"raw": "str"},
                 "requires_args": True,
-            }
+            },
+            {
+                "id": "list_done",
+                "aliases": ["/list_done", "/spunta_lista"],
+                "description": "Segna un elemento come completato",
+                "usage": "/list_done <nome_lista> | <elemento>",
+                "example": "/list_done Spesa | Uova",
+                "icon": "✅",
+                "method": "slash_check_item",
+                "args_schema": {"raw": "str"},
+                "requires_args": True,
+            },
+            {
+                "id": "list_remove",
+                "aliases": ["/list_remove", "/rimuovi_lista"],
+                "description": "Rimuove un elemento da una lista",
+                "usage": "/list_remove <nome_lista> | <elemento>",
+                "example": "/list_remove Spesa | Uova",
+                "icon": "🗑️",
+                "method": "slash_remove_from_list",
+                "args_schema": {"raw": "str"},
+                "requires_args": True,
+            },
+            {
+                "id": "list_clear_done",
+                "aliases": ["/list_clear_done", "/pulisci_lista"],
+                "description": "Rimuove gli elementi completati da una lista",
+                "usage": "/list_clear_done <nome_lista>",
+                "example": "/list_clear_done Spesa",
+                "icon": "🧹",
+                "method": "slash_clear_done",
+                "args_schema": {"list_name": "str"},
+                "requires_args": True,
+            },
+            {
+                "id": "list_delete",
+                "aliases": ["/list_delete", "/elimina_lista", "/cancella_lista"],
+                "description": "Elimina definitivamente una lista",
+                "usage": "/list_delete <nome_lista>",
+                "example": "/list_delete Spesa",
+                "icon": "🗑️",
+                "method": "slash_delete_list",
+                "args_schema": {"list_name": "str"},
+                "requires_args": True,
+            },
+            {
+                "id": "list_delete_all",
+                "aliases": ["/list_delete_all", "/list_clear_all", "/cancella_tutte_le_liste", "/elimina_tutte_le_liste"],
+                "description": "Elimina definitivamente tutte le liste attive",
+                "usage": "/list_delete_all",
+                "example": "/list_delete_all",
+                "icon": "💥",
+                "method": "delete_all_lists",
+                "args_schema": {},
+                "requires_args": False,
+            },
         ]
 
         self.config_schema = {
@@ -98,18 +142,134 @@ class LISTSTools:
             }
         }
 
+    # ── Internal Helpers & Slash Parsers ──────────────────────────────────────
+
+    def _notify_widget_refresh(self) -> None:
+        """Broadcast SSE widgets_refresh so the sidebar & Control Room Lists widgets update immediately."""
+        try:
+            from hecos.modules.web_ui.server import get_state_manager
+            sm = get_state_manager()
+            if sm is not None:
+                sm.add_event("widgets_refresh", {"ext_id": "lists"})
+        except Exception as e:
+            logger.debug("LISTS", f"Widget SSE refresh skipped: {e}")
+
+    @staticmethod
+    def _clean_arg_token(value: str) -> str:
+        s = (value or "").strip()
+        if len(s) >= 2 and ((s[0] == '"' and s[-1] == '"') or (s[0] == "'" and s[-1] == "'")):
+            s = s[1:-1].strip()
+        return s
+
+    def _parse_list_and_arg(self, raw: str) -> tuple[str, str]:
+        """Splits '<list_name> | <arg>' or '<list_name> <arg>' matching active list names longest-first."""
+        text = (raw or "").strip()
+        if not text:
+            return "", ""
+        for sep in ("|", ":", "->"):
+            if sep in text:
+                left, right = text.split(sep, 1)
+                return self._clean_arg_token(left), self._clean_arg_token(right)
+
+        # Handle quoted list name: "Film da vedere" Matrix
+        if text[0] in ('"', "'"):
+            q = text[0]
+            end_idx = text.find(q, 1)
+            if end_idx > 1:
+                left = text[1:end_idx].strip()
+                right = text[end_idx + 1:].strip()
+                return left, self._clean_arg_token(right)
+
+        # Match existing active list names longest-first
+        active = store.get_lists(include_archived=False) or []
+        active_sorted = sorted(active, key=lambda l: len(str(l.get("name", ""))), reverse=True)
+        low = text.lower()
+        for lst in active_sorted:
+            lname = str(lst.get("name", "")).strip()
+            if lname and low.startswith(lname.lower() + " "):
+                rest = text[len(lname):].strip()
+                return lname, self._clean_arg_token(rest)
+
+        parts = text.split(None, 1)
+        if len(parts) == 2:
+            return self._clean_arg_token(parts[0]), self._clean_arg_token(parts[1])
+        return self._clean_arg_token(text), ""
+
+    def slash_show_list(self, query: str) -> str:
+        """Direct slash handler for /list_show <list_name>."""
+        return self.show_list(self._clean_arg_token(query))
+
+    def slash_create_list(self, name: str) -> str:
+        """Direct slash handler for /list_new <name> (optionally '<name> | <item1, item2>')."""
+        raw = (name or "").strip()
+        if "|" in raw:
+            lname, items = raw.split("|", 1)
+            lname = self._clean_arg_token(lname)
+            res = self.create_list(lname)
+            if items.strip():
+                add_res = self.add_to_list(lname, items.strip())
+                return f"{res}\n{add_res}"
+            return res
+        return self.create_list(self._clean_arg_token(raw))
+
+    def slash_add_to_list(self, raw: str) -> str:
+        """Direct slash handler for /list_add <list_name> | <items> or /list_add <list_name> <items>."""
+        list_name, items = self._parse_list_and_arg(raw)
+        if not list_name or not items:
+            return "⚠️ Uso: `/list_add <nome_lista> | <elemento1, elemento2>`"
+        return self.add_to_list(list_name, items)
+
+    def slash_check_item(self, raw: str) -> str:
+        """Direct slash handler for /list_done <list_name> | <item>."""
+        list_name, item_text = self._parse_list_and_arg(raw)
+        if not list_name or not item_text:
+            return "⚠️ Uso: `/list_done <nome_lista> | <elemento>`"
+        return self.check_item(list_name, item_text)
+
+    def slash_remove_from_list(self, raw: str) -> str:
+        """Direct slash handler for /list_remove <list_name> | <item>."""
+        list_name, item_text = self._parse_list_and_arg(raw)
+        if not list_name or not item_text:
+            return "⚠️ Uso: `/list_remove <nome_lista> | <elemento>`"
+        return self.remove_from_list(list_name, item_text)
+
+    def slash_clear_done(self, list_name: str) -> str:
+        """Direct slash handler for /list_clear_done <list_name>."""
+        return self.clear_done(self._clean_arg_token(list_name))
+
+    def slash_delete_list(self, list_name: str) -> str:
+        """Direct slash handler for /list_delete <list_name> (also accepts 'all'/'tutte')."""
+        target = self._clean_arg_token(list_name)
+        if target.lower() in ("all", "tutte", "tutti", "*"):
+            return self.delete_all_lists()
+        return self.delete_list(target)
+
     # ── LLM Tools ─────────────────────────────────────────────────────────────
 
-    def create_list(self, name: str, icon: str = '<i class="fas fa-list-check"></i>', color: str = None) -> str:
-        """Creates a new list."""
+    def create_list(self, name: str, icon: str = '<i class="fas fa-list-check"></i>', color: str = None, items=None) -> str:
+        """Creates a new list, optionally adding initial items right away."""
         try:
-            if store.get_list_by_name(name):
-                return f"⚠️ Una lista con il nome '{name}' esiste già."
-            
-            lst = store.create_list(name=name, icon=icon, color=color)
+            clean_name = (name or "").strip()
+            if not clean_name:
+                return "⚠️ Specifica un nome valido per la lista."
+            existing = [
+                l for l in (store.get_lists(include_archived=False) or [])
+                if str(l.get("name", "")).strip().lower() == clean_name.lower()
+            ]
+            if existing:
+                if items:
+                    return self.add_to_list(existing[0]["name"], items)
+                return f"⚠️ Una lista con il nome '{existing[0]['name']}' esiste già."
+
+            lst = store.create_list(name=clean_name, icon=icon, color=color)
             if lst:
-                return f"✅ Lista **{icon} {name}** creata con successo."
-            return f"⚠️ Errore durante la creazione della lista '{name}'."
+                self._notify_widget_refresh()
+                msg = f"✅ Lista **{icon} {clean_name}** creata con successo (ID: `{lst['id']}`)."
+                if items:
+                    add_msg = self.add_to_list(clean_name, items)
+                    return f"{msg}\n{add_msg}"
+                return msg
+            return f"⚠️ Errore durante la creazione della lista '{clean_name}'."
         except Exception as e:
             logger.error(f"[LISTS] create_list error: {e}")
             return f"⚠️ Errore di sistema: {e}"
@@ -155,25 +315,30 @@ class LISTSTools:
             logger.error(f"[LISTS] show_list error: {e}")
             return f"⚠️ Errore durante la lettura della lista: {e}"
 
-    def add_to_list(self, list_name: str, items: str, priority: int = 0, label: str = None) -> str:
-        """Adds one or more items to a list (separated by comma or newline)."""
+    def add_to_list(self, list_name: str, items, priority: int = 0, label: str = None) -> str:
+        """Adds one or more items to a list (separated by comma or newline, or list of strings)."""
         try:
-            lst = store.get_list_by_name(list_name)
+            clean_name = (list_name or "").strip()
+            if not clean_name:
+                return "⚠️ Specifica il nome della lista."
+            lst = store.get_list_by_name(clean_name)
             if not lst:
-                # auto create
-                lst = store.create_list(name=list_name)
-            
-            # split items by comma or newline
+                lst = store.create_list(name=clean_name)
+
             import re
-            item_list = [i.strip() for i in re.split(r',|\n|\\n', items) if i.strip()]
-            
+            if isinstance(items, (list, tuple)):
+                item_list = [str(i).strip() for i in items if str(i).strip()]
+            else:
+                item_list = [i.strip() for i in re.split(r',|\n|\\n', str(items or "")) if i.strip()]
+
             added = 0
             for item_text in item_list:
-                if store.add_item(lst['id'], text=item_text, priority=priority, label=label):
+                if store.add_item(lst['id'], text=item_text, priority=int(priority or 0), label=label):
                     added += 1
-                    
+
             if added == 0:
-                return f"⚠️ Nessun elemento aggiunto."
+                return "⚠️ Nessun elemento aggiunto."
+            self._notify_widget_refresh()
             return f"✅ Aggiunti {added} element{'o' if added == 1 else 'i'} alla lista **{lst['name']}**."
         except Exception as e:
             logger.error(f"[LISTS] add_to_list error: {e}")
@@ -199,6 +364,7 @@ class LISTSTools:
                 return f"⚠️ Nessun elemento da fare trovato contenente '{item_text}' in '{list_name}'."
             
             if store.update_item(target['id'], status='done'):
+                self._notify_widget_refresh()
                 return f"✅ Completato: ~~{target['text']}~~"
             return "⚠️ Errore durante l'aggiornamento dell'elemento."
         except Exception as e:
@@ -224,6 +390,7 @@ class LISTSTools:
                 return f"⚠️ Nessun elemento completato trovato contenente '{item_text}' in '{list_name}'."
             
             if store.update_item(target['id'], status='pending'):
+                self._notify_widget_refresh()
                 return f"🔄 Ripristinato: {target['text']}"
             return "⚠️ Errore durante l'aggiornamento."
         except Exception as e:
@@ -249,6 +416,7 @@ class LISTSTools:
                 return f"⚠️ Elemento non trovato."
             
             if store.delete_item(target['id']):
+                self._notify_widget_refresh()
                 return f"🗑️ Rimosso '{target['text']}' dalla lista {lst['name']}."
             return "⚠️ Errore durante la rimozione."
         except Exception as e:
@@ -263,6 +431,8 @@ class LISTSTools:
                 return f"⚠️ Lista '{list_name}' non trovata."
             
             count = store.clear_done_items(lst['id'])
+            if count:
+                self._notify_widget_refresh()
             return f"🧹 Rimossi {count} elementi completati dalla lista {lst['name']}."
         except Exception as e:
             logger.error(f"[LISTS] clear_done error: {e}")
@@ -276,10 +446,34 @@ class LISTSTools:
                 return f"⚠️ Lista '{list_name}' non trovata."
             
             if store.delete_list(lst['id']):
+                self._notify_widget_refresh()
                 return f"🗑️ Lista **{lst['name']}** eliminata."
             return "⚠️ Errore durante l'eliminazione."
         except Exception as e:
             logger.error(f"[LISTS] delete_list error: {e}")
+            return f"⚠️ Errore di sistema: {e}"
+
+    def delete_all_lists(self, include_archived: bool = False) -> str:
+        """Deletes all active lists (and optionally archived ones) from the Lists Manager."""
+        try:
+            lists = store.get_lists(include_archived=bool(include_archived)) or []
+            if not lists:
+                return "📭 Non ci sono liste da eliminare."
+
+            deleted_names = []
+            for lst in lists:
+                if store.delete_list(lst["id"]):
+                    deleted_names.append(lst["name"])
+
+            if not deleted_names:
+                return "⚠️ Errore durante l'eliminazione delle liste."
+
+            self._notify_widget_refresh()
+            names_preview = ", ".join(f"**{n}**" for n in deleted_names[:10])
+            suffix = f" (+{len(deleted_names) - 10})" if len(deleted_names) > 10 else ""
+            return f"🗑️ Eliminate definitivamente {len(deleted_names)} liste: {names_preview}{suffix}."
+        except Exception as e:
+            logger.error(f"[LISTS] delete_all_lists error: {e}")
             return f"⚠️ Errore di sistema: {e}"
 
     def export_list(self, list_name: str, format: str = "yaml", folder: str = None) -> str:
@@ -367,6 +561,8 @@ class LISTSTools:
                             store.update_item(new_item["id"], status="done")
                     created.append(lst["name"])
 
+            if created:
+                self._notify_widget_refresh()
             names = ", ".join(f"**{n}**" for n in created)
             return f"✅ Importate {len(created)} liste: {names}"
         except Exception as e:
@@ -381,6 +577,7 @@ class LISTSTools:
                 return f"⚠️ Lista '{list_name}' non trovata."
             
             if store.update_list(lst['id'], archived=1):
+                self._notify_widget_refresh()
                 return f"📦 Lista **{lst['name']}** archiviata."
             return "⚠️ Errore durante l'archiviazione."
         except Exception as e:
@@ -393,8 +590,9 @@ tools = LISTSTools()
 
 def on_load(config=None):
     try:
-        from .lists_config.config_manager import get_lists_config
+        from .lists_config.config_manager import get_lists_config, sync_lists_routing_override_yaml
         tools._cfg = get_lists_config()
+        sync_lists_routing_override_yaml(tools._cfg)
     except ImportError:
         pass
     logger.debug("LISTS", "Plugin loaded.")

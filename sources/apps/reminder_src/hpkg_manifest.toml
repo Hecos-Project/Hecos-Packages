@@ -3,12 +3,12 @@ build_date = "2026-11-03T05:56:27Z"
 creation_date = "2026-11-03T05:56:27Z"
 date = ""
 dependencies = []
-description = "Schedule time-based reminders with TTS alerts and WebUI notifications. Supports natural language and recurring CRON expressions."
+description = "Schedule time-based reminders with TTS alerts and WebUI notifications (Simple & Interactive modes). Supports natural language and recurring CRON expressions."
 hecos_min_version = "0.34.0"
 icon_url = "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/Hecos_module_Image_preview_square.png"
 id = "reminder"
 is_class_based = true
-lazy_load = true
+lazy_load = false
 license = "GPL-3.0"
 manifest_version = "1"
 name = "Reminder"
@@ -23,15 +23,15 @@ plugin_dir = "."
 readme = "README.md"
 readme_url = "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/reminder_src/README.md"
 screenshots = []
-signature = "safL27OnaeZm2l9it1w3VqJih6LFJvUQEeOeJo45XJheJTZvxotM9RLzIEF6mFsfeSoAmvPADUWXJH8AYu0TCw=="
 tag = "REMINDER"
 target_dir = "hpm"
 type = "app"
-version = "1.0.4"
+version = "1.0.5"
 widgets = [
     { extension_path = "reminder/", id = "reminder" },
 ]
-update_date = "2026-11-19T15:02:40Z"
+update_date = "2026-12-05T09:48:26Z"
+signature = "xTcv2nadfG6/vEwQ6ij4J5pOMKRZkWo5/cuJc2QAGYzfaJ5RK6CoV2IraDAOdhhLVwJInAx/8zALoN/NeXQ0Bg=="
 
 [backup]
 backup_endpoint = "/api/reminders/backup"
@@ -51,8 +51,17 @@ slash_commands = [
     "/reminder",
     "/ricorda",
     "/promemoria",
+    "/reminder_simple",
+    "/ricorda_simple",
+    "/reminder_interactive",
+    "/ricorda_interactive",
+    "/sveglia",
     "/reminders",
-    "/promemoria list",
+    "/promemoria_list",
+    "/reminder_cancel",
+    "/cancella_reminder",
+    "/reminder_snooze",
+    "/posticipa_reminder",
 ]
 has_widget = true
 has_config_panel = true
@@ -64,7 +73,7 @@ notes = "Fires TTS voice alerts and WebUI browser notifications. Supports natura
 [commands]
 cancel_reminder = "Cancels an active reminder by ID."
 list_reminders = "Lists all active reminders with their scheduled time and ID."
-set_reminder = "Creates a reminder. Fires TTS + WebUI alert at the specified time."
+set_reminder = "Creates a reminder in Simple or Interactive mode. Fires TTS + WebUI alert at the specified time."
 snooze_reminder = "Postpones a reminder by N minutes from now."
 
 [config_panel]
@@ -77,50 +86,63 @@ tab_id = "reminder"
 tab_label = "Reminder"
 template_file = "templates/config/config_reminder.html"
 
-[file_hashes]
-"main.py" = "0159120448e9e50ac403b41f662bc709a87d0072ddca64a986f3752ae998a047"
-"manifest.json" = "baf72fe8699c2e6bae6de6c15757bb41868bc9d1f4ae3d6453f78a4cb6c4ce0e"
-"notifier.py" = "762fcb69b9604e86e141d4697f5a095e898adf3f9814f57f37a22156eccbade1"
-"parser.py" = "0462f0182d1cdeb0d3e43863742efa4846cc63f3671e60267cb8956970095fb2"
-"preview.png" = "0ba1f2baf424dfacd966ecaeaba1bed722427ec931ec0ab7bda5830f6b5e0568"
-"README.md" = "e4c68ddfbd9cb31e080ce9d38feaf7f5b33f301a9d1350db779da1118cecf1a5"
-"scheduler.py" = "7d181ee49a035e33bfd99ea61a151d4de38000d5d67f5bca6dfe795cf144dcbd"
-"store.py" = "d66ac74dc7215f989d175bfcda3afdfd928145f4909895e5fe64f54b2a4da091"
-"__init__.py" = "2644546d768e5b75ae3a7166c3b9abf87bff64190cc4eb9ddc7229aea831ab93"
-"locales/en.json" = "86e87b7bdf0a70a2be8942e3a424bc4719e1f5c447730e684918acf46a8132f6"
-"locales/es.json" = "fc156a5e3850fe0000ce707ca7d542c0bface0faa5fe5e8522a86573acaf7b46"
-"locales/it.json" = "4f50459786fea3bcb572095835af3536b32649a28e54ed333d419b813395a776"
-"reminder/main.py" = "d9742603637b7d865b5514da6cf978edcce7723cc4435f1f7963067dd2ebe4df"
-"reminder/manifest.json" = "39653a0743f857b2a733824a0b45f39cef661cc23ad81adeb39d11ae06079675"
-"reminder/__init__.py" = "c808cedf3a3c00163514b02346d492fcc649f9950e9ebff1dfa2f01021acae51"
-"reminder/templates/reminder_widget.html" = "e6f58c15751bc0948a7bd303f1a6fd88fdbdb269f1e9c67c69effd81796c3e68"
-"reminder_config/config_manager.py" = "172c56490ecf0afa80038f09aa8b22165ef8edb141736d27f42d86bcd4badb23"
-"reminder_config/reminder.toml" = "a05b8018312daffd9d9231eb6ba40a359cc589d04a54cefd82936d45ed23f44e"
-"reminder_config/__init__.py" = "2f59ef07028edb835724001e18dc4ae44a7b5ed75b1cd24ba0ca6876c4b3e5bc"
-"templates/config/config_reminder.html" = "bccc2c0655393a8b04118dc76fa87ed9ed40fbc5f17f59cea67b771e7e88402a"
-"web/backup_api.py" = "64c856a5365335ed35d13e6a5911521cd5635b6e6b1eb60a119f06fbcbe5608b"
-"web/routes.py" = "de78e4c8ee5188dc1b42f29806e52770aca086682a4e370cb2fa82d49c5e4a5f"
-"web/__init__.py" = "c23df3bfd789c920af4fad429a5758056cdf21e5634e5fb6f59b2bded98ec6b3"
-
 [[slash_commands]]
 aliases = [
     "/reminder",
     "/ricorda",
     "/promemoria",
 ]
-description = "Imposta un nuovo promemoria"
-example = "/reminder chiamata Marco alle 15:30"
-icon = "⏱"
+description = "Imposta un nuovo promemoria (aggiungi --simple o --interactive)"
+example = "/reminder Controllare il forno tra 5 minuti --interactive"
+icon = "⏰"
 id = "reminder"
 manifest_version = "1"
-method = "set_reminder"
+method = "parse_and_set_reminder"
 requires_args = true
-usage = "/reminder <titolo> alle <ora>"
+usage = "/reminder <titolo> [tra|fra|alle <tempo>] [--simple|--interactive]"
+
+[slash_commands.args_schema]
+query = "str"
+
+[[slash_commands]]
+aliases = [
+    "/reminder_simple",
+    "/ricorda_simple",
+]
+description = "Imposta un promemoria in modalità SIMPLE (avviso singolo)"
+example = "/reminder_simple Bere acqua tra 5 minuti"
+icon = "🔔"
+id = "reminder_simple"
+manifest_version = "1"
+method = "parse_and_set_reminder_simple"
+requires_args = true
+usage = "/reminder_simple <titolo> [tra|fra|alle <tempo>]"
+
+[slash_commands.args_schema]
+query = "str"
+
+[[slash_commands]]
+aliases = [
+    "/reminder_interactive",
+    "/ricorda_interactive",
+    "/sveglia",
+]
+description = "Imposta un promemoria in modalità INTERACTIVE (loop + Snooze/Stop)"
+example = "/reminder_interactive Riunione tra 5 minuti"
+icon = "🚨"
+id = "reminder_interactive"
+manifest_version = "1"
+method = "parse_and_set_reminder_interactive"
+requires_args = true
+usage = "/reminder_interactive <titolo> [tra|fra|alle <tempo>]"
+
+[slash_commands.args_schema]
+query = "str"
 
 [[slash_commands]]
 aliases = [
     "/reminders",
-    "/promemoria list",
+    "/promemoria_list",
 ]
 description = "Lists all active reminders"
 example = "/reminders"
@@ -131,10 +153,47 @@ method = "list_reminders"
 requires_args = false
 usage = "/reminders"
 
+[slash_commands.args_schema]
+
+[[slash_commands]]
+aliases = [
+    "/reminder_cancel",
+    "/cancella_reminder",
+]
+description = "Cancels an active reminder by ID"
+example = "/reminder_cancel a1b2c3d4"
+icon = "🗑️"
+id = "reminder_cancel"
+manifest_version = "1"
+method = "cancel_reminder"
+requires_args = true
+usage = "/reminder_cancel <id>"
+
+[slash_commands.args_schema]
+reminder_id = "str"
+
+[[slash_commands]]
+aliases = [
+    "/reminder_snooze",
+    "/posticipa_reminder",
+]
+description = "Snoozes an active reminder by N minutes"
+example = "/reminder_snooze a1b2c3d4 10"
+icon = "💤"
+id = "reminder_snooze"
+manifest_version = "1"
+method = "slash_snooze_reminder"
+requires_args = true
+usage = "/reminder_snooze <id> [minuti]"
+
+[slash_commands.args_schema]
+raw_args = "str"
+
 [[tool_schema]]
+type = "function"
 
 [tool_schema.function]
-description = "Creates a new reminder that fires a voice alert and WebUI notification at the specified time. Supports natural language ('tomorrow at 15:00', 'in 20 minutes') and CRON-style recurrence ('every Monday at 9:00', 'ogni giorno alle 8'). Always use this when the user says 'remind me', 'ricordami', 'svegliami', 'imposta un promemoria'."
+description = "Creates a new reminder that fires a voice alert and WebUI notification at the specified time (visible in the sidebar Reminder widget). Supports natural language ('domani alle 15:00', 'tra 5 minuti', 'fra 5 minuti') and CRON recurrence ('every Monday at 9:00', 'ogni giorno alle 8'), plus 'interactive' mode (True = looping alarm with Snooze/Stop buttons, False = simple single notification). Always use this when the user says 'remind me', 'ricordami', 'metti un reminder', 'promemoria', 'svegliami'."
 name = "REMINDER__set_reminder"
 
 [tool_schema.function.parameters]
@@ -144,19 +203,24 @@ required = [
 ]
 type = "object"
 
+[tool_schema.function.parameters.properties.interactive]
+description = "Optional mode selector: true = Interactive alarm (loops until Snooze/Stop), false = Simple notification (plays once). Omit to use system default."
+type = "boolean"
+
 [tool_schema.function.parameters.properties.repeat]
 description = "Optional: explicit CRON expression (5 fields: min hour day month day_of_week) for advanced recurring schedules. Leave empty and use 'when' for natural language recurrence."
 type = "string"
 
 [tool_schema.function.parameters.properties.title]
-description = "What to remind the user about. Be concise and descriptive (e.g. 'Call the doctor', 'Check the oven', 'Daily standup')."
+description = "What to remind the user about. Be concise and descriptive (e.g. 'Promemoria', 'Controllare il forno', 'Call the doctor')."
 type = "string"
 
 [tool_schema.function.parameters.properties.when]
-description = "When to fire the reminder. Accepts natural language: 'domani alle 15:00', 'tra 20 minuti', 'every Monday at 9:00', 'ogni giorno alle 8', 'next Friday at 18:30'."
+description = "When to fire the reminder. Accepts natural language: 'tra 5 minuti', 'fra 5 minuti', 'domani alle 15:00', 'in 20 minutes', 'ogni giorno alle 8'."
 type = "string"
 
 [[tool_schema]]
+type = "function"
 
 [tool_schema.function]
 description = "Returns a formatted list of all active reminders (title, scheduled time, ID). Use this when the user asks 'what reminders do I have?', 'mostrami i promemoria', 'lista promemoria'."
@@ -168,6 +232,7 @@ type = "object"
 [tool_schema.function.parameters.properties]
 
 [[tool_schema]]
+type = "function"
 
 [tool_schema.function]
 description = "Cancels an active reminder. The reminder_id can be the full UUID or the first 8 characters shown in list_reminders. Use this when the user says 'cancel reminder', 'cancella promemoria', 'elimina promemoria'."
@@ -184,6 +249,7 @@ description = "The full ID or first 8 characters of the reminder ID (as shown in
 type = "string"
 
 [[tool_schema]]
+type = "function"
 
 [tool_schema.function]
 description = "Postpones a reminder by a specified number of minutes from the current time. Use when the user says 'snooze', 'posticipa', 'rimandalo di X minuti'."
@@ -202,3 +268,31 @@ type = "integer"
 [tool_schema.function.parameters.properties.reminder_id]
 description = "The full ID or first 8 characters of the reminder to snooze."
 type = "string"
+
+[routing]
+instructions = "REMINDER RULES: When the user asks to set, list, snooze, or cancel a reminder/alarm/timer/promemoria (e.g. 'metti un reminder fra 5 minuti', 'ricordami alle 18'), ALWAYS call `REMINDER__set_reminder` (with `interactive=True` for interactive loop+Snooze/Stop or `interactive=False` for simple single alert) OR emit `/reminder <titolo> tra <tempo> [--simple|--interactive]` (or `/reminder_simple` / `/reminder_interactive`) on its own line. NEVER use `EXECUTOR` to write reminder scripts or `MESSENGER` instead of `REMINDER`!"
+
+[file_hashes]
+"main.py" = "e027dbb994973d11bc237564aafdde0273c3da4553e7319273780261d9bf05c5"
+"manifest.json" = "c89045f7c8f612156fc262dddecf63adfd240908532484bc0b29a728c3d35f1b"
+"notifier.py" = "762fcb69b9604e86e141d4697f5a095e898adf3f9814f57f37a22156eccbade1"
+"parser.py" = "0462f0182d1cdeb0d3e43863742efa4846cc63f3671e60267cb8956970095fb2"
+"preview.png" = "0ba1f2baf424dfacd966ecaeaba1bed722427ec931ec0ab7bda5830f6b5e0568"
+"README.md" = "e4c68ddfbd9cb31e080ce9d38feaf7f5b33f301a9d1350db779da1118cecf1a5"
+"scheduler.py" = "7d181ee49a035e33bfd99ea61a151d4de38000d5d67f5bca6dfe795cf144dcbd"
+"store.py" = "d66ac74dc7215f989d175bfcda3afdfd928145f4909895e5fe64f54b2a4da091"
+"__init__.py" = "2644546d768e5b75ae3a7166c3b9abf87bff64190cc4eb9ddc7229aea831ab93"
+"locales/en.json" = "86e87b7bdf0a70a2be8942e3a424bc4719e1f5c447730e684918acf46a8132f6"
+"locales/es.json" = "fc156a5e3850fe0000ce707ca7d542c0bface0faa5fe5e8522a86573acaf7b46"
+"locales/it.json" = "4f50459786fea3bcb572095835af3536b32649a28e54ed333d419b813395a776"
+"reminder/main.py" = "d9742603637b7d865b5514da6cf978edcce7723cc4435f1f7963067dd2ebe4df"
+"reminder/manifest.json" = "39653a0743f857b2a733824a0b45f39cef661cc23ad81adeb39d11ae06079675"
+"reminder/__init__.py" = "c808cedf3a3c00163514b02346d492fcc649f9950e9ebff1dfa2f01021acae51"
+"reminder/templates/reminder_widget.html" = "e139727b51a9489092f4a03b6896b4037a9389c2faea0d56849e27814ba76f23"
+"reminder_config/config_manager.py" = "172c56490ecf0afa80038f09aa8b22165ef8edb141736d27f42d86bcd4badb23"
+"reminder_config/reminder.toml" = "a05b8018312daffd9d9231eb6ba40a359cc589d04a54cefd82936d45ed23f44e"
+"reminder_config/__init__.py" = "2f59ef07028edb835724001e18dc4ae44a7b5ed75b1cd24ba0ca6876c4b3e5bc"
+"templates/config/config_reminder.html" = "bccc2c0655393a8b04118dc76fa87ed9ed40fbc5f17f59cea67b771e7e88402a"
+"web/backup_api.py" = "64c856a5365335ed35d13e6a5911521cd5635b6e6b1eb60a119f06fbcbe5608b"
+"web/routes.py" = "de78e4c8ee5188dc1b42f29806e52770aca086682a4e370cb2fa82d49c5e4a5f"
+"web/__init__.py" = "c23df3bfd789c920af4fad429a5758056cdf21e5634e5fb6f59b2bded98ec6b3"
