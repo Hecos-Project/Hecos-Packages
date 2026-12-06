@@ -1,1 +1,1 @@
-# weather_pro_config package
+"""Weather Pro autonomous configuration package."""

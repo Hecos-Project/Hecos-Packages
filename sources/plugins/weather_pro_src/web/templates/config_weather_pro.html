@@ -1,94 +1,312 @@
 <!-- config_weather_pro.html — Loaded lazily via /hecos/config/fragment/weather_pro -->
 <div id="tab-weather_pro" class="panel">
-    <div style="max-width:520px; margin:0 auto; padding:30px 20px;">
+    <style>
+        .wp-radio-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .wp-radio-pill {
+            flex: 1;
+            min-width: 130px;
+            display: flex !important;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 14px;
+            background: var(--bg3);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            color: var(--text) !important;
+            font-size: 13px !important;
+            font-weight: 500 !important;
+            text-transform: none !important;
+            letter-spacing: normal !important;
+            margin-bottom: 0 !important;
+            cursor: pointer;
+            transition: border-color 0.2s, background 0.2s;
+        }
+        .wp-radio-pill:hover {
+            border-color: var(--accent);
+        }
+        .wp-radio-pill:has(input:checked) {
+            border-color: var(--accent);
+            background: rgba(var(--accent-rgb), 0.12);
+        }
+        .wp-radio-pill input[type="radio"] {
+            width: auto !important;
+            padding: 0 !important;
+            accent-color: var(--accent);
+            margin: 0;
+        }
+        .wp-info-box {
+            padding: 12px 14px;
+            background: var(--bg3);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            font-size: 12.5px;
+            line-height: 1.55;
+            color: var(--text);
+        }
+        .wp-override-box {
+            background: var(--bg3);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 16px 18px;
+            transition: opacity 0.2s ease;
+        }
+        .wp-override-box + .wp-override-box {
+            margin-top: 16px;
+        }
+        .wp-override-box.is-disabled {
+            opacity: 0.52;
+        }
+        .wp-override-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 8px;
+        }
+        .wp-override-title {
+            font-weight: 600;
+            font-size: 13px;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .wp-mono-area {
+            font-family: var(--font-mono) !important;
+            font-size: 12px !important;
+            line-height: 1.5 !important;
+            resize: vertical;
+            background: var(--bg2) !important;
+        }
+    </style>
 
-        <div style="display:flex; align-items:center; gap:12px; margin-bottom:24px;">
-            <div style="font-size:32px;">☀️</div>
-            <div>
-                <h2 style="margin:0; font-size:18px; font-weight:700;">Weather Pro</h2>
-                <p style="margin:4px 0 0; font-size:12px; color:var(--muted);">
-                    Real-time weather powered by <a href="https://open-meteo.com" target="_blank" style="color:var(--accent);">Open-Meteo</a> — no API key required.
-                </p>
+    <!-- Location & Forecast Settings -->
+    <div class="card">
+        <div class="card-title">
+            <i class="fas fa-cloud-sun"></i>
+            <span>{{ t('wp_title', default='Weather Pro') }}</span>
+            <span class="badge-pill badge-neutral" style="margin-left:auto; text-transform:none; letter-spacing:normal;">
+                <i class="fas fa-satellite"></i> {{ t('wp_badge_provider', default='Open-Meteo & Nominatim') }}
+            </span>
+        </div>
+        <p class="muted" style="font-size:12px; margin-bottom:20px;">
+            {{ t('wp_subtitle', default='Real-time weather and up to 14-day forecasts via Open-Meteo & Nominatim (no API key required).') }}
+        </p>
+
+        <div class="field">
+            <label for="wp-location-mode">
+                <i class="fas fa-location-crosshairs"></i> {{ t('wp_location_mode_label', default='Location Source') }}
+            </label>
+            <select id="wp-location-mode" class="config-input" onchange="wpSaveAll()">
+                <option value="auto_profile">{{ t('wp_mode_auto_profile', default='Auto from User Profile (Address -> City -> IP)') }}</option>
+                <option value="custom">{{ t('wp_mode_custom', default='Custom Location / Street Address Override') }}</option>
+                <option value="ip_only">{{ t('wp_mode_ip', default='IP Geolocation Only') }}</option>
+            </select>
+            <div class="field-help">
+                {{ t('wp_location_hint', default='In Auto mode, checks your User Profile street address first, then city, then IP.') }}
+                <a href="/hecos/config/ui#users"
+                   onclick="if(typeof window.showTab==='function'){event.preventDefault(); window.showTab('users');}"
+                   style="color:var(--accent); font-weight:600; text-decoration:underline;">
+                    {{ t('wp_user_profile_link', default='User Profile') }}
+                </a>
             </div>
         </div>
 
-        <!-- Default City -->
-        <div class="config-section" style="margin-bottom:20px;">
-            <label class="config-label" for="wp-default-city">
-                <i class="fas fa-map-marker-alt"></i> Default City
+        <div class="field">
+            <label for="wp-default-city">
+                <i class="fas fa-map-marker-alt"></i> {{ t('wp_default_city_label', default='Custom Location / Address or Fallback') }}
             </label>
-            <div style="display:flex; gap:8px;">
+            <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
                 <input type="text" id="wp-default-city" class="config-input"
-                       placeholder="e.g. Rome, London, New York…"
-                       style="flex:1;">
-                <button class="btn-secondary" onclick="wpSaveCity()" style="white-space:nowrap;">
-                    <i class="fas fa-save"></i> Save
+                       placeholder="{{ t('wp_default_city_ph', default='e.g. Via Roma 10, Rome or London, UK...') }}"
+                       style="flex:1; min-width:220px;">
+                <button type="button" class="btn btn-secondary" onclick="wpTestGeocode()" style="height:40px; flex-shrink:0;">
+                    <i class="fas fa-search-location"></i> {{ t('wp_test_geocode_btn', default='Test Location') }}
                 </button>
             </div>
-            <div class="config-hint">
-                Leave empty to auto-detect from your IP address.
-                For best results, set your city in your <a href="/hecos/config/ui#users" style="color:var(--accent)">User Profile</a>.
-            </div>
+            <div id="wp-geo-result" class="wp-info-box" style="display:none; margin-top:10px;"></div>
         </div>
 
-        <!-- Temperature unit -->
-        <div class="config-section" style="margin-bottom:20px;">
-            <label class="config-label">
-                <i class="fas fa-thermometer-half"></i> Temperature Unit
-            </label>
-            <div style="display:flex; gap:10px; margin-top:6px;">
-                <label class="config-radio-label" style="display:flex; align-items:center; gap:6px; cursor:pointer;">
-                    <input type="radio" name="wp-units" id="wp-units-celsius" value="celsius"> °C (Celsius)
+        <div class="grid-2">
+            <div class="field" style="margin-bottom:0;">
+                <label>
+                    <i class="fas fa-thermometer-half"></i> {{ t('wp_units_label', default='Temperature Unit') }}
                 </label>
-                <label class="config-radio-label" style="display:flex; align-items:center; gap:6px; cursor:pointer;">
-                    <input type="radio" name="wp-units" id="wp-units-fahrenheit" value="fahrenheit"> °F (Fahrenheit)
+                <div class="wp-radio-group">
+                    <label class="wp-radio-pill" for="wp-units-celsius">
+                        <input type="radio" name="wp-units" id="wp-units-celsius" value="celsius" onchange="wpSaveAll()">
+                        <span>°C (Celsius)</span>
+                    </label>
+                    <label class="wp-radio-pill" for="wp-units-fahrenheit">
+                        <input type="radio" name="wp-units" id="wp-units-fahrenheit" value="fahrenheit" onchange="wpSaveAll()">
+                        <span>°F (Fahrenheit)</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="field" style="margin-bottom:0;">
+                <label for="wp-forecast-days">
+                    <i class="fas fa-calendar-days"></i> {{ t('wp_forecast_days_label', default='Forecast Horizon') }}
                 </label>
+                <select id="wp-forecast-days" class="config-input" onchange="wpSaveAll()">
+                    <option value="7">{{ t('wp_days_7', default='7 days') }}</option>
+                    <option value="10">{{ t('wp_days_10', default='10 days (Recommended)') }}</option>
+                    <option value="14">{{ t('wp_days_14', default='14 days') }}</option>
+                </select>
             </div>
         </div>
 
-        <!-- Save all -->
-        <button class="btn-primary" onclick="wpSaveAll()" style="width:100%; margin-top:4px;">
-            <i class="fas fa-save"></i> Save Settings
-        </button>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-top:20px; padding-top:16px; border-top:1px solid var(--border);">
+            <span id="wp-save-msg" class="badge-pill badge-ok" style="display:none;">
+                <i class="fas fa-check-circle"></i> {{ t('wp_saved_msg', default='Settings saved & synced') }}
+            </span>
+            <button type="button" class="btn btn-primary" onclick="wpSaveAll()" style="margin-left:auto;">
+                <i class="fas fa-save"></i> {{ t('wp_save_btn', default='Save Settings') }}
+            </button>
+        </div>
+    </div>
 
-        <div id="wp-save-msg" style="margin-top:10px; font-size:12px; color:var(--accent); display:none; text-align:center;">
-            ✓ Settings saved
+    <!-- Live Preview & Resolved Location -->
+    <div class="card">
+        <div class="card-title">
+            <i class="fas fa-eye"></i>
+            <span>{{ t('wp_preview_title', default='Live Preview & Resolved Location') }}</span>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="wpLoadPreview(true)" style="margin-left:auto; text-transform:none; letter-spacing:normal;">
+                <i class="fas fa-sync-alt"></i> {{ t('wp_refresh_btn', default='Refresh') }}
+            </button>
+        </div>
+        <div id="wp-preview-loading" class="muted" style="font-size:12px; padding:12px; text-align:center;">
+            <i class="fas fa-circle-notch fa-spin"></i> {{ t('wp_loading_preview', default='Loading preview...') }}
+        </div>
+        <div id="wp-preview-data" class="wp-info-box" style="display:none;"></div>
+    </div>
+
+    <!-- Transparent AI Routing & Anti-Hallucination Guard -->
+    <div class="card">
+        <div class="card-title">
+            <i class="fas fa-route"></i>
+            <span>{{ t('wp_ai_section_title', default='AI Routing & Anti-Hallucination Guard') }}</span>
+        </div>
+        <p class="muted" style="font-size:12px; margin-bottom:18px;">
+            {{ t('wp_ai_section_desc', default='Inspect, edit, toggle, or reset the AI directives for Weather Pro and the runtime anti-hallucination guard.') }}
+        </p>
+
+        <div id="wp-box-routing" class="wp-override-box" style="border-left:3px solid var(--accent2, #a78bfa);">
+            <div class="wp-override-head">
+                <div class="wp-override-title">
+                    <i class="fas fa-compass" style="color:var(--accent2, #a78bfa);"></i>
+                    <span>{{ t('wp_routing_override_title', default='Dynamic Module Routing Instructions [WEATHER_PRO] (Override)') }}</span>
+                </div>
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="wpResetDefault('routing')">
+                        <i class="fas fa-undo"></i> {{ t('wp_reset_default', default='Reset Default') }}
+                    </button>
+                    <label class="switch" style="margin:0;">
+                        <input type="checkbox" id="wp-routing-override-enabled" onchange="wpUpdateAiBoxStates(); wpSaveAll();">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="field-help" style="margin-top:0 !important; margin-bottom:10px;">
+                {{ t('wp_routing_override_desc', default='Injected into ### DYNAMIC ROUTING RULES ### ([WEATHER_PRO]) and synced to hecos/hpm/weather_pro/routing_override.yaml.') }}
+            </div>
+            <textarea id="wp-routing-override-prompt" class="config-input wp-mono-area" rows="5" onchange="wpSaveAll()"></textarea>
         </div>
 
-        <!-- Live preview -->
-        <div style="margin-top:28px; border-top:1px solid var(--border); padding-top:20px;">
-            <div style="font-size:11px; font-weight:700; letter-spacing:0.8px; text-transform:uppercase; color:var(--muted); margin-bottom:12px;">
-                Live Preview
+        <div id="wp-box-guard" class="wp-override-box" style="border-left:3px solid var(--yellow, #fbbf24);">
+            <div class="wp-override-head">
+                <div class="wp-override-title">
+                    <i class="fas fa-shield-halved" style="color:var(--yellow, #fbbf24);"></i>
+                    <span>{{ t('wp_guard_title', default='Weather Pro Anti-Hallucination Guard') }}</span>
+                </div>
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="wpResetDefault('guard')">
+                        <i class="fas fa-undo"></i> {{ t('wp_reset_default', default='Reset Default') }}
+                    </button>
+                    <label class="switch" style="margin:0;">
+                        <input type="checkbox" id="wp-guard-enabled" onchange="wpUpdateAiBoxStates(); wpSaveAll();">
+                        <span class="slider"></span>
+                    </label>
+                </div>
             </div>
-            <div id="wp-preview-loading" style="font-size:12px; color:var(--muted); padding:16px; text-align:center;">
-                <i class="fas fa-circle-notch fa-spin"></i> Loading preview…
+            <div class="field-help" style="margin-top:0 !important; margin-bottom:10px;">
+                {{ t('wp_guard_desc', default='Catches turns where you ask about weather/forecasts but the AI executes no WEATHER_PRO__* tool or /weather /forecast command.') }}
             </div>
-            <div id="wp-preview-data" style="display:none; padding:12px 16px; background:var(--bg2); border-radius:10px; font-size:13px;"></div>
+            <textarea id="wp-guard-prompt" class="config-input wp-mono-area" rows="4" onchange="wpSaveAll()"></textarea>
         </div>
     </div>
 </div>
 
 <script>
 (function() {
-    const CONFIG_API = '/hecos/api/plugins/weather_pro/config';
-    const DATA_API   = '/api/weather_pro/data';
+    const CONFIG_API  = '/hecos/api/plugins/weather_pro/config';
+    const DATA_API    = '/api/weather_pro/data';
+    const GEOCODE_API = '/api/weather_pro/geocode-test';
+    const WP_I18N = {
+        resolving: {{ t('wp_resolving_coords', default='Resolving coordinates...') | tojson }},
+        detail: {{ t('wp_detail_label', default='Detail') | tojson }},
+        source: {{ t('wp_source_label', default='Source') | tojson }},
+        provider: {{ t('wp_provider_label', default='Provider') | tojson }},
+        coords: {{ t('wp_coords_label', default='Coordinates') | tojson }},
+        days: {{ t('wp_days_label', default='Days') | tojson }},
+        updated: {{ t('wp_updated_label', default='Updated') | tojson }},
+        notResolved: {{ t('wp_geo_not_resolved', default='Location could not be resolved.') | tojson }},
+        netErr: {{ t('wp_geo_net_error', default='Network error during geocoding test.') | tojson }},
+        previewUnavailable: {{ t('wp_preview_unavailable', default='Preview unavailable.') | tojson }}
+    };
+    let _wpDefaults = {};
 
-    // ── Load saved config from autonomous endpoint ─────────────────────────
-    async function loadWpConfig() {
-        try {
-            const r = await fetch(CONFIG_API, { credentials: 'same-origin' });
-            const cfg = await r.json();
-            const wp = cfg.weather_pro || {};
-            document.getElementById('wp-default-city').value = wp.default_city || '';
-            const units = wp.units || 'celsius';
-            document.getElementById(
-                units === 'fahrenheit' ? 'wp-units-fahrenheit' : 'wp-units-celsius'
-            ).checked = true;
-        } catch(e) { console.error('[WP Config] Load failed:', e); }
-        loadPreview();
+    function escHtml(s) {
+        return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
-    // ── Save helpers — POST to autonomous endpoint ─────────────────────────
+    function wpUpdateAiBoxStates() {
+        const rOn = document.getElementById('wp-routing-override-enabled')?.checked;
+        const gOn = document.getElementById('wp-guard-enabled')?.checked;
+        const rBox = document.getElementById('wp-box-routing');
+        const gBox = document.getElementById('wp-box-guard');
+        if (rBox) rBox.classList.toggle('is-disabled', rOn === false);
+        if (gBox) gBox.classList.toggle('is-disabled', gOn === false);
+    }
+    window.wpUpdateAiBoxStates = wpUpdateAiBoxStates;
+
+    async function loadWpConfig() {
+        try {
+            const r = await fetch(CONFIG_API, { credentials: 'same-origin', cache: 'no-store' });
+            const cfg = await r.json();
+            if (cfg.defaults) _wpDefaults = cfg.defaults;
+            const wp = cfg.weather_pro || cfg.config || {};
+
+            const modeSel = document.getElementById('wp-location-mode');
+            if (modeSel) modeSel.value = wp.location_mode || 'auto_profile';
+            const cityInp = document.getElementById('wp-default-city');
+            if (cityInp) cityInp.value = wp.default_city || '';
+            const units = wp.units === 'fahrenheit' ? 'fahrenheit' : 'celsius';
+            const uEl = document.getElementById(units === 'fahrenheit' ? 'wp-units-fahrenheit' : 'wp-units-celsius');
+            if (uEl) uEl.checked = true;
+            const daysSel = document.getElementById('wp-forecast-days');
+            if (daysSel) daysSel.value = String(wp.forecast_days || 10);
+
+            const rChk = document.getElementById('wp-routing-override-enabled');
+            const rTxt = document.getElementById('wp-routing-override-prompt');
+            const gChk = document.getElementById('wp-guard-enabled');
+            const gTxt = document.getElementById('wp-guard-prompt');
+            if (rChk) rChk.checked = wp.routing_override_enabled !== false;
+            if (rTxt) rTxt.value = wp.routing_override_prompt ?? (_wpDefaults.routing_override_prompt || '');
+            if (gChk) gChk.checked = wp.anti_hallucination_guard_enabled !== false;
+            if (gTxt) gTxt.value = wp.anti_hallucination_prompt ?? (_wpDefaults.anti_hallucination_prompt || '');
+            wpUpdateAiBoxStates();
+        } catch(e) {
+            console.error('[WP Config] Load failed:', e);
+        }
+        wpLoadPreview(false);
+    }
+
     async function saveWpConfig(data) {
         try {
             const r = await fetch(CONFIG_API, {
@@ -100,52 +318,113 @@
             const result = await r.json();
             if (result.ok) {
                 const msg = document.getElementById('wp-save-msg');
-                msg.style.display = 'block';
-                setTimeout(() => { msg.style.display = 'none'; }, 2500);
-            } else {
-                console.error('[WP Config] Save error:', result.error);
+                if (msg) {
+                    msg.style.display = 'inline-flex';
+                    setTimeout(() => { msg.style.display = 'none'; }, 2600);
+                }
+                wpLoadPreview(true);
+                if (window.weatherProWidget && typeof window.weatherProWidget.refresh === 'function') {
+                    window.weatherProWidget.refresh();
+                }
             }
-        } catch(e) { console.error('[WP Config] Save failed:', e); }
+        } catch(e) {
+            console.error('[WP Config] Save failed:', e);
+        }
     }
-
-    window.wpSaveCity = function() {
-        saveWpConfig({ default_city: document.getElementById('wp-default-city').value.trim() });
-    };
 
     window.wpSaveAll = function() {
         const units = document.querySelector('input[name="wp-units"]:checked')?.value || 'celsius';
+        const daysVal = parseInt(document.getElementById('wp-forecast-days')?.value || '10', 10);
         saveWpConfig({
-            default_city: document.getElementById('wp-default-city').value.trim(),
-            units
+            location_mode: document.getElementById('wp-location-mode')?.value || 'auto_profile',
+            default_city: (document.getElementById('wp-default-city')?.value || '').trim(),
+            units,
+            forecast_days: daysVal,
+            routing_override_enabled: !!document.getElementById('wp-routing-override-enabled')?.checked,
+            routing_override_prompt: document.getElementById('wp-routing-override-prompt')?.value || '',
+            anti_hallucination_guard_enabled: !!document.getElementById('wp-guard-enabled')?.checked,
+            anti_hallucination_prompt: document.getElementById('wp-guard-prompt')?.value || '',
         });
     };
 
-    // ── Live preview ───────────────────────────────────────────────────────
-    async function loadPreview() {
+    window.wpResetDefault = function(kind) {
+        if (kind === 'routing') {
+            const cb = document.getElementById('wp-routing-override-enabled');
+            const ta = document.getElementById('wp-routing-override-prompt');
+            if (cb) cb.checked = true;
+            if (ta && _wpDefaults.routing_override_prompt !== undefined) ta.value = _wpDefaults.routing_override_prompt;
+        } else if (kind === 'guard') {
+            const cb = document.getElementById('wp-guard-enabled');
+            const ta = document.getElementById('wp-guard-prompt');
+            if (cb) cb.checked = true;
+            if (ta && _wpDefaults.anti_hallucination_prompt !== undefined) ta.value = _wpDefaults.anti_hallucination_prompt;
+        }
+        wpUpdateAiBoxStates();
+        window.wpSaveAll();
+    };
+
+    window.wpTestGeocode = async function() {
+        const box = document.getElementById('wp-geo-result');
+        if (!box) return;
+        const q = (document.getElementById('wp-default-city')?.value || '').trim();
+        box.style.display = 'block';
+        box.innerHTML = `<i class="fas fa-circle-notch fa-spin"></i> ${escHtml(WP_I18N.resolving)}`;
         try {
-            const r = await fetch(DATA_API, { credentials: 'same-origin' });
+            const url = q ? `${GEOCODE_API}?query=${encodeURIComponent(q)}` : GEOCODE_API;
+            const r = await fetch(url, { credentials: 'same-origin', cache: 'no-store' });
+            const res = await r.json();
+            if (res.ok && res.resolved) {
+                const l = res.resolved;
+                box.innerHTML = `✅ <strong>${escHtml(l.name)}</strong><br>`
+                    + `<span class="muted" style="font-size:12px;">${escHtml(WP_I18N.detail)}: ${escHtml(l.resolved_detail || l.name)}</span><br>`
+                    + `<span class="muted" style="font-size:12px;">${escHtml(WP_I18N.source)}: <code>${escHtml(l.source)}</code> · ${escHtml(WP_I18N.provider)}: <code>${escHtml(l.provider)}</code> · ${escHtml(WP_I18N.coords)}: <code>${Number(l.lat).toFixed(4)}, ${Number(l.lon).toFixed(4)}</code></span>`;
+            } else {
+                box.innerHTML = `⚠️ ${escHtml(res.error || WP_I18N.notResolved)}`;
+            }
+        } catch(e) {
+            box.innerHTML = `⚠️ ${escHtml(WP_I18N.netErr)}`;
+        }
+    };
+
+    async function wpLoadPreview(forceRefresh = false) {
+        const loadEl = document.getElementById('wp-preview-loading');
+        const el = document.getElementById('wp-preview-data');
+        if (loadEl) loadEl.style.display = 'block';
+        try {
+            const url = `${DATA_API}?${forceRefresh ? 'refresh=1&' : ''}_t=${Date.now()}`;
+            const r = await fetch(url, { credentials: 'same-origin', cache: 'no-store' });
             const data = await r.json();
-            document.getElementById('wp-preview-loading').style.display = 'none';
-            const el = document.getElementById('wp-preview-data');
+            if (loadEl) loadEl.style.display = 'none';
+            if (!el) return;
             if (data.error) {
-                el.innerHTML = `<span style="color:#ff6b6b;">⚠️ ${data.error}</span>`;
+                el.innerHTML = `<span class="val-err">⚠️ ${escHtml(data.error)}</span>`;
             } else {
                 const c = data.current || {};
                 const u = data.current_units || {};
+                const d = data.daily || {};
+                const tmax = (d.temperature_2m_max || ['—'])[0];
+                const tmin = (d.temperature_2m_min || ['—'])[0];
+                const uv = (d.uv_index_max || ['—'])[0];
                 el.innerHTML = `
-                    <strong>${data.location}</strong><br>
-                    🌡️ ${c.temperature_2m}${u.temperature_2m} &nbsp;
-                    💧 ${c.relative_humidity_2m}% &nbsp;
-                    💨 ${c.wind_speed_10m} ${u.wind_speed_10m}
+                    <div><strong>${escHtml(data.location)}</strong> <span class="muted" style="font-size:11.5px;">(${escHtml(data.resolved_detail || '')})</span></div>
+                    <div style="margin-top:6px;">
+                        🌡️ <strong>${escHtml(c.temperature_2m)}${escHtml(u.temperature_2m || '°C')}</strong> (Min ${escHtml(tmin)}° / Max ${escHtml(tmax)}°) &nbsp;·&nbsp;
+                        💧 ${escHtml(c.relative_humidity_2m)}% &nbsp;·&nbsp;
+                        💨 ${escHtml(c.wind_speed_10m)} ${escHtml(u.wind_speed_10m || 'km/h')} &nbsp;·&nbsp;
+                        ☀️ UV ${escHtml(uv)}
+                    </div>
+                    <div class="muted" style="font-size:11px; margin-top:6px;">
+                        ${escHtml(WP_I18N.source)}: <code>${escHtml(data.location_source)}</code> · ${escHtml(WP_I18N.provider)}: <code>${escHtml(data.location_provider)}</code> · ${escHtml(WP_I18N.days)}: ${escHtml(data.forecast_days)} · ${escHtml(WP_I18N.updated)}: ${escHtml(data.fetched_time || '—')}
+                    </div>
                 `;
             }
             el.style.display = 'block';
         } catch(e) {
-            document.getElementById('wp-preview-loading').textContent = 'Preview unavailable.';
+            if (loadEl) loadEl.textContent = WP_I18N.previewUnavailable;
         }
     }
+    window.wpLoadPreview = wpLoadPreview;
 
-    // Init
     loadWpConfig();
 })();
 </script>

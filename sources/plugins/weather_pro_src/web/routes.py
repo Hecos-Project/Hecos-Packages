@@ -1,81 +1,178 @@
 """
-Autonomous routes for weather_pro package.
-Handles config persistence and weather data proxy.
-Mapped via 'api_routes_file' in hpkg_manifest.toml.
+Autonomous Flask routes for weather_pro package.
+Handles config CRUD, routing_override sync, live geocoding test, and weather data proxy.
+Mapped via 'api_routes_file' in hpkg_manifest.toml and manifest.json.
 """
-from flask import request, jsonify
+from __future__ import annotations
+
+from flask import Blueprint, jsonify, request
+
+try:
+    from flask_login import current_user, login_required
+except Exception:
+    current_user = None
+    def login_required(fn): return fn  # type: ignore
+
+try:
+    from hecos.core.logging import logger as _default_logger
+except Exception:
+    class _L:
+        def debug(self, *a): pass
+        def info(self, *a): pass
+        def warning(self, *a): pass
+        def error(self, *a): pass
+    _default_logger = _L()
 
 
-def init_plugin_routes(app, cfg_mgr, root_dir, logger, get_sm=None):
-    import sys
-    import os
-    plugin_path = os.path.dirname(os.path.abspath(__file__))
-    if plugin_path not in sys.path:
-        sys.path.insert(0, plugin_path)
-    from weather_pro_config.config_manager import get_config, save_config
+weather_pro_cfg_bp = Blueprint(
+    "weather_pro_plugin_config",
+    __name__,
+    url_prefix="/hecos/api/plugins/weather_pro",
+)
 
-    # ── 1. Config GET ──────────────────────────────────────────────────────────
 
-    @app.route("/hecos/api/plugins/weather_pro/config", methods=["GET"])
-    def get_weather_pro_config_api():
-        return jsonify(get_config())
+def _get_wp_tools():
+    try:
+        from hecos.core.system.module_state import get_plugin_module, _loaded_plugins
+        mod = get_plugin_module("WEATHER_PRO") or _loaded_plugins.get("WEATHER_PRO")
+        if mod is not None and getattr(mod, "tools", None) is not None:
+            return mod.tools
+    except Exception:
+        pass
+    from hecos.hpm.weather_pro.main import tools
+    return tools
 
-    # ── 2. Config POST ─────────────────────────────────────────────────────────
 
-    @app.route("/hecos/api/plugins/weather_pro/config", methods=["POST"])
-    def post_weather_pro_config_api():
-        try:
-            incoming = request.get_json(force=True)
-            if not isinstance(incoming, dict):
-                return jsonify({"ok": False, "error": "Invalid payload"}), 400
+def _active_username() -> str:
+    try:
+        if current_user is not None and getattr(current_user, "is_authenticated", False):
+            uname = getattr(current_user, "username", None)
+            if uname:
+                return str(uname).strip()
+    except Exception:
+        pass
+    return "admin"
 
-            cfg = get_config()
-            wp_incoming = incoming.get("weather_pro", {})
 
-            existing = cfg.get("weather_pro", {})
-            existing.update(wp_incoming)
-            cfg["weather_pro"] = existing
+@weather_pro_cfg_bp.route("/config", methods=["GET"])
+def get_weather_pro_config_api():
+    try:
+        from hecos.hpm.weather_pro.weather_pro_config.config_manager import get_weather_pro_config
+        from hecos.hpm.weather_pro.defaults import get_weather_pro_ui_defaults
+        cfg = get_weather_pro_config()
+        return jsonify({
+            "ok": True,
+            "weather_pro": cfg,
+            "config": cfg,
+            "defaults": get_weather_pro_ui_defaults(),
+        })
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
 
-            if save_config(cfg):
-                return jsonify({"ok": True})
-            return jsonify({"ok": False, "error": "Save failed"}), 500
 
-        except Exception as exc:
-            logger.error(f"[WeatherPro] POST config error: {exc}")
-            return jsonify({"ok": False, "error": str(exc)}), 500
+@weather_pro_cfg_bp.route("/config", methods=["POST"])
+def post_weather_pro_config_api():
+    try:
+        from hecos.hpm.weather_pro.weather_pro_config.config_manager import (
+            get_weather_pro_config,
+            save_weather_pro_section,
+        )
+        from hecos.hpm.weather_pro.defaults import get_weather_pro_ui_defaults
 
-    # ── 3. Weather data proxy (used by the widget and config panel preview) ───
+        incoming = request.get_json(force=True) or {}
+        if not isinstance(incoming, dict):
+            return jsonify({"ok": False, "error": "Invalid payload"}), 400
+        if isinstance(incoming.get("weather_pro"), dict):
+            incoming = incoming["weather_pro"]
 
-    @app.route("/api/weather_pro/data", methods=["GET"])
-    def weather_pro_data_api():
-        """
-        Returns live weather data for the configured city.
-        Used by the widget and the config panel live preview.
-        """
-        try:
-            # Dynamically locate the plugin module
-            import importlib
-            import sys as _sys
+        allowed = {
+            "location_mode",
+            "default_city",
+            "units",
+            "forecast_days",
+            "routing_override_enabled",
+            "routing_override_prompt",
+            "anti_hallucination_guard_enabled",
+            "anti_hallucination_prompt",
+        }
+        updates = {k: v for k, v in incoming.items() if k in allowed}
+        if updates:
+            if not save_weather_pro_section(updates):
+                return jsonify({"ok": False, "error": "Configuration validation or save failed."}), 400
+            # Invalidate weather caches so next fetch uses updated location/units/days
+            try:
+                wp = _get_wp_tools()
+                wp._weather_cache.clear()
+                wp._geo_cache.clear()
+                wp._ip_cache = None
+            except Exception:
+                pass
+            try:
+                from hecos.modules.web_ui.server import get_state_manager
+                sm = get_state_manager()
+                if sm is not None:
+                    sm.add_event("widgets_refresh", {"ext_id": "weather_pro_widget"})
+            except Exception:
+                pass
 
-            plugin_dir = os.path.join(root_dir, "plugin", "weather_pro")
-            if plugin_dir not in _sys.path:
-                _sys.path.insert(0, os.path.join(root_dir, "plugin"))
+        cfg = get_weather_pro_config()
+        return jsonify({
+            "ok": True,
+            "weather_pro": cfg,
+            "config": cfg,
+            "defaults": get_weather_pro_ui_defaults(),
+        })
+    except Exception as exc:
+        _default_logger.error("WEATHER_PRO", f"POST config error: {exc}")
+        return jsonify({"ok": False, "error": str(exc)}), 500
 
-            from weather_pro.main import WeatherProPlugin
-            wp = WeatherProPlugin.__new__(WeatherProPlugin)
-            wp._ip_cache = None
 
-            # Inject a lightweight config_manager shim
-            cfg = get_config().get("weather_pro", {})
+def init_plugin_routes(app, cfg_mgr=None, root_dir=None, log_arg=None, get_sm=None):
+    """Registers config, geocode-test, and data routes on the Flask app (idempotent)."""
+    log = log_arg or _default_logger
 
-            class _CfgShim:
-                config = {"plugins": {"WEATHER_PRO": cfg}}
+    try:
+        from hecos.hpm.weather_pro import register_weather_pro_locales
+        register_weather_pro_locales()
+    except Exception:
+        pass
 
-            wp.config_manager = _CfgShim()
+    if "weather_pro_plugin_config" not in app.blueprints:
+        app.register_blueprint(weather_pro_cfg_bp)
+        log.debug("WEATHER_PRO", "Config blueprint registered at /hecos/api/plugins/weather_pro")
 
-            city = request.args.get("city", "")
-            data = wp.get_weather_data(city)
-            return jsonify(data)
-        except Exception as exc:
-            logger.error(f"[WeatherPro] data endpoint error: {exc}")
-            return jsonify({"error": str(exc)}), 500
+    if "api_weather_pro_geocode_test" not in app.view_functions:
+        @app.route("/api/weather_pro/geocode-test", methods=["GET"])
+        @login_required
+        def api_weather_pro_geocode_test():
+            try:
+                q = request.args.get("query", "").strip()
+                wp = _get_wp_tools()
+                return jsonify(wp._test_location_resolution(q, username=_active_username()))
+            except Exception as exc:
+                return jsonify({"ok": False, "error": str(exc)}), 500
+
+    if "api_weather_pro_data" not in app.view_functions:
+        @app.route("/api/weather_pro/data", methods=["GET"])
+        @login_required
+        def api_weather_pro_data():
+            try:
+                wp = _get_wp_tools()
+                city = request.args.get("city", "").strip()
+                force_refresh = request.args.get("refresh", "0").strip().lower() in ("1", "true", "yes")
+                days_arg = request.args.get("days", "").strip()
+                days = int(days_arg) if days_arg.isdigit() else None
+                data = wp._get_weather_data(
+                    city,
+                    username=_active_username(),
+                    force_refresh=force_refresh,
+                    days=days,
+                )
+                return jsonify(data)
+            except Exception as exc:
+                return jsonify({"error": str(exc)}), 500
+
+
+def register_routes(app):
+    """Backwards-compatible route registration helper."""
+    init_plugin_routes(app)

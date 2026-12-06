@@ -1,7 +1,7 @@
 {
   "version": "1",
   "catalog_url": "https://hecos-project.github.io/store/index.json",
-  "generated_at": "2026-12-05T09:50:19Z",
+  "generated_at": "2026-12-06T09:14:08Z",
   "packages": [
     {
       "id": "org.hecos.testbuilder",
@@ -1615,13 +1615,13 @@
       "name": "Weather Pro",
       "type": "plugin",
       "level": 5,
-      "version": "1.0.1",
+      "version": "1.0.2",
       "author": "Antonio Meloni",
-      "description": "Hybrid weather module: AI plugin (current weather + 7-day forecast via Open-Meteo) + sidebar/Control Room widget with live data and daily forecast cards. Fully autonomous package with its own TOML configuration.",
+      "description": "Hybrid weather module: AI plugin (current weather + 10/14-day & hourly forecasts via Open-Meteo & Nominatim) + interactive multi-day sidebar/Control Room widget. Supports user profile street addresses and live refresh.",
       "tags": [],
-      "download_url": "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/packages/plugins/weather_pro-1.0.1.hpkg",
-      "size_bytes": 14887,
-      "sha256": "3058105f83720e00df53ab5f6c116bce7c7dad307ea02d7a3730a40adf7d4675",
+      "download_url": "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/packages/plugins/weather_pro-1.0.2.hpkg",
+      "size_bytes": 37273,
+      "sha256": "573e32e0d6be45e85ab60d58acea782c95aa0a41c5561d4373eec0a7f25ca00a",
       "screenshots": [
         "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/Hecos_module_Image_preview.png"
       ],
@@ -1634,12 +1634,18 @@
           "get_current_weather",
           "get_weather_forecast"
         ],
-        "slash_commands": [],
+        "slash_commands": [
+          "/weather",
+          "/meteo",
+          "/che_tempo_fa",
+          "/forecast",
+          "/previsioni"
+        ],
         "has_widget": true,
         "has_config_panel": true,
         "has_api_routes": true,
         "has_system_calls": false,
-        "notes": "Hybrid plugin+widget. Uses Open-Meteo API (free, no key needed). Shows current conditions and 7-day forecast. Widget available in sidebar and Control Room."
+        "notes": "Hybrid plugin+widget. Uses Open-Meteo & Nominatim (free, no key needed). Shows current conditions and 7-14 day interactive forecast with hourly strip, tooltips, profile address resolution, and live refresh."
       },
       "dependencies": [],
       "pip_requirements": []

@@ -1,69 +1,93 @@
 id = "weather_pro"
 manifest_version = "1"
 name = "Weather Pro"
-version = "1.0.1"
+version = "1.0.2"
 readme = "README.md"
 hecos_min_version = "0.34.0"
 type = "plugin"
 pip_isolation = "shared"
 author = "Antonio Meloni"
 license = "GPL-3.0"
-description = "Hybrid weather module: AI plugin (current weather + 7-day forecast via Open-Meteo) + sidebar/Control Room widget with live data and daily forecast cards. Fully autonomous package with its own TOML configuration."
+description = "Hybrid weather module: AI plugin (current weather + 10/14-day & hourly forecasts via Open-Meteo & Nominatim) + interactive multi-day sidebar/Control Room widget. Supports user profile street addresses and live refresh."
 target_dir = "hpm"
-plugin_dir = "plugin/weather_pro/"
+plugin_dir = "."
 tag = "WEATHER_PRO"
-lazy_load = true
+lazy_load = false
 is_class_based = true
 icon_url = "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/Hecos_module_Image_preview_square.png"
 widgets = [
     { id = "weather_pro_widget", extension_path = "web_ui/extensions/weather_pro_widget/" },
 ]
-signature = "UVMRHfp2XiZw3WnkQ938assDzJRJEPZG5RHdAToSchpZZj2tRrPUtc9PAnlYQi/bnZJBgPj6yhwICnDTwKiTAA=="
+update_date = "2026-12-06T08:42:23Z"
+signature = "N3mlJdqMUJU+3hQXf1SJYmGI7ahksU627Ho8V1EHXDKTq4Ro+Fo+5plDm301fjGmsPJohpKhsYJMZ/kr/r+JBQ=="
 
 [commands]
-get_current_weather = "Get current weather for a city or user's location."
-get_weather_forecast = "Get 7-day daily weather forecast for a city."
+get_current_weather = "Get current weather for a city, street address, or user's profile location."
+get_weather_forecast = "Get multi-day weather forecast (up to 14 days) for a city, street address, or user's location."
 
 [[tool_schema]]
 type = "function"
 
 [tool_schema.function]
 name = "WEATHER_PRO__get_current_weather"
-description = "Get the current weather conditions for a specific city. If city is omitted, uses the user's profile city or IP geolocation."
+description = "Get the current weather conditions for a specific city/address. If omitted, automatically resolves from the User Profile street address/city or configured default."
 
 [tool_schema.function.parameters]
 type = "object"
 
 [tool_schema.function.parameters.properties.city]
 type = "string"
-description = "City name, e.g. 'Rome' or 'London'. Leave empty to auto-detect."
+description = "City name or street address, e.g. 'Serdiana' or 'Rome'. Leave empty to use User Profile / default location."
 
 [[tool_schema]]
 type = "function"
 
 [tool_schema.function]
 name = "WEATHER_PRO__get_weather_forecast"
-description = "Get a 7-day daily weather forecast (min/max temp, conditions, precipitation probability) for a city."
+description = "Get a multi-day weather forecast (min/max temp, precipitation probability & mm, wind, UV, sunrise/sunset) for a city or user's location."
 
 [tool_schema.function.parameters]
 type = "object"
 
 [tool_schema.function.parameters.properties.city]
 type = "string"
-description = "City name. Leave empty to use user's default location."
+description = "City or street address. Leave empty to use User Profile / default location."
+
+[tool_schema.function.parameters.properties.days]
+type = "integer"
+description = "Optional number of forecast days (7-14). Omit to use configured default."
 
 [[slash_commands]]
-command = "/weather"
-description = "Show current weather (optionally for a city: /weather Rome)"
+id = "weather"
+manifest_version = "1"
+aliases = [
+    "/weather",
+    "/meteo",
+    "/che_tempo_fa",
+]
+description = "Show current weather conditions (optional: /weather <city or address>)"
+usage = "/weather [city or address]"
+example = "/weather"
+icon = "⛅"
 method = "get_current_weather"
+requires_args = false
 
 [slash_commands.args_schema]
 city = "str?"
 
 [[slash_commands]]
-command = "/forecast"
-description = "Show 7-day forecast (optionally for a city: /forecast Milan)"
+id = "forecast"
+manifest_version = "1"
+aliases = [
+    "/forecast",
+    "/previsioni",
+]
+description = "Show multi-day weather forecast (optional: /forecast <city or address>)"
+usage = "/forecast [city or address]"
+example = "/forecast Rome"
+icon = "📅"
 method = "get_weather_forecast"
+requires_args = false
 
 [slash_commands.args_schema]
 city = "str?"
@@ -72,8 +96,8 @@ city = "str?"
 tab_id = "weather_pro"
 tab_label = "Weather Pro"
 tab_icon = "fa-cloud-sun"
-category = "CONNECTIVITY"
 template_file = "web/templates/config_weather_pro.html"
+category = "CONNECTIVITY"
 api_routes_file = "web/routes.py"
 config_api_get = "/hecos/api/plugins/weather_pro/config"
 config_api_post = "/hecos/api/plugins/weather_pro/config"
@@ -83,23 +107,36 @@ llm_tools = [
     "get_current_weather",
     "get_weather_forecast",
 ]
-slash_commands = []
+slash_commands = [
+    "/weather",
+    "/meteo",
+    "/che_tempo_fa",
+    "/forecast",
+    "/previsioni",
+]
 has_widget = true
 has_config_panel = true
 has_api_routes = true
 has_system_calls = false
 syscall_notes = ""
-notes = "Hybrid plugin+widget. Uses Open-Meteo API (free, no key needed). Shows current conditions and 7-day forecast. Widget available in sidebar and Control Room."
+notes = "Hybrid plugin+widget. Uses Open-Meteo & Nominatim (free, no key needed). Shows current conditions and 7-14 day interactive forecast with hourly strip, tooltips, profile address resolution, and live refresh."
 
 [file_hashes]
+"defaults.py" = "af049e9dfdc3677c52d42019062d956b3e2bf2526bf9b1261bcb972dee0cfbc9"
+"main.py" = "0916ace81a65e529287942117cc9693d6d66b8ebb3ce03dbe0ddc0f280c4e72a"
+"manifest.json" = "11c554e5f0fe1c0273c9fbb298d9992851301ddeb5e6f3909afc06364a534fa3"
 "README.md" = "6ec91b079738fc3d856389a9f43eab61d3040f421bda52a6f526e0d4a4175772"
-"plugin/weather_pro/main.py" = "ad288a55642573df5c1f8451768514e24cb4bcb29266508317f4d06b46d6d849"
-"plugin/weather_pro/__init__.py" = "4dd55398570887f54d2f48ee4f60b0582332353000527ed1b856e923e787ae49"
-"weather_pro_config/config_manager.py" = "aad2e6fdbd67189966a4e24429c92c3afaf7ef6434bdc9d5503b948b38f2c4e8"
-"weather_pro_config/defaults.toml" = "adb5e133106000c73da683ae1d027d461e5fea1fb5534d008741c389a3dcd35d"
-"weather_pro_config/__init__.py" = "fa5403f3adb671503583bac1572a0abf9e41e64a659eb24b7d7387b767e8f50d"
-"web/routes.py" = "ef7f362dce9df50c044056156c76f1c655bdedbaf0f7f25a9cac97c64c218711"
-"web/templates/config_weather_pro.html" = "5a31037785584737c92c838f60be9079189da1bdbe9cb915ce32b09de853454f"
-"web_ui/extensions/weather_pro_widget/main.py" = "a0e144be4d89dadf610feb55a8ccd1a8cf56ac3cddc2ba72225da0c28e12a475"
-"web_ui/extensions/weather_pro_widget/manifest.json" = "3d8a403f2493db9dd2a00cbfb4b38336739f930923291e1c8d8bc6990fc2a296"
-"web_ui/extensions/weather_pro_widget/templates/weather_pro_widget_widget.html" = "8c57e2b3ea72afa87bc7e5824d5cb377869d7365256eb274dfb2bed4b3feea42"
+"routing_override.yaml" = "eecbd3f32c671b6f7397aeeb6bcbd22e3c9e28bb4d779a202caf05d00b6c91b2"
+"__init__.py" = "b96a9851a81f8bc97b55fc7dc8df339d0273c3feab0950a4ba21fecbbdf142f2"
+"locales/en.json" = "16882efddac4d50244659b7d67cad9b21960b617815c27d24c292541c550ddec"
+"locales/es.json" = "847e9f92e1ce2bff0e59c091a3434fe09e0bdb522332a10497b738b9e46af5f9"
+"locales/it.json" = "a684d67163419095d6324ac755c019a1dee0db837fef85e3d0bfee4a55bfe9d4"
+"weather_pro_config/config_manager.py" = "f059cede02f5b556c81195de1d3268c08444248fa315429e77511d1952ad1a89"
+"weather_pro_config/weather_pro.toml" = "e071887554aa275be0d20005d394fa53fc4575952905a3d97d3ffb07099f28cf"
+"weather_pro_config/__init__.py" = "2655d356591acb7c98b3ab2b8de818f6187bd5ffa0d8abd289062db0010180ea"
+"web/routes.py" = "48c3e35a2e9e339c3f65ed189bdbd9ebdedafde38474cf83f77f883b86d866af"
+"web/__init__.py" = "68ecfb4dd359e9b38135712d40fa233370f2251dc25fd8f3ca204413b393e3ac"
+"web/templates/config_weather_pro.html" = "acfef3f0afde749205eaf3459bfe0e2857c0c55e2d706f618e4dea68bd4a576e"
+"web_ui/extensions/weather_pro_widget/main.py" = "194d6de756a8348c3c0833b815c2f07ee4c7c383e71e0a38bed7012448f8c7fc"
+"web_ui/extensions/weather_pro_widget/manifest.json" = "6ef6378d710292ffb676e4ec64193ca6a81b53c54ef111de85e250ae1fef8d1d"
+"web_ui/extensions/weather_pro_widget/templates/weather_pro_widget_widget.html" = "33683b85f87fd3fcfc2ab4d1dfd779ff997076b80c056a42e7614d43294407c3"

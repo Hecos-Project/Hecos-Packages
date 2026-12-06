@@ -1,0 +1,101 @@
+{
+    "tag": "WEATHER_PRO",
+    "name": "Weather Pro",
+    "version": "1.0.2",
+    "description": "Hybrid weather module: AI plugin (current weather + 10/14-day & hourly forecasts via Open-Meteo & Nominatim) + interactive multi-day sidebar/Control Room widget. Supports user profile street addresses and live refresh.",
+    "lazy_load": false,
+    "is_class_based": true,
+    "commands": {
+        "get_current_weather": "Get current weather for a city, street address, or user's profile location.",
+        "get_weather_forecast": "Get multi-day weather forecast (up to 14 days) for a city, street address, or user's location."
+    },
+    "tool_schema": [
+        {
+            "type": "function",
+            "function": {
+                "name": "WEATHER_PRO__get_current_weather",
+                "description": "Get the current weather conditions for a specific city/address. If omitted, automatically resolves from the User Profile street address/city or configured default.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "city": {
+                            "type": "string",
+                            "description": "City name or street address, e.g. 'Serdiana' or 'Rome'. Leave empty to use User Profile / default location."
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "WEATHER_PRO__get_weather_forecast",
+                "description": "Get a multi-day weather forecast (min/max temp, precipitation probability & mm, wind, UV, sunrise/sunset) for a city or user's location.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "city": {
+                            "type": "string",
+                            "description": "City or street address. Leave empty to use User Profile / default location."
+                        },
+                        "days": {
+                            "type": "integer",
+                            "description": "Optional number of forecast days (7-14). Omit to use configured default."
+                        }
+                    }
+                }
+            }
+        }
+    ],
+    "slash_commands": [
+        {
+            "id": "weather",
+            "manifest_version": "1",
+            "aliases": [
+                "/weather",
+                "/meteo",
+                "/che_tempo_fa"
+            ],
+            "description": "Show current weather conditions (optional: /weather <city or address>)",
+            "usage": "/weather [city or address]",
+            "example": "/weather",
+            "icon": "⛅",
+            "method": "get_current_weather",
+            "args_schema": {
+                "city": "str?"
+            },
+            "requires_args": false
+        },
+        {
+            "id": "forecast",
+            "manifest_version": "1",
+            "aliases": [
+                "/forecast",
+                "/previsioni"
+            ],
+            "description": "Show multi-day weather forecast (optional: /forecast <city or address>)",
+            "usage": "/forecast [city or address]",
+            "example": "/forecast Rome",
+            "icon": "📅",
+            "method": "get_weather_forecast",
+            "args_schema": {
+                "city": "str?"
+            },
+            "requires_args": false
+        }
+    ],
+    "icon": "fa-cloud-sun",
+    "config_panel": {
+        "tab_id": "weather_pro",
+        "tab_label": "Weather Pro",
+        "tab_icon": "fa-cloud-sun",
+        "template_file": "web/templates/config_weather_pro.html",
+        "js_file": null,
+        "js_files": null,
+        "css_file": null,
+        "category": "CONNECTIVITY",
+        "api_routes_file": "web/routes.py",
+        "config_api_get": "/hecos/api/plugins/weather_pro/config",
+        "config_api_post": "/hecos/api/plugins/weather_pro/config"
+    }
+}

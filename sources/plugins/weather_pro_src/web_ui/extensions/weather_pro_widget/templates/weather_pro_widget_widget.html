@@ -1,150 +1,365 @@
-<!-- WEATHER PRO WIDGET -->
+<!-- WEATHER PRO WIDGET v1.0.2 -->
 <style>
 .wp-widget {
+    position: relative;
     font-family: var(--font-sans, 'Inter', sans-serif);
     background: var(--bg2, #111118);
     border-radius: 14px;
     overflow: hidden;
     color: var(--text, #e8e8f0);
+    border: 1px solid var(--border, rgba(255,255,255,0.08));
 }
 
 /* ── Header ── */
 .wp-header {
     position: relative;
-    padding: 18px 16px 14px;
-    background: linear-gradient(135deg, #1a3a6b 0%, #0d2040 60%, #1a2a5e 100%);
+    padding: 14px 14px 12px;
+    background: linear-gradient(135deg, #163360 0%, #0d1f3f 62%, #19295c 100%);
     text-align: center;
 }
-.wp-location {
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.8px;
-    text-transform: uppercase;
-    color: rgba(255,255,255,0.6);
-    margin-bottom: 4px;
+.wp-header-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 6px;
 }
+.wp-location-wrap {
+    flex: 1;
+    min-width: 0;
+    text-align: left;
+}
+.wp-location {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    color: rgba(255,255,255,0.92);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.wp-location-sub {
+    font-size: 9.5px;
+    color: rgba(255,255,255,0.58);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.wp-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+}
+.wp-back-today-btn {
+    background: rgba(94, 138, 255, 0.28);
+    border: 1px solid rgba(130, 170, 255, 0.55);
+    color: #fff;
+    border-radius: 6px;
+    padding: 3px 7px;
+    font-size: 9.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    gap: 4px;
+    transition: background 0.18s;
+}
+.wp-back-today-btn:hover { background: rgba(94, 138, 255, 0.5); }
+.wp-refresh-btn {
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.12);
+    color: rgba(255,255,255,0.8);
+    border-radius: 6px;
+    width: 26px;
+    height: 26px;
+    cursor: pointer;
+    font-size: 11px;
+    transition: background 0.2s, color 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.wp-refresh-btn:hover { background: rgba(255,255,255,0.24); color: #fff; }
+.wp-refresh-btn.spinning i { animation: wp-spin 0.8s linear infinite; }
+@keyframes wp-spin { to { transform: rotate(360deg); } }
+
+.wp-day-banner {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: #b7d0ff;
+    background: rgba(255,255,255,0.08);
+    padding: 2px 9px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+}
+
 .wp-temp-row {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 12px;
-    margin-bottom: 4px;
+    gap: 10px;
+    margin-bottom: 3px;
 }
 .wp-icon-main {
-    font-size: 36px;
+    font-size: 34px;
     line-height: 1;
     filter: drop-shadow(0 2px 8px rgba(0,0,0,0.4));
 }
 .wp-temp-main {
-    font-size: 48px;
+    font-size: 38px;
     font-weight: 700;
-    letter-spacing: -2px;
-    line-height: 1;
+    letter-spacing: -1.2px;
+    line-height: 1.05;
     color: #fff;
 }
 .wp-condition {
     font-size: 12px;
-    color: rgba(255,255,255,0.75);
-    margin-bottom: 10px;
+    font-weight: 500;
+    color: rgba(255,255,255,0.88);
+    margin-bottom: 2px;
 }
 .wp-feels {
     font-size: 10px;
-    color: rgba(255,255,255,0.5);
-    margin-bottom: 2px;
+    color: rgba(255,255,255,0.62);
+    margin-bottom: 8px;
 }
-.wp-meta-row {
-    display: flex;
-    justify-content: center;
-    gap: 14px;
-    margin-top: 8px;
+.wp-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+    margin-top: 4px;
 }
-.wp-meta-item {
+.wp-meta-chip {
+    background: rgba(255,255,255,0.08);
+    border-radius: 7px;
+    padding: 4px 6px;
+    font-size: 10px;
+    color: rgba(255,255,255,0.86);
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: 4px;
-    font-size: 11px;
-    color: rgba(255,255,255,0.65);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
-.wp-meta-item i {
+.wp-meta-chip i { font-size: 9.5px; opacity: 0.85; color: #9ec2ff; }
+.wp-toast-err {
+    margin-top: 6px;
     font-size: 10px;
-    opacity: 0.8;
-}
-.wp-refresh-btn {
-    position: absolute;
-    top: 10px;
-    right: 10px;
-    background: rgba(255,255,255,0.1);
-    border: none;
-    color: rgba(255,255,255,0.6);
+    color: #fca5a5;
+    background: rgba(220, 38, 38, 0.22);
     border-radius: 6px;
-    width: 26px; height: 26px;
-    cursor: pointer;
-    font-size: 11px;
-    transition: background 0.2s, color 0.2s;
-    display: flex; align-items: center; justify-content: center;
+    padding: 3px 8px;
+    display: none;
 }
-.wp-refresh-btn:hover { background: rgba(255,255,255,0.2); color: #fff; }
-.wp-refresh-btn.spinning i { animation: wp-spin 0.8s linear infinite; }
-@keyframes wp-spin { to { transform: rotate(360deg); } }
+
+/* ── Hourly Strip for Selected Day ── */
+.wp-hourly-wrap {
+    padding: 8px 10px 4px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    background: rgba(0,0,0,0.12);
+}
+.wp-hourly-title {
+    font-size: 9.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--muted, #8e92a4);
+    margin-bottom: 4px;
+    display: flex;
+    justify-content: space-between;
+}
+.wp-hourly-strip {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 3px;
+}
+.wp-hourly-strip::-webkit-scrollbar { display: none; }
+.wp-hour-pill {
+    flex: 0 0 auto;
+    min-width: 44px;
+    text-align: center;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 7px;
+    padding: 4px 5px;
+}
+.wp-hour-t { font-size: 9px; color: var(--muted, #8e92a4); }
+.wp-hour-ic { font-size: 13px; margin: 1px 0; }
+.wp-hour-v { font-size: 10.5px; font-weight: 700; color: var(--text, #e8e8f0); }
+.wp-hour-r { font-size: 8.5px; color: #7cc4ff; }
 
 /* ── City search ── */
 .wp-search-row {
     display: flex;
-    gap: 6px;
-    padding: 10px 12px 0;
+    gap: 5px;
+    padding: 8px 10px 0;
 }
 .wp-search-input {
     flex: 1;
+    min-width: 0;
     background: var(--bg3, rgba(255,255,255,0.06));
     border: 1px solid var(--border, rgba(255,255,255,0.1));
     border-radius: 8px;
     color: var(--text, #e8e8f0);
-    font-size: 12px;
-    padding: 5px 10px;
+    font-size: 11.5px;
+    padding: 5px 9px;
     outline: none;
     transition: border-color 0.2s;
 }
 .wp-search-input:focus { border-color: var(--accent, #5e8aff); }
-.wp-search-btn {
+.wp-search-btn, .wp-reset-loc-btn {
     background: var(--accent, #5e8aff);
-    border: none; border-radius: 8px;
-    color: #fff; font-size: 11px;
-    padding: 5px 10px;
+    border: none;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 11px;
+    padding: 5px 9px;
     cursor: pointer;
     transition: opacity 0.2s;
+    flex-shrink: 0;
 }
-.wp-search-btn:hover { opacity: 0.85; }
+.wp-reset-loc-btn {
+    background: rgba(255,255,255,0.1);
+    color: var(--text, #e8e8f0);
+    display: none;
+}
+.wp-search-btn:hover, .wp-reset-loc-btn:hover { opacity: 0.85; }
 
-/* ── Forecast row ── */
-.wp-forecast {
+/* ── Forecast Scroll Rail ── */
+.wp-forecast-shell {
+    position: relative;
     display: flex;
-    gap: 0;
-    padding: 10px 8px 12px;
+    align-items: center;
+    padding: 8px 4px 10px;
+    gap: 3px;
+}
+.wp-scroll-btn {
+    flex-shrink: 0;
+    width: 20px;
+    height: 54px;
+    border-radius: 7px;
+    border: 1px solid rgba(255,255,255,0.1);
+    background: rgba(255,255,255,0.05);
+    color: rgba(255,255,255,0.75);
+    cursor: pointer;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s, color 0.15s;
+}
+.wp-scroll-btn:hover { background: rgba(94, 138, 255, 0.25); color: #fff; }
+.wp-forecast {
+    flex: 1;
+    display: flex;
+    gap: 5px;
     overflow-x: auto;
+    scroll-behavior: smooth;
     scrollbar-width: none;
+    padding: 2px;
 }
 .wp-forecast::-webkit-scrollbar { display: none; }
+
 .wp-day {
-    flex: 1;
-    min-width: 40px;
+    flex: 0 0 56px;
     text-align: center;
-    padding: 8px 4px;
-    border-radius: 8px;
-    transition: background 0.2s;
-    cursor: default;
+    padding: 6px 4px;
+    border-radius: 10px;
+    border: 1.5px solid rgba(255,255,255,0.06);
+    background: rgba(255,255,255,0.025);
+    transition: background 0.18s, border-color 0.18s, box-shadow 0.18s, transform 0.15s;
+    cursor: pointer;
+    user-select: none;
+    position: relative;
 }
-.wp-day:hover { background: rgba(255,255,255,0.06); }
+.wp-day:hover {
+    background: rgba(255,255,255,0.08);
+    transform: translateY(-1px);
+}
+/* Highlighted frame specifically for TODAY */
+.wp-day.is-today {
+    border: 1.5px solid var(--accent, #5e8aff);
+    background: rgba(94, 138, 255, 0.13);
+    box-shadow: 0 0 12px rgba(94, 138, 255, 0.28);
+}
+/* Active clicked/selected day frame */
+.wp-day.is-selected {
+    background: rgba(255,255,255,0.14);
+    border-color: #9ec2ff;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.35), 0 0 10px rgba(94, 138, 255, 0.3);
+}
+.wp-day.is-today.is-selected {
+    border-color: var(--accent, #5e8aff);
+    box-shadow: 0 0 14px rgba(94, 138, 255, 0.48), inset 0 0 0 1px rgba(255,255,255,0.28);
+}
 .wp-day-name {
     font-size: 9px;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.5px;
-    color: var(--muted, #888);
+    letter-spacing: 0.4px;
+    color: var(--muted, #9aa0b4);
+}
+.wp-day.is-today .wp-day-name {
+    color: #9ec2ff;
+}
+.wp-day-date {
+    font-size: 9.5px;
+    font-weight: 700;
+    color: rgba(255,255,255,0.78);
+    margin-bottom: 3px;
+}
+.wp-day-icon { font-size: 16px; margin-bottom: 3px; line-height: 1.1; }
+.wp-day-max { font-size: 11.5px; font-weight: 700; color: var(--text, #e8e8f0); }
+.wp-day-min { font-size: 9.5px; color: var(--muted, #888); }
+.wp-day-rain {
+    font-size: 8.5px;
+    color: #7cc4ff;
+    margin-top: 2px;
+    min-height: 11px;
+}
+
+/* ── Floating Rich Tooltip (never clipped by overflow:hidden) ── */
+.wp-tooltip {
+    position: fixed;
+    z-index: 99999;
+    pointer-events: none;
+    display: none;
+    min-width: 210px;
+    max-width: 265px;
+    background: #0b1222;
+    border: 1px solid rgba(94, 138, 255, 0.55);
+    border-radius: 10px;
+    padding: 9px 11px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+    color: #eef2ff;
+    font-size: 11px;
+    line-height: 1.45;
+}
+.wp-tip-head {
+    font-weight: 700;
+    font-size: 11.5px;
+    color: #9ec2ff;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    padding-bottom: 4px;
     margin-bottom: 5px;
 }
-.wp-day-icon { font-size: 16px; margin-bottom: 5px; }
-.wp-day-max { font-size: 12px; font-weight: 600; color: var(--text, #e8e8f0); }
-.wp-day-min { font-size: 10px; color: var(--muted, #888); }
+.wp-tip-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+}
+.wp-tip-lbl { color: #9aa0b4; }
+.wp-tip-val { font-weight: 600; color: #f8fafc; text-align: right; }
 
 /* ── Error / loading states ── */
 .wp-loading, .wp-error {
@@ -162,41 +377,154 @@
     </div>
     <div id="wp-content" style="display:none;">
         <div class="wp-header">
-            <button class="wp-refresh-btn" id="wp-refresh-btn" onclick="wpRefresh()" title="Refresh">
-                <i class="fas fa-sync-alt" id="wp-refresh-icon"></i>
-            </button>
-            <div class="wp-location" id="wp-location">—</div>
+            <div class="wp-header-topbar">
+                <div class="wp-location-wrap">
+                    <div class="wp-location" id="wp-location">—</div>
+                    <div class="wp-location-sub" id="wp-location-sub">—</div>
+                </div>
+                <div class="wp-header-actions">
+                    <button type="button" class="wp-back-today-btn" id="wp-back-today-btn" onclick="wpBackToLive()">
+                        <i class="fas fa-undo"></i> <span id="wp-back-lbl">Live Today</span>
+                    </button>
+                    <button type="button" class="wp-refresh-btn" id="wp-refresh-btn" onclick="wpRefresh()" title="Refresh">
+                        <i class="fas fa-sync-alt" id="wp-refresh-icon"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="wp-day-banner" id="wp-day-banner">LIVE</div>
+
             <div class="wp-temp-row">
                 <div class="wp-icon-main" id="wp-icon-main">☁️</div>
                 <div class="wp-temp-main" id="wp-temp">—°</div>
             </div>
             <div class="wp-condition" id="wp-condition">—</div>
             <div class="wp-feels" id="wp-feels"></div>
-            <div class="wp-meta-row">
-                <div class="wp-meta-item"><i class="fas fa-tint"></i> <span id="wp-hum">—</span>%</div>
-                <div class="wp-meta-item"><i class="fas fa-wind"></i> <span id="wp-wind">—</span></div>
-                <div class="wp-meta-item"><i class="fas fa-umbrella"></i> <span id="wp-prec">0</span>mm</div>
+
+            <div class="wp-meta-grid" id="wp-meta-grid"></div>
+            <div class="wp-toast-err" id="wp-toast-err"></div>
+        </div>
+
+        <div class="wp-hourly-wrap" id="wp-hourly-wrap" style="display:none;">
+            <div class="wp-hourly-title">
+                <span id="wp-hourly-title">Hourly Breakdown</span>
+                <span id="wp-hourly-sun"></span>
             </div>
+            <div class="wp-hourly-strip" id="wp-hourly-strip"></div>
         </div>
 
         <div class="wp-search-row">
             <input class="wp-search-input" id="wp-city-input" type="text"
-                   placeholder="Search city…" onkeydown="if(event.key==='Enter') wpSearch()">
-            <button class="wp-search-btn" onclick="wpSearch()">
+                   placeholder="Search city or street..." onkeydown="if(event.key==='Enter') wpSearch()">
+            <button type="button" class="wp-reset-loc-btn" id="wp-reset-loc-btn" onclick="wpClearSearch()" title="Reset to profile location">
+                <i class="fas fa-crosshairs"></i>
+            </button>
+            <button type="button" class="wp-search-btn" id="wp-search-btn" onclick="wpSearch()" title="Search">
                 <i class="fas fa-search"></i>
             </button>
         </div>
 
-        <div class="wp-forecast" id="wp-forecast"></div>
+        <div class="wp-forecast-shell">
+            <button type="button" class="wp-scroll-btn" id="wp-scroll-prev" onclick="wpScrollForecast(-1)" title="Previous days">
+                <i class="fas fa-chevron-left"></i>
+            </button>
+            <div class="wp-forecast" id="wp-forecast"></div>
+            <button type="button" class="wp-scroll-btn" id="wp-scroll-next" onclick="wpScrollForecast(1)" title="Next days">
+                <i class="fas fa-chevron-right"></i>
+            </button>
+        </div>
     </div>
     <div id="wp-error" class="wp-error" style="display:none;">
         <i class="fas fa-exclamation-circle"></i><br>
-        <span id="wp-error-msg">Could not load weather data.</span>
+        <span id="wp-error-msg">Could not load weather data.</span><br>
+        <button type="button" class="wp-search-btn" id="wp-retry-btn" style="margin-top:10px;" onclick="wpRefresh()">
+            <i class="fas fa-sync-alt"></i> <span id="wp-retry-lbl">Retry</span>
+        </button>
     </div>
 </div>
 
 <script>
 (function() {
+    const LANG = ((document.documentElement.lang || window.HecosLang || 'en').slice(0, 2) || 'en').toLowerCase();
+    const LOCALE_CODE = LANG === 'it' ? 'it-IT' : (LANG === 'es' ? 'es-ES' : 'en-US');
+
+    const TXT = {
+        it: {
+            today: 'Oggi', tmrw: 'Dom', liveBadge: 'LIVE · OGGI', backLive: 'Live Oggi',
+            feels: 'Percepita', wind: 'Vento', gusts: 'Raffiche', rain: 'Pioggia',
+            humidity: 'Umidità', clouds: 'Nuvole', pressure: 'Pressione', uv: 'UV Max',
+            sun: 'Alba/Tram', hourly: 'Previsioni Orarie', updated: 'Agg.',
+            clickHint: 'Clicca per vedere questo giorno nel widget', searchPh: 'Cerca città o via...',
+            retry: 'Riprova', searchBtn: 'Cerca', resetLoc: 'Torna alla tua posizione',
+            prevDays: 'Giorni precedenti', nextDays: 'Prossimi giorni',
+            daysShort: ['Dom','Lun','Mar','Mer','Gio','Ven','Sab'],
+            wmo: {
+                0:'Cielo sereno', 1:'Prevalentemente sereno', 2:'Parzialmente nuvoloso', 3:'Coperto',
+                45:'Nebbia', 48:'Nebbia con brina', 51:'Pioviggine debole', 53:'Pioviggine moderata', 55:'Pioviggine fitta',
+                61:'Pioggia debole', 63:'Pioggia moderata', 65:'Pioggia intensa',
+                71:'Neve debole', 73:'Neve moderata', 75:'Neve intensa', 77:'Granelli di neve',
+                80:'Rovesci deboli', 81:'Rovesci moderati', 82:'Rovesci violenti',
+                85:'Rovesci di neve', 86:'Forti rovesci di neve',
+                95:'Temporale', 96:'Temporale con grandine', 99:'Temporale forte con grandine'
+            }
+        },
+        en: {
+            today: 'Today', tmrw: 'Tmrw', liveBadge: 'LIVE · TODAY', backLive: 'Live Today',
+            feels: 'Feels like', wind: 'Wind', gusts: 'Gusts', rain: 'Rain',
+            humidity: 'Humidity', clouds: 'Clouds', pressure: 'Pressure', uv: 'UV Max',
+            sun: 'Sun', hourly: 'Hourly Breakdown', updated: 'Upd.',
+            clickHint: 'Click to inspect this day in the widget', searchPh: 'Search city or street...',
+            retry: 'Retry', searchBtn: 'Search', resetLoc: 'Reset to your location',
+            prevDays: 'Previous days', nextDays: 'Next days',
+            daysShort: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],
+            wmo: {
+                0:'Clear sky', 1:'Mainly clear', 2:'Partly cloudy', 3:'Overcast',
+                45:'Fog', 48:'Rime fog', 51:'Light drizzle', 53:'Moderate drizzle', 55:'Dense drizzle',
+                61:'Slight rain', 63:'Moderate rain', 65:'Heavy rain',
+                71:'Slight snow', 73:'Moderate snow', 75:'Heavy snow', 77:'Snow grains',
+                80:'Slight showers', 81:'Moderate showers', 82:'Violent showers',
+                85:'Slight snow showers', 86:'Heavy snow showers',
+                95:'Thunderstorm', 96:'Thunderstorm w/ hail', 99:'Heavy thunderstorm w/ hail'
+            }
+        },
+        es: {
+            today: 'Hoy', tmrw: 'Mañ', liveBadge: 'EN VIVO · HOY', backLive: 'Hoy en vivo',
+            feels: 'Sensación', wind: 'Viento', gusts: 'Rachas', rain: 'Lluvia',
+            humidity: 'Humedad', clouds: 'Nubes', pressure: 'Presión', uv: 'UV Máx',
+            sun: 'Sol', hourly: 'Por Horas', updated: 'Act.',
+            clickHint: 'Haz clic para ver este día en el widget', searchPh: 'Buscar ciudad o calle...',
+            retry: 'Reintentar', searchBtn: 'Buscar', resetLoc: 'Volver a tu ubicación',
+            prevDays: 'Días anteriores', nextDays: 'Próximos días',
+            daysShort: ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'],
+            wmo: {
+                0:'Despejado', 1:'Mayormente despejado', 2:'Parcialmente nublado', 3:'Nublado',
+                45:'Niebla', 48:'Niebla helada', 51:'Llovizna ligera', 53:'Llovizna moderada', 55:'Llovizna densa',
+                61:'Lluvia ligera', 63:'Lluvia moderada', 65:'Lluvia fuerte',
+                71:'Nieve ligera', 73:'Nieve moderada', 75:'Nieve fuerte', 77:'Granos de nieve',
+                80:'Chubascos ligeros', 81:'Chubascos moderados', 82:'Chubascos fuertes',
+                85:'Chubascos de nieve', 86:'Fuertes chubascos de nieve',
+                95:'Tormenta', 96:'Tormenta con granizo', 99:'Tormenta fuerte con granizo'
+            }
+        }
+    };
+    const T = TXT[LANG] || TXT.en;
+    (function initStaticI18n() {
+        const inp = document.getElementById('wp-city-input');
+        if (inp) inp.placeholder = T.searchPh;
+        const sb = document.getElementById('wp-search-btn');
+        if (sb) sb.title = T.searchBtn;
+        const rb = document.getElementById('wp-reset-loc-btn');
+        if (rb) rb.title = T.resetLoc;
+        const sp = document.getElementById('wp-scroll-prev');
+        if (sp) sp.title = T.prevDays;
+        const sn = document.getElementById('wp-scroll-next');
+        if (sn) sn.title = T.nextDays;
+        const rl = document.getElementById('wp-retry-lbl');
+        if (rl) rl.textContent = T.retry;
+        const bl = document.getElementById('wp-back-lbl');
+        if (bl) bl.textContent = T.backLive;
+    })();
+
     const WMO_ICONS = {
         0:'☀️', 1:'🌤️', 2:'⛅', 3:'☁️',
         45:'🌫️', 48:'🌫️',
@@ -208,31 +536,36 @@
         95:'⛈️', 96:'⛈️', 99:'⛈️'
     };
 
-    const WMO_DESC = {
-        0:'Clear sky', 1:'Mainly clear', 2:'Partly cloudy', 3:'Overcast',
-        45:'Fog', 48:'Rime fog',
-        51:'Light drizzle', 53:'Moderate drizzle', 55:'Dense drizzle',
-        61:'Slight rain', 63:'Moderate rain', 65:'Heavy rain',
-        71:'Slight snow', 73:'Moderate snow', 75:'Heavy snow', 77:'Snow grains',
-        80:'Slight showers', 81:'Moderate showers', 82:'Violent showers',
-        85:'Slight snow showers', 86:'Heavy snow showers',
-        95:'Thunderstorm', 96:'Thunderstorm', 99:'Thunderstorm'
-    };
-
-    const DAY_NAMES = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-
     let _currentCity = '';
+    let _weatherData = null;
+    let _selectedIdx = 0;
+    let _viewMode = 'live'; // 'live' or 'day'
 
     function getIcon(code) { return WMO_ICONS[code] || '🌡️'; }
-    function getDesc(code) { return WMO_DESC[code] || `Code ${code}`; }
-
-    function getDayLabel(dateStr) {
-        const d = new Date(dateStr + 'T00:00:00');
-        const today = new Date();
-        if (d.toDateString() === today.toDateString()) return 'Today';
-        const tomorrow = new Date(today); tomorrow.setDate(today.getDate() + 1);
-        if (d.toDateString() === tomorrow.toDateString()) return 'Tmrw';
-        return DAY_NAMES[d.getDay()];
+    function getDesc(code) { return T.wmo[code] || `WMO ${code}`; }
+    function degToDir(deg) {
+        if (deg === null || deg === undefined) return '';
+        const dirs = ['N','NE','E','SE','S','SW','W','NW'];
+        return dirs[Math.round(deg / 45) % 8];
+    }
+    function fmtDayNumMonth(dateStr) {
+        const p = String(dateStr || '').split('-');
+        return p.length === 3 ? `${p[2]}/${p[1]}` : dateStr;
+    }
+    function fmtLongDate(dateStr) {
+        try {
+            const d = new Date(dateStr + 'T12:00:00');
+            return d.toLocaleDateString(LOCALE_CODE, { weekday: 'long', day: 'numeric', month: 'long' });
+        } catch(e) { return dateStr; }
+    }
+    function getDayTopLabel(dateStr, idx) {
+        if (idx === 0) return T.today;
+        if (idx === 1) return T.tmrw;
+        const d = new Date(dateStr + 'T12:00:00');
+        return T.daysShort[d.getDay()] || '';
+    }
+    function esc(s) {
+        return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
     }
 
     function setLoading(on) {
@@ -242,76 +575,313 @@
     }
 
     function setError(msg) {
+        if (_weatherData) {
+            const t = document.getElementById('wp-toast-err');
+            if (t) {
+                t.textContent = `⚠️ ${msg}`;
+                t.style.display = 'block';
+                setTimeout(() => { t.style.display = 'none'; }, 5000);
+            }
+            return;
+        }
         document.getElementById('wp-loading').style.display = 'none';
         document.getElementById('wp-content').style.display = 'none';
         document.getElementById('wp-error').style.display = 'block';
         document.getElementById('wp-error-msg').textContent = msg;
     }
 
-    function render(data) {
-        if (data.error) { setError(data.error); return; }
+    function buildDayDetails(i) {
+        const daily = (_weatherData && _weatherData.daily) || {};
+        const dates = daily.time || [];
+        if (i < 0 || i >= dates.length) return null;
+        return {
+            date: dates[i],
+            longDate: fmtLongDate(dates[i]),
+            code: (daily.weather_code || [])[i],
+            tmax: (daily.temperature_2m_max || [])[i],
+            tmin: (daily.temperature_2m_min || [])[i],
+            amax: (daily.apparent_temperature_max || [])[i],
+            amin: (daily.apparent_temperature_min || [])[i],
+            rainProb: (daily.precipitation_probability_max || [])[i] ?? 0,
+            rainMm: (daily.precipitation_sum || [])[i] ?? 0,
+            windMax: (daily.wind_speed_10m_max || [])[i] ?? '—',
+            gustMax: (daily.wind_gusts_10m_max || [])[i] ?? '—',
+            windDir: degToDir((daily.wind_direction_10m_dominant || [])[i]),
+            uvMax: (daily.uv_index_max || [])[i] ?? '—',
+            sunrise: String((daily.sunrise || [''])[i] || '').slice(-5),
+            sunset: String((daily.sunset || [''])[i] || '').slice(-5),
+        };
+    }
 
-        const c = data.current || {};
-        const u = data.current_units || {};
-        const daily = data.daily || {};
+    function renderHourlyForDate(dateStr, tempUnit) {
+        const h = (_weatherData && _weatherData.hourly) || {};
+        const times = h.time || [];
+        const wrap = document.getElementById('wp-hourly-wrap');
+        const strip = document.getElementById('wp-hourly-strip');
+        if (!wrap || !strip || !times.length || !dateStr) {
+            if (wrap) wrap.style.display = 'none';
+            return;
+        }
+        const slots = [];
+        for (let idx = 0; idx < times.length; idx++) {
+            const tStr = String(times[idx] || '');
+            if (!tStr.startsWith(dateStr)) continue;
+            const hh = parseInt(tStr.slice(11, 13), 10);
+            if ([0, 3, 6, 9, 12, 15, 18, 21].includes(hh)) {
+                slots.push({
+                    hour: `${String(hh).padStart(2, '0')}:00`,
+                    temp: (h.temperature_2m || [])[idx],
+                    code: (h.weather_code || [])[idx],
+                    rainP: (h.precipitation_probability || [])[idx] ?? 0,
+                });
+            }
+        }
+        if (!slots.length) {
+            wrap.style.display = 'none';
+            return;
+        }
+        strip.innerHTML = slots.map(s => `
+            <div class="wp-hour-pill">
+                <div class="wp-hour-t">${s.hour}</div>
+                <div class="wp-hour-ic">${getIcon(s.code)}</div>
+                <div class="wp-hour-v">${Math.round(s.temp ?? 0)}${tempUnit}</div>
+                <div class="wp-hour-r">${s.rainP > 0 ? `💧${s.rainP}%` : '&nbsp;'}</div>
+            </div>
+        `).join('');
+        wrap.style.display = 'block';
+    }
 
+    function renderHeader() {
+        if (!_weatherData) return;
+        const c = _weatherData.current || {};
+        const u = _weatherData.current_units || {};
         const tempUnit = u.temperature_2m || '°C';
         const windUnit = u.wind_speed_10m || 'km/h';
 
-        document.getElementById('wp-location').textContent = data.location || '—';
-        document.getElementById('wp-temp').textContent = `${c.temperature_2m ?? '—'}${tempUnit}`;
-        document.getElementById('wp-icon-main').textContent = getIcon(c.weather_code);
-        document.getElementById('wp-condition').textContent = getDesc(c.weather_code);
-        document.getElementById('wp-feels').textContent =
-            `Feels like ${c.apparent_temperature ?? '—'}${tempUnit}`;
-        document.getElementById('wp-hum').textContent = c.relative_humidity_2m ?? '—';
-        document.getElementById('wp-wind').textContent = `${c.wind_speed_10m ?? '—'} ${windUnit}`;
-        document.getElementById('wp-prec').textContent = c.precipitation ?? '0';
+        document.getElementById('wp-location').textContent = _weatherData.location || '—';
+        const detail = _weatherData.resolved_detail || '';
+        const upd = _weatherData.fetched_time ? `${T.updated} ${_weatherData.fetched_time}` : '';
+        document.getElementById('wp-location-sub').textContent =
+            detail && detail !== _weatherData.location ? `${detail}${upd ? ' · ' + upd : ''}` : upd;
 
-        // Forecast
-        const fEl = document.getElementById('wp-forecast');
-        fEl.innerHTML = '';
-        const dates = daily.time || [];
-        const tmax = daily.temperature_2m_max || [];
-        const tmin = daily.temperature_2m_min || [];
-        const wcs = daily.weather_code || [];
+        const dInfo = buildDayDetails(_selectedIdx);
+        const backBtn = document.getElementById('wp-back-today-btn');
+        const banner = document.getElementById('wp-day-banner');
+        const grid = document.getElementById('wp-meta-grid');
+        const sunSpan = document.getElementById('wp-hourly-sun');
+        document.getElementById('wp-hourly-title').textContent = T.hourly;
+        document.getElementById('wp-back-lbl').textContent = T.backLive;
 
-        for (let i = 0; i < Math.min(7, dates.length); i++) {
-            fEl.innerHTML += `
-                <div class="wp-day">
-                    <div class="wp-day-name">${getDayLabel(dates[i])}</div>
-                    <div class="wp-day-icon">${getIcon(wcs[i])}</div>
-                    <div class="wp-day-max">${tmax[i] ?? '—'}°</div>
-                    <div class="wp-day-min">${tmin[i] ?? '—'}°</div>
-                </div>`;
+        if (_viewMode === 'live' && _selectedIdx === 0) {
+            backBtn.style.display = 'none';
+            banner.textContent = `${T.liveBadge}${dInfo ? ' · ' + fmtDayNumMonth(dInfo.date) : ''}`;
+            document.getElementById('wp-icon-main').textContent = getIcon(c.weather_code);
+            document.getElementById('wp-temp').textContent = `${c.temperature_2m ?? '—'}${tempUnit}`;
+            document.getElementById('wp-condition').textContent = getDesc(c.weather_code);
+            const rangeStr = dInfo ? ` · Min ${dInfo.tmin}° / Max ${dInfo.tmax}°` : '';
+            document.getElementById('wp-feels').textContent =
+                `${T.feels} ${c.apparent_temperature ?? '—'}${tempUnit}${rangeStr}`;
+
+            const wdir = degToDir(c.wind_direction_10m);
+            grid.innerHTML = `
+                <div class="wp-meta-chip" title="${T.humidity}"><i class="fas fa-tint"></i> ${c.relative_humidity_2m ?? '—'}%</div>
+                <div class="wp-meta-chip" title="${T.wind} / ${T.gusts}"><i class="fas fa-wind"></i> ${c.wind_speed_10m ?? '—'} ${wdir} (${c.wind_gusts_10m ?? '—'})</div>
+                <div class="wp-meta-chip" title="${T.rain}"><i class="fas fa-umbrella"></i> ${dInfo ? dInfo.rainProb : 0}% (${c.precipitation ?? 0}mm)</div>
+                <div class="wp-meta-chip" title="${T.clouds}"><i class="fas fa-cloud"></i> ${c.cloud_cover ?? '—'}%</div>
+                <div class="wp-meta-chip" title="${T.pressure}"><i class="fas fa-gauge-high"></i> ${Math.round(c.surface_pressure ?? 0)} hPa</div>
+                <div class="wp-meta-chip" title="${T.uv}"><i class="fas fa-sun"></i> UV ${dInfo ? dInfo.uvMax : '—'}</div>
+            `;
+            if (sunSpan && dInfo) sunSpan.textContent = `🌅 ${dInfo.sunrise} · 🌇 ${dInfo.sunset}`;
+            if (dInfo) renderHourlyForDate(dInfo.date, tempUnit);
+        } else if (dInfo) {
+            backBtn.style.display = 'inline-flex';
+            banner.textContent = `${dInfo.longDate.toUpperCase()}`;
+            document.getElementById('wp-icon-main').textContent = getIcon(dInfo.code);
+            document.getElementById('wp-temp').textContent = `${dInfo.tmax ?? '—'}° / ${dInfo.tmin ?? '—'}°`;
+            document.getElementById('wp-condition').textContent = getDesc(dInfo.code);
+            document.getElementById('wp-feels').textContent =
+                `${T.feels}: ${dInfo.amin ?? '—'}${tempUnit} – ${dInfo.amax ?? '—'}${tempUnit}`;
+
+            grid.innerHTML = `
+                <div class="wp-meta-chip" title="${T.rain}"><i class="fas fa-umbrella"></i> ${dInfo.rainProb}% (${dInfo.rainMm}mm)</div>
+                <div class="wp-meta-chip" title="${T.wind} / ${T.gusts}"><i class="fas fa-wind"></i> ${dInfo.windMax} ${dInfo.windDir} (${dInfo.gustMax})</div>
+                <div class="wp-meta-chip" title="${T.uv}"><i class="fas fa-sun"></i> UV ${dInfo.uvMax}</div>
+                <div class="wp-meta-chip" title="Sunrise"><i class="fas fa-arrow-up"></i> 🌅 ${dInfo.sunrise}</div>
+                <div class="wp-meta-chip" title="Sunset"><i class="fas fa-arrow-down"></i> 🌇 ${dInfo.sunset}</div>
+                <div class="wp-meta-chip" title="${T.wind}"><i class="fas fa-compass"></i> ${windUnit}</div>
+            `;
+            if (sunSpan) sunSpan.textContent = `🌅 ${dInfo.sunrise} · 🌇 ${dInfo.sunset}`;
+            renderHourlyForDate(dInfo.date, tempUnit);
         }
+    }
 
+    function ensureTooltipPortal() {
+        let tip = document.getElementById('wp-floating-tooltip');
+        if (!tip) {
+            tip = document.createElement('div');
+            tip.id = 'wp-floating-tooltip';
+            tip.className = 'wp-tooltip';
+            document.body.appendChild(tip);
+        }
+        return tip;
+    }
+
+    function showTooltip(cardEl, idx) {
+        const d = buildDayDetails(idx);
+        const tip = ensureTooltipPortal();
+        if (!d || !tip) return;
+        tip.innerHTML = `
+            <div class="wp-tip-head">${getIcon(d.code)} ${esc(d.longDate)}</div>
+            <div class="wp-tip-row"><span class="wp-tip-lbl">${esc(getDesc(d.code))}</span><span class="wp-tip-val">${d.tmin}° / ${d.tmax}°</span></div>
+            <div class="wp-tip-row"><span class="wp-tip-lbl">${T.feels}</span><span class="wp-tip-val">${d.amin}° – ${d.amax}°</span></div>
+            <div class="wp-tip-row"><span class="wp-tip-lbl">${T.rain}</span><span class="wp-tip-val">${d.rainProb}% (${d.rainMm} mm)</span></div>
+            <div class="wp-tip-row"><span class="wp-tip-lbl">${T.wind} / ${T.gusts}</span><span class="wp-tip-val">${d.windMax} km/h ${d.windDir} (max ${d.gustMax})</span></div>
+            <div class="wp-tip-row"><span class="wp-tip-lbl">${T.uv}</span><span class="wp-tip-val">${d.uvMax}</span></div>
+            <div class="wp-tip-row"><span class="wp-tip-lbl">${T.sun}</span><span class="wp-tip-val">🌅 ${d.sunrise} · 🌇 ${d.sunset}</span></div>
+            <div style="margin-top:4px; font-size:9.5px; color:#9ec2ff; text-align:center;">${T.clickHint}</div>
+        `;
+        tip.style.display = 'block';
+        const rect = cardEl.getBoundingClientRect();
+        const tipW = tip.offsetWidth || 230;
+        const tipH = tip.offsetHeight || 160;
+        let left = rect.left + (rect.width / 2) - (tipW / 2);
+        left = Math.max(8, Math.min(window.innerWidth - tipW - 8, left));
+        let top = rect.top - tipH - 8;
+        if (top < 8) top = rect.bottom + 8;
+        tip.style.left = `${Math.round(left)}px`;
+        tip.style.top = `${Math.round(top)}px`;
+    }
+
+    function hideTooltip() {
+        const tip = document.getElementById('wp-floating-tooltip');
+        if (tip) tip.style.display = 'none';
+    }
+
+    function renderForecastCards() {
+        const fEl = document.getElementById('wp-forecast');
+        if (!fEl || !_weatherData) return;
+        const dates = (_weatherData.daily && _weatherData.daily.time) || [];
+        fEl.innerHTML = '';
+
+        dates.forEach((dateStr, i) => {
+            const d = buildDayDetails(i);
+            const card = document.createElement('div');
+            card.className = 'wp-day'
+                + (i === 0 ? ' is-today' : '')
+                + (i === _selectedIdx ? ' is-selected' : '');
+            card.tabIndex = 0;
+            card.innerHTML = `
+                <div class="wp-day-name">${getDayTopLabel(dateStr, i)}</div>
+                <div class="wp-day-date">${fmtDayNumMonth(dateStr)}</div>
+                <div class="wp-day-icon">${getIcon(d.code)}</div>
+                <div class="wp-day-max">${d.tmax ?? '—'}°</div>
+                <div class="wp-day-min">${d.tmin ?? '—'}°</div>
+                <div class="wp-day-rain">${d.rainProb > 0 ? `💧${d.rainProb}%` : ''}</div>
+            `;
+            card.addEventListener('click', () => {
+                _selectedIdx = i;
+                _viewMode = (i === 0 && _viewMode === 'day') ? 'live' : (i === 0 ? 'day' : 'day');
+                renderHeader();
+                renderForecastCards();
+            });
+            card.addEventListener('mouseenter', () => showTooltip(card, i));
+            card.addEventListener('mouseleave', hideTooltip);
+            card.addEventListener('focus', () => showTooltip(card, i));
+            card.addEventListener('blur', hideTooltip);
+            card.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    card.click();
+                }
+            });
+            fEl.appendChild(card);
+        });
+    }
+
+    function render(data) {
+        if (!data || data.error) {
+            setError((data && data.error) || 'Could not load weather data.');
+            return;
+        }
+        _weatherData = data;
+        if (_selectedIdx >= ((data.daily && data.daily.time) || []).length) {
+            _selectedIdx = 0;
+            _viewMode = 'live';
+        }
+        const inp = document.getElementById('wp-city-input');
+        if (inp) inp.placeholder = T.searchPh;
+        const resetBtn = document.getElementById('wp-reset-loc-btn');
+        if (resetBtn) resetBtn.style.display = _currentCity ? 'inline-flex' : 'none';
+
+        renderHeader();
+        renderForecastCards();
         setLoading(false);
     }
 
-    async function fetchWeather(city = '') {
+    async function fetchWeather(city = '', forceRefresh = false) {
         const btn = document.getElementById('wp-refresh-btn');
-        btn.classList.add('spinning');
+        if (btn) btn.classList.add('spinning');
         try {
-            const q = city ? `?city=${encodeURIComponent(city)}` : '';
-            const resp = await fetch(`/api/weather_pro/data${q}`, { credentials: 'same-origin' });
+            const params = new URLSearchParams();
+            if (city) params.set('city', city);
+            if (forceRefresh) params.set('refresh', '1');
+            params.set('_t', String(Date.now()));
+            const resp = await fetch(`/api/weather_pro/data?${params.toString()}`, {
+                credentials: 'same-origin',
+                cache: 'no-store',
+            });
             const data = await resp.json();
             render(data);
         } catch(e) {
             setError('Network error. Check connection.');
         } finally {
-            btn.classList.remove('spinning');
+            if (btn) btn.classList.remove('spinning');
         }
     }
 
-    window.wpRefresh = function() { fetchWeather(_currentCity); };
+    window.wpRefresh = function() { fetchWeather(_currentCity, true); };
+    window.wpBackToLive = function() {
+        _selectedIdx = 0;
+        _viewMode = 'live';
+        renderHeader();
+        renderForecastCards();
+    };
     window.wpSearch = function() {
-        const v = document.getElementById('wp-city-input').value.trim();
-        if (v) { _currentCity = v; fetchWeather(v); }
+        const v = (document.getElementById('wp-city-input')?.value || '').trim();
+        _currentCity = v;
+        _selectedIdx = 0;
+        _viewMode = 'live';
+        fetchWeather(v, true);
+    };
+    window.wpClearSearch = function() {
+        _currentCity = '';
+        const inp = document.getElementById('wp-city-input');
+        if (inp) inp.value = '';
+        _selectedIdx = 0;
+        _viewMode = 'live';
+        fetchWeather('', true);
+    };
+    window.wpScrollForecast = function(dir) {
+        const fEl = document.getElementById('wp-forecast');
+        if (fEl) fEl.scrollBy({ left: dir * 185, behavior: 'smooth' });
     };
 
-    // Init — fetch immediately, then auto-refresh every 30 min
-    fetchWeather();
-    setInterval(() => fetchWeather(_currentCity), 30 * 60 * 1000);
+    const fRail = document.getElementById('wp-forecast');
+    if (fRail) {
+        fRail.addEventListener('wheel', (e) => {
+            if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+                e.preventDefault();
+                fRail.scrollLeft += e.deltaY;
+            }
+        }, { passive: false });
+    }
+
+    window.weatherProWidget = {
+        refresh: () => fetchWeather(_currentCity, true),
+    };
+
+    if (window._wpPollTimer) clearInterval(window._wpPollTimer);
+    window._wpPollTimer = setInterval(() => fetchWeather(_currentCity, false), 30 * 60 * 1000);
+    fetchWeather('', false);
 })();
 </script>

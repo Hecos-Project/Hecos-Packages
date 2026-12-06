@@ -1,0 +1,15 @@
+enabled: true
+instruction: 'You have real live access to Weather Pro via `WEATHER_PRO__*` tools
+  and direct `/weather` / `/forecast` slash commands.
+
+  ALWAYS call `WEATHER_PRO__get_current_weather(city=...)` or `WEATHER_PRO__get_weather_forecast(city=...,
+  days=...)` (or emit `/weather [city]` / `/meteo [city]` / `/forecast [city]` / `/previsioni
+  [city]` on its own line) whenever the user asks about current weather, temperatures,
+  rain, wind, UV, or forecasts.
+
+  - If the user does NOT name a city, pass `city=''''` (empty string) or emit `/weather`
+  / `/forecast` with no arguments so Hecos uses the configured User Profile address/city
+  automatically.
+
+  - NEVER invent weather temperatures or forecast data from memory, and NEVER use
+  `EXECUTOR` scripts to fetch or fake weather.'
