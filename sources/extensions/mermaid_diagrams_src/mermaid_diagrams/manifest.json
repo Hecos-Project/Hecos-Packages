@@ -3,12 +3,103 @@
   "tag": "MERMAID_DIAGRAMS",
   "name": "Mermaid Diagrams",
   "display_name": "Mermaid Diagrams",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "extension",
   "author": "Hecos Community",
-  "description": "Offline Mermaid v11.17.2 diagram rendering extension for Hecos Chat, Document Reader, Action Plans, and Monaco IDE.",
-  "lazy_load": true,
-  "is_class_based": false,
+  "description": "Creates, validates, renders, and saves interactive Mermaid v11.17.2 diagrams in Chat AI, Document Reader, Action Plans, and Monaco IDE.",
+  "lazy_load": false,
+  "is_class_based": true,
+  "llm_callable": true,
   "status": "ONLINE",
-  "optional_dependencies": ["drive"]
+  "optional_dependencies": ["drive"],
+  "routing_instructions": "When the user asks to draw, create, show, or visualize a diagram, flowchart, sequence, architecture, ER, class, state, Gantt, or mindmap: EITHER call MERMAID_DIAGRAMS__render_diagram (or MERMAID_DIAGRAMS__save_diagram) OR emit a valid fenced ```mermaid code block in your response. NEVER invent fake markdown image URLs like ![Diagram](http://...) or HTML <img>/<svg> tags.",
+  "commands": {
+    "render_diagram": "Render an interactive Mermaid diagram in Chat from Mermaid DSL syntax.",
+    "save_diagram": "Save a Mermaid diagram as a .mmd file under media/documents/diagrams/ and preview it.",
+    "get_diagram_templates": "Return ready-to-use Mermaid syntax templates (flowchart, sequence, class, state, er, gantt, mindmap)."
+  },
+  "slash_commands": [
+    {
+      "id": "mermaid",
+      "aliases": ["/mermaid", "/diagram", "/diagramma"],
+      "description": "Render or save a Mermaid diagram directly in chat (or show a template)",
+      "usage": "/mermaid [template <type> | save <name> <code> | <mermaid_code>]",
+      "example": "/mermaid template flowchart",
+      "icon": "📊",
+      "category": "PLUGINS",
+      "plugin_tag": "MERMAID_DIAGRAMS",
+      "method": "slash_diagram",
+      "args_schema": {"input": "str?"},
+      "requires_args": false
+    }
+  ],
+  "tool_schema": [
+    {
+      "type": "function",
+      "function": {
+        "name": "MERMAID_DIAGRAMS__render_diagram",
+        "description": "Render an interactive Mermaid diagram directly in Chat. Pass clean Mermaid DSL syntax (e.g. flowchart TD, sequenceDiagram, erDiagram, classDiagram, stateDiagram-v2, gantt, mindmap).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "diagram_code": {
+              "type": "string",
+              "description": "Raw Mermaid syntax (without markdown backticks), starting with diagram type e.g. 'flowchart TD\\n A --> B'."
+            },
+            "title": {
+              "type": "string",
+              "description": "Optional short title to display above the diagram."
+            },
+            "save_to_disk": {
+              "type": "boolean",
+              "description": "Set true to also save the diagram as a .mmd file."
+            },
+            "filename": {
+              "type": "string",
+              "description": "Optional .mmd filename when saving."
+            }
+          },
+          "required": ["diagram_code"]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "MERMAID_DIAGRAMS__save_diagram",
+        "description": "Save a Mermaid diagram as a .mmd file on disk and render its live interactive preview in Chat.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "diagram_code": {
+              "type": "string",
+              "description": "Raw Mermaid diagram syntax."
+            },
+            "filename": {
+              "type": "string",
+              "description": "Optional target filename (e.g. 'workflow.mmd')."
+            }
+          },
+          "required": ["diagram_code"]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "MERMAID_DIAGRAMS__get_diagram_templates",
+        "description": "Return valid Mermaid diagram starter templates (flowchart, sequence, class, state, er, gantt, mindmap).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "diagram_type": {
+              "type": "string",
+              "description": "Optional diagram kind ('flowchart', 'sequence', 'class', 'state', 'er', 'gantt', 'mindmap'). Leave empty for all."
+            }
+          },
+          "required": []
+        }
+      }
+    }
+  ]
 }

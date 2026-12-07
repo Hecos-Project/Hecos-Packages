@@ -1,7 +1,7 @@
 {
   "version": "1",
   "catalog_url": "https://hecos-project.github.io/store/index.json",
-  "generated_at": "2026-12-07T04:59:58Z",
+  "generated_at": "2026-12-07T05:32:59Z",
   "packages": [
     {
       "id": "org.hecos.testbuilder",
@@ -639,28 +639,36 @@
       "name": "Mermaid Diagrams",
       "type": "extension",
       "level": 5,
-      "version": "1.0.0",
+      "version": "1.1.0",
       "author": "Hecos Community",
-      "description": "Offline Mermaid v11 diagram rendering extension for Hecos. Adds interactive SVG/PNG diagrams to Chat AI, Action Plan Viewer, Document Reader, and Monaco IDE (.mmd/.mermaid syntax, live preview, zoom/pan, export).",
+      "description": "Creates, validates, renders, and saves interactive Mermaid v11.17.2 diagrams in Chat AI, Document Reader, Action Plans, and Monaco IDE (.mmd/.mermaid).",
       "tags": [],
-      "download_url": "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/packages/extensions/mermaid_diagrams-1.0.0.hpkg",
-      "size_bytes": 992308,
-      "sha256": "b0d94e53e2c217bd8ab88f38c38fd3ae6f548e3e82d78fed716c0b4ebad297e0",
+      "download_url": "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/packages/extensions/mermaid_diagrams-1.1.0.hpkg",
+      "size_bytes": 998210,
+      "sha256": "c696a9ad3ff9bf336cd0485845c41071c38f106a8354e99605581282459e819c",
       "screenshots": [
         "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/Hecos_module_Image_preview.png"
       ],
-      "changelog": "v1.0.0: Initial release with bundled Mermaid v11.17.2 UMD, shared interactive diagram viewer (zoom/pan/fullscreen/SVG/PNG/code toggle), and optional Drive Monaco IDE integration.",
+      "changelog": "v1.1.0: Added autonomous LLM tools (render_diagram, save_diagram, get_diagram_templates), routing instructions, and direct HDCS slash commands (/mermaid, /diagram, /diagramma).",
       "homepage": "https://hecos-project.github.io/store/#mermaid_diagrams",
       "fa_icon": "fa-project-diagram",
       "featured": false,
       "capabilities": {
-        "llm_tools": [],
-        "slash_commands": [],
+        "llm_tools": [
+          "render_diagram",
+          "save_diagram",
+          "get_diagram_templates"
+        ],
+        "slash_commands": [
+          "/mermaid",
+          "/diagram",
+          "/diagramma"
+        ],
         "has_widget": false,
         "has_config_panel": false,
         "has_api_routes": false,
         "has_system_calls": false,
-        "notes": "Provides offline Mermaid v11.17.2 runtime and interactive renderer under /assets/vendor/mermaid/ for WebUI and Drive Monaco IDE."
+        "notes": "Provides offline Mermaid v11.17.2 runtime, interactive renderer, autonomous LLM tools, and direct /mermaid slash commands."
       },
       "dependencies": [],
       "pip_requirements": []

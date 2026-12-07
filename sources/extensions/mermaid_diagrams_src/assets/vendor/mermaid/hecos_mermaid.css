@@ -3,6 +3,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
+  width: 100%;
   margin: 10px 0;
   border-radius: 10px;
   border: 1px solid var(--border, rgba(108, 140, 255, 0.24));
@@ -10,6 +11,13 @@
   color: var(--text, #e2e8f0);
   overflow: hidden;
   box-shadow: 0 6px 22px rgba(0, 0, 0, 0.24);
+}
+
+.msg:has(.hecos-mermaid-card) .msg-bubble {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: min(640px, 100%) !important;
+  box-sizing: border-box !important;
 }
 
 .hecos-mermaid-header {

@@ -1,21 +1,22 @@
 id = "mermaid_diagrams"
 manifest_version = "1"
 name = "Mermaid Diagrams"
-version = "1.0.0"
+version = "1.1.0"
 hecos_min_version = "0.50.0"
 type = "extension"
 category = "extensions"
 tag = "MERMAID_DIAGRAMS"
 author = "Hecos Community"
 license = "MIT"
-description = "Offline Mermaid v11 diagram rendering extension for Hecos. Adds interactive SVG/PNG diagrams to Chat AI, Action Plan Viewer, Document Reader, and Monaco IDE (.mmd/.mermaid syntax, live preview, zoom/pan, export)."
-changelog = "v1.0.0: Initial release with bundled Mermaid v11.17.2 UMD, shared interactive diagram viewer (zoom/pan/fullscreen/SVG/PNG/code toggle), and optional Drive Monaco IDE integration."
+description = "Creates, validates, renders, and saves interactive Mermaid v11.17.2 diagrams in Chat AI, Document Reader, Action Plans, and Monaco IDE (.mmd/.mermaid)."
+changelog = "v1.1.0: Added autonomous LLM tools (render_diagram, save_diagram, get_diagram_templates), routing instructions, and direct HDCS slash commands (/mermaid, /diagram, /diagramma)."
 readme = "README.md"
 fa_icon = "fa-project-diagram"
 target_dir = "hpm"
 plugin_dir = "mermaid_diagrams"
-lazy_load = true
-is_class_based = false
+lazy_load = false
+is_class_based = true
+llm_callable = true
 dependencies = []
 optional_dependencies = [
     "drive",
@@ -31,23 +32,119 @@ keywords = [
     "drive",
     "markdown",
 ]
-signature = "yZk8AY/SCIG5euvSTVzK7Z9PHvsb9e9+gatgbP8btbGiUwtrhUK4Gbc8STpI+tl5FlLh4HpndAfVkUEU56fVCw=="
+signature = "qLRqbon3PVsV1JNeXMs9+au1JdcvYvZhrH5QtutL794wkzLkt+OMLILHtf1ygDKXk0IrCSSSQGwoALxll1okAA=="
+
+[commands]
+render_diagram = "Render an interactive Mermaid diagram in Chat from Mermaid DSL syntax."
+save_diagram = "Save a Mermaid diagram as a .mmd file under media/documents/diagrams/ and preview it."
+get_diagram_templates = "Return ready-to-use Mermaid syntax templates (flowchart, sequence, class, state, er, gantt, mindmap)."
+
+[[tool_schema]]
+type = "function"
+
+[tool_schema.function]
+name = "MERMAID_DIAGRAMS__render_diagram"
+description = "Render an interactive Mermaid diagram directly in Chat. Pass clean Mermaid DSL syntax (e.g. flowchart TD, sequenceDiagram, erDiagram, classDiagram, stateDiagram-v2, gantt, mindmap)."
+
+[tool_schema.function.parameters]
+type = "object"
+required = [
+    "diagram_code",
+]
+
+[tool_schema.function.parameters.properties.diagram_code]
+type = "string"
+description = "Raw Mermaid syntax (without markdown backticks), starting with diagram type e.g. 'flowchart TD\\n A --> B'."
+
+[tool_schema.function.parameters.properties.title]
+type = "string"
+description = "Optional short title to display above the diagram."
+
+[tool_schema.function.parameters.properties.save_to_disk]
+type = "boolean"
+description = "Set true to also save the diagram as a .mmd file."
+
+[tool_schema.function.parameters.properties.filename]
+type = "string"
+description = "Optional .mmd filename when saving."
+
+[[tool_schema]]
+type = "function"
+
+[tool_schema.function]
+name = "MERMAID_DIAGRAMS__save_diagram"
+description = "Save a Mermaid diagram as a .mmd file on disk and render its live interactive preview in Chat."
+
+[tool_schema.function.parameters]
+type = "object"
+required = [
+    "diagram_code",
+]
+
+[tool_schema.function.parameters.properties.diagram_code]
+type = "string"
+description = "Raw Mermaid diagram syntax."
+
+[tool_schema.function.parameters.properties.filename]
+type = "string"
+description = "Optional target filename (e.g. 'workflow.mmd')."
+
+[[tool_schema]]
+type = "function"
+
+[tool_schema.function]
+name = "MERMAID_DIAGRAMS__get_diagram_templates"
+description = "Return valid Mermaid diagram starter templates (flowchart, sequence, class, state, er, gantt, mindmap)."
+
+[tool_schema.function.parameters]
+type = "object"
+required = []
+
+[tool_schema.function.parameters.properties.diagram_type]
+type = "string"
+description = "Optional diagram kind ('flowchart', 'sequence', 'class', 'state', 'er', 'gantt', 'mindmap'). Leave empty for all."
+
+[[slash_commands]]
+id = "mermaid"
+aliases = [
+    "/mermaid",
+    "/diagram",
+    "/diagramma",
+]
+description = "Render or save a Mermaid diagram directly in chat (or show a template)"
+usage = "/mermaid [template <type> | save <name> <code> | <mermaid_code>]"
+example = "/mermaid template flowchart"
+icon = "📊"
+category = "PLUGINS"
+method = "slash_diagram"
+requires_args = false
+
+[slash_commands.args_schema]
+input = "str?"
 
 [capabilities]
-llm_tools = []
-slash_commands = []
+llm_tools = [
+    "render_diagram",
+    "save_diagram",
+    "get_diagram_templates",
+]
+slash_commands = [
+    "/mermaid",
+    "/diagram",
+    "/diagramma",
+]
 has_widget = false
 has_config_panel = false
 has_api_routes = false
 has_system_calls = false
 syscall_notes = ""
-notes = "Provides offline Mermaid v11.17.2 runtime and interactive renderer under /assets/vendor/mermaid/ for WebUI and Drive Monaco IDE."
+notes = "Provides offline Mermaid v11.17.2 runtime, interactive renderer, autonomous LLM tools, and direct /mermaid slash commands."
 
 [file_hashes]
-"README.md" = "a33e69b698a568f8eb01ba0b1e0d88561b59c663b3e7c33d1373d8741896a25e"
-"assets/vendor/mermaid/hecos_mermaid.css" = "c8c40653d36dee4e80953a081121d52cef55d07d2d2e4052dae6d15622713146"
+"README.md" = "eb8838421ed6674f85005b23ab2c1ec118eb1600bbd50f8c7fe6e22aa6c21ba5"
+"assets/vendor/mermaid/hecos_mermaid.css" = "d283a99095c863f8fbb4e7390a75c1c450b28ac94213eb401999c2d85680cacc"
 "assets/vendor/mermaid/hecos_mermaid.js" = "a4626be24130306d66150486a00df3c231d8de3988db9f577c64b355f2fa05bc"
 "assets/vendor/mermaid/mermaid.min.js" = "581ed7d74bd9048d0e3a91363927d72ef22942d7722546b27f7cc29e35390eb8"
-"mermaid_diagrams/main.py" = "4b65362adba2d92c8b6baf161f5693c5e41e726f2706adedfab7465cb1ec25e6"
-"mermaid_diagrams/manifest.json" = "d6edf424166a61507388d4464b1a6f1becf87b52199764e20bd317c281f59633"
-"mermaid_diagrams/__init__.py" = "0e636b0f40ec75c364fed80f4c1b7552b4d52f30432bbcd7216fa62173b55629"
+"mermaid_diagrams/main.py" = "50678dd107712fc52219c2eb8315c5ab069a4ddf8de40dbd5423491e0663b3cf"
+"mermaid_diagrams/manifest.json" = "813d7ee8051fc02230770f6d6ba3f2ea43794e9045201723d5ec6f14b67f1227"
+"mermaid_diagrams/__init__.py" = "9e39f02e6b8c123e8b8607ed013fc33c57d16b144f8872e82514fe388939c89a"
