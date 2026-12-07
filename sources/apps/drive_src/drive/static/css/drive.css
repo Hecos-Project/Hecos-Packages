@@ -750,6 +750,14 @@ td.actions-cell button:hover { background:rgba(255,75,75,.15); }
   gap: 6px;
   flex-shrink: 0;
 }
+.code-split-actions .btn,
+#code-split-open-ide {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-decoration: none;
+}
 #code-split-body {
   flex: 1;
   display: flex;

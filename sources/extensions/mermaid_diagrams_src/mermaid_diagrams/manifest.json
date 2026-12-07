@@ -1,0 +1,14 @@
+{
+  "id": "mermaid_diagrams",
+  "tag": "MERMAID_DIAGRAMS",
+  "name": "Mermaid Diagrams",
+  "display_name": "Mermaid Diagrams",
+  "version": "1.0.0",
+  "type": "extension",
+  "author": "Hecos Community",
+  "description": "Offline Mermaid v11.17.2 diagram rendering extension for Hecos Chat, Document Reader, Action Plans, and Monaco IDE.",
+  "lazy_load": true,
+  "is_class_based": false,
+  "status": "ONLINE",
+  "optional_dependencies": ["drive"]
+}

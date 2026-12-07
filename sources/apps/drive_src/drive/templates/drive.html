@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/css/core/variables.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="/drive_static/css/drive.css?v=6">
+  <link rel="stylesheet" href="/drive_static/css/drive.css?v=7">
   <link rel="stylesheet" href="/ext/calendar/static/css/hecos_wheel_picker.css?v={{ version }}">
 </head>
 <body>
@@ -56,7 +56,7 @@
   <input type="file" id="file-input" multiple onchange="uploadFiles(this.files)">
   <button class="btn" onclick="showMkdirModal()"><span class="fa-stack fa-xs" style="width:1em;height:1em;line-height:1em;vertical-align:middle"><i class="fas fa-folder fa-stack-1x"></i><i class="fas fa-plus fa-stack-1x" style="font-size:.45em;margin-top:.3em;color:var(--bg)"></i></span> <span class="btn-label">{{ t('webui_drive_new_folder') or 'New Folder' }}</span></button>
   
-  <button class="btn" id="btn-code-panel" onclick="toggleCodePanel()" title="Mostra / Nascondi colonna editor Monaco"><i class="fas fa-code"></i> <span class="btn-label">Code Panel</span></button>
+  <button class="btn" id="btn-code-panel" onclick="toggleCodePanel()" title="{{ t('webui_drive_code_panel_tip', default='Show / Hide Monaco editor column') }}"><i class="fas fa-code"></i> <span class="btn-label">Code Panel</span></button>
   <div id="view-mode-toggles" style="margin-left: auto; display: flex; gap: 4px;">
     <button class="btn" id="vm-list" onclick="setViewMode('list')" title="{{ t('webui_drive_view_list') or 'List View' }}"><i class="fas fa-list"></i></button>
     <button class="btn" id="vm-grid-sm" onclick="setViewMode('grid-sm')" title="{{ t('webui_drive_view_grid_sm') or 'Small Grid' }}"><i class="fas fa-th"></i></button>
@@ -149,7 +149,7 @@
   </div>
 
   <!-- ── Split Resizer + Hybrid Monaco Code Panel ─────────── -->
-  <div id="code-split-resizer" class="collapsed" title="Trascina per ridimensionare l'editor"></div>
+  <div id="code-split-resizer" class="collapsed" title="{{ t('webui_drive_split_resize_tip', default='Drag to resize editor') }}"></div>
   <div id="code-split-pane" class="collapsed">
     <div class="code-split-header">
       <div class="code-split-title">
@@ -157,14 +157,14 @@
         <span id="code-split-filename">Monaco Code Panel</span>
       </div>
       <div class="code-split-actions">
-        <a href="#" id="code-split-open-ide" target="_blank" rel="noopener noreferrer" class="btn btn-sm" title="Apri Monaco IDE completo in nuova scheda" style="display:none;"><i class="fas fa-external-link-alt"></i> Open IDE</a>
-        <button type="button" class="btn btn-sm" onclick="toggleCodePanel(false)" title="Chiudi pannello codice"><i class="fas fa-times"></i></button>
+        <a href="#" id="code-split-open-ide" target="_blank" rel="noopener noreferrer" class="btn btn-sm" title="{{ t('webui_drive_open_ide_tip', default='Open full Monaco IDE in a new tab') }}" style="display:none;"><i class="fas fa-external-link-alt"></i><span>{{ t('webui_drive_open_ide', default='Open IDE') }}</span></a>
+        <button type="button" class="btn btn-sm" onclick="toggleCodePanel(false)" title="{{ t('webui_drive_close_code_panel_tip', default='Close code panel') }}"><i class="fas fa-times"></i></button>
       </div>
     </div>
     <div id="code-split-body">
       <div id="code-split-empty">
         <i class="fas fa-code" style="font-size:28px; opacity:0.45; margin-bottom:10px;"></i>
-        <div>Seleziona un file di codice o testo a sinistra per visualizzarlo e modificarlo qui al volo.</div>
+        <div>{{ t('webui_drive_split_empty_hint', default='Select a code or text file on the left to view and edit it live.') }}</div>
       </div>
       <iframe id="drive-monaco-frame" src="about:blank" style="display:none;"></iframe>
     </div>

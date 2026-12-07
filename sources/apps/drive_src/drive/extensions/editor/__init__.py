@@ -33,17 +33,18 @@ editor_bp = Blueprint(
 EDITABLE_EXTENSIONS = {
     ".py", ".js", ".ts", ".json", ".yaml", ".yml", ".toml",
     ".html", ".htm", ".css", ".scss", ".sh", ".bat", ".ps1",
-    ".md", ".txt", ".ini", ".cfg", ".conf", ".log",
+    ".md", ".mmd", ".mermaid", ".txt", ".ini", ".cfg", ".conf", ".log",
     ".xml", ".csv", ".env"
 }
 
-# Map extension â†’ Monaco language ID
+# Map extension → Monaco language ID
 LANG_MAP = {
     ".py": "python",   ".js": "javascript",  ".ts": "typescript",
     ".json": "json",   ".yaml": "yaml",       ".yml": "yaml",
     ".toml": "ini",    ".html": "html",       ".htm": "html",
     ".css": "css",     ".scss": "scss",       ".sh": "shell",
     ".bat": "bat",     ".ps1": "powershell",  ".md": "markdown",
+    ".mmd": "mermaid", ".mermaid": "mermaid",
     ".txt": "plaintext", ".ini": "ini",       ".cfg": "ini",
     ".conf": "ini",    ".log": "plaintext",   ".xml": "xml",
     ".csv": "plaintext", ".env": "plaintext",

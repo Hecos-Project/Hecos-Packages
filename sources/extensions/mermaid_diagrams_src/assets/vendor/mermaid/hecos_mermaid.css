@@ -1,0 +1,278 @@
+/* ── Hecos Mermaid Diagrams — Theme-Aware Interactive Styles ─────────── */
+.hecos-mermaid-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  margin: 10px 0;
+  border-radius: 10px;
+  border: 1px solid var(--border, rgba(108, 140, 255, 0.24));
+  background: var(--bg2, #141726);
+  color: var(--text, #e2e8f0);
+  overflow: hidden;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.24);
+}
+
+.hecos-mermaid-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border, rgba(108, 140, 255, 0.18));
+  background: var(--glass-b, rgba(108, 140, 255, 0.08));
+  user-select: none;
+}
+
+.hecos-mermaid-title-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.hecos-mermaid-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent, #6c8cff);
+  background: rgba(var(--accent-rgb, 108, 140, 255), 0.14);
+  border: 1px solid rgba(var(--accent-rgb, 108, 140, 255), 0.3);
+}
+
+.hecos-mermaid-kind {
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 10.5px;
+  color: var(--muted, #8b95a8);
+}
+
+.hecos-mermaid-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.hecos-mm-seg {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border, rgba(108, 140, 255, 0.25));
+  border-radius: 6px;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.15);
+}
+
+.hecos-mm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 7px;
+  border: 1px solid var(--border, rgba(108, 140, 255, 0.22));
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--muted, #94a3b8);
+  font-size: 11px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.hecos-mm-seg .hecos-mm-btn {
+  border: none;
+  border-radius: 0;
+  height: 22px;
+}
+
+.hecos-mm-btn:hover {
+  background: rgba(var(--accent-rgb, 108, 140, 255), 0.16);
+  color: var(--text-strong, #f8fafc);
+  border-color: rgba(var(--accent-rgb, 108, 140, 255), 0.45);
+}
+
+.hecos-mm-btn.is-active {
+  background: rgba(var(--accent-rgb, 108, 140, 255), 0.24);
+  color: var(--accent, #6c8cff);
+  font-weight: 600;
+}
+
+.hecos-mm-zoom-label {
+  min-width: 40px;
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 10.5px;
+}
+
+.hecos-mermaid-viewport {
+  position: relative;
+  width: 100%;
+  min-height: 150px;
+  max-height: 480px;
+  overflow: hidden;
+  cursor: grab;
+  background-color: var(--bg, #0d0f18);
+  background-image: radial-gradient(rgba(var(--accent-rgb, 108, 140, 255), 0.12) 1px, transparent 1px);
+  background-size: 18px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hecos-mermaid-viewport.is-dragging {
+  cursor: grabbing;
+}
+
+.hecos-mermaid-stage {
+  transform-origin: center center;
+  transition: transform 0.06s ease-out;
+  padding: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+}
+
+.hecos-mermaid-stage.is-dragging {
+  transition: none;
+}
+
+.hecos-mermaid-svg-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hecos-mermaid-svg-wrap svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.hecos-mermaid-code-wrap {
+  display: none;
+  background: var(--bg, #0d0f18);
+  padding: 10px 12px;
+  max-height: 420px;
+  overflow: auto;
+}
+
+.hecos-mermaid-code-wrap pre {
+  margin: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+}
+
+.hecos-mermaid-card.is-code-mode .hecos-mermaid-viewport {
+  display: none;
+}
+
+.hecos-mermaid-card.is-code-mode .hecos-mermaid-code-wrap {
+  display: block;
+}
+
+.hecos-mermaid-status {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  font-size: 11.5px;
+  border-top: 1px solid rgba(245, 158, 11, 0.35);
+  background: rgba(245, 158, 11, 0.12);
+  color: #fbbf24;
+}
+
+.hecos-mermaid-status.is-visible {
+  display: flex;
+}
+
+.hecos-mermaid-status.is-streaming {
+  border-top-color: rgba(var(--accent-rgb, 108, 140, 255), 0.28);
+  background: rgba(var(--accent-rgb, 108, 140, 255), 0.08);
+  color: var(--muted, #94a3b8);
+}
+
+/* Light / Solarpunk / Corporate contrast adjustments */
+.theme-light .hecos-mermaid-card,
+.theme-solarpunk .hecos-mermaid-card,
+.theme-corporate .hecos-mermaid-card {
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+}
+
+.theme-light .hecos-mm-seg,
+.theme-solarpunk .hecos-mm-seg,
+.theme-corporate .hecos-mm-seg {
+  background: rgba(15, 23, 42, 0.04);
+}
+
+.theme-light .hecos-mm-btn:hover,
+.theme-solarpunk .hecos-mm-btn:hover,
+.theme-corporate .hecos-mm-btn:hover {
+  color: var(--text, #0f172a);
+}
+
+.theme-light .hecos-mermaid-status,
+.theme-solarpunk .hecos-mermaid-status,
+.theme-corporate .hecos-mermaid-status {
+  color: #92400e;
+}
+
+/* Fullscreen Lightbox Modal */
+#hecos-mermaid-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  display: none;
+  flex-direction: column;
+  background: rgba(8, 10, 18, 0.9);
+  backdrop-filter: blur(8px);
+}
+
+#hecos-mermaid-lightbox.is-open {
+  display: flex;
+}
+
+.hecos-mmlb-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border, rgba(108, 140, 255, 0.25));
+  background: var(--bg2, #141726);
+  color: var(--text, #f8fafc);
+}
+
+.hecos-mmlb-viewport {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  background-color: var(--bg, #0d0f18);
+  background-image: radial-gradient(rgba(var(--accent-rgb, 108, 140, 255), 0.14) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.hecos-mmlb-viewport.is-dragging {
+  cursor: grabbing;
+}
+
+.hecos-mmlb-stage {
+  transform-origin: center center;
+  transition: transform 0.06s ease-out;
+  padding: 28px;
+}
+
+.hecos-mmlb-stage svg {
+  max-width: none !important;
+  height: auto;
+}

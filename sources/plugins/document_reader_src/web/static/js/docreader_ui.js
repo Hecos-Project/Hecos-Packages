@@ -1686,6 +1686,45 @@
         }
     }
 
+    let _docreaderMermaidLoadPromise = null;
+    async function _renderMermaidInArticle(articleBody) {
+        if (!articleBody) return;
+        const hasMermaidBlock = Boolean(
+            articleBody.querySelector('pre > code.language-mermaid, pre > code.lang-mermaid, pre > code.language-mmd, pre > code.lang-mmd')
+        );
+        if (!hasMermaidBlock) return;
+        if (window.HecosMermaid && typeof window.HecosMermaid.renderInContainer === 'function') {
+            await window.HecosMermaid.renderInContainer(articleBody, { streaming: false });
+            return;
+        }
+        if (window.HECOS_MERMAID_AVAILABLE === false) return;
+        if (!_docreaderMermaidLoadPromise) {
+            _docreaderMermaidLoadPromise = (async () => {
+                try {
+                    const st = await fetch('/api/mermaid/status', { credentials: 'same-origin' });
+                    if (!st.ok) return false;
+                    const data = await st.json();
+                    window.HECOS_MERMAID_AVAILABLE = Boolean(data && data.enabled);
+                    if (!window.HECOS_MERMAID_AVAILABLE) return false;
+                    await new Promise((resolve) => {
+                        const s = document.createElement('script');
+                        s.src = '/assets/vendor/mermaid/hecos_mermaid.js?v=1';
+                        s.onload = () => resolve(true);
+                        s.onerror = () => resolve(false);
+                        document.head.appendChild(s);
+                    });
+                    return Boolean(window.HecosMermaid);
+                } catch (_) {
+                    return false;
+                }
+            })();
+        }
+        const ok = await _docreaderMermaidLoadPromise;
+        if (ok && window.HecosMermaid && typeof window.HecosMermaid.renderInContainer === 'function') {
+            await window.HecosMermaid.renderInContainer(articleBody, { streaming: false });
+        }
+    }
+
     // ── Render Pages and Content Area ────────────────────────────────────────
     function renderContent(docData, sessionId, resumeIndex = 0) {
         const STATE = _getState();
@@ -1734,6 +1773,7 @@
             container.appendChild(richCard);
 
             _instrumentRichDocumentRoot(articleBody);
+            _renderMermaidInArticle(articleBody);
             _populateOutlineSidebar(tocEl);
             _applyInitialPosition(resumeIndex);
             return;

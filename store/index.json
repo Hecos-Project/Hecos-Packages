@@ -1,7 +1,7 @@
 {
   "version": "1",
   "catalog_url": "https://hecos-project.github.io/store/index.json",
-  "generated_at": "2026-12-06T09:14:08Z",
+  "generated_at": "2026-12-07T04:59:58Z",
   "packages": [
     {
       "id": "org.hecos.testbuilder",
@@ -166,17 +166,17 @@
       "name": "Hecos Drive",
       "type": "system_app",
       "level": 5,
-      "version": "1.5.0",
+      "version": "1.5.2",
       "author": "Hecos Community",
       "description": "Native file manager and Monaco Workspace IDE for Hecos. Provides Web UI file manager, live project explorer, Git diff/history, diagnostics, and CLI/Aider bridge.",
       "tags": [],
-      "download_url": "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/packages/apps/drive-1.5.0.hpkg",
-      "size_bytes": 98870,
-      "sha256": "38287151b4b8039bf78d54fe16c3ce9bbd4eb6dd0bbca1d9c33d1c1f4ca4f958",
+      "download_url": "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/packages/apps/drive-1.5.2.hpkg",
+      "size_bytes": 107654,
+      "sha256": "d7670f4365b5eb20002914becec8a55772bbaaffe263a5d1dfd0f02116a99f46",
       "screenshots": [
         "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/Hecos_module_Image_preview.png"
       ],
-      "changelog": "v1.5.0: Integrated full Monaco Workspace IDE (Explorer CRUD, Quick Open, cross-file search, live diagnostics, Git diff/checkpoints/history, and CLI/Aider bridge).",
+      "changelog": "v1.5.2: Added optional Mermaid Diagrams extension hook (mermaid_diagrams): .mmd/.mermaid editable extensions, Monaco Monarch syntax highlighting and snippets, live side-by-side Diagram & Markdown+Mermaid split preview with pan/zoom and SVG/PNG export.",
       "homepage": "https://hecos-project.github.io/store/#drive",
       "fa_icon": "fa-box",
       "featured": false,
@@ -630,6 +630,37 @@
         "has_api_routes": false,
         "has_system_calls": false,
         "notes": ""
+      },
+      "dependencies": [],
+      "pip_requirements": []
+    },
+    {
+      "id": "mermaid_diagrams",
+      "name": "Mermaid Diagrams",
+      "type": "extension",
+      "level": 5,
+      "version": "1.0.0",
+      "author": "Hecos Community",
+      "description": "Offline Mermaid v11 diagram rendering extension for Hecos. Adds interactive SVG/PNG diagrams to Chat AI, Action Plan Viewer, Document Reader, and Monaco IDE (.mmd/.mermaid syntax, live preview, zoom/pan, export).",
+      "tags": [],
+      "download_url": "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/packages/extensions/mermaid_diagrams-1.0.0.hpkg",
+      "size_bytes": 992308,
+      "sha256": "b0d94e53e2c217bd8ab88f38c38fd3ae6f548e3e82d78fed716c0b4ebad297e0",
+      "screenshots": [
+        "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/Hecos_module_Image_preview.png"
+      ],
+      "changelog": "v1.0.0: Initial release with bundled Mermaid v11.17.2 UMD, shared interactive diagram viewer (zoom/pan/fullscreen/SVG/PNG/code toggle), and optional Drive Monaco IDE integration.",
+      "homepage": "https://hecos-project.github.io/store/#mermaid_diagrams",
+      "fa_icon": "fa-project-diagram",
+      "featured": false,
+      "capabilities": {
+        "llm_tools": [],
+        "slash_commands": [],
+        "has_widget": false,
+        "has_config_panel": false,
+        "has_api_routes": false,
+        "has_system_calls": false,
+        "notes": "Provides offline Mermaid v11.17.2 runtime and interactive renderer under /assets/vendor/mermaid/ for WebUI and Drive Monaco IDE."
       },
       "dependencies": [],
       "pip_requirements": []
@@ -1174,13 +1205,13 @@
       "name": "Document Reader",
       "type": "plugin",
       "level": 5,
-      "version": "1.3.2",
+      "version": "1.3.3",
       "author": "Antonio Meloni",
       "description": "Universal document, Markdown, DOCX, source code, and system-wide text reader with TTS, direct Monaco link, floating Always-on-Top Mini-Player, and global OS hotkeys.",
       "tags": [],
-      "download_url": "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/packages/plugins/document_reader-1.3.2.hpkg",
-      "size_bytes": 895150,
-      "sha256": "e8aaeff6a38de3175d7d18d92193cd86f7ef89e0ebb792f2143aa1a2ec315dd5",
+      "download_url": "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/packages/plugins/document_reader-1.3.3.hpkg",
+      "size_bytes": 895750,
+      "sha256": "e7cee24d3cfbb387160c61cfab4ea67f0b7be13a9788ec1cfa9ea4575958856f",
       "screenshots": [
         "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/sources/plugins/document_reader_src/preview_1.png"
       ],

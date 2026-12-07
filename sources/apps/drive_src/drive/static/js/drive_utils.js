@@ -16,7 +16,7 @@ function formatSize(b) {
 function fileIcon(name) {
   const ext = name.split(".").pop().toLowerCase();
   return ({
-    pdf: "📄", txt: "📝", md: "📝", doc: "📝", docx: "📝",
+    pdf: "📄", txt: "📝", md: "📝", mmd: "🔀", mermaid: "🔀", doc: "📝", docx: "📝",
     jpg: "🖼️", jpeg: "🖼️", png: "🖼️", gif: "🖼️", webp: "🖼️",
     mp3: "🎵", wav: "🎵", ogg: "🎵", flac: "🎵", aac: "🎵",
     mp4: "🎬", mkv: "🎬", avi: "🎬", mov: "🎬",

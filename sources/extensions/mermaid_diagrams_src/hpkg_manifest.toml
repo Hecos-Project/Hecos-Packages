@@ -1,0 +1,53 @@
+id = "mermaid_diagrams"
+manifest_version = "1"
+name = "Mermaid Diagrams"
+version = "1.0.0"
+hecos_min_version = "0.50.0"
+type = "extension"
+category = "extensions"
+tag = "MERMAID_DIAGRAMS"
+author = "Hecos Community"
+license = "MIT"
+description = "Offline Mermaid v11 diagram rendering extension for Hecos. Adds interactive SVG/PNG diagrams to Chat AI, Action Plan Viewer, Document Reader, and Monaco IDE (.mmd/.mermaid syntax, live preview, zoom/pan, export)."
+changelog = "v1.0.0: Initial release with bundled Mermaid v11.17.2 UMD, shared interactive diagram viewer (zoom/pan/fullscreen/SVG/PNG/code toggle), and optional Drive Monaco IDE integration."
+readme = "README.md"
+fa_icon = "fa-project-diagram"
+target_dir = "hpm"
+plugin_dir = "mermaid_diagrams"
+lazy_load = true
+is_class_based = false
+dependencies = []
+optional_dependencies = [
+    "drive",
+]
+pip_requirements = []
+pip_isolation = "shared"
+keywords = [
+    "mermaid",
+    "diagrams",
+    "flowchart",
+    "sequence",
+    "monaco",
+    "drive",
+    "markdown",
+]
+signature = "yZk8AY/SCIG5euvSTVzK7Z9PHvsb9e9+gatgbP8btbGiUwtrhUK4Gbc8STpI+tl5FlLh4HpndAfVkUEU56fVCw=="
+
+[capabilities]
+llm_tools = []
+slash_commands = []
+has_widget = false
+has_config_panel = false
+has_api_routes = false
+has_system_calls = false
+syscall_notes = ""
+notes = "Provides offline Mermaid v11.17.2 runtime and interactive renderer under /assets/vendor/mermaid/ for WebUI and Drive Monaco IDE."
+
+[file_hashes]
+"README.md" = "a33e69b698a568f8eb01ba0b1e0d88561b59c663b3e7c33d1373d8741896a25e"
+"assets/vendor/mermaid/hecos_mermaid.css" = "c8c40653d36dee4e80953a081121d52cef55d07d2d2e4052dae6d15622713146"
+"assets/vendor/mermaid/hecos_mermaid.js" = "a4626be24130306d66150486a00df3c231d8de3988db9f577c64b355f2fa05bc"
+"assets/vendor/mermaid/mermaid.min.js" = "581ed7d74bd9048d0e3a91363927d72ef22942d7722546b27f7cc29e35390eb8"
+"mermaid_diagrams/main.py" = "4b65362adba2d92c8b6baf161f5693c5e41e726f2706adedfab7465cb1ec25e6"
+"mermaid_diagrams/manifest.json" = "d6edf424166a61507388d4464b1a6f1becf87b52199764e20bd317c281f59633"
+"mermaid_diagrams/__init__.py" = "0e636b0f40ec75c364fed80f4c1b7552b4d52f30432bbcd7216fa62173b55629"

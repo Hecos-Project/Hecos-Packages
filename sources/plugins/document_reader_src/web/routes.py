@@ -21,7 +21,7 @@ from urllib.parse import unquote
 MONACO_EDITABLE_EXTS = {
     ".py", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".json", ".yaml", ".yml", ".toml",
     ".html", ".htm", ".css", ".scss", ".sh", ".bat", ".cmd", ".ps1",
-    ".md", ".txt", ".ini", ".cfg", ".conf", ".log", ".sql",
+    ".md", ".mmd", ".mermaid", ".txt", ".ini", ".cfg", ".conf", ".log", ".sql",
     ".xml", ".csv", ".env",
 }
 
@@ -108,6 +108,8 @@ def _classify_extension(file_path: str):
         return "pdf", "pdf", False
     if ext == ".docx":
         return "docx", "docx", False
+    if ext in (".mmd", ".mermaid"):
+        return "md", "mermaid", ext in MONACO_EDITABLE_EXTS
     if ext in (".md", ".markdown", ".mdx") or base_low == "readme":
         return "md", "markdown", ext in MONACO_EDITABLE_EXTS
     if ext in (".html", ".htm"):

@@ -48,7 +48,7 @@ function _fileIcon(name, isDir, expanded) {
   const map = {
     py: '🐍', js: '🟨', mjs: '🟨', cjs: '🟨', jsx: '⚛️',
     ts: '🔷', tsx: '⚛️', html: '🌐', htm: '🌐', css: '🎨', scss: '🎨',
-    json: '📋', yaml: '⚙️', yml: '⚙️', toml: '⚙️', md: '📝', sql: '🗄️',
+    json: '📋', yaml: '⚙️', yml: '⚙️', toml: '⚙️', md: '📝', mmd: '🔀', mermaid: '🔀', sql: '🗄️',
     sh: '💻', bat: '💻', cmd: '💻', ps1: '💻',
   };
   return map[ext] || '📄';
@@ -254,6 +254,10 @@ require(['vs/editor/editor.main'], function () {
     if (ta) { ta.spellcheck = true; ta.lang = 'en'; }
   }
 
+  if (window.HecosEditorMermaid && typeof window.HecosEditorMermaid.registerLanguage === 'function') {
+    window.HecosEditorMermaid.registerLanguage(monaco);
+  }
+
   if (window.FILE_PATH) {
     openFileTab(window.FILE_PATH);
   }
@@ -268,6 +272,7 @@ require(['vs/editor/editor.main'], function () {
     _initLiveSyncAndHistory();
   }
   window.HecosIDEPanels?.init?.();
+  window.HecosEditorMermaid?.init?.(window.HecosIDE, monaco);
 });
 
 // ── Live Diagnostics Helpers ─────────────────────────────────────────
@@ -425,6 +430,7 @@ function _activateTab(norm) {
   if (typeof _highlightSidebarFile === 'function') _highlightSidebarFile(norm);
   if (typeof _updateConflictBanner === 'function') _updateConflictBanner(tab);
   if (typeof _applyInlineDiffDecorations === 'function') _applyInlineDiffDecorations(tab);
+  window.dispatchEvent(new CustomEvent('hecos-ide-tab-changed', { detail: tab }));
 }
 
 function _syncTitleAndNav(tab) {
@@ -473,6 +479,7 @@ function _selectFallbackTabAfterClose(removedNorm, removedIdx) {
     const pill = document.getElementById('diff-stats-pill');
     if (pill) pill.style.display = 'none';
     if (typeof _updateHunkToolbar === 'function') _updateHunkToolbar(null);
+    window.dispatchEvent(new CustomEvent('hecos-ide-tab-changed', { detail: null }));
     renderTabs();
   }
 }
@@ -601,6 +608,7 @@ window.HecosIDE = {
   openFileTab,
   openFileAt,
   saveFile,
+  getEditor: () => editor,
   gotoHunk: (delta) => typeof gotoHunk === 'function' && gotoHunk(delta),
   acceptHunk: (idx) => typeof acceptHunk === 'function' && acceptHunk(idx),
   revertHunk: (idx) => typeof revertHunk === 'function' && revertHunk(idx),

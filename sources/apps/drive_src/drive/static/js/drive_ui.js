@@ -64,7 +64,7 @@ function updateLocationBar(path, entries, absPath, rootLabel) {
 
 const EDITABLE_EXTS = new Set([
   'py','js','mjs','cjs','ts','tsx','jsx','json','yaml','yml','toml',
-  'html','htm','css','scss','sh','bat','cmd','ps1','md','txt',
+  'html','htm','css','scss','sh','bat','cmd','ps1','md','mmd','mermaid','txt',
   'ini','cfg','conf','log','sql','xml','csv','env'
 ]);
 function isEditable(name) { return EDITABLE_EXTS.has(String(name || '').split('.').pop().toLowerCase()); }

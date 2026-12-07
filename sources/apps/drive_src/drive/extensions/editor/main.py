@@ -54,7 +54,7 @@ def add_no_cache(response):
 EDITABLE_EXTENSIONS = {
     ".py", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".json", ".yaml", ".yml", ".toml",
     ".html", ".htm", ".css", ".scss", ".sh", ".bat", ".cmd", ".ps1",
-    ".md", ".txt", ".ini", ".cfg", ".conf", ".log", ".sql",
+    ".md", ".mmd", ".mermaid", ".txt", ".ini", ".cfg", ".conf", ".log", ".sql",
     ".xml", ".csv", ".env",
 }
 
@@ -66,6 +66,7 @@ LANG_MAP = {
     ".toml": "ini",    ".html": "html",       ".htm": "html",
     ".css": "css",     ".scss": "scss",       ".sh": "shell",
     ".bat": "bat",     ".cmd": "bat",         ".ps1": "powershell",  ".md": "markdown",
+    ".mmd": "mermaid", ".mermaid": "mermaid",
     ".sql": "sql",     ".txt": "plaintext",   ".ini": "ini",       ".cfg": "ini",
     ".conf": "ini",    ".log": "plaintext",   ".xml": "xml",
     ".csv": "plaintext", ".env": "plaintext",
@@ -282,6 +283,13 @@ def drive_editor_page():
         open_tab_url = f"/drive/editor?path={quote(norm_target, safe='')}&workspace={quote(workspace_root, safe='')}"
         drive_back_url = f"/drive?root={quote(workspace_root, safe='')}"
 
+    mermaid_enabled = False
+    try:
+        from hecos.core.package_manager import is_mermaid_enabled
+        mermaid_enabled = is_mermaid_enabled()
+    except Exception:
+        pass
+
     return render_template(
         "editor.html",
         file_path=norm_target,
@@ -296,6 +304,7 @@ def drive_editor_page():
         open_tab_url=open_tab_url,
         drive_back_url=drive_back_url,
         editable_exts=sorted(e.lstrip(".") for e in EDITABLE_EXTENSIONS),
+        mermaid_enabled=mermaid_enabled,
     )
 
 

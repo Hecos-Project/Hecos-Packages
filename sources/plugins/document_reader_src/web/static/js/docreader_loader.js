@@ -280,7 +280,7 @@
             const langMatch = cls.match(/language-([a-z0-9_+\-]+)/i);
             const lang = langMatch ? langMatch[1].toLowerCase() : '';
 
-            if (window.hljs) {
+            if (window.hljs && lang !== 'mermaid' && lang !== 'mmd') {
                 try {
                     if (lang && window.hljs.getLanguage(lang)) {
                         codeEl.innerHTML = window.hljs.highlight(rawCode, { language: lang }).value;
@@ -507,11 +507,15 @@
             }
 
             if (docType === 'md') {
-                const htmlContent = renderMarkdownToHtml(inspectData.content || '', STATE.currentPath);
+                const rawMd = inspectData.content || '';
+                const mdInput = (STATE.language === 'mermaid' && !/^\s*```/m.test(rawMd))
+                    ? '```mermaid\n' + rawMd + '\n```'
+                    : rawMd;
+                const htmlContent = renderMarkdownToHtml(mdInput, STATE.currentPath);
                 return {
                     docType: 'md',
-                    rawText: inspectData.content || '',
-                    pages: [{ pageNum: 1, text: inspectData.content || '', htmlContent }]
+                    rawText: rawMd,
+                    pages: [{ pageNum: 1, text: rawMd, htmlContent }]
                 };
             }
 
@@ -578,8 +582,17 @@
             json: 'json', yaml: 'yaml', yml: 'yaml', toml: 'ini', ini: 'ini', css: 'css', scss: 'scss',
             sh: 'bash', ps1: 'powershell', bat: 'dos', sql: 'sql', xml: 'xml'
         };
-        STATE.monacoSupported = ['py', 'js', 'ts', 'jsx', 'tsx', 'json', 'yaml', 'yml', 'toml', 'html', 'htm', 'css', 'scss', 'sh', 'bat', 'ps1', 'md', 'txt', 'ini', 'sql', 'xml', 'csv'].includes(ext);
+        STATE.monacoSupported = ['py', 'js', 'ts', 'jsx', 'tsx', 'json', 'yaml', 'yml', 'toml', 'html', 'htm', 'css', 'scss', 'sh', 'bat', 'ps1', 'md', 'mmd', 'mermaid', 'txt', 'ini', 'sql', 'xml', 'csv'].includes(ext);
 
+        if (ext === 'mmd' || ext === 'mermaid') {
+            STATE.language = 'mermaid';
+            const fenced = /^\s*```/m.test(text) ? text : ('```mermaid\n' + text + '\n```');
+            return {
+                docType: 'md',
+                rawText: text,
+                pages: [{ pageNum: 1, text, htmlContent: renderMarkdownToHtml(fenced, cleanFile) }]
+            };
+        }
         if (ext === 'md' || ext === 'markdown') {
             return {
                 docType: 'md',
