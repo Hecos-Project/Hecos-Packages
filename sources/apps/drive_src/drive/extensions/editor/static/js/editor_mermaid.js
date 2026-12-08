@@ -17,8 +17,21 @@
   let _activeExt = '';
   let _renderTimer = null;
   let _lastValidSvg = '';
-  let _lastRenderedSource = '';
+  let _lastRenderedKey = '';
   let _lastThemeOverride = 'auto';
+  let _mdViewMode = 'diagram'; // 'diagram' | 'markdown'
+  let _selectedDiagramIdx = 0;
+  let _autoStructureLayout = 'LR'; // 'LR' | 'TD' | 'mindmap'
+  let _currentMermaidCode = '';
+  let _currentMermaidTitle = '';
+  let _currentNodeLinks = {};
+  let _currentLabelLinks = {};
+  let _currentStatusKind = '';
+  let _currentStatusText = '';
+  let _activeRenderSeq = 0;
+  let _needsReframe = true;
+  const _navHistory = [];
+  let _isNavigatingBack = false;
   let _panZoom = null;
   let _initialized = false;
 
@@ -170,7 +183,7 @@
     });
   }
 
-  // ── 2. Pan/Zoom Helper for .mmd Single Diagram Viewport ──────────────
+  // ── 2. Pan/Zoom Helper for Single Diagram Viewport (Intrinsic 1:1 Scale + Smart Readable Fit) ──
   function _ensurePanZoom() {
     if (_panZoom) return _panZoom;
     const vp = document.getElementById('epv-mmd-viewport');
@@ -178,55 +191,33 @@
     const zLbl = document.getElementById('epv-zoom-reset');
     if (!vp || !stage) return null;
 
-    const st = { scale: 1, tx: 0, ty: 0, dragging: false, startX: 0, startY: 0 };
-    function apply() {
-      stage.style.transform = `translate(${st.tx}px, ${st.ty}px) scale(${st.scale})`;
-      if (zLbl) zLbl.textContent = `${Math.round(st.scale * 100)}%`;
-    }
-    function setZoom(next) {
-      st.scale = Math.min(4, Math.max(0.25, Number(next.toFixed(2))));
-      apply();
-    }
-    function reset() {
-      st.scale = 1;
-      st.tx = 0;
-      st.ty = 0;
-      apply();
+    if (window.HecosMermaid && typeof window.HecosMermaid.createPanZoomController === 'function') {
+      const ctrl = window.HecosMermaid.createPanZoomController(vp, stage, zLbl, {
+        alwaysWheel: true,
+        minScale: 0.1,
+        maxScale: 8.0,
+      });
+      _panZoom = {
+        zoomIn: ctrl.zoomIn,
+        zoomOut: ctrl.zoomOut,
+        fitAll: ctrl.fitAll,
+        fitReadable: ctrl.fitReadable,
+        reset: ctrl.resetTo100,
+        resetTo100: ctrl.resetTo100,
+        getState: ctrl.getState,
+      };
+      return _panZoom;
     }
 
-    vp.addEventListener('pointerdown', (ev) => {
-      if (ev.button !== 0 || ev.target.closest('button, a')) return;
-      st.dragging = true;
-      st.startX = ev.clientX - st.tx;
-      st.startY = ev.clientY - st.ty;
-      vp.classList.add('is-dragging');
-      try { vp.setPointerCapture(ev.pointerId); } catch (_) {}
-    });
-    vp.addEventListener('pointermove', (ev) => {
-      if (!st.dragging) return;
-      st.tx = ev.clientX - st.startX;
-      st.ty = ev.clientY - st.startY;
-      apply();
-    });
-    const endDrag = (ev) => {
-      if (!st.dragging) return;
-      st.dragging = false;
-      vp.classList.remove('is-dragging');
-      try { vp.releasePointerCapture(ev.pointerId); } catch (_) {}
-    };
-    vp.addEventListener('pointerup', endDrag);
-    vp.addEventListener('pointercancel', endDrag);
-    vp.addEventListener('dblclick', reset);
-    vp.addEventListener('wheel', (ev) => {
-      if (!ev.ctrlKey && !ev.metaKey) return;
-      ev.preventDefault();
-      setZoom(st.scale + (ev.deltaY < 0 ? 0.12 : -0.12));
-    }, { passive: false });
-
+    const st = { scale: 1, tx: 20, ty: 20 };
     _panZoom = {
-      zoomIn: () => setZoom(st.scale + 0.15),
-      zoomOut: () => setZoom(st.scale - 0.15),
-      reset,
+      zoomIn: () => { st.scale = Math.min(8, st.scale * 1.25); stage.style.transform = `translate(${st.tx}px,${st.ty}px) scale(${st.scale})`; },
+      zoomOut: () => { st.scale = Math.max(0.1, st.scale / 1.25); stage.style.transform = `translate(${st.tx}px,${st.ty}px) scale(${st.scale})`; },
+      fitAll: () => { st.scale = 1; stage.style.transform = 'translate(20px,20px) scale(1)'; },
+      fitReadable: () => { st.scale = 1; stage.style.transform = 'translate(20px,20px) scale(1)'; },
+      reset: () => { st.scale = 1; stage.style.transform = 'translate(20px,20px) scale(1)'; },
+      resetTo100: () => { st.scale = 1; stage.style.transform = 'translate(20px,20px) scale(1)'; },
+      getState: () => ({ ...st }),
     };
     return _panZoom;
   }
@@ -240,7 +231,171 @@
     return ed ? ed.getValue() : '';
   }
 
+  function _getActiveFilePath() {
+    const st = _ide?.getState?.();
+    return String(st?.activeFilePath || window.FILE_PATH || '').replace(/\\/g, '/');
+  }
+
+  function _getActiveFileName() {
+    const raw = _getActiveFilePath();
+    return raw.split('/').pop() || 'Document.md';
+  }
+
+  function _getActiveFileStem() {
+    return _getActiveFileName().replace(/\.[^.]+$/, '') || 'diagram';
+  }
+
+  function _getParentDirPath(filePath) {
+    const norm = String(filePath || '').replace(/\\/g, '/');
+    const idx = norm.lastIndexOf('/');
+    if (idx < 0) return '';
+    const head = norm.slice(0, idx);
+    return /^[A-Za-z]:$/.test(head) ? `${head}/` : head;
+  }
+
+  function _resolveLinkedPath(rawHref) {
+    let p = String(rawHref || '').trim();
+    let hash = '';
+    const hashIdx = p.indexOf('#');
+    if (hashIdx >= 0) {
+      hash = p.slice(hashIdx + 1);
+      p = p.slice(0, hashIdx);
+    }
+    p = p.split('?')[0];
+    try { p = decodeURIComponent(p); } catch (_) {}
+    p = p.replace(/\\/g, '/').trim();
+
+    if (!p) {
+      return { path: '', hash, isAnchorOnly: Boolean(hash) };
+    }
+
+    if (/^file:\/\/\//i.test(p)) {
+      p = p.slice(8);
+    } else if (/^file:\/\//i.test(p)) {
+      p = p.slice(7);
+    } else if (!/^[A-Za-z]:\//.test(p) && !p.startsWith('/')) {
+      const baseDir = _getParentDirPath(_getActiveFilePath());
+      p = baseDir ? `${baseDir.replace(/\/+$/, '')}/${p}` : p;
+    }
+
+    const parts = p.split('/');
+    const stack = [];
+    for (let i = 0; i < parts.length; i++) {
+      const seg = parts[i];
+      if (seg === '' && i === 0) {
+        stack.push('');
+        continue;
+      }
+      if (!seg || seg === '.') continue;
+      if (seg === '..') {
+        if (stack.length > 1 || (stack.length === 1 && !/^[A-Za-z]:$/i.test(stack[0]) && stack[0] !== '')) {
+          stack.pop();
+        }
+      } else {
+        stack.push(seg);
+      }
+    }
+    return { path: stack.join('/'), hash, isAnchorOnly: false };
+  }
+
+  function _updateBackButtons() {
+    const canBack = _navHistory.length > 0;
+    const btn = document.getElementById('epv-nav-back');
+    if (btn) {
+      btn.style.display = canBack ? 'inline-flex' : 'none';
+      if (canBack) {
+        const prevName = _navHistory[_navHistory.length - 1].split('/').pop() || 'previous';
+        btn.title = `Back to ${prevName}`;
+      }
+    }
+  }
+
+  function _navigateBack() {
+    if (!_navHistory.length) return;
+    const prevPath = _navHistory.pop();
+    _updateBackButtons();
+    if (!prevPath) return;
+    _isNavigatingBack = true;
+    const opener = _ide?.openFileTab || (typeof openFileTab === 'function' ? openFileTab : null);
+    if (opener) {
+      Promise.resolve(opener(prevPath)).finally(() => {
+        _isNavigatingBack = false;
+      });
+    } else {
+      _isNavigatingBack = false;
+    }
+  }
+
+  function _isEditableTarget(filePath) {
+    const ext = _getExt(filePath);
+    if (!ext) return false;
+    if (Array.isArray(window.EDITABLE_EXTS) && window.EDITABLE_EXTS.length) {
+      return window.EDITABLE_EXTS.includes(ext);
+    }
+    return ['md', 'markdown', 'mmd', 'mermaid', 'txt', 'py', 'js', 'ts', 'json', 'yaml', 'yml', 'toml', 'html', 'css', 'sh', 'ps1', 'sql', 'xml', 'csv'].includes(ext);
+  }
+
+  function _handleNodeLinkClick(linkInfo) {
+    if (!linkInfo || !linkInfo.href) return;
+    const href = String(linkInfo.href).trim();
+    if (!href) return;
+
+    if (linkInfo.isExternal || /^(?:https?:|mailto:|tel:)/i.test(href)) {
+      window.open(href, '_blank', 'noopener,noreferrer');
+      return;
+    }
+
+    const resolved = _resolveLinkedPath(href);
+    const curPath = _getActiveFilePath();
+
+    // Same-file #anchor link -> jump to matching heading line in Monaco
+    if (resolved.isAnchorOnly && resolved.hash) {
+      const slugTarget = resolved.hash.toLowerCase().replace(/[^a-z0-9à-ÿ_-]+/g, '-');
+      const lines = _getActiveCodeText().split(/\r?\n/);
+      for (let i = 0; i < lines.length; i++) {
+        const hm = lines[i].match(/^#{1,6}\s+(.+)$/);
+        if (hm) {
+          const slug = hm[1].toLowerCase().replace(/[^\w\sà-ÿ-]/g, '').trim().replace(/\s+/g, '-');
+          if (slug === slugTarget || slug.includes(slugTarget)) {
+            _ide?.openFileAt?.(curPath, i + 1, 1);
+            return;
+          }
+        }
+      }
+      return;
+    }
+
+    if (!resolved.path) return;
+
+    // Non-editable files (PDF, images, etc.) -> open via Drive view endpoint
+    if (!_isEditableTarget(resolved.path)) {
+      window.open(`/drive/api/view?path=${encodeURIComponent(resolved.path)}`, '_blank', 'noopener,noreferrer');
+      return;
+    }
+
+    if (curPath && curPath.toLowerCase() !== resolved.path.toLowerCase() && !_isNavigatingBack) {
+      if (_navHistory[_navHistory.length - 1] !== curPath) {
+        _navHistory.push(curPath);
+        if (_navHistory.length > 30) _navHistory.shift();
+      }
+      _updateBackButtons();
+    }
+
+    const lineMatch = resolved.hash ? resolved.hash.match(/^L(\d+)/i) : null;
+    if (lineMatch && _ide?.openFileAt) {
+      _ide.openFileAt(resolved.path, parseInt(lineMatch[1], 10) || 1, 1);
+      return;
+    }
+
+    const opener = _ide?.openFileTab || (typeof openFileTab === 'function' ? openFileTab : null);
+    if (opener) {
+      opener(resolved.path);
+    }
+  }
+
   function _setStatusBar(kind, text) {
+    _currentStatusKind = kind || '';
+    _currentStatusText = text || '';
     const bar = document.getElementById('epv-status-bar');
     if (!bar) return;
     if (!text) {
@@ -256,71 +411,303 @@
       : `<i class="fas fa-check-circle"></i> <span>${_escHtml(text)}</span>`;
   }
 
-  async function renderLivePreview(force = false) {
-    if (!_previewOpen) return;
-    const ext = _activeExt;
-    if (!_isPreviewSupportedExt(ext)) return;
+  function _wireSubbarControls(containerEl) {
+    if (!containerEl) return;
+    containerEl.querySelectorAll('[data-epv-diag-idx]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        _selectedDiagramIdx = parseInt(btn.dataset.epvDiagIdx || '0', 10) || 0;
+        _needsReframe = true;
+        renderLivePreview(true);
+      });
+    });
+    containerEl.querySelectorAll('[data-epv-struct-layout]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        _autoStructureLayout = btn.dataset.epvStructLayout || 'LR';
+        _needsReframe = true;
+        renderLivePreview(true);
+      });
+    });
+  }
 
-    const src = _getActiveCodeText();
-    if (!force && src === _lastRenderedSource) return;
-    _lastRenderedSource = src;
+  function _getSubbarHtmlForFullscreen() {
+    const subbar = document.getElementById('epv-subbar');
+    if (!subbar || subbar.style.display === 'none') return '';
+    return subbar.innerHTML || '';
+  }
 
+  function _buildFullscreenOpts(extra = {}) {
+    return {
+      fileStem: _getActiveFileStem(),
+      subbarHtml: _getSubbarHtmlForFullscreen(),
+      onMountSubbar: _wireSubbarControls,
+      statusKind: extra.statusKind !== undefined ? extra.statusKind : _currentStatusKind,
+      statusText: extra.statusText !== undefined ? extra.statusText : _currentStatusText,
+      emptyHtml: extra.emptyHtml || '',
+      reframe: extra.reframe !== false,
+      nodeLinks: _currentNodeLinks,
+      labelLinks: _currentLabelLinks,
+      onNodeLinkClick: _handleNodeLinkClick,
+      canGoBack: _navHistory.length > 0,
+      onGoBack: _navigateBack,
+    };
+  }
+
+  function _renderSubbarForMultipleDiagrams(diagrams) {
+    const subbar = document.getElementById('epv-subbar');
+    if (!subbar) return;
+    if (!Array.isArray(diagrams) || diagrams.length <= 1) {
+      subbar.style.display = 'none';
+      subbar.innerHTML = '';
+      return;
+    }
+    subbar.style.display = 'flex';
+    const pillsHtml = diagrams.map((d, idx) => {
+      const activeCls = idx === _selectedDiagramIdx ? ' is-active' : '';
+      const label = _escHtml(d.title || `${d.kind || 'Diagram'} #${idx + 1}`);
+      return `<button type="button" class="hecos-mm-btn${activeCls}" data-epv-diag-idx="${idx}" title="${label}">${idx + 1}. ${label}</button>`;
+    }).join('');
+    subbar.innerHTML = `
+      <span class="epv-subbar-hint"><i class="fas fa-layer-group"></i> ${diagrams.length} diagrams in file</span>
+      <div class="epv-subbar-pills">${pillsHtml}</div>
+    `;
+    _wireSubbarControls(subbar);
+  }
+
+  function _renderSubbarForStructureDiagram() {
+    const subbar = document.getElementById('epv-subbar');
+    if (!subbar) return;
+    subbar.style.display = 'flex';
+    const layouts = [
+      { id: 'LR', label: 'Flow LR', icon: 'fa-arrow-right' },
+      { id: 'TD', label: 'Flow TD', icon: 'fa-arrow-down' },
+      { id: 'mindmap', label: 'Mindmap', icon: 'fa-sitemap' },
+    ];
+    const pillsHtml = layouts.map((l) => {
+      const activeCls = _autoStructureLayout === l.id ? ' is-active' : '';
+      return `<button type="button" class="hecos-mm-btn${activeCls}" data-epv-struct-layout="${l.id}"><i class="fas ${l.icon}"></i> ${l.label}</button>`;
+    }).join('');
+    subbar.innerHTML = `
+      <span class="epv-subbar-hint" title="Generated automatically in memory from headings &amp; checklists — original .md file is untouched"><i class="fas fa-diagram-project"></i> File structure diagram (read-only)</span>
+      <div class="epv-subbar-pills">${pillsHtml}</div>
+    `;
+    _wireSubbarControls(subbar);
+  }
+
+  function _hideSubbar() {
+    const subbar = document.getElementById('epv-subbar');
+    if (subbar) {
+      subbar.style.display = 'none';
+      subbar.innerHTML = '';
+    }
+  }
+
+  function _syncModeSegButtons(visible) {
+    const seg = document.getElementById('epv-mode-seg');
+    if (!seg) return;
+    seg.style.display = visible ? 'inline-flex' : 'none';
+    if (!visible) return;
+    seg.querySelectorAll('[data-epv-mode]').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.epvMode === _mdViewMode);
+    });
+  }
+
+  async function _renderMermaidCodeInViewport(mermaidCode, badgeLabel, opts = {}) {
+    const mySeq = opts.renderSeq;
     const mmdVp = document.getElementById('epv-mmd-viewport');
     const mdWrap = document.getElementById('epv-md-container');
     const svgWrap = document.getElementById('epv-mmd-svg-wrap');
     const kindLbl = document.getElementById('epv-kind-badge');
     const zoomControls = document.getElementById('epv-zoom-controls');
+    const mm = window.HecosMermaid;
 
-    if (_isMermaidExt(ext)) {
-      if (mmdVp) mmdVp.style.display = 'flex';
-      if (mdWrap) mdWrap.style.display = 'none';
-      if (zoomControls) zoomControls.style.display = 'inline-flex';
-      _ensurePanZoom();
+    if (mmdVp) mmdVp.style.display = 'flex';
+    if (mdWrap) mdWrap.style.display = 'none';
+    if (zoomControls) zoomControls.style.display = 'inline-flex';
+    _ensurePanZoom();
 
-      const mm = window.HecosMermaid;
-      if (kindLbl && mm) kindLbl.textContent = mm.detectDiagramType(src);
+    const cleanCode = String(mermaidCode || '').trim();
+    const detectedKind = mm ? mm.detectDiagramType(cleanCode) : 'Diagram';
+    const displayLabel = badgeLabel || detectedKind;
+    if (kindLbl) kindLbl.textContent = displayLabel;
 
-      if (!src.trim()) {
-        if (svgWrap) svgWrap.innerHTML = '<div class="epv-empty">Start typing Mermaid syntax or pick a template from <strong>+ Diagram</strong>.</div>';
-        _setStatusBar('', '');
-        return;
+    _currentMermaidCode = cleanCode;
+    _currentMermaidTitle = displayLabel;
+    const explicitLinks = (mm && typeof mm.extractExplicitNodeLinks === 'function')
+      ? mm.extractExplicitNodeLinks(cleanCode)
+      : {};
+    _currentNodeLinks = Object.assign({}, explicitLinks, opts.nodeLinks || {});
+    _currentLabelLinks = Object.assign({}, opts.labelLinks || {});
+    _updateBackButtons();
+
+    if (!cleanCode) {
+      const emptyHtml = opts.emptyHtml || 'Empty file — write Markdown or Mermaid content to visualize its diagram.';
+      if (svgWrap) {
+        svgWrap.innerHTML = `<div class="epv-empty">${emptyHtml}</div>`;
       }
-
-      try {
-        const res = await mm.renderSvg(src, { theme: _lastThemeOverride });
-        _lastValidSvg = res.svg;
-        if (svgWrap) {
-          svgWrap.innerHTML = res.svg;
-          const svgEl = svgWrap.querySelector('svg');
-          if (svgEl) {
-            svgEl.removeAttribute('style');
-            svgEl.style.maxWidth = '100%';
-            svgEl.style.height = 'auto';
-            svgEl.style.display = 'block';
-          }
-        }
-        _setStatusBar('ok', `Rendered (${mm.detectDiagramType(src)})`);
-      } catch (err) {
-        if (_lastValidSvg && svgWrap && !svgWrap.querySelector('svg')) {
-          svgWrap.innerHTML = _lastValidSvg;
-        }
-        _setStatusBar('warn', err?.message || 'Syntax error — showing last valid diagram');
-      }
+      _setStatusBar('', '');
+      mm?.updateFullscreenIfOpen?.('', '', displayLabel, _buildFullscreenOpts({ emptyHtml }));
       return;
     }
 
-    // Markdown + Mermaid Live Preview (.md / .markdown)
+    if (!mm || typeof mm.renderSvg !== 'function') {
+      _setStatusBar('warn', 'Mermaid runtime not loaded');
+      return;
+    }
+
+    try {
+      const res = await mm.renderSvg(cleanCode, { theme: _lastThemeOverride });
+      if (mySeq !== undefined && mySeq !== _activeRenderSeq) return;
+      _lastValidSvg = res.svg;
+      if (res.healed && res.healedCode) {
+        _currentMermaidCode = res.healedCode;
+      }
+      const shouldReframe = Boolean(_needsReframe);
+      let linkedCount = 0;
+      if (svgWrap) {
+        svgWrap.innerHTML = res.svg;
+        if (typeof mm.normalizeSvgElement === 'function') {
+          mm.normalizeSvgElement(svgWrap);
+        } else {
+          const svgEl = svgWrap.querySelector('svg');
+          if (svgEl) {
+            svgEl.style.maxWidth = 'none';
+            svgEl.style.display = 'block';
+          }
+        }
+        if (typeof mm.attachNodeLinkHandlers === 'function') {
+          linkedCount = mm.attachNodeLinkHandlers(svgWrap, _currentNodeLinks, _handleNodeLinkClick, _currentLabelLinks);
+        }
+        if (shouldReframe) {
+          _needsReframe = false;
+          requestAnimationFrame(() => _ensurePanZoom()?.fitReadable());
+        }
+      }
+      const linkSuffix = linkedCount > 0 ? ` · ${linkedCount} clickable link${linkedCount === 1 ? '' : 's'}` : '';
+      if (opts.autoGenerated) {
+        _setStatusBar('ok', `Diagram of ${_getActiveFileName()} (${detectedKind})${linkSuffix}`);
+      } else if (res.healed) {
+        _setStatusBar('ok', `Rendered (${detectedKind}) · auto-adjusted minor bracket syntax in preview${linkSuffix}`);
+      } else {
+        _setStatusBar('ok', `Rendered (${detectedKind})${linkSuffix}`);
+      }
+      mm?.updateFullscreenIfOpen?.(
+        _currentMermaidCode,
+        svgWrap ? svgWrap.innerHTML : res.svg,
+        displayLabel,
+        _buildFullscreenOpts({ reframe: shouldReframe })
+      );
+    } catch (err) {
+      if (mySeq !== undefined && mySeq !== _activeRenderSeq) return;
+      const errMsg = err?.message || 'Mermaid syntax error — showing last valid diagram';
+      if (_lastValidSvg && svgWrap && !svgWrap.querySelector('svg')) {
+        svgWrap.innerHTML = _lastValidSvg;
+      }
+      _setStatusBar('warn', errMsg);
+      mm?.updateFullscreenIfOpen?.(
+        cleanCode,
+        '',
+        displayLabel,
+        _buildFullscreenOpts({
+          statusKind: 'warn',
+          statusText: errMsg,
+          emptyHtml: _escHtml(errMsg),
+        })
+      );
+    }
+  }
+
+  async function renderLivePreview(force = false) {
+    const mm = window.HecosMermaid;
+    const isFsOpen = Boolean(mm && typeof mm.isFullscreenOpen === 'function' && mm.isFullscreenOpen());
+    if (!_previewOpen && !isFsOpen) return;
+    const ext = _activeExt;
+    if (!_isPreviewSupportedExt(ext)) return;
+
+    const src = _getActiveCodeText();
+    const activePath = _ide?.getState?.()?.activeFilePath || window.FILE_PATH || '';
+    const renderKey = `${activePath}::${ext}::${_mdViewMode}::${isFsOpen ? 'fs1' : 'fs0'}::${_selectedDiagramIdx}::${_autoStructureLayout}::${_lastThemeOverride}::${src}`;
+    if (!force && renderKey === _lastRenderedKey) return;
+    _lastRenderedKey = renderKey;
+    const renderSeq = ++_activeRenderSeq;
+
+    // 1. Standalone .mmd / .mermaid files
+    if (_isMermaidExt(ext)) {
+      _syncModeSegButtons(false);
+      _hideSubbar();
+      await _renderMermaidCodeInViewport(src, mm ? mm.detectDiagramType(src) : 'Mermaid Diagram', {
+        emptyHtml: 'Start typing Mermaid syntax or pick a starter from <strong>+ Template</strong>.',
+        renderSeq,
+      });
+      return;
+    }
+
+    // 2. Markdown (.md / .markdown) files — extract explicit/raw Mermaid OR synthesize read-only structure diagram
+    const fileName = _getActiveFileName();
+    const extracted = (mm && typeof mm.extractDiagramsFromMarkdown === 'function')
+      ? mm.extractDiagramsFromMarkdown(src, _getActiveFileStem())
+      : { hasExplicitMermaid: false, isPureMermaid: false, diagrams: [] };
+
+    _syncModeSegButtons(true);
+
+    if (_mdViewMode === 'diagram' || isFsOpen) {
+      if (!src.trim()) {
+        _hideSubbar();
+        await _renderMermaidCodeInViewport('', `${fileName} — Diagram`, {
+          emptyHtml: 'This Markdown file is currently empty.',
+          renderSeq,
+        });
+        return;
+      }
+
+      if (extracted.hasExplicitMermaid && extracted.diagrams.length > 0) {
+        if (_selectedDiagramIdx >= extracted.diagrams.length) {
+          _selectedDiagramIdx = 0;
+        }
+        const activeDiag = extracted.diagrams[_selectedDiagramIdx];
+        _renderSubbarForMultipleDiagrams(extracted.diagrams);
+        const badge = extracted.diagrams.length > 1
+          ? `${activeDiag.kind} (${_selectedDiagramIdx + 1}/${extracted.diagrams.length})`
+          : `${activeDiag.kind} — ${fileName}`;
+        await _renderMermaidCodeInViewport(activeDiag.code, badge, { autoGenerated: false, renderSeq });
+        return;
+      }
+
+      // Regular Markdown file without explicit Mermaid blocks -> synthesize read-only structure diagram of the file!
+      _renderSubbarForStructureDiagram();
+      const structDiag = (mm && typeof mm.buildMarkdownStructureDiagram === 'function')
+        ? mm.buildMarkdownStructureDiagram(src, fileName, _autoStructureLayout)
+        : { code: `flowchart LR\n    N0(["${fileName.replace(/"/g, "'")}"])`, kind: 'Flowchart', nodeLinks: {}, labelLinks: {} };
+      await _renderMermaidCodeInViewport(structDiag.code, `${fileName} — Diagram`, {
+        autoGenerated: true,
+        renderSeq,
+        nodeLinks: structDiag.nodeLinks || {},
+        labelLinks: structDiag.labelLinks || {},
+      });
+      return;
+    }
+
+    // 3. Markdown Document + Inline Mermaid View (_mdViewMode === 'markdown')
+    _hideSubbar();
+    const mmdVp = document.getElementById('epv-mmd-viewport');
+    const mdWrap = document.getElementById('epv-md-container');
+    const kindLbl = document.getElementById('epv-kind-badge');
+    const zoomControls = document.getElementById('epv-zoom-controls');
+
     if (mmdVp) mmdVp.style.display = 'none';
     if (mdWrap) mdWrap.style.display = 'block';
     if (zoomControls) zoomControls.style.display = 'none';
-    if (kindLbl) kindLbl.textContent = 'Markdown + Mermaid';
+    if (kindLbl) kindLbl.textContent = `${fileName} — Markdown`;
     _setStatusBar('', '');
 
     if (!mdWrap) return;
     const prevScroll = mdWrap.scrollTop;
+    const mdSourceForParse = (extracted.isPureMermaid && !/(?:```|~~~)(?:mermaid|mmd)/i.test(src) && extracted.diagrams[0])
+      ? `\`\`\`mermaid\n${extracted.diagrams[0].code}\n\`\`\``
+      : src;
+
     let html = '';
     if (window.marked && typeof window.marked.parse === 'function') {
-      html = window.marked.parse(src, { gfm: true, breaks: false });
+      html = window.marked.parse(mdSourceForParse, { gfm: true, breaks: false });
     } else {
       html = `<pre style="white-space:pre-wrap;">${_escHtml(src)}</pre>`;
     }
@@ -328,8 +715,21 @@
     const doc = parser.parseFromString(html, 'text/html');
     doc.querySelectorAll('script').forEach((s) => s.remove());
     mdWrap.innerHTML = doc.body ? doc.body.innerHTML : html;
-    if (window.HecosMermaid && typeof window.HecosMermaid.renderInContainer === 'function') {
-      await window.HecosMermaid.renderInContainer(mdWrap, {
+    mdWrap.querySelectorAll('a[href]').forEach((a) => {
+      const href = (a.getAttribute('href') || '').trim();
+      if (!href || /^javascript:/i.test(href)) return;
+      if (/^(?:https?:|mailto:|tel:)/i.test(href)) {
+        a.setAttribute('target', '_blank');
+        a.setAttribute('rel', 'noopener noreferrer');
+        return;
+      }
+      a.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        _handleNodeLinkClick({ href, label: a.textContent || href, isExternal: false });
+      });
+    });
+    if (mm && typeof mm.renderInContainer === 'function') {
+      await mm.renderInContainer(mdWrap, {
         streaming: false,
         theme: _lastThemeOverride,
       });
@@ -338,7 +738,8 @@
   }
 
   function scheduleRender() {
-    if (!_previewOpen) return;
+    const isFsOpen = Boolean(window.HecosMermaid?.isFullscreenOpen?.());
+    if (!_previewOpen && !isFsOpen) return;
     clearTimeout(_renderTimer);
     _renderTimer = setTimeout(() => renderLivePreview(false), 260);
   }
@@ -365,11 +766,12 @@
     if (_previewOpen) {
       try {
         const savedW = parseInt(localStorage.getItem('hecos_editor_mermaid_preview_w') || '', 10);
-        if (Number.isFinite(savedW) && savedW >= 260 && savedW <= window.innerWidth * 0.72) {
+        if (Number.isFinite(savedW) && savedW >= 300 && savedW <= window.innerWidth * 0.82) {
           pane.style.width = `${savedW}px`;
         }
       } catch (_) {}
-      _lastRenderedSource = '';
+      _lastRenderedKey = '';
+      _needsReframe = true;
       renderLivePreview(true);
     }
     _layoutMonacoSoon();
@@ -377,44 +779,65 @@
 
   function togglePreview() {
     if (!_isPreviewSupportedExt(_activeExt)) return;
-    setPreviewOpen(!_previewOpen, true);
+    if (!_previewOpen) {
+      _mdViewMode = 'diagram';
+      _needsReframe = true;
+      setPreviewOpen(true, true);
+      return;
+    }
+    if (!_isMermaidExt(_activeExt) && _mdViewMode !== 'diagram') {
+      _mdViewMode = 'diagram';
+      _needsReframe = true;
+      renderLivePreview(true);
+      return;
+    }
+    setPreviewOpen(false, true);
   }
 
   function _syncForTab(tab) {
     const ext = tab ? _getExt(tab.path || tab.name) : '';
     _activeExt = ext;
     const supported = _isPreviewSupportedExt(ext);
+    const isMmdOnly = _isMermaidExt(ext);
     const previewBtn = document.getElementById('mermaid-preview-btn');
     const tplWrap = document.getElementById('mermaid-tpl-wrap');
 
     if (previewBtn) previewBtn.style.display = supported ? 'inline-flex' : 'none';
-    if (tplWrap) tplWrap.style.display = supported ? 'inline-flex' : 'none';
+    // Never show template inserter on .md files so original Markdown documents cannot be accidentally altered
+    if (tplWrap) tplWrap.style.display = isMmdOnly ? 'inline-flex' : 'none';
 
     if (!supported) {
       if (_previewOpen) setPreviewOpen(false, false);
+      window.HecosMermaid?.closeFullscreen?.();
       return;
     }
 
+    _selectedDiagramIdx = 0;
     _lastValidSvg = '';
-    _lastRenderedSource = '';
-    if (_isMermaidExt(ext) && !_userClosedPreview && window.innerWidth >= 560) {
+    _lastRenderedKey = '';
+    _currentMermaidCode = '';
+    _currentMermaidTitle = '';
+    _needsReframe = true;
+
+    const isFsOpen = Boolean(window.HecosMermaid?.isFullscreenOpen?.());
+    if (isMmdOnly && !_userClosedPreview && window.innerWidth >= 560) {
       setPreviewOpen(true, false);
-    } else if (_previewOpen) {
+    } else if (_previewOpen || isFsOpen) {
       renderLivePreview(true);
     }
   }
 
   function _insertTemplate(tplKey) {
+    // Strictly allow starter templates only in standalone .mmd / .mermaid files, never in .md documents
+    if (!_isMermaidExt(_activeExt)) return;
     const tpl = TEMPLATES[tplKey];
     const ed = _ide?.getEditor?.() || (typeof editor !== 'undefined' ? editor : null);
     if (!tpl || !ed) return;
-    const isMd = _activeExt === 'md' || _activeExt === 'markdown';
-    const textToInsert = isMd ? `\n\`\`\`mermaid\n${tpl}\n\`\`\`\n` : tpl;
     const sel = ed.getSelection();
     if (sel) {
-      ed.executeEdits('hecos-mermaid-template', [{ range: sel, text: textToInsert, forceMoveMarkers: true }]);
+      ed.executeEdits('hecos-mermaid-template', [{ range: sel, text: tpl, forceMoveMarkers: true }]);
     } else {
-      ed.setValue((ed.getValue() ? ed.getValue() + '\n' : '') + textToInsert);
+      ed.setValue((ed.getValue() ? ed.getValue() + '\n' : '') + tpl);
     }
     ed.focus();
     if (!_previewOpen) setPreviewOpen(true, true);
@@ -439,7 +862,7 @@
       if (!dragging) return;
       const rect = stage.getBoundingClientRect();
       const width = Math.round(rect.right - ev.clientX);
-      const clamped = Math.max(260, Math.min(Math.round(rect.width * 0.72), width));
+      const clamped = Math.max(300, Math.min(Math.round(rect.width * 0.82), width));
       pane.style.width = `${clamped}px`;
       _layoutMonacoSoon();
     });
@@ -461,11 +884,16 @@
 
   function _bindControls() {
     document.getElementById('mermaid-preview-btn')?.addEventListener('click', togglePreview);
+    document.getElementById('epv-nav-back')?.addEventListener('click', _navigateBack);
     document.getElementById('epv-close-btn')?.addEventListener('click', () => setPreviewOpen(false, true));
-    document.getElementById('epv-refresh-btn')?.addEventListener('click', () => renderLivePreview(true));
+    document.getElementById('epv-refresh-btn')?.addEventListener('click', () => {
+      _needsReframe = true;
+      renderLivePreview(true);
+    });
     document.getElementById('epv-zoom-in')?.addEventListener('click', () => _ensurePanZoom()?.zoomIn());
     document.getElementById('epv-zoom-out')?.addEventListener('click', () => _ensurePanZoom()?.zoomOut());
-    document.getElementById('epv-zoom-reset')?.addEventListener('click', () => _ensurePanZoom()?.reset());
+    document.getElementById('epv-zoom-reset')?.addEventListener('click', () => _ensurePanZoom()?.resetTo100());
+    document.getElementById('epv-zoom-fit')?.addEventListener('click', () => _ensurePanZoom()?.fitAll());
 
     const themeSel = document.getElementById('epv-theme-select');
     if (themeSel) {
@@ -475,22 +903,60 @@
       });
     }
 
+    const modeSeg = document.getElementById('epv-mode-seg');
+    if (modeSeg) {
+      modeSeg.querySelectorAll('[data-epv-mode]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const nextMode = btn.dataset.epvMode || 'diagram';
+          if (_mdViewMode === nextMode) return;
+          _mdViewMode = nextMode;
+          if (nextMode === 'diagram') _needsReframe = true;
+          _syncModeSegButtons(true);
+          renderLivePreview(true);
+        });
+      });
+    }
+
+    document.getElementById('epv-copy-mmd')?.addEventListener('click', async (ev) => {
+      const code = _currentMermaidCode || (_isMermaidExt(_activeExt) ? _getActiveCodeText() : '');
+      if (!code) return;
+      const btn = ev.currentTarget;
+      const prev = btn ? btn.innerHTML : '';
+      try {
+        await navigator.clipboard.writeText(code);
+      } catch (_) {
+        const ta = document.createElement('textarea');
+        ta.value = code;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (__) {}
+        ta.remove();
+      }
+      if (btn) {
+        btn.innerHTML = '<i class="fas fa-check"></i>';
+        setTimeout(() => { btn.innerHTML = prev; }, 1300);
+      }
+    });
+
     document.getElementById('epv-export-svg')?.addEventListener('click', () => {
       const svgEl = document.querySelector('#epv-mmd-svg-wrap svg');
-      const st = _ide?.getState?.();
-      const base = (st?.activeFilePath || 'diagram').split('/').pop().replace(/\.[^.]+$/, '') || 'diagram';
+      const base = _getActiveFileStem();
       if (svgEl) window.HecosMermaid?.exportSvg(svgEl, base);
     });
     document.getElementById('epv-export-png')?.addEventListener('click', () => {
       const svgEl = document.querySelector('#epv-mmd-svg-wrap svg');
-      const st = _ide?.getState?.();
-      const base = (st?.activeFilePath || 'diagram').split('/').pop().replace(/\.[^.]+$/, '') || 'diagram';
-      if (svgEl) window.HecosMermaid?.exportPng(_getActiveCodeText(), svgEl, base);
+      const base = _getActiveFileStem();
+      const mmdSource = _currentMermaidCode || _getActiveCodeText();
+      if (svgEl) window.HecosMermaid?.exportPng(mmdSource, svgEl, base);
     });
     document.getElementById('epv-fullscreen-btn')?.addEventListener('click', () => {
       const wrap = document.getElementById('epv-mmd-svg-wrap');
+      const mmdSource = _currentMermaidCode || _getActiveCodeText();
       if (wrap && wrap.innerHTML) {
-        window.HecosMermaid?.openFullscreen(_getActiveCodeText(), wrap.innerHTML, window.HecosMermaid.detectDiagramType(_getActiveCodeText()));
+        const title = _currentMermaidTitle || window.HecosMermaid?.detectDiagramType(mmdSource) || 'Diagram';
+        window.HecosMermaid?.openFullscreen(mmdSource, wrap.innerHTML, title, _buildFullscreenOpts());
       }
     });
 

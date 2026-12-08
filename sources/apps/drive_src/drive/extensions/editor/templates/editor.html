@@ -9,9 +9,9 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Inter:wght@300;400;500;600&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="/assets/css/core/variables.css?v=6">
-<link rel="stylesheet" href="/editor_static/css/editor.css?v=10">
+<link rel="stylesheet" href="/editor_static/css/editor.css?v=12">
 {% if mermaid_enabled %}
-<link rel="stylesheet" href="/assets/vendor/mermaid/hecos_mermaid.css?v=1">
+<link rel="stylesheet" href="/assets/vendor/mermaid/hecos_mermaid.css?v=6">
 {% endif %}
 </head>
 <body>
@@ -55,7 +55,7 @@
       <button type="button" class="btn btn-drive" id="open-native-aider-btn" title="Launch interactive Aider CLI in native terminal for current project"><i class="fas fa-bolt"></i> Aider CLI</button>
       {% if mermaid_enabled %}
       <div class="mm-template-dropdown" id="mermaid-tpl-wrap" style="display:none;">
-        <button type="button" class="btn btn-drive" id="mermaid-tpl-btn" title="Insert Mermaid diagram template"><i class="fas fa-plus"></i> Diagram <i class="fas fa-caret-down" style="font-size:10px;opacity:0.7;"></i></button>
+        <button type="button" class="btn btn-drive" id="mermaid-tpl-btn" title="Insert Mermaid starter template (.mmd only)"><i class="fas fa-shapes"></i> Template <i class="fas fa-caret-down" style="font-size:10px;opacity:0.7;"></i></button>
         <div class="mm-tpl-menu" id="mermaid-tpl-menu">
           <button type="button" data-mm-tpl="flowchart"><i class="fas fa-project-diagram"></i> Flowchart</button>
           <button type="button" data-mm-tpl="sequence"><i class="fas fa-exchange-alt"></i> Sequence Diagram</button>
@@ -66,7 +66,7 @@
           <button type="button" data-mm-tpl="mindmap"><i class="fas fa-sitemap"></i> Mindmap</button>
         </div>
       </div>
-      <button type="button" class="btn btn-drive" id="mermaid-preview-btn" style="display:none;" title="Toggle Live Mermaid / Markdown Preview (Alt+M)"><i class="fas fa-project-diagram"></i> Preview</button>
+      <button type="button" class="btn btn-drive" id="mermaid-preview-btn" style="display:none;" title="View interactive Diagram of the selected file (Alt+M)"><i class="fas fa-project-diagram"></i> Diagram</button>
       {% endif %}
       <button type="button" class="btn btn-drive" id="panel-toggle-btn" title="Toggle IDE Drawer: Problems / Run / Terminal / Live Actions / Preview (Ctrl+`)"><i class="fas fa-columns"></i> Panel</button>
       <button class="btn btn-save" id="save-btn" disabled>
@@ -138,10 +138,15 @@
         <aside id="editor-live-preview" style="display:none;">
           <div class="epv-header">
             <div class="epv-title-group">
+              <button type="button" class="hecos-mm-btn" id="epv-nav-back" style="display:none;" title="Back to previous document"><i class="fas fa-arrow-left"></i></button>
               <i class="fas fa-project-diagram" style="color:var(--accent);"></i>
-              <span class="epv-kind-badge" id="epv-kind-badge">Mermaid Preview</span>
+              <span class="epv-kind-badge" id="epv-kind-badge">Diagram</span>
             </div>
             <div class="epv-actions">
+              <div class="hecos-mm-seg" id="epv-mode-seg" style="display:none;" role="group" aria-label="Preview view mode">
+                <button type="button" class="hecos-mm-btn is-active" data-epv-mode="diagram" title="Interactive Diagram view">Diagram</button>
+                <button type="button" class="hecos-mm-btn" data-epv-mode="markdown" title="Rendered Markdown view">Markdown</button>
+              </div>
               <select id="epv-theme-select" class="epv-theme-select" title="Diagram theme">
                 <option value="auto">Theme: Auto</option>
                 <option value="dark">Dark</option>
@@ -150,17 +155,20 @@
                 <option value="neutral">Neutral</option>
               </select>
               <span id="epv-zoom-controls" class="epv-zoom-controls">
-                <button type="button" class="hecos-mm-btn" id="epv-zoom-out" title="Zoom out"><i class="fas fa-minus"></i></button>
-                <button type="button" class="hecos-mm-btn hecos-mm-zoom-label" id="epv-zoom-reset" title="Reset zoom (100%)">100%</button>
-                <button type="button" class="hecos-mm-btn" id="epv-zoom-in" title="Zoom in"><i class="fas fa-plus"></i></button>
+                <button type="button" class="hecos-mm-btn" id="epv-zoom-out" title="Zoom out (scroll down)"><i class="fas fa-minus"></i></button>
+                <button type="button" class="hecos-mm-btn hecos-mm-zoom-label" id="epv-zoom-reset" title="Reset to crisp 100% (1:1)">100%</button>
+                <button type="button" class="hecos-mm-btn" id="epv-zoom-in" title="Zoom in up to 800% (scroll up)"><i class="fas fa-plus"></i></button>
+                <button type="button" class="hecos-mm-btn" id="epv-zoom-fit" title="Fit entire diagram in pane"><i class="fas fa-compress-arrows-alt"></i> Fit</button>
+                <button type="button" class="hecos-mm-btn" id="epv-copy-mmd" title="Copy Mermaid code"><i class="fas fa-copy"></i></button>
                 <button type="button" class="hecos-mm-btn" id="epv-fullscreen-btn" title="Fullscreen"><i class="fas fa-expand-alt"></i></button>
                 <button type="button" class="hecos-mm-btn" id="epv-export-svg" title="Download SVG"><i class="fas fa-download"></i> SVG</button>
                 <button type="button" class="hecos-mm-btn" id="epv-export-png" title="Download PNG"><i class="fas fa-image"></i> PNG</button>
               </span>
-              <button type="button" class="hecos-mm-btn" id="epv-refresh-btn" title="Refresh Preview"><i class="fas fa-sync-alt"></i></button>
-              <button type="button" class="hecos-mm-btn" id="epv-close-btn" title="Close Preview"><i class="fas fa-times"></i></button>
+              <button type="button" class="hecos-mm-btn" id="epv-refresh-btn" title="Refresh Diagram"><i class="fas fa-sync-alt"></i></button>
+              <button type="button" class="hecos-mm-btn" id="epv-close-btn" title="Close Diagram"><i class="fas fa-times"></i></button>
             </div>
           </div>
+          <div id="epv-subbar" class="epv-subbar" style="display:none;"></div>
           <div class="epv-body">
             <div id="epv-mmd-viewport" class="epv-mmd-viewport">
               <div id="epv-mmd-stage" class="epv-mmd-stage">
@@ -290,7 +298,7 @@
 <script>window.HECOS_MERMAID_AVAILABLE = true;</script>
 <script src="/static/vendor/marked.min.js"></script>
 <script src="/assets/vendor/mermaid/mermaid.min.js?v=11.17.2"></script>
-<script src="/assets/vendor/mermaid/hecos_mermaid.js?v=1"></script>
+<script src="/assets/vendor/mermaid/hecos_mermaid.js?v=6"></script>
 {% else %}
 <script>window.HECOS_MERMAID_AVAILABLE = false;</script>
 {% endif %}
@@ -308,13 +316,13 @@
   window.EDITABLE_EXTS  = {{ editable_exts | tojson }};
 </script>
 {% if mermaid_enabled %}
-<script src="/editor_static/js/editor_mermaid.js?v=1"></script>
+<script src="/editor_static/js/editor_mermaid.js?v=5"></script>
 {% endif %}
-<script src="/editor_static/js/editor.js?v=12"></script>
+<script src="/editor_static/js/editor.js?v=13"></script>
 <script src="/editor_static/js/editor_diff.js?v=1"></script>
 <script src="/editor_static/js/editor_explorer.js?v=1"></script>
 <script src="/editor_static/js/editor_history_sync.js?v=2"></script>
-<script src="/editor_static/js/editor_ide_panels.js?v=1"></script>
+<script src="/editor_static/js/editor_ide_panels.js?v=2"></script>
 <script src="/editor_static/js/cli_bridge/editor_cli_bridge.js?v=1"></script>
 </body>
 </html>

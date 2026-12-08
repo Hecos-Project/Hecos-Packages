@@ -1,7 +1,7 @@
 id = "mermaid_diagrams"
 manifest_version = "1"
 name = "Mermaid Diagrams"
-version = "1.1.0"
+version = "1.2.0"
 hecos_min_version = "0.50.0"
 type = "extension"
 category = "extensions"
@@ -9,7 +9,7 @@ tag = "MERMAID_DIAGRAMS"
 author = "Hecos Community"
 license = "MIT"
 description = "Creates, validates, renders, and saves interactive Mermaid v11.17.2 diagrams in Chat AI, Document Reader, Action Plans, and Monaco IDE (.mmd/.mermaid)."
-changelog = "v1.1.0: Added autonomous LLM tools (render_diagram, save_diagram, get_diagram_templates), routing instructions, and direct HDCS slash commands (/mermaid, /diagram, /diagramma)."
+changelog = "v1.2.0: Added read-only Markdown structure diagram generation (Flow LR/TD & Mindmap) with clickable document-link shapes, raw unfenced Mermaid .md detection, non-destructive LLM bracket auto-healing, true 1:1 intrinsic SVG scaling up to 800% zoom with Fit/100% controls, live Full View syncing with Back history, and high-contrast dark Mindmap palette."
 readme = "README.md"
 fa_icon = "fa-project-diagram"
 target_dir = "hpm"
@@ -32,7 +32,7 @@ keywords = [
     "drive",
     "markdown",
 ]
-signature = "qLRqbon3PVsV1JNeXMs9+au1JdcvYvZhrH5QtutL794wkzLkt+OMLILHtf1ygDKXk0IrCSSSQGwoALxll1okAA=="
+signature = "8/6iH5Mh+tFslqUmCMsACISDN4kAEhWnfggF7t3yxMQwtygKiycAhhYGewU8SzWtzUwO9apeYbqPOs0dRAV/Bg=="
 
 [commands]
 render_diagram = "Render an interactive Mermaid diagram in Chat from Mermaid DSL syntax."
@@ -142,9 +142,9 @@ notes = "Provides offline Mermaid v11.17.2 runtime, interactive renderer, autono
 
 [file_hashes]
 "README.md" = "eb8838421ed6674f85005b23ab2c1ec118eb1600bbd50f8c7fe6e22aa6c21ba5"
-"assets/vendor/mermaid/hecos_mermaid.css" = "d283a99095c863f8fbb4e7390a75c1c450b28ac94213eb401999c2d85680cacc"
-"assets/vendor/mermaid/hecos_mermaid.js" = "a4626be24130306d66150486a00df3c231d8de3988db9f577c64b355f2fa05bc"
+"assets/vendor/mermaid/hecos_mermaid.css" = "3821ae7d40cdf356d377d28488ab5e9d1fe41bca0f106ba3c33982f97b3c44a0"
+"assets/vendor/mermaid/hecos_mermaid.js" = "f13c3576a7776e7df731d7e3edcd4571157f901bdff743bf8f14b0c4356ec147"
 "assets/vendor/mermaid/mermaid.min.js" = "581ed7d74bd9048d0e3a91363927d72ef22942d7722546b27f7cc29e35390eb8"
-"mermaid_diagrams/main.py" = "50678dd107712fc52219c2eb8315c5ab069a4ddf8de40dbd5423491e0663b3cf"
-"mermaid_diagrams/manifest.json" = "813d7ee8051fc02230770f6d6ba3f2ea43794e9045201723d5ec6f14b67f1227"
+"mermaid_diagrams/main.py" = "6943002095a5662148dbd392d3d47c74616be12d1222ee7db526cba4309dba5d"
+"mermaid_diagrams/manifest.json" = "80aa1c996fe288fbde8eea21a0bd03abd492e1ac2155e9a60f0b5d12ce040018"
 "mermaid_diagrams/__init__.py" = "9e39f02e6b8c123e8b8607ed013fc33c57d16b144f8872e82514fe388939c89a"

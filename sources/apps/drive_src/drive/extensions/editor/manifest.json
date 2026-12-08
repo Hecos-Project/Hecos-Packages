@@ -2,7 +2,7 @@
     "extension_id": "editor",
     "parent_plugin": "DRIVE",
     "display_name": "Hecos Code Editor",
-    "version": "1.5.2",
+    "version": "1.5.3",
     "description": "Full Monaco Workspace IDE for Hecos Drive & Workspace Runner (Explorer, Git diff/history, diagnostics, and CLI/Aider bridge).",
     "lazy_load": true,
     "config_schema": {

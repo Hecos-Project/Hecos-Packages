@@ -168,6 +168,34 @@ window.addEventListener('message', (event) => {
       showMsg(msg, payload.syntax_ok === false ? 'err' : 'ok');
     }
     if (typeof silentRefreshCurrentDir === 'function') silentRefreshCurrentDir();
+  } else if (payload && payload.type === 'hecos-editor-active-file' && payload.path) {
+    const norm = String(payload.path).replace(/\\/g, '/');
+    const fname = payload.name || norm.split('/').pop() || norm;
+    _splitLoadedPath = norm;
+    const titleEl = document.getElementById('code-split-filename');
+    if (titleEl) {
+      titleEl.textContent = fname;
+      titleEl.title = norm;
+    }
+    const ideLink = document.getElementById('code-split-open-ide');
+    if (ideLink) {
+      const ws = (typeof currentAbsPath === 'string' && currentAbsPath) ? currentAbsPath : '';
+      ideLink.href = `/drive/editor?path=${encodeURIComponent(norm)}` + (ws ? `&workspace=${encodeURIComponent(ws)}` : '');
+      ideLink.style.display = 'inline-flex';
+    }
+    // Highlight matching row in Drive file table if currently visible in this folder
+    const normLow = norm.toLowerCase();
+    const fnameLow = fname.toLowerCase();
+    document.querySelectorAll('#file-scroll tr.selected, #file-scroll .grid-item.selected').forEach(r => r.classList.remove('selected'));
+    const matchEl = Array.from(document.querySelectorAll('#file-scroll [data-drive-action="file"]')).find((el) => {
+      const dp = String(el.dataset.path || '').replace(/\\/g, '/').toLowerCase();
+      const dn = String(el.dataset.name || '').toLowerCase();
+      return dp === normLow || normLow.endsWith('/' + dp) || dn === fnameLow;
+    });
+    if (matchEl) {
+      const row = matchEl.closest('tr') || matchEl;
+      if (row) row.classList.add('selected');
+    }
   }
 });
 

@@ -3,7 +3,7 @@
     "tag": "DOCUMENT_READER",
     "name": "Document Reader",
     "display_name": "Document Reader",
-    "version": "1.3.3",
+    "version": "1.3.4",
     "type": "plugin",
     "description": "Universal document, Markdown, DOCX, source code, and system-wide text reader with TTS, direct Monaco link, floating Always-on-Top Mini-Player, and global OS hotkeys.",
     "author": "Hecos Team / Antonio Meloni",

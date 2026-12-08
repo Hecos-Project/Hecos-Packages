@@ -3,7 +3,7 @@
   "tag": "MERMAID_DIAGRAMS",
   "name": "Mermaid Diagrams",
   "display_name": "Mermaid Diagrams",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "type": "extension",
   "author": "Hecos Community",
   "description": "Creates, validates, renders, and saves interactive Mermaid v11.17.2 diagrams in Chat AI, Document Reader, Action Plans, and Monaco IDE.",

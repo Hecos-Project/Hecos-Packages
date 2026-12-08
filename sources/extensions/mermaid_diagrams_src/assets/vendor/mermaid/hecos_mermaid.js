@@ -55,7 +55,7 @@
     }
     const link = document.createElement('link');
     link.rel = 'stylesheet';
-    link.href = `${href}?v=1`;
+    link.href = `${href}?v=6`;
     link.setAttribute('data-hecos-mermaid-css', '1');
     document.head.appendChild(link);
   }
@@ -131,21 +131,94 @@
     return false;
   }
 
+  const _DARK_MINDMAP_PALETTE = {
+    titleColor: '#f8fafc',
+    cScale0: '#304996', cScalePeer0: '#7c9bff', cScaleInv0: '#7c9bff', cScaleLabel0: '#f8fafc',
+    cScale1: '#186885', cScalePeer1: '#38bdf8', cScaleInv1: '#38bdf8', cScaleLabel1: '#f8fafc',
+    cScale2: '#5c3391', cScalePeer2: '#a78bfa', cScaleInv2: '#a78bfa', cScaleLabel2: '#f8fafc',
+    cScale3: '#186b58', cScalePeer3: '#34d399', cScaleInv3: '#34d399', cScaleLabel3: '#f8fafc',
+    cScale4: '#825219', cScalePeer4: '#fbbf24', cScaleInv4: '#fbbf24', cScaleLabel4: '#f8fafc',
+    cScale5: '#852b54', cScalePeer5: '#fb7185', cScaleInv5: '#fb7185', cScaleLabel5: '#f8fafc',
+    cScale6: '#235894', cScalePeer6: '#60a5fa', cScaleInv6: '#60a5fa', cScaleLabel6: '#f8fafc',
+    cScale7: '#2d6b38', cScalePeer7: '#4ade80', cScaleInv7: '#4ade80', cScaleLabel7: '#f8fafc',
+    cScale8: '#6b3d85', cScalePeer8: '#c084fc', cScaleInv8: '#c084fc', cScaleLabel8: '#f8fafc',
+    cScale9: '#1b6d7d', cScalePeer9: '#22d3ee', cScaleInv9: '#22d3ee', cScaleLabel9: '#f8fafc',
+    cScale10: '#824622', cScalePeer10: '#fb923c', cScaleInv10: '#fb923c', cScaleLabel10: '#f8fafc',
+    cScale11: '#3e4e94', cScalePeer11: '#818cf8', cScaleInv11: '#818cf8', cScaleLabel11: '#f8fafc',
+  };
+
+  const _DARK_MINDMAP_CSS = `
+    .mindmap-node.section-root rect,
+    .mindmap-node.section-root path,
+    .mindmap-node.section-root circle,
+    .mindmap-node.section-root polygon,
+    .mindmap-node.section--1 rect,
+    .mindmap-node.section--1 path,
+    .mindmap-node.section--1 circle,
+    .mindmap-node.section--1 polygon {
+      fill: #304996 !important;
+      stroke: #8ca8ff !important;
+      stroke-width: 2px !important;
+    }
+    .mindmap-node.section-root text,
+    .mindmap-node.section-root tspan,
+    .mindmap-node.section-root span,
+    .mindmap-node.section-root p,
+    .mindmap-node.section--1 text,
+    .mindmap-node.section--1 tspan,
+    .mindmap-node.section--1 span,
+    .mindmap-node.section--1 p,
+    .mindmap-node text,
+    .mindmap-node tspan,
+    .mindmap-node span,
+    .mindmap-node p {
+      color: #f8fafc !important;
+      fill: #f8fafc !important;
+    }
+    .mindmap-node .node-bkg {
+      stroke: rgba(248, 250, 252, 0.28) !important;
+      stroke-width: 1.4px !important;
+    }
+    .mindmap-node line {
+      stroke: rgba(248, 250, 252, 0.4) !important;
+    }
+    .edge.section-edge--1 {
+      stroke: #7c9bff !important;
+    }
+  `;
+
   function resolveThemeConfig(overrideTheme) {
     const cls = document.body ? document.body.classList : null;
     if (overrideTheme && overrideTheme !== 'auto') {
-      return { theme: overrideTheme, themeVariables: undefined };
+      if (overrideTheme === 'dark') {
+        return {
+          theme: 'dark',
+          themeCSS: _DARK_MINDMAP_CSS,
+          themeVariables: {
+            darkMode: true,
+            background: 'transparent',
+            primaryTextColor: '#f8fafc',
+            textColor: '#f8fafc',
+            lineColor: '#7c9bff',
+            fontFamily: 'Inter, Segoe UI, sans-serif',
+            ..._DARK_MINDMAP_PALETTE,
+          },
+        };
+      }
+      return { theme: overrideTheme, themeVariables: undefined, themeCSS: '' };
     }
     if (cls && cls.contains('theme-solarpunk')) {
       return {
         theme: 'forest',
         themeVariables: { fontFamily: 'Inter, Segoe UI, sans-serif' },
+        themeCSS: '',
       };
     }
     if (cls && cls.contains('theme-corporate')) {
       return {
         theme: 'neutral',
         themeVariables: { fontFamily: 'Inter, Segoe UI, sans-serif' },
+        themeCSS: '',
       };
     }
     if (isLightMode()) {
@@ -158,6 +231,7 @@
           lineColor: '#475569',
           fontFamily: 'Inter, Segoe UI, sans-serif',
         },
+        themeCSS: '',
       };
     }
     const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#6c8cff';
@@ -166,6 +240,7 @@
     const textCol = getComputedStyle(document.documentElement).getPropertyValue('--text').trim() || '#e2e8f0';
     return {
       theme: 'dark',
+      themeCSS: _DARK_MINDMAP_CSS,
       themeVariables: {
         darkMode: true,
         background: 'transparent',
@@ -187,6 +262,7 @@
         noteBkgColor: '#1e243d',
         noteTextColor: textCol,
         fontFamily: 'Inter, Segoe UI, sans-serif',
+        ..._DARK_MINDMAP_PALETTE,
       },
     };
   }
@@ -219,11 +295,723 @@
       'xychart-beta': 'XY Chart',
       'sankey-beta': 'Sankey',
       'block-beta': 'Block Diagram',
+      'packet-beta': 'Packet',
       packet: 'Packet',
+      'architecture-beta': 'Architecture',
       architecture: 'Architecture',
       kanban: 'Kanban',
     };
     return map[kw] || 'Mermaid Diagram';
+  }
+
+  // ── Non-Destructive LLM Mermaid Syntax Healer (Fallback Only) ────────
+  const _FLOW_SHAPES = [
+    { open: '(((', close: ')))' },
+    { open: '((', close: '))' },
+    { open: '([', close: '])' },
+    { open: '[(', close: ')]' },
+    { open: '[[', close: ']]' },
+    { open: '{{', close: '}}' },
+    { open: '[/', close: '/]' },
+    { open: '[\\', close: '\\]' },
+    { open: '>', close: ']' },
+    { open: '[', close: ']' },
+    { open: '(', close: ')' },
+    { open: '{', close: '}' },
+  ];
+
+  function _stripUnmatchedTrailingClosers(str) {
+    let s = String(str || '').trim();
+    const pairs = { ')': '(', ']': '[', '}': '{' };
+    while (s.length > 0) {
+      const last = s[s.length - 1];
+      const openCh = pairs[last];
+      if (!openCh) break;
+      let depth = 0;
+      let inQuote = false;
+      for (let i = 0; i < s.length - 1; i++) {
+        const ch = s[i];
+        if (ch === '"' && s[i - 1] !== '\\') inQuote = !inQuote;
+        if (inQuote) continue;
+        if (ch === openCh) depth++;
+        else if (ch === last) depth = Math.max(0, depth - 1);
+      }
+      if (depth === 0 && !inQuote) {
+        s = s.slice(0, -1).trimEnd();
+      } else {
+        break;
+      }
+    }
+    return s;
+  }
+
+  function _healFlowchartNodeSegment(segment) {
+    const raw = String(segment || '');
+    const m = raw.match(/^(\s*)([A-Za-z_][A-Za-z0-9_.-]*)([\s\S]*?)(\s*(?::::[A-Za-z0-9_-]+)?\s*;?\s*)$/);
+    if (!m) return raw;
+    const [, lead, nodeId, bodyRaw, tail] = m;
+    const body = bodyRaw.trim();
+    if (!body) return raw;
+
+    const kwLow = nodeId.toLowerCase();
+    if (['subgraph', 'end', 'direction', 'style', 'classdef', 'class', 'click', 'linkstyle'].includes(kwLow)) {
+      return raw;
+    }
+
+    const shape = _FLOW_SHAPES.find((sh) => body.startsWith(sh.open));
+    if (!shape) return raw;
+
+    let rest = body.slice(shape.open.length).trim();
+    // Strip trailing unmatched closers outside the expected shape.close (e.g. `{text})` -> `{text}`)
+    while (rest.length > shape.close.length && !rest.endsWith(shape.close)) {
+      const lastCh = rest[rest.length - 1];
+      if (lastCh === ')' || lastCh === ']' || lastCh === '}') {
+        rest = rest.slice(0, -1).trimEnd();
+      } else {
+        break;
+      }
+    }
+    if (rest.endsWith(shape.close)) {
+      rest = rest.slice(0, rest.length - shape.close.length).trim();
+    }
+    // Strip extra duplicate closers leaked inside (e.g. `[(text))]` -> inner `text)` -> `text`)
+    rest = _stripUnmatchedTrailingClosers(rest);
+
+    if ((rest.startsWith('"') && rest.endsWith('"') && rest.length >= 2) ||
+        (rest.startsWith('`') && rest.endsWith('`') && rest.length >= 2)) {
+      return `${lead}${nodeId}${shape.open}${rest}${shape.close}${tail}`;
+    }
+
+    const safeLabel = rest.replace(/"/g, "'");
+    return `${lead}${nodeId}${shape.open}"${safeLabel}"${shape.close}${tail}`;
+  }
+
+  function healMermaidSyntax(rawCode) {
+    let code = String(rawCode || '').trim();
+    if (!code) return '';
+
+    const fenceMatch = code.match(/^```(?:mermaid|mmd)?[ \t]*\r?\n([\s\S]*?)\r?\n```\s*$/i);
+    if (fenceMatch) code = fenceMatch[1].trim();
+
+    code = code
+      .replace(/\u00a0/g, ' ')
+      .replace(/[“”]/g, '"')
+      .replace(/[‘’]/g, "'");
+
+    const lines = code.split(/\r?\n/);
+    const firstActive = lines.find((l) => l.trim() && !l.trim().startsWith('%%')) || '';
+    const isFlow = /^(?:flowchart|graph)\b/i.test(firstActive.trim());
+    if (!isFlow) return code;
+
+    const linkSplitRe = /(\s*(?:<-->|o--o|x--x|-->\|[^|]*\||---\|[^|]*\||-\.->\|[^|]*\||==>\|[^|]*\||--\s+[^-\n]+?\s+-->|-\.\s+[^.\n]+?\s+\.->|==\s+[^=\n]+?\s+==>|--[>ox]|---|-\.->|-\.-|==>|===|~~~)\s*)/g;
+
+    return lines.map((line) => {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith('%%')) return line;
+      if (/^(?:flowchart|graph|subgraph|end|direction|style|classDef|class|click|linkStyle)\b/i.test(trimmed)) {
+        return line;
+      }
+      const parts = line.split(linkSplitRe);
+      return parts.map((part, idx) => (idx % 2 === 1 ? part : _healFlowchartNodeSegment(part))).join('');
+    }).join('\n');
+  }
+
+  // ── Raw & Fenced Mermaid Extraction + Markdown Structure Diagram ─────
+  function _stripYamlFrontmatter(text) {
+    const raw = String(text || '');
+    let metaTitle = '';
+    const fm = raw.match(/^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/);
+    if (!fm) return { body: raw, frontmatterTitle: '' };
+    const tMatch = fm[1].match(/^\s*title\s*:\s*(.+?)\s*$/im);
+    if (tMatch) {
+      metaTitle = tMatch[1].replace(/^['"]|['"]$/g, '').trim();
+    }
+    return { body: raw.slice(fm[0].length), frontmatterTitle: metaTitle };
+  }
+
+  function extractRawMermaidDocument(rawText) {
+    const { body, frontmatterTitle } = _stripYamlFrontmatter(rawText);
+    let working = body.trim();
+    if (!working) return null;
+
+    let headingTitle = frontmatterTitle;
+    const leadHeading = working.match(/^#\s+([^\r\n]+)\r?\n+([\s\S]+)$/);
+    if (leadHeading) {
+      headingTitle = headingTitle || leadHeading[1].trim();
+      working = leadHeading[2].trim();
+    }
+
+    const activeLines = working
+      .replace(/%%\{[\s\S]*?\}%%/g, '')
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => l && !l.startsWith('%%'));
+
+    if (!activeLines.length) return null;
+    const first = activeLines[0];
+    const restJoined = activeLines.slice(1).join('\n');
+
+    const unambiguousRe = /^(?:sequenceDiagram|classDiagram|stateDiagram(?:-v2)?|erDiagram|gitGraph|quadrantChart|requirementDiagram|xychart-beta|sankey-beta|block-beta|architecture-beta|packet-beta|radar-beta|treemap-beta|C4Context|C4Container|C4Component|C4Dynamic|C4Deployment|zenuml)\b/i;
+    const flowHeaderRe = /^(?:flowchart|graph)(?:\s+(?:TB|TD|BT|RL|LR))?\s*;?\s*$/i;
+    const flowInlineRe = /^(?:flowchart|graph)\s+(?:TB|TD|BT|RL|LR)\s+.+/i;
+    const blockKwRe = /^(?:mindmap|gantt|timeline|journey|kanban|architecture|packet)\s*$/i;
+    const pieRe = /^pie(?:\s+showData)?(?:\s+title\s+.+)?\s*$/i;
+
+    let matched = false;
+    if (unambiguousRe.test(first) || flowInlineRe.test(first)) {
+      matched = true;
+    } else if (flowHeaderRe.test(first)) {
+      matched = /(-->|---|-\.->|==>|--[ox]|subgraph\b|\[\(|\(\(|\{\{)/i.test(restJoined) || activeLines.length >= 2;
+    } else if (blockKwRe.test(first) && activeLines.length >= 2) {
+      matched = true;
+    } else if (pieRe.test(first) && /"[^"]+"\s*:\s*\d/.test(restJoined)) {
+      matched = true;
+    }
+
+    if (!matched) return null;
+    // Reject if later lines clearly look like multi-heading Markdown prose
+    const mdHeadingsInside = working.split(/\r?\n/).filter((l) => /^#{1,4}\s+\S/.test(l)).length;
+    if (mdHeadingsInside >= 2) return null;
+
+    return {
+      title: headingTitle || detectDiagramType(working),
+      code: working,
+      kind: detectDiagramType(working),
+      sourceType: 'raw-mermaid',
+    };
+  }
+
+  function extractDiagramsFromMarkdown(markdownText, fallbackTitle = '') {
+    const raw = String(markdownText || '');
+    const diagrams = [];
+    const fenceRe = /(?:```|~~~)(?:mermaid|mmd)[ \t]*\r?\n([\s\S]*?)(?:```|~~~)/gi;
+    let match;
+
+    while ((match = fenceRe.exec(raw)) !== null) {
+      const code = (match[1] || '').trim();
+      if (!code) continue;
+      // Find closest preceding Markdown heading or bold caption for tab title
+      const before = raw.slice(0, match.index);
+      const beforeLines = before.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      let label = '';
+      for (let i = beforeLines.length - 1; i >= Math.max(0, beforeLines.length - 6); i--) {
+        const ln = beforeLines[i];
+        const hm = ln.match(/^#{1,6}\s+(.+)$/);
+        if (hm) {
+          label = hm[1].replace(/[*_`~]/g, '').trim();
+          break;
+        }
+        const bm = ln.match(/^\*\*(.+?)\*\*:?$/);
+        if (bm) {
+          label = bm[1].trim();
+          break;
+        }
+      }
+      const kind = detectDiagramType(code);
+      diagrams.push({
+        title: label || (fallbackTitle && diagrams.length === 0 ? fallbackTitle : `${kind} #${diagrams.length + 1}`),
+        code,
+        kind,
+        sourceType: 'fenced',
+        autoGenerated: false,
+      });
+    }
+
+    if (diagrams.length > 0) {
+      const strippedRest = raw.replace(fenceRe, '').trim();
+      return {
+        hasExplicitMermaid: true,
+        isPureMermaid: strippedRest.length === 0,
+        diagrams,
+      };
+    }
+
+    const rawDoc = extractRawMermaidDocument(raw);
+    if (rawDoc) {
+      return {
+        hasExplicitMermaid: true,
+        isPureMermaid: true,
+        diagrams: [{
+          title: rawDoc.title || fallbackTitle || rawDoc.kind,
+          code: rawDoc.code,
+          kind: rawDoc.kind,
+          sourceType: 'raw-mermaid',
+          autoGenerated: false,
+        }],
+      };
+    }
+
+    return {
+      hasExplicitMermaid: false,
+      isPureMermaid: false,
+      diagrams: [],
+    };
+  }
+
+  function _extractFirstMarkdownLink(rawLine) {
+    const line = String(rawLine || '');
+    // Match standard [label](href) links (skipping images ![alt](src))
+    const mdRe = /(?<!!)\[([^\]]+)\]\(([^)\s]+)(?:\s+["'][^"']*["'])?\)/;
+    const m = line.match(mdRe);
+    if (m) {
+      const href = m[2].replace(/^<|>$/g, '').trim();
+      if (href && !/^javascript:/i.test(href)) {
+        return {
+          label: m[1].trim(),
+          href,
+          isExternal: /^(?:https?:|mailto:|tel:)/i.test(href),
+        };
+      }
+    }
+    // Also support Obsidian-style [[target]] or [[target|alias]] wikilinks
+    const wikiRe = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/;
+    const wm = line.match(wikiRe);
+    if (wm) {
+      const rawTarget = wm[1].trim();
+      const alias = (wm[2] || rawTarget).trim();
+      if (rawTarget) {
+        const href = /\.[a-z0-9]{1,8}(?:#.*)?$/i.test(rawTarget) ? rawTarget : `${rawTarget}.md`;
+        return { label: alias, href, isExternal: false };
+      }
+    }
+    return null;
+  }
+
+  function extractExplicitNodeLinks(mermaidCode) {
+    const links = {};
+    const lines = String(mermaidCode || '').split(/\r?\n/);
+    for (const rawLine of lines) {
+      const trimmed = rawLine.trim();
+      if (!trimmed || trimmed.startsWith('%%')) continue;
+      // Mermaid syntax: click NodeId "url" ["tooltip"] [_blank]  OR  click NodeId href "url"
+      const cm = trimmed.match(/^click\s+([A-Za-z_][A-Za-z0-9_.-]*)\s+(?:href\s+)?["']([^"']+)["'](?:\s+["']([^"']*)["'])?/i);
+      if (cm) {
+        const nodeId = cm[1];
+        const href = cm[2].trim();
+        if (href && !/^javascript:/i.test(href)) {
+          links[nodeId] = {
+            href,
+            label: (cm[3] || href).trim(),
+            isExternal: /^(?:https?:|mailto:|tel:)/i.test(href),
+          };
+        }
+      }
+    }
+    return links;
+  }
+
+  function _cleanLabelText(raw, maxLen = 48) {
+    let s = String(raw || '')
+      .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+      .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, t, a) => a || t)
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/[*`~]/g, '')
+      .replace(/(^|\s)_([^_\n]+?)_(?=\s|$|[.,;:!?])/g, '$1$2')
+      .replace(/"/g, "'")
+      .replace(/[|\\]/g, '/')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!s) return '';
+    if (s.length > maxLen) {
+      s = s.slice(0, maxLen - 1).trimEnd() + '…';
+    }
+    return s;
+  }
+
+  function _cleanMindmapText(raw, maxLen = 40) {
+    return _cleanLabelText(raw, maxLen)
+      .replace(/[()[\]{}:;#]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function _decorateLinkLabel(label, linkInfo) {
+    if (!linkInfo) return label;
+    const prefix = linkInfo.isExternal ? '🔗 ' : '📄 ';
+    if (/^(?:📄|🔗|📝|📁|🌐|🗺️|📚)/.test(label)) return label;
+    return `${prefix}${label}`;
+  }
+
+  function buildMarkdownStructureDiagram(markdownText, fileName = 'Document', layout = 'TD') {
+    const { body, frontmatterTitle } = _stripYamlFrontmatter(markdownText);
+    // Remove fenced code blocks so `# comments` inside code blocks aren't treated as Markdown headings
+    const withoutFences = body.replace(/(?:```|~~~)[\s\S]*?(?:```|~~~)/g, '\n');
+    const lines = withoutFences.split(/\r?\n/);
+
+    const fallbackRoot = _cleanLabelText(
+      frontmatterTitle || String(fileName || 'Document').replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '),
+      52
+    ) || 'Document';
+
+    const headings = [];
+    const topItems = [];
+    let currentHeading = null;
+
+    const pushItem = (entry) => {
+      if (currentHeading) currentHeading.items.push(entry);
+      else topItems.push(entry);
+    };
+
+    for (const rawLine of lines) {
+      const hm = rawLine.match(/^(#{1,4})\s+(.+?)\s*#*\s*$/);
+      if (hm) {
+        const level = hm[1].length;
+        const link = _extractFirstMarkdownLink(hm[2]);
+        const text = _cleanLabelText(hm[2], 50);
+        if (!text) continue;
+        currentHeading = { level, text, link, items: [] };
+        headings.push(currentHeading);
+        continue;
+      }
+
+      const taskMatch = rawLine.match(/^\s*[-*+]\s+\[([ xX])\]\s+(.+)$/);
+      if (taskMatch) {
+        const done = taskMatch[1].toLowerCase() === 'x';
+        const link = _extractFirstMarkdownLink(taskMatch[2]);
+        const itemLbl = _cleanLabelText(taskMatch[2], 46);
+        if (itemLbl) {
+          pushItem({ kind: 'task', done, link, text: `${done ? '✅' : '⬜'} ${itemLbl}` });
+        }
+        continue;
+      }
+
+      const bulletMatch = rawLine.match(/^(?: {0,3})[-*+]\s+(.+)$/) || rawLine.match(/^(?: {0,3})(\d+)\.\s+(.+)$/);
+      if (bulletMatch) {
+        const rawContent = bulletMatch[2] !== undefined ? bulletMatch[2] : bulletMatch[1];
+        const link = _extractFirstMarkdownLink(rawContent);
+        const rawItem = bulletMatch[2] !== undefined ? `${bulletMatch[1]}. ${rawContent}` : rawContent;
+        const itemLbl = _cleanLabelText(link ? link.label : rawItem, 46);
+        if (itemLbl) {
+          pushItem({ kind: link ? 'link' : 'bullet', link, text: itemLbl });
+        }
+        continue;
+      }
+
+      // Markdown table row containing a link (skip separator rows like |---|---|)
+      if (/^\s*\|.+\|\s*$/.test(rawLine) && !/^\s*\|[\s:-]+\|\s*$/.test(rawLine)) {
+        const link = _extractFirstMarkdownLink(rawLine);
+        if (link) {
+          const itemLbl = _cleanLabelText(link.label, 46);
+          if (itemLbl) {
+            pushItem({ kind: 'link', link, text: itemLbl });
+          }
+        }
+        continue;
+      }
+
+      // Standalone paragraph line containing a document link (avoid duplicating links already captured)
+      if (rawLine.includes('](') || rawLine.includes('[[')) {
+        const link = _extractFirstMarkdownLink(rawLine);
+        if (link && !link.isExternal) {
+          const itemLbl = _cleanLabelText(link.label, 46);
+          const list = currentHeading ? currentHeading.items : topItems;
+          const dup = list.some((it) => it.link && it.link.href === link.href);
+          if (itemLbl && !dup) {
+            pushItem({ kind: 'link', link, text: itemLbl });
+          }
+        }
+      }
+    }
+
+    // Determine single document root + child sections
+    let rootTitle = fallbackRoot;
+    let sectionNodes = headings;
+    const h1List = headings.filter((h) => h.level === 1);
+    if (!frontmatterTitle && h1List.length === 1 && headings[0] === h1List[0]) {
+      rootTitle = h1List[0].text;
+      if (h1List[0].items.length && headings.length === 1) {
+        topItems.push(...h1List[0].items);
+      }
+      sectionNodes = headings.slice(1);
+    }
+
+    // Fallback when Markdown has only plain paragraphs (no headings and no bullets)
+    if (sectionNodes.length === 0 && topItems.length === 0) {
+      const paras = withoutFences
+        .split(/\r?\n\s*\r?\n/)
+        .map((p) => _cleanLabelText(p, 48))
+        .filter(Boolean)
+        .slice(0, 8);
+      paras.forEach((p) => topItems.push({ kind: 'para', text: p, link: null }));
+    }
+
+    const nodeLinks = {};
+    const labelLinks = {};
+
+    const registerLink = (nodeId, labelText, linkInfo) => {
+      if (!linkInfo || !linkInfo.href) return;
+      const entry = {
+        href: linkInfo.href,
+        label: linkInfo.label || labelText,
+        isExternal: Boolean(linkInfo.isExternal),
+      };
+      if (nodeId) nodeLinks[nodeId] = entry;
+      const normLbl = String(labelText || '').replace(/\s+/g, ' ').trim().toLowerCase();
+      if (normLbl) labelLinks[normLbl] = entry;
+    };
+
+    if (layout === 'mindmap') {
+      const mmRoot = _cleanMindmapText(rootTitle, 44) || 'Document';
+      const mmLines = ['mindmap', `  root((${mmRoot}))`];
+      let count = 0;
+      const MAX_MM = 36;
+
+      if (sectionNodes.length > 0) {
+        const minLvl = Math.min(...sectionNodes.map((s) => s.level));
+        for (const sec of sectionNodes) {
+          if (count >= MAX_MM) break;
+          const depth = Math.min(3, Math.max(0, sec.level - minLvl));
+          const indent = '  '.repeat(depth + 2);
+          const lbl = _cleanMindmapText(_decorateLinkLabel(sec.text, sec.link), 40);
+          if (!lbl) continue;
+          mmLines.push(`${indent}${lbl}`);
+          if (sec.link) registerLink('', lbl, sec.link);
+          count++;
+          const linkedItems = sec.items.filter((i) => i.link);
+          const maxSub = linkedItems.length > 0 ? 10 : (sec.items.some((i) => i.kind === 'task') ? 5 : 3);
+          const chosen = linkedItems.length > 0 ? linkedItems.slice(0, maxSub) : sec.items.slice(0, maxSub);
+          for (const it of chosen) {
+            if (count >= MAX_MM) break;
+            const itLbl = _cleanMindmapText(_decorateLinkLabel(it.text, it.link), 38);
+            if (itLbl) {
+              mmLines.push(`${indent}  ${itLbl}`);
+              if (it.link) registerLink('', itLbl, it.link);
+              count++;
+            }
+          }
+        }
+      } else {
+        for (const it of topItems.slice(0, 16)) {
+          const itLbl = _cleanMindmapText(_decorateLinkLabel(it.text, it.link), 40);
+          if (itLbl) {
+            mmLines.push(`    ${itLbl}`);
+            if (it.link) registerLink('', itLbl, it.link);
+          }
+        }
+      }
+      if (mmLines.length === 2) {
+        mmLines.push('    Empty Document');
+      }
+      return {
+        title: `${rootTitle} (Mindmap)`,
+        code: mmLines.join('\n'),
+        kind: 'Mindmap',
+        autoGenerated: true,
+        layout: 'mindmap',
+        nodeLinks,
+        labelLinks,
+      };
+    }
+
+    const dir = layout === 'LR' ? 'LR' : 'TD';
+    const out = [`flowchart ${dir}`];
+    let seq = 0;
+    const rootId = `N${seq++}`;
+    out.push(`    ${rootId}(["${rootTitle}"])`);
+    out.push(`    class ${rootId} mmRoot`);
+
+    const totalLinkedItems = sectionNodes.reduce((acc, s) => acc + s.items.filter((i) => i.link).length, 0)
+      + topItems.filter((i) => i.link).length;
+    const MAX_NODES = totalLinkedItems > 0 ? 44 : 28;
+    let emitted = 1;
+
+    if (sectionNodes.length > 0) {
+      const minLvl = Math.min(...sectionNodes.map((s) => s.level));
+      const stack = [{ level: minLvl - 1, id: rootId }];
+      const hasSubheadings = new Set();
+      for (let i = 0; i < sectionNodes.length - 1; i++) {
+        if (sectionNodes[i + 1].level > sectionNodes[i].level) {
+          hasSubheadings.add(i);
+        }
+      }
+
+      for (let i = 0; i < sectionNodes.length; i++) {
+        if (emitted >= MAX_NODES) {
+          const moreId = `N${seq++}`;
+          const rem = sectionNodes.length - i;
+          out.push(`    ${rootId} -.-> ${moreId}["+${rem} more section${rem === 1 ? '' : 's'}…"]`);
+          break;
+        }
+        const sec = sectionNodes[i];
+        while (stack.length > 1 && stack[stack.length - 1].level >= sec.level) {
+          stack.pop();
+        }
+        const parentId = stack[stack.length - 1].id;
+        const secId = `N${seq++}`;
+        emitted++;
+        const secLabel = _decorateLinkLabel(sec.text, sec.link);
+        out.push(`    ${parentId} --> ${secId}["${secLabel}"]`);
+        out.push(`    class ${secId} ${sec.link ? 'mmLink' : 'mmSec'}`);
+        if (sec.link) registerLink(secId, secLabel, sec.link);
+        stack.push({ level: sec.level, id: secId });
+
+        const linked = sec.items.filter((it) => it.link);
+        const tasks = sec.items.filter((it) => it.kind === 'task');
+        let itemsToRender = [];
+        if (linked.length > 0) {
+          itemsToRender = linked.slice(0, 12);
+        } else if (tasks.length > 0) {
+          itemsToRender = tasks.slice(0, 6);
+        } else if (!hasSubheadings.has(i)) {
+          itemsToRender = sec.items.slice(0, 3);
+        }
+
+        let prevTaskId = null;
+        for (const it of itemsToRender) {
+          if (emitted >= MAX_NODES) break;
+          const itId = `N${seq++}`;
+          emitted++;
+          const itLabel = _decorateLinkLabel(it.text, it.link);
+          if (it.kind === 'task' && !it.link) {
+            out.push(`    ${prevTaskId || secId} --> ${itId}("${itLabel}")`);
+            out.push(`    class ${itId} ${it.done ? 'mmDone' : 'mmItem'}`);
+            prevTaskId = itId;
+          } else if (it.link) {
+            out.push(`    ${secId} --> ${itId}(["${itLabel}"])`);
+            out.push(`    class ${itId} mmLink`);
+            registerLink(itId, itLabel, it.link);
+          } else {
+            out.push(`    ${secId} --> ${itId}("${itLabel}")`);
+            out.push(`    class ${itId} mmItem`);
+          }
+        }
+        if (linked.length > 12 && emitted < MAX_NODES) {
+          const extraId = `N${seq++}`;
+          emitted++;
+          out.push(`    ${secId} -.-> ${extraId}("+${linked.length - 12} more links…")`);
+        } else if (linked.length === 0 && tasks.length > 6 && emitted < MAX_NODES) {
+          const extraId = `N${seq++}`;
+          emitted++;
+          out.push(`    ${prevTaskId || secId} -.-> ${extraId}("+${tasks.length - 6} more steps…")`);
+        }
+      }
+    } else if (topItems.length > 0) {
+      let prevTaskId = null;
+      const allTasks = topItems.every((it) => it.kind === 'task' && !it.link);
+      for (const it of topItems.slice(0, 18)) {
+        const itId = `N${seq++}`;
+        const itLabel = _decorateLinkLabel(it.text, it.link);
+        if (allTasks) {
+          out.push(`    ${prevTaskId || rootId} --> ${itId}("${itLabel}")`);
+          prevTaskId = itId;
+        } else if (it.link) {
+          out.push(`    ${rootId} --> ${itId}(["${itLabel}"])`);
+          registerLink(itId, itLabel, it.link);
+        } else {
+          out.push(`    ${rootId} --> ${itId}("${itLabel}")`);
+        }
+        out.push(`    class ${itId} ${it.link ? 'mmLink' : (it.done ? 'mmDone' : 'mmItem')}`);
+      }
+    } else {
+      const emptyId = `N${seq++}`;
+      out.push(`    ${rootId} --> ${emptyId}("Empty Markdown file")`);
+    }
+
+    out.push('    classDef mmRoot stroke-width:2.5px,font-weight:bold');
+    out.push('    classDef mmSec stroke-width:1.5px');
+    out.push('    classDef mmDone stroke:#10b981,stroke-width:1.5px');
+    out.push('    classDef mmLink stroke:#38bdf8,stroke-width:2px');
+    out.push('    classDef mmItem stroke-dasharray: 0');
+
+    return {
+      title: `${rootTitle} (Structure)`,
+      code: out.join('\n'),
+      kind: `Flowchart (${dir})`,
+      autoGenerated: true,
+      layout: dir,
+      nodeLinks,
+      labelLinks,
+    };
+  }
+
+  function attachNodeLinkHandlers(containerEl, linkMap, onNavigate, labelLinkMap = null) {
+    if (!containerEl || typeof onNavigate !== 'function') return 0;
+    const svgEl = containerEl.tagName && containerEl.tagName.toLowerCase() === 'svg'
+      ? containerEl
+      : containerEl.querySelector('svg');
+    if (!svgEl) return 0;
+
+    const byId = linkMap && typeof linkMap === 'object' ? linkMap : {};
+    const byLabel = labelLinkMap && typeof labelLinkMap === 'object' ? labelLinkMap : {};
+    const hasIds = Object.keys(byId).length > 0;
+    const hasLabels = Object.keys(byLabel).length > 0;
+    if (!hasIds && !hasLabels) return 0;
+
+    const vp = containerEl.closest('.epv-mmd-viewport, .hecos-mmlb-viewport, .hecos-mermaid-viewport');
+    let bound = 0;
+
+    const nodes = svgEl.querySelectorAll('g.node, g.mindmap-node');
+    nodes.forEach((g) => {
+      if (g._hecosLinkBound) {
+        bound++;
+        return;
+      }
+      let matched = null;
+      const existingHref = g.getAttribute('data-hecos-href') || '';
+      if (existingHref && !/^javascript:/i.test(existingHref)) {
+        matched = {
+          href: existingHref,
+          label: existingHref,
+          isExternal: /^(?:https?:|mailto:|tel:)/i.test(existingHref),
+        };
+      }
+      if (!matched) {
+        const dataId = g.getAttribute('data-id') || '';
+        if (dataId && byId[dataId]) {
+          matched = byId[dataId];
+        }
+      }
+      if (!matched && g.id) {
+        // Mermaid v11 flowchart SVG IDs look like "hecos_mm_1_xxx-flowchart-N3-6" or "flowchart-N3-6"
+        const idMatch = g.id.match(/(?:^|-)flowchart-([A-Za-z_][A-Za-z0-9_.-]*)-\d+$/);
+        if (idMatch && byId[idMatch[1]]) {
+          matched = byId[idMatch[1]];
+        } else if (byId[g.id]) {
+          matched = byId[g.id];
+        }
+      }
+      if (!matched && hasLabels) {
+        const lblEl = g.querySelector('.nodeLabel, foreignObject, text');
+        const rawTxt = lblEl ? (lblEl.textContent || '') : (g.textContent || '');
+        const txt = rawTxt.replace(/\s+/g, ' ').trim().toLowerCase();
+        if (txt && byLabel[txt]) {
+          matched = byLabel[txt];
+        }
+      }
+      if (!matched) return;
+
+      bound++;
+      g._hecosLinkBound = true;
+      g.classList.add('hecos-mm-link-node');
+      g.setAttribute('data-hecos-href', matched.href);
+      g.setAttribute('role', 'link');
+      g.setAttribute('tabindex', '0');
+
+      const existingTitle = g.querySelector('title');
+      if (existingTitle) existingTitle.remove();
+      const titleEl = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+      titleEl.textContent = `${matched.isExternal ? 'Open URL' : 'Open document'}: ${matched.href}`;
+      g.insertBefore(titleEl, g.firstChild);
+
+      g.addEventListener('click', (ev) => {
+        if (vp && vp._hecosJustDraggedAt && (Date.now() - vp._hecosJustDraggedAt < 220)) {
+          return;
+        }
+        ev.preventDefault();
+        ev.stopPropagation();
+        onNavigate(matched, ev);
+      });
+      g.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter' || ev.key === ' ') {
+          ev.preventDefault();
+          ev.stopPropagation();
+          onNavigate(matched, ev);
+        }
+      });
+    });
+
+    return bound;
   }
 
   async function renderSvg(source, opts = {}) {
@@ -253,8 +1041,16 @@
             suppressErrorRendering: true,
             theme: themeCfg.theme,
             themeVariables: themeCfg.themeVariables,
-            flowchart: { htmlLabels, useMaxWidth: true },
-            sequence: { useMaxWidth: true },
+            themeCSS: themeCfg.themeCSS || '',
+            flowchart: { htmlLabels, useMaxWidth: false, nodeSpacing: 36, rankSpacing: 48, padding: 14 },
+            sequence: { useMaxWidth: false },
+            gantt: { useMaxWidth: false },
+            er: { useMaxWidth: false },
+            class: { useMaxWidth: false },
+            state: { useMaxWidth: false },
+            journey: { useMaxWidth: false },
+            mindmap: { useMaxWidth: false, padding: 16 },
+            fontSize: 15,
             fontFamily: 'Inter, Segoe UI, sans-serif',
           });
           await window.mermaid.parse(code);
@@ -262,86 +1058,279 @@
           const svg = rendered && rendered.svg ? rendered.svg : '';
           if (!svg) throw new Error('Mermaid returned empty SVG.');
           if (!opts.noCache) _cacheSet(cacheKey, svg);
-          resolve({ svg, theme: themeCfg.theme });
+          resolve({ svg, theme: themeCfg.theme, healed: false });
         } catch (err) {
+          // Non-destructive fallback: try auto-healing common LLM bracket typos without altering source file
+          if (opts.allowHeal !== false) {
+            const healedCode = healMermaidSyntax(code);
+            if (healedCode && healedCode !== code) {
+              try {
+                const id2 = `hecos_mm_${++_renderSeq}_${Date.now().toString(36)}`;
+                await window.mermaid.parse(healedCode);
+                const rendered2 = await window.mermaid.render(id2, healedCode);
+                const svg2 = rendered2 && rendered2.svg ? rendered2.svg : '';
+                if (svg2) {
+                  if (!opts.noCache) _cacheSet(cacheKey, svg2);
+                  resolve({ svg: svg2, theme: themeCfg.theme, healed: true, healedCode });
+                  return;
+                }
+              } catch (_) {}
+            }
+          }
           reject(err);
         }
       });
     });
   }
 
-  function _normalizeSvgElement(wrapEl) {
+  function normalizeSvgElement(wrapEl) {
     const svgEl = wrapEl ? wrapEl.querySelector('svg') : null;
     if (!svgEl) return null;
+    const dims = _extractSvgDimensions(svgEl);
+    const w = Math.max(120, Math.ceil(dims.width));
+    const h = Math.max(80, Math.ceil(dims.height));
     svgEl.removeAttribute('style');
-    svgEl.style.maxWidth = '100%';
-    svgEl.style.height = 'auto';
+    svgEl.setAttribute('width', String(w));
+    svgEl.setAttribute('height', String(h));
+    svgEl.style.width = `${w}px`;
+    svgEl.style.height = `${h}px`;
+    svgEl.style.maxWidth = 'none';
+    svgEl.style.maxHeight = 'none';
     svgEl.style.display = 'block';
+    svgEl.dataset.intrinsicW = String(w);
+    svgEl.dataset.intrinsicH = String(h);
     return svgEl;
   }
 
-  function _bindPanZoom(viewportEl, stageEl, zoomLabelEl, opts = {}) {
-    const st = { scale: 1, tx: 0, ty: 0, dragging: false, startX: 0, startY: 0 };
+  function _normalizeSvgElement(wrapEl) {
+    return normalizeSvgElement(wrapEl);
+  }
 
-    function applyTransform() {
-      stageEl.style.transform = `translate(${st.tx}px, ${st.ty}px) scale(${st.scale})`;
+  function _getStageContentSize(stageEl) {
+    const svgEl = stageEl ? stageEl.querySelector('svg') : null;
+    if (svgEl) {
+      const iw = parseFloat(svgEl.dataset.intrinsicW || '') || 0;
+      const ih = parseFloat(svgEl.dataset.intrinsicH || '') || 0;
+      if (iw > 0 && ih > 0) return { width: iw, height: ih };
+      const dims = _extractSvgDimensions(svgEl);
+      if (dims.width > 0 && dims.height > 0) return dims;
+    }
+    return {
+      width: Math.max(200, stageEl ? stageEl.scrollWidth : 400),
+      height: Math.max(120, stageEl ? stageEl.scrollHeight : 300),
+    };
+  }
+
+  function createPanZoomController(viewportEl, stageEl, zoomLabelEl, opts = {}) {
+    const MIN_SCALE = opts.minScale || 0.1;
+    const MAX_SCALE = opts.maxScale || 8.0;
+    const st = { scale: 1, tx: 20, ty: 20, pointerDown: false, dragging: false, downX: 0, downY: 0, startX: 0, startY: 0 };
+
+    function _clampScale(v) {
+      return Math.min(MAX_SCALE, Math.max(MIN_SCALE, Number(v.toFixed(3))));
+    }
+
+    function applyTransform(instant = false) {
+      if (instant) {
+        const prev = stageEl.style.transition;
+        stageEl.style.transition = 'none';
+        stageEl.style.transform = `translate(${Math.round(st.tx)}px, ${Math.round(st.ty)}px) scale(${st.scale})`;
+        void stageEl.offsetWidth;
+        stageEl.style.transition = prev;
+      } else {
+        stageEl.style.transform = `translate(${Math.round(st.tx)}px, ${Math.round(st.ty)}px) scale(${st.scale})`;
+      }
       if (zoomLabelEl) zoomLabelEl.textContent = `${Math.round(st.scale * 100)}%`;
     }
 
-    function setZoom(next) {
-      st.scale = Math.min(4, Math.max(0.25, Number(next.toFixed(2))));
-      applyTransform();
+    function zoomAt(nextScale, pivotX, pivotY) {
+      const clamped = _clampScale(nextScale);
+      const vpW = viewportEl.clientWidth || 600;
+      const vpH = viewportEl.clientHeight || 400;
+      const px = typeof pivotX === 'number' ? pivotX : vpW / 2;
+      const py = typeof pivotY === 'number' ? pivotY : vpH / 2;
+      const ratio = clamped / st.scale;
+      st.tx = px - (px - st.tx) * ratio;
+      st.ty = py - (py - st.ty) * ratio;
+      st.scale = clamped;
+      applyTransform(false);
     }
 
-    function resetView() {
-      st.scale = 1;
-      st.tx = 0;
-      st.ty = 0;
-      applyTransform();
+    function _getFirstNodeRelCenter(content) {
+      try {
+        const svgEl = stageEl.querySelector('svg');
+        const firstNode = svgEl ? svgEl.querySelector('.node') : null;
+        if (!svgEl || !firstNode || typeof firstNode.getBBox !== 'function') return null;
+        const vb = (svgEl.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+        const vbX = (vb.length === 4 && Number.isFinite(vb[0])) ? vb[0] : 0;
+        const vbY = (vb.length === 4 && Number.isFinite(vb[1])) ? vb[1] : 0;
+        const ctm = firstNode.getCTM && svgEl.getCTM ? svgEl.getCTM().inverse().multiply(firstNode.getCTM()) : null;
+        const bb = firstNode.getBBox();
+        const cx = ctm ? (ctm.a * (bb.x + bb.width / 2) + ctm.c * (bb.y + bb.height / 2) + ctm.e) : (bb.x + bb.width / 2);
+        const cy = ctm ? (ctm.b * (bb.x + bb.width / 2) + ctm.d * (bb.y + bb.height / 2) + ctm.f) : (bb.y + bb.height / 2);
+        const relX = (cx - vbX) / Math.max(1, content.width);
+        const relY = (cy - vbY) / Math.max(1, content.height);
+        if (Number.isFinite(relX) && Number.isFinite(relY)) {
+          return { x: cx - vbX, y: cy - vbY, relX, relY };
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    function _positionForScale(scale, preferStartNode, instant = true) {
+      const vpW = viewportEl.clientWidth || 600;
+      const vpH = viewportEl.clientHeight || 400;
+      const content = _getStageContentSize(stageEl);
+      const scaledW = content.width * scale;
+      const scaledH = content.height * scale;
+      const pad = 24;
+      st.scale = _clampScale(scale);
+
+      if (scaledW + pad * 2 <= vpW) {
+        st.tx = (vpW - scaledW) / 2;
+      } else {
+        st.tx = pad;
+      }
+
+      if (scaledH + pad * 2 <= vpH) {
+        st.ty = (vpH - scaledH) / 2;
+      } else if (preferStartNode) {
+        const first = _getFirstNodeRelCenter(content);
+        if (first && first.relY > 0.28 && first.relY < 0.72) {
+          // Left-to-Right tree: center viewport vertically on the Root node!
+          st.ty = vpH / 2 - first.y * st.scale;
+        } else {
+          st.ty = pad;
+        }
+      } else {
+        st.ty = Math.min(pad, (vpH - scaledH) / 2);
+      }
+      applyTransform(instant);
+    }
+
+    function fitAll() {
+      const vpW = viewportEl.clientWidth || 0;
+      const vpH = viewportEl.clientHeight || 0;
+      if (vpW < 40 || vpH < 40) {
+        _positionForScale(1, true, true);
+        return;
+      }
+      const content = _getStageContentSize(stageEl);
+      const pad = 28;
+      const fitScale = Math.min((vpW - pad * 2) / content.width, (vpH - pad * 2) / content.height);
+      const targetScale = _clampScale(Math.min(1.25, fitScale));
+      _positionForScale(targetScale, false, true);
+    }
+
+    function fitReadable() {
+      const vpW = viewportEl.clientWidth || 0;
+      const vpH = viewportEl.clientHeight || 0;
+      if (vpW < 40 || vpH < 40) {
+        _positionForScale(1, true, true);
+        return;
+      }
+      const content = _getStageContentSize(stageEl);
+      const pad = 24;
+      const availW = Math.max(120, vpW - pad * 2);
+      const availH = Math.max(120, vpH - pad * 2);
+      const fitScale = Math.min(availW / content.width, availH / content.height);
+
+      // Entire diagram fits comfortably at readable size -> center cleanly
+      if (fitScale >= 0.85) {
+        const target = _clampScale(Math.min(1.25, fitScale));
+        _positionForScale(target, false, true);
+        return;
+      }
+
+      // Tall narrow diagram (e.g. vertical flowchart): scale up to readable width & anchor top
+      if (content.width <= availW) {
+        const target = _clampScale(Math.min(1.25, availW / content.width));
+        _positionForScale(target, true, true);
+        return;
+      }
+
+      // Wide or large diagram: open at crisp 100% native scale anchored on the Root/Start node
+      const heightFit = availH / content.height;
+      const readableScale = _clampScale(Math.max(1.0, Math.min(1.15, heightFit)));
+      _positionForScale(readableScale, true, true);
+    }
+
+    function resetTo100() {
+      _positionForScale(1.0, true, true);
     }
 
     viewportEl.addEventListener('pointerdown', (ev) => {
       if (ev.button !== 0 || ev.target.closest('button, a')) return;
-      st.dragging = true;
+      st.pointerDown = true;
+      st.dragging = false;
+      st.downX = ev.clientX;
+      st.downY = ev.clientY;
       st.startX = ev.clientX - st.tx;
       st.startY = ev.clientY - st.ty;
-      viewportEl.classList.add('is-dragging');
-      stageEl.classList.add('is-dragging');
-      try { viewportEl.setPointerCapture(ev.pointerId); } catch (_) {}
     });
 
     viewportEl.addEventListener('pointermove', (ev) => {
-      if (!st.dragging) return;
+      if (!st.pointerDown) return;
+      if (!st.dragging) {
+        if (Math.hypot(ev.clientX - st.downX, ev.clientY - st.downY) < 5) return;
+        st.dragging = true;
+        viewportEl.classList.add('is-dragging');
+        stageEl.classList.add('is-dragging');
+        try { viewportEl.setPointerCapture(ev.pointerId); } catch (_) {}
+      }
       st.tx = ev.clientX - st.startX;
       st.ty = ev.clientY - st.startY;
-      applyTransform();
+      applyTransform(false);
     });
 
     function endDrag(ev) {
-      if (!st.dragging) return;
+      if (!st.pointerDown) return;
+      const wasDragging = st.dragging;
+      st.pointerDown = false;
       st.dragging = false;
-      viewportEl.classList.remove('is-dragging');
-      stageEl.classList.remove('is-dragging');
-      try { viewportEl.releasePointerCapture(ev.pointerId); } catch (_) {}
+      if (wasDragging) {
+        viewportEl._hecosJustDraggedAt = Date.now();
+        viewportEl.classList.remove('is-dragging');
+        stageEl.classList.remove('is-dragging');
+        try { viewportEl.releasePointerCapture(ev.pointerId); } catch (_) {}
+      }
     }
 
     viewportEl.addEventListener('pointerup', endDrag);
     viewportEl.addEventListener('pointercancel', endDrag);
-    viewportEl.addEventListener('dblclick', () => resetView());
+    viewportEl.addEventListener('dblclick', (ev) => {
+      if (ev.target && ev.target.closest && ev.target.closest('.hecos-mm-link-node')) return;
+      resetTo100();
+    });
 
     viewportEl.addEventListener('wheel', (ev) => {
       if (!opts.alwaysWheel && !ev.ctrlKey && !ev.metaKey) return;
       ev.preventDefault();
-      const delta = ev.deltaY < 0 ? 0.12 : -0.12;
-      setZoom(st.scale + delta);
+      if (opts.alwaysWheel && ev.shiftKey) {
+        st.tx -= ev.deltaY;
+        applyTransform();
+        return;
+      }
+      const rect = viewportEl.getBoundingClientRect();
+      const mx = ev.clientX - rect.left;
+      const my = ev.clientY - rect.top;
+      const factor = ev.deltaY < 0 ? 1.16 : (1 / 1.16);
+      zoomAt(st.scale * factor, mx, my);
     }, { passive: false });
 
     return {
-      zoomIn: () => setZoom(st.scale + 0.15),
-      zoomOut: () => setZoom(st.scale - 0.15),
-      resetView,
+      zoomIn: () => zoomAt(st.scale * 1.25),
+      zoomOut: () => zoomAt(st.scale / 1.25),
+      fitAll,
+      fitReadable,
+      resetView: resetTo100,
+      resetTo100,
       getState: () => ({ ...st }),
     };
+  }
+
+  function _bindPanZoom(viewportEl, stageEl, zoomLabelEl, opts = {}) {
+    return createPanZoomController(viewportEl, stageEl, zoomLabelEl, opts);
   }
 
   function _extractSvgDimensions(svgEl) {
@@ -453,20 +1442,25 @@
     lb.innerHTML = `
       <div class="hecos-mmlb-topbar">
         <div class="hecos-mermaid-title-group">
+          <button type="button" class="hecos-mm-btn" id="hecos-mmlb-back" style="display:none;" title="Go back to previous document"><i class="fas fa-arrow-left"></i> Back</button>
           <span class="hecos-mermaid-badge"><i class="fas fa-project-diagram"></i> <span id="hecos-mmlb-kind">Mermaid Diagram</span></span>
         </div>
         <div class="hecos-mermaid-controls">
           <button type="button" class="hecos-mm-btn" id="hecos-mmlb-zout" title="Zoom out"><i class="fas fa-minus"></i></button>
-          <button type="button" class="hecos-mm-btn hecos-mm-zoom-label" id="hecos-mmlb-zreset" title="Reset view (100%)">100%</button>
-          <button type="button" class="hecos-mm-btn" id="hecos-mmlb-zin" title="Zoom in"><i class="fas fa-plus"></i></button>
+          <button type="button" class="hecos-mm-btn hecos-mm-zoom-label" id="hecos-mmlb-zreset" title="Reset to crisp 100% (1:1)">100%</button>
+          <button type="button" class="hecos-mm-btn" id="hecos-mmlb-zin" title="Zoom in (up to 800%)"><i class="fas fa-plus"></i></button>
+          <button type="button" class="hecos-mm-btn" id="hecos-mmlb-fit" title="Fit entire diagram in screen"><i class="fas fa-compress-arrows-alt"></i> Fit</button>
+          <button type="button" class="hecos-mm-btn" id="hecos-mmlb-copy" title="Copy Mermaid code"><i class="fas fa-copy"></i></button>
           <button type="button" class="hecos-mm-btn" id="hecos-mmlb-svg" title="Download SVG"><i class="fas fa-download"></i> SVG</button>
           <button type="button" class="hecos-mm-btn" id="hecos-mmlb-png" title="Download PNG"><i class="fas fa-image"></i> PNG</button>
-          <button type="button" class="hecos-mm-btn" id="hecos-mmlb-close" title="Close (Esc)"><i class="fas fa-times"></i></button>
+          <button type="button" class="hecos-mm-btn" id="hecos-mmlb-close" title="Close Full View (Esc)"><i class="fas fa-times"></i></button>
         </div>
       </div>
+      <div class="hecos-mmlb-subbar" id="hecos-mmlb-subbar" style="display:none;"></div>
       <div class="hecos-mmlb-viewport" id="hecos-mmlb-viewport">
         <div class="hecos-mmlb-stage" id="hecos-mmlb-stage"></div>
       </div>
+      <div class="hecos-mmlb-status" id="hecos-mmlb-status" style="display:none;"></div>
     `;
     document.body.appendChild(lb);
 
@@ -480,13 +1474,18 @@
       stage,
       panZoom,
       source: '',
+      fileStem: 'hecos-diagram',
     };
 
     document.getElementById('hecos-mmlb-zout').onclick = () => panZoom.zoomOut();
-    document.getElementById('hecos-mmlb-zreset').onclick = () => panZoom.resetView();
+    document.getElementById('hecos-mmlb-zreset').onclick = () => panZoom.resetTo100();
     document.getElementById('hecos-mmlb-zin').onclick = () => panZoom.zoomIn();
-    document.getElementById('hecos-mmlb-svg').onclick = () => exportSvg(stage.querySelector('svg'), 'hecos-diagram');
-    document.getElementById('hecos-mmlb-png').onclick = () => exportPng(_lightboxState.source, stage.querySelector('svg'), 'hecos-diagram');
+    document.getElementById('hecos-mmlb-fit').onclick = () => panZoom.fitAll();
+    document.getElementById('hecos-mmlb-copy').onclick = (ev) => {
+      if (_lightboxState.source) _copyText(_lightboxState.source, ev.currentTarget);
+    };
+    document.getElementById('hecos-mmlb-svg').onclick = () => exportSvg(stage.querySelector('svg'), _lightboxState.fileStem || 'hecos-diagram');
+    document.getElementById('hecos-mmlb-png').onclick = () => exportPng(_lightboxState.source, stage.querySelector('svg'), _lightboxState.fileStem || 'hecos-diagram');
     document.getElementById('hecos-mmlb-close').onclick = () => lb.classList.remove('is-open');
     document.addEventListener('keydown', (ev) => {
       if (ev.key === 'Escape' && lb.classList.contains('is-open')) {
@@ -496,14 +1495,88 @@
     return lb;
   }
 
-  function openFullscreen(source, svgHtml, kindLabel) {
+  function _applyLightboxContent(source, svgHtml, kindLabel, opts = {}) {
     const lb = _ensureLightbox();
     _lightboxState.source = source || '';
+    _lightboxState.fileStem = opts.fileStem || 'hecos-diagram';
+
     const kindEl = document.getElementById('hecos-mmlb-kind');
     if (kindEl) kindEl.textContent = kindLabel || 'Mermaid Diagram';
-    _lightboxState.stage.innerHTML = svgHtml || '';
-    _lightboxState.panZoom.resetView();
+
+    const subbarEl = document.getElementById('hecos-mmlb-subbar');
+    if (subbarEl) {
+      if (opts.subbarHtml) {
+        subbarEl.innerHTML = opts.subbarHtml;
+        subbarEl.style.display = 'flex';
+        if (typeof opts.onMountSubbar === 'function') {
+          opts.onMountSubbar(subbarEl);
+        }
+      } else {
+        subbarEl.innerHTML = '';
+        subbarEl.style.display = 'none';
+      }
+    }
+
+    const statusEl = document.getElementById('hecos-mmlb-status');
+    if (statusEl) {
+      if (opts.statusText) {
+        statusEl.style.display = 'flex';
+        statusEl.className = `hecos-mmlb-status is-${opts.statusKind || 'ok'}`;
+        statusEl.innerHTML = opts.statusKind === 'warn'
+          ? `<i class="fas fa-exclamation-triangle"></i> <span>${_escHtml(opts.statusText)}</span>`
+          : `<i class="fas fa-check-circle"></i> <span>${_escHtml(opts.statusText)}</span>`;
+      } else {
+        statusEl.style.display = 'none';
+        statusEl.textContent = '';
+      }
+    }
+
+    const backBtn = document.getElementById('hecos-mmlb-back');
+    if (backBtn) {
+      if (opts.canGoBack && typeof opts.onGoBack === 'function') {
+        backBtn.style.display = 'inline-flex';
+        backBtn.onclick = () => opts.onGoBack();
+      } else {
+        backBtn.style.display = 'none';
+        backBtn.onclick = null;
+      }
+    }
+
+    if (svgHtml) {
+      _lightboxState.stage.innerHTML = svgHtml;
+      normalizeSvgElement(_lightboxState.stage);
+      if ((opts.nodeLinks || opts.labelLinks) && typeof opts.onNodeLinkClick === 'function') {
+        attachNodeLinkHandlers(_lightboxState.stage, opts.nodeLinks, opts.onNodeLinkClick, opts.labelLinks);
+      }
+    } else {
+      _lightboxState.stage.innerHTML = `<div class="hecos-mmlb-empty">${opts.emptyHtml || 'No diagram content to display.'}</div>`;
+    }
+    return lb;
+  }
+
+  function isFullscreenOpen() {
+    const lb = document.getElementById('hecos-mermaid-lightbox');
+    return Boolean(lb && lb.classList.contains('is-open'));
+  }
+
+  function closeFullscreen() {
+    const lb = document.getElementById('hecos-mermaid-lightbox');
+    if (lb) lb.classList.remove('is-open');
+  }
+
+  function openFullscreen(source, svgHtml, kindLabel, opts = {}) {
+    const lb = _applyLightboxContent(source, svgHtml, kindLabel, opts);
     lb.classList.add('is-open');
+    requestAnimationFrame(() => _lightboxState.panZoom.fitReadable());
+  }
+
+  function updateFullscreenIfOpen(source, svgHtml, kindLabel, opts = {}) {
+    if (!isFullscreenOpen()) return false;
+    _applyLightboxContent(source, svgHtml, kindLabel, opts);
+    if (opts.reframe !== false) {
+      requestAnimationFrame(() => _lightboxState.panZoom.fitReadable());
+    }
+    return true;
   }
 
   async function _copyText(text, btn) {
@@ -549,8 +1622,9 @@
             <button type="button" class="hecos-mm-btn" data-mm-mode="code">Code</button>
           </div>
           <button type="button" class="hecos-mm-btn" data-mm-act="zout" title="Zoom out"><i class="fas fa-minus"></i></button>
-          <button type="button" class="hecos-mm-btn hecos-mm-zoom-label" data-mm-act="zreset" title="Reset zoom (Ctrl+Wheel to zoom, drag to pan)">100%</button>
-          <button type="button" class="hecos-mm-btn" data-mm-act="zin" title="Zoom in"><i class="fas fa-plus"></i></button>
+          <button type="button" class="hecos-mm-btn hecos-mm-zoom-label" data-mm-act="zreset" title="Reset to crisp 100% (Ctrl+Wheel to zoom, drag to pan)">100%</button>
+          <button type="button" class="hecos-mm-btn" data-mm-act="zin" title="Zoom in (up to 800%)"><i class="fas fa-plus"></i></button>
+          <button type="button" class="hecos-mm-btn" data-mm-act="fit" title="Fit entire diagram"><i class="fas fa-compress-arrows-alt"></i></button>
           <button type="button" class="hecos-mm-btn" data-mm-act="expand" title="Fullscreen"><i class="fas fa-expand-alt"></i></button>
           <button type="button" class="hecos-mm-btn" data-mm-act="svg" title="Download SVG"><i class="fas fa-download"></i> SVG</button>
           <button type="button" class="hecos-mm-btn" data-mm-act="png" title="Download PNG"><i class="fas fa-image"></i> PNG</button>
@@ -582,12 +1656,21 @@
     });
 
     card.querySelector('[data-mm-act="zout"]').onclick = () => panZoom.zoomOut();
-    card.querySelector('[data-mm-act="zreset"]').onclick = () => panZoom.resetView();
+    card.querySelector('[data-mm-act="zreset"]').onclick = () => panZoom.resetTo100();
     card.querySelector('[data-mm-act="zin"]').onclick = () => panZoom.zoomIn();
+    card.querySelector('[data-mm-act="fit"]').onclick = () => panZoom.fitAll();
     card.querySelector('[data-mm-act="copy"]').onclick = (e) => _copyText(card._hecosMermaidSource, e.currentTarget);
     card.querySelector('[data-mm-act="svg"]').onclick = () => exportSvg(svgWrap.querySelector('svg'), 'mermaid-diagram');
     card.querySelector('[data-mm-act="png"]').onclick = () => exportPng(card._hecosMermaidSource, svgWrap.querySelector('svg'), 'mermaid-diagram');
     card.querySelector('[data-mm-act="expand"]').onclick = () => openFullscreen(card._hecosMermaidSource, svgWrap.innerHTML, kindLabel);
+
+    function _sizeCardViewport(svgEl) {
+      if (!svgEl || !vp) return;
+      const ih = parseFloat(svgEl.dataset.intrinsicH || '') || 320;
+      const targetH = Math.max(220, Math.min(520, Math.ceil(ih + 56)));
+      vp.style.height = `${targetH}px`;
+      requestAnimationFrame(() => panZoom.fitReadable());
+    }
 
     card._hecosRenderNow = async (overrideCode, renderOpts = {}) => {
       const nextCode = overrideCode !== undefined ? String(overrideCode || '').trim() : card._hecosMermaidSource;
@@ -612,7 +1695,8 @@
         : null;
       if (cachedSvg) {
         svgWrap.innerHTML = cachedSvg;
-        _normalizeSvgElement(svgWrap);
+        const svgEl = _normalizeSvgElement(svgWrap);
+        _sizeCardViewport(svgEl);
         statusEl.className = 'hecos-mermaid-status';
         statusEl.textContent = '';
         if (!renderOpts.keepMode) {
@@ -627,7 +1711,8 @@
         const res = await renderSvg(nextCode, { theme: renderOpts.theme || opts.theme, noCache: renderOpts.noCache });
         if (!card.isConnected) return;
         svgWrap.innerHTML = res.svg;
-        _normalizeSvgElement(svgWrap);
+        const svgEl = _normalizeSvgElement(svgWrap);
+        _sizeCardViewport(svgEl);
         statusEl.className = 'hecos-mermaid-status';
         statusEl.textContent = '';
         if (!renderOpts.keepMode) {
@@ -715,10 +1800,21 @@
     ensureAssets,
     resolveThemeConfig,
     detectDiagramType,
+    healMermaidSyntax,
+    extractRawMermaidDocument,
+    extractDiagramsFromMarkdown,
+    extractExplicitNodeLinks,
+    buildMarkdownStructureDiagram,
+    attachNodeLinkHandlers,
+    normalizeSvgElement,
+    createPanZoomController,
     renderSvg,
     createInteractiveCard,
     renderInContainer,
     openFullscreen,
+    updateFullscreenIfOpen,
+    isFullscreenOpen,
+    closeFullscreen,
     exportSvg,
     exportPng,
     observeThemeChanges,

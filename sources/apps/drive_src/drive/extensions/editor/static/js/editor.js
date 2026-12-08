@@ -431,6 +431,14 @@ function _activateTab(norm) {
   if (typeof _updateConflictBanner === 'function') _updateConflictBanner(tab);
   if (typeof _applyInlineDiffDecorations === 'function') _applyInlineDiffDecorations(tab);
   window.dispatchEvent(new CustomEvent('hecos-ide-tab-changed', { detail: tab }));
+  if (window.parent && window.parent !== window) {
+    try {
+      window.parent.postMessage(
+        { type: 'hecos-editor-active-file', path: tab.path, name: tab.name },
+        window.location.origin
+      );
+    } catch (_) {}
+  }
 }
 
 function _syncTitleAndNav(tab) {

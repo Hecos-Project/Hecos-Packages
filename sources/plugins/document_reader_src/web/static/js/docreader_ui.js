@@ -1687,6 +1687,28 @@
     }
 
     let _docreaderMermaidLoadPromise = null;
+    function _rebindMermaidSentenceElements(articleBody) {
+        const STATE = _getState();
+        if (!articleBody || !Array.isArray(STATE.sentences)) return;
+        const cards = Array.from(articleBody.querySelectorAll('.hecos-mermaid-card'));
+        if (!cards.length) return;
+        let cardCursor = 0;
+        STATE.sentences.forEach((s) => {
+            if (!s || !s.isCodeBlock) return;
+            const lang = String(s.codeLang || '').toLowerCase();
+            if ((lang === 'mermaid' || lang === 'mmd') && (!s.el || !s.el.isConnected) && cardCursor < cards.length) {
+                const card = cards[cardCursor++];
+                card.classList.add('docreader-sentence');
+                card.dataset.sentenceIdx = s.el ? s.el.dataset.sentenceIdx : '';
+                s.el = card;
+                const kind = card.querySelector('.hecos-mermaid-kind')?.textContent || 'Mermaid';
+                if ((STATE.codeBlockMode || 'announce') === 'announce') {
+                    s.speechText = `Mermaid diagram: ${kind}.`;
+                }
+            }
+        });
+    }
+
     async function _renderMermaidInArticle(articleBody) {
         if (!articleBody) return;
         const hasMermaidBlock = Boolean(
@@ -1695,6 +1717,7 @@
         if (!hasMermaidBlock) return;
         if (window.HecosMermaid && typeof window.HecosMermaid.renderInContainer === 'function') {
             await window.HecosMermaid.renderInContainer(articleBody, { streaming: false });
+            _rebindMermaidSentenceElements(articleBody);
             return;
         }
         if (window.HECOS_MERMAID_AVAILABLE === false) return;
@@ -1708,7 +1731,7 @@
                     if (!window.HECOS_MERMAID_AVAILABLE) return false;
                     await new Promise((resolve) => {
                         const s = document.createElement('script');
-                        s.src = '/assets/vendor/mermaid/hecos_mermaid.js?v=1';
+                        s.src = '/assets/vendor/mermaid/hecos_mermaid.js?v=6';
                         s.onload = () => resolve(true);
                         s.onerror = () => resolve(false);
                         document.head.appendChild(s);
@@ -1722,6 +1745,7 @@
         const ok = await _docreaderMermaidLoadPromise;
         if (ok && window.HecosMermaid && typeof window.HecosMermaid.renderInContainer === 'function') {
             await window.HecosMermaid.renderInContainer(articleBody, { streaming: false });
+            _rebindMermaidSentenceElements(articleBody);
         }
     }
 

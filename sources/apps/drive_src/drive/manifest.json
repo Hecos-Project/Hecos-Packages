@@ -2,7 +2,7 @@
   "tag": "DRIVE",
   "display_name": "Hecos Drive",
   "description": "Native file manager and editor for Hecos. Provides Web UI interface to browse, upload, download, and edit files on the server.",
-  "version": "1.5.2",
+  "version": "1.5.3",
   "author": "Hecos Team",
   "lazy_load": false,
   "is_class_based": false,

@@ -358,7 +358,7 @@ def info() -> Dict[str, Any]:
         "id": "mermaid_diagrams",
         "tag": TAG,
         "name": "Mermaid Diagrams",
-        "version": "1.1.0",
+        "version": "1.2.0",
         "description": tools.desc,
         "mermaid_version": "11.17.2",
         "routing_instructions": tools.routing_instructions,

@@ -922,9 +922,9 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
   background: var(--accent, #6c8cff);
 }
 #editor-live-preview {
-  width: 44%;
-  min-width: 260px;
-  max-width: 72vw;
+  width: 50%;
+  min-width: 300px;
+  max-width: 82vw;
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
@@ -969,6 +969,35 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
   font-size: 11px;
   font-family: inherit;
 }
+#mermaid-preview-btn.is-active {
+  background: rgba(var(--accent-rgb, 108, 140, 255), 0.22);
+  border-color: var(--accent, #6c8cff);
+  color: var(--text, #f8fafc);
+}
+.epv-subbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--border, #252b46);
+  background: rgba(var(--accent-rgb, 108, 140, 255), 0.05);
+  font-size: 11px;
+}
+.epv-subbar-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted, #94a3b8);
+  font-size: 11px;
+}
+.epv-subbar-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
 .epv-body {
   flex: 1;
   min-height: 0;
@@ -979,29 +1008,38 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
   background: var(--bg, #0d0f18);
 }
 .epv-mmd-viewport {
+  position: relative;
   flex: 1;
   min-height: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   overflow: hidden;
   cursor: grab;
   background-image: radial-gradient(rgba(var(--accent-rgb, 108, 140, 255), 0.13) 1px, transparent 1px);
   background-size: 18px 18px;
+  user-select: none;
 }
 .epv-mmd-viewport.is-dragging {
   cursor: grabbing;
 }
 .epv-mmd-stage {
-  transform-origin: center center;
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
   transition: transform 0.06s ease-out;
-  padding: 20px;
-  max-width: 100%;
+  display: inline-block;
+  max-width: none;
+}
+.epv-mmd-stage.is-dragging {
+  transition: none;
+}
+.epv-mmd-svg-wrap {
+  display: inline-block;
+  max-width: none;
 }
 .epv-mmd-svg-wrap svg {
   display: block;
-  max-width: 100%;
-  height: auto;
+  max-width: none !important;
+  max-height: none !important;
 }
 .epv-empty {
   font-size: 12.5px;

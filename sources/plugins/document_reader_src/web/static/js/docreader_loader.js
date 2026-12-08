@@ -213,6 +213,40 @@
         });
     }
 
+    function _maybeFenceRawMermaidMarkdown(rawText, forceMermaidLang) {
+        const txt = String(rawText || '');
+        if (!txt.trim() || /(?:```|~~~)\s*(?:mermaid|mmd)\b/i.test(txt)) {
+            return txt;
+        }
+        if (forceMermaidLang && !/^\s*(?:```|~~~)/m.test(txt)) {
+            return '```mermaid\n' + txt.trim() + '\n```';
+        }
+        if (window.HecosMermaid && typeof window.HecosMermaid.extractRawMermaidDocument === 'function') {
+            const det = window.HecosMermaid.extractRawMermaidDocument(txt);
+            if (det && det.code) {
+                const headingPrefix = det.title && txt.trim().startsWith('#') ? `# ${det.title}\n\n` : '';
+                return `${headingPrefix}\`\`\`mermaid\n${det.code}\n\`\`\``;
+            }
+            return txt;
+        }
+        // Lightweight fallback check when HecosMermaid is lazy-loaded later by DocReaderUI
+        let body = txt.replace(/^---[ \t]*\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/, '').trim();
+        let leadTitle = '';
+        const hm = body.match(/^(#\s+[^\r\n]+)\r?\n+([\s\S]+)$/);
+        if (hm) {
+            leadTitle = hm[1].trim();
+            body = hm[2].trim();
+        }
+        const active = body.split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('%%'));
+        if (!active.length) return txt;
+        const first = active[0];
+        const isRawMmd = /^(?:sequenceDiagram|classDiagram|stateDiagram(?:-v2)?|erDiagram|gitGraph|quadrantChart|requirementDiagram|xychart-beta|sankey-beta|block-beta|architecture-beta|packet-beta|C4Context|C4Container|C4Component|C4Dynamic|C4Deployment)\b/i.test(first)
+            || (/^(?:flowchart|graph)(?:\s+(?:TB|TD|BT|RL|LR))?\s*;?\s*$/i.test(first) && active.length >= 2)
+            || (/^(?:mindmap|gantt|timeline|journey|kanban)\s*$/i.test(first) && active.length >= 2);
+        if (!isRawMmd) return txt;
+        return (leadTitle ? `${leadTitle}\n\n` : '') + '```mermaid\n' + body + '\n```';
+    }
+
     // ── Markdown Renderer (GFM via marked + GitHub Alerts + relative media + hljs) ──
     function renderMarkdownToHtml(markdownText, rawFilePath) {
         const basePath = rawFilePath ? rawFilePath.replace(/\\/g, '/').replace(/\/[^/]*$/, '/') : '';
@@ -508,9 +542,7 @@
 
             if (docType === 'md') {
                 const rawMd = inspectData.content || '';
-                const mdInput = (STATE.language === 'mermaid' && !/^\s*```/m.test(rawMd))
-                    ? '```mermaid\n' + rawMd + '\n```'
-                    : rawMd;
+                const mdInput = _maybeFenceRawMermaidMarkdown(rawMd, STATE.language === 'mermaid');
                 const htmlContent = renderMarkdownToHtml(mdInput, STATE.currentPath);
                 return {
                     docType: 'md',
@@ -594,10 +626,11 @@
             };
         }
         if (ext === 'md' || ext === 'markdown') {
+            const mdInput = _maybeFenceRawMermaidMarkdown(text, false);
             return {
                 docType: 'md',
                 rawText: text,
-                pages: [{ pageNum: 1, text, htmlContent: renderMarkdownToHtml(text, cleanFile) }]
+                pages: [{ pageNum: 1, text, htmlContent: renderMarkdownToHtml(mdInput, cleanFile) }]
             };
         }
         if (ext === 'html' || ext === 'htm') {

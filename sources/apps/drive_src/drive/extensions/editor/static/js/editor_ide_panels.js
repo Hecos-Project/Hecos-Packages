@@ -764,6 +764,13 @@
           hm.style.display = 'none';
           return;
         }
+        const mmLb = document.getElementById('hecos-mermaid-lightbox');
+        if (mmLb && mmLb.classList.contains('is-open')) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          mmLb.classList.remove('is-open');
+          return;
+        }
         // Only dismiss embedded chat modal window when no Monaco inner widget/selection owns Escape
         const isEmbedded = window.parent && window.parent !== window && /(?:\?|&)embed=1(?:&|$)/.test(window.location.search || '');
         if (isEmbedded && !_hasActiveMonacoWidget()) {
