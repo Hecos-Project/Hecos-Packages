@@ -3,7 +3,7 @@
     "display_name": "Net Search",
     "name": "Net Search",
     "description": "Hecos Net Search & Intelligence System App. Privacy-preserving ClearWeb multi-engine meta-search, Tor DarkWeb (.onion) hidden services, OSINT identity lookup, media discovery, and deep file hunting.",
-    "version": "1.3.4",
+    "version": "1.3.5",
     "author": "Antonio Meloni",
     "lazy_load": false,
     "is_class_based": true,

@@ -59,14 +59,13 @@ def register_copilot_routes(app, logger=None):
     log.info("[DeepSearch] Registering AI Copilot routes...")
     session_store = get_session_store()
 
-    # Ensure PresenterEngine is only started if explicitly enabled in presenter.yaml
+    # Ensure PresenterEngine is started whenever any channel (notifications or commentary) is active
     try:
         from hecos.modules.web_ui.extensions.presenter.config.store import load_presenter_config
+        from hecos.modules.web_ui.extensions.presenter.config.schema import should_engine_run
         from hecos.modules.web_ui.extensions.presenter.engine import get_engine
         _p_cfg = load_presenter_config()
-        if getattr(_p_cfg, "enabled", False) and (
-            getattr(_p_cfg, "commentary_on_messages", False) or getattr(_p_cfg, "commentary_on_search", False)
-        ):
+        if should_engine_run(_p_cfg):
             get_engine().start()
             log.info("[DeepSearch] PresenterEngine started and subscribed.")
         else:
