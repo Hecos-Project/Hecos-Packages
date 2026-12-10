@@ -55,10 +55,10 @@ def parse_arp_output(raw_text: str) -> List[Dict[str, str]]:
         mac = normalize_mac(m.group(2))
         if _is_ignorable_mac(mac):
             continue
-        # Ignore link-local/multicast IPs (224.0.0.0 - 255.255.255.255)
+        # Ignore link-local/multicast/loopback/APIPA IPs (224.0.0.0 - 255.255.255.255, 169.254.*, 127.*)
         try:
             first_ip = int(ip.split(".")[0])
-            if first_ip >= 224 or ip.endswith(".255"):
+            if first_ip >= 224 or first_ip == 127 or ip.startswith("169.254.") or ip.endswith(".255"):
                 continue
         except Exception:
             continue
@@ -73,12 +73,15 @@ class LanArpGuard:
         self,
         trusted_macs: Optional[List[str]] = None,
         auto_trust_initial_lan: bool = True,
+        re_alert_cooldown_sec: float = 600.0,
     ) -> None:
         self._lock = threading.RLock()
         self._trusted_macs: Set[str] = {normalize_mac(m) for m in (trusted_macs or []) if m}
         self._auto_trust_initial = bool(auto_trust_initial_lan)
+        self._re_alert_cooldown_sec = max(0.0, float(re_alert_cooldown_sec))
         self._initialized = False
         self._alerted_macs: Set[str] = set()
+        self._last_alert_ts_by_mac: Dict[str, float] = {}
         self._devices: Dict[str, Dict[str, Any]] = {}
 
     def configure(
@@ -158,7 +161,11 @@ class LanArpGuard:
                 }
 
                 if not is_trusted and mac not in self._alerted_macs:
+                    last_alert = self._last_alert_ts_by_mac.get(mac, 0.0)
+                    if last_alert > 0.0 and (now - last_alert) < self._re_alert_cooldown_sec:
+                        continue
                     self._alerted_macs.add(mac)
+                    self._last_alert_ts_by_mac[mac] = now
                     new_unknowns.append({"ip": ip, "mac": mac})
 
             self._initialized = True

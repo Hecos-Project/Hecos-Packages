@@ -27,7 +27,7 @@ version = "2.4.3"
 screenshots = [
     "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/sources/plugins/messenger_src/preview_1.png",
 ]
-signature = "DTKBUX1j61qzeeppY3RekdvWikMI9hk6z5UrjuqdxW03awJMyIIiKeo6aJfSVbb0lfd22lmSEjaAmAb6O6IyCQ=="
+signature = "Yw8juHrYxTgiv0Yyq8x9W/s6x6zdWJ8PHaSZu9+kg53ZPTe1ZmmD+Bm0g4lmRM+509hvzHt3Aau97IrBX8rPBQ=="
 
 [capabilities]
 llm_tools = [
@@ -254,9 +254,14 @@ description = "Optional platform to check ('whatsapp' or 'telegram'). Omit to ch
 "providers/telegram/__init__.py" = "790722aeea9debaac689f212bf77efb0a520ea3e129cfca379c7c6bc3d81bcbd"
 "providers/whatsapp/cdp_worker.py" = "139e071b64f482b7fc7b55c15be732fc6412bddf4cb06d377c317eb46a0be501"
 "providers/whatsapp/config.py" = "8c370e56309b1662a1c5c0f48072596bb1b06da258aabe96ab671636e8222fe6"
-"providers/whatsapp/dom_driver.py" = "f5129c09560b22aaae6db12f914ba2b32e0743f0d688ec9bf7b4b236f8222f86"
+"providers/whatsapp/dom_driver.py" = "cee068eb12e7a8cc1e98e1360481e66157568a878097f12f657a355fdbeceb96"
 "providers/whatsapp/listener.py" = "b5943bb9c89e632b0da82702a02c7bec33849ed22019380fdae846e80b9c20c3"
 "providers/whatsapp/provider.py" = "9de63614a4ace904677fff277a8bf0b1e5fc85c5d16cacd9e94a3e87db6086d3"
 "providers/whatsapp/__init__.py" = "3fdb10b1631e522edb074856b14a1d8683f826eb8f7b8af29cbe49f7a198caca"
+"providers/whatsapp/dom/delivery.py" = "3d392f77f52fe13d879393580fb3231ec8d375ee3e239344aa8bc38eba07f3b8"
+"providers/whatsapp/dom/group_nav.py" = "ced8bec2665ba8b1bcd8d82f3d68f0ca8bb6466996d4f26aa57fcf9df94d0a73"
+"providers/whatsapp/dom/selectors.py" = "e943d5a17bef6f43c456329234e8f46be26fde7e217170366d5a847dc3f42b53"
+"providers/whatsapp/dom/session_state.py" = "1be5f2881057d10d82ab99a9ff005bee77228261a595133f60f62da91a2c937a"
+"providers/whatsapp/dom/__init__.py" = "74db50f835f8bd9ed81d632776bfdc6b55cb54fd8fe6b749de3c3a4ffead229c"
 "web/routes.py" = "2ec94cec6909a0e1453aa6ff042ccd4a25008887e3586b0748176f445c9a0e36"
 "web/templates/config_messenger.html" = "3d55a04814dc6220847d41a134b6225f11d22dfa7f89105c2e8c7fedd3629701"

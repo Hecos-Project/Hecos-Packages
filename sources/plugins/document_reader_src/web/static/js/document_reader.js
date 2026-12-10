@@ -11,10 +11,13 @@
         for (let i = scripts.length - 1; i >= 0; i--) {
             const s = scripts[i];
             if (s.src && s.src.includes('document_reader.js')) {
-                return s.src.substring(0, s.src.lastIndexOf('/') + 1);
+                const dir = s.src.substring(0, s.src.lastIndexOf('/') + 1);
+                if (dir.includes('/hpm_plugin/') || dir.includes('/hecos/api/plugins/')) {
+                    return dir;
+                }
             }
         }
-        return '/static/js/';
+        return '/hpm_plugin/document_reader/web/static/js/';
     }
 
     const _basePath = _getBaseScriptPath();
@@ -36,7 +39,14 @@
                 if (!window.DocReaderState) await _loadScript('docreader_state.js');
                 if (!window.DocReaderLoader) await _loadScript('docreader_loader.js');
                 if (!window.DocReaderAudio) await _loadScript('docreader_audio.js');
-                if (!window.DocReaderUI) await _loadScript('docreader_ui.js');
+                if (!window.DocReaderUI) {
+                    await _loadScript('docreader_ui_overlay.js');
+                    await _loadScript('docreader_ui_popovers.js');
+                    await _loadScript('docreader_ui_presets.js');
+                    await _loadScript('docreader_ui_segmenter.js');
+                    await _loadScript('docreader_ui_renderer.js');
+                    await _loadScript('docreader_ui.js');
+                }
                 if (!window.DocReaderMiniPlayer) await _loadScript('docreader_miniplayer.js');
                 // Ensure overlay config & voice presets are initialized at least once even before fullscreen open
                 if (window.DocReaderUI && !document.getElementById('docreader-overlay')) {
