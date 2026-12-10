@@ -26,21 +26,26 @@ def _get_db_path() -> str:
 # ── Schema ─────────────────────────────────────────────────────────────────────
 _CREATE_CONTACTS = """
 CREATE TABLE IF NOT EXISTS contacts (
-    id           TEXT PRIMARY KEY,
-    display_name TEXT NOT NULL,
-    first_name   TEXT,
-    last_name    TEXT,
-    company      TEXT,
-    role         TEXT,
-    birthday     TEXT,
-    address      TEXT,
-    notes        TEXT,
-    label_color  TEXT,
-    tags         TEXT,
-    photo_path   TEXT,
-    photo_url    TEXT,
-    created_at   TEXT NOT NULL,
-    updated_at   TEXT NOT NULL
+    id                 TEXT PRIMARY KEY,
+    display_name       TEXT NOT NULL,
+    first_name         TEXT,
+    last_name          TEXT,
+    company            TEXT,
+    role               TEXT,
+    relationship       TEXT,
+    birthday           TEXT,
+    address            TEXT,
+    notes              TEXT,
+    label_color        TEXT,
+    tags               TEXT,
+    photo_path         TEXT,
+    photo_url          TEXT,
+    is_emergency       INTEGER NOT NULL DEFAULT 0,
+    is_public_service  INTEGER NOT NULL DEFAULT 0,
+    is_favorite        INTEGER NOT NULL DEFAULT 0,
+    emergency_priority INTEGER NOT NULL DEFAULT 100,
+    created_at         TEXT NOT NULL,
+    updated_at         TEXT NOT NULL
 );
 """
 
@@ -54,6 +59,56 @@ CREATE TABLE IF NOT EXISTS contact_fields (
     is_primary INTEGER NOT NULL DEFAULT 0
 );
 """
+
+_CREATE_RELATIONSHIPS = """
+CREATE TABLE IF NOT EXISTS contact_relationships (
+    id         TEXT PRIMARY KEY,
+    label      TEXT NOT NULL COLLATE NOCASE UNIQUE,
+    is_builtin INTEGER NOT NULL DEFAULT 0,
+    sort_order INTEGER NOT NULL DEFAULT 100
+);
+"""
+
+_CREATE_META = """
+CREATE TABLE IF NOT EXISTS contacts_meta (
+    key   TEXT PRIMARY KEY,
+    value TEXT
+);
+"""
+
+DEFAULT_RELATIONSHIPS = [
+    "Partner / Spouse",
+    "Mother",
+    "Father",
+    "Daughter",
+    "Son",
+    "Sister",
+    "Brother",
+    "Relative",
+    "Caregiver",
+    "Family Doctor",
+    "Specialist Doctor",
+    "Pharmacy",
+    "Nurse",
+    "Friend",
+    "Neighbor",
+    "Colleague",
+    "Boss / Manager",
+    "Technician / Support",
+]
+
+
+def _seed_relationships(conn: sqlite3.Connection):
+    row = conn.execute("SELECT value FROM contacts_meta WHERE key = 'relationships_seeded'").fetchone()
+    if row:
+        return
+    for idx, label in enumerate(DEFAULT_RELATIONSHIPS, start=1):
+        conn.execute(
+            "INSERT OR IGNORE INTO contact_relationships (id, label, is_builtin, sort_order) VALUES (?, ?, 1, ?)",
+            (str(uuid.uuid4()), label, idx * 10),
+        )
+    conn.execute("INSERT OR REPLACE INTO contacts_meta (key, value) VALUES ('relationships_seeded', '1')")
+    conn.commit()
 
 
 def _seed_urania(conn: sqlite3.Connection):
@@ -100,15 +155,87 @@ def _get_conn() -> sqlite3.Connection:
     conn.execute("PRAGMA foreign_keys=ON;")
     conn.execute(_CREATE_CONTACTS)
     conn.execute(_CREATE_FIELDS)
-    # Safe migration: add photo_url column if missing (for existing DBs)
-    try:
-        conn.execute("ALTER TABLE contacts ADD COLUMN photo_url TEXT")
+    conn.execute(_CREATE_RELATIONSHIPS)
+    conn.execute(_CREATE_META)
+    # Safe non-destructive schema migrations for existing contacts.db instances
+    _MIGRATION_COLS = [
+        ("photo_url", "TEXT"),
+        ("relationship", "TEXT"),
+        ("is_emergency", "INTEGER NOT NULL DEFAULT 0"),
+        ("is_public_service", "INTEGER NOT NULL DEFAULT 0"),
+        ("is_favorite", "INTEGER NOT NULL DEFAULT 0"),
+        ("emergency_priority", "INTEGER NOT NULL DEFAULT 100"),
+    ]
+    existing_cols = {row[1] for row in conn.execute("PRAGMA table_info(contacts)").fetchall()}
+    migrated = False
+    for col_name, col_def in _MIGRATION_COLS:
+        if col_name not in existing_cols:
+            try:
+                conn.execute(f"ALTER TABLE contacts ADD COLUMN {col_name} {col_def}")
+                migrated = True
+            except sqlite3.OperationalError:
+                pass
+    if migrated:
         conn.commit()
-    except sqlite3.OperationalError:
-        pass  # Column already exists
     
+    _seed_relationships(conn)
     _seed_urania(conn)
     return conn
+
+
+def list_relationships() -> list:
+    """Return all predefined and custom relationship titles ordered for UI dropdown."""
+    conn = _get_conn()
+    try:
+        rows = conn.execute(
+            "SELECT id, label, is_builtin, sort_order FROM contact_relationships ORDER BY sort_order ASC, label COLLATE NOCASE ASC"
+        ).fetchall()
+        return [_row_to_dict(r) for r in rows]
+    finally:
+        conn.close()
+
+
+def add_relationship(label: str) -> dict:
+    """Add a new custom relationship title (case-insensitive idempotent)."""
+    clean = " ".join(str(label or "").strip().split())
+    if not clean:
+        raise ValueError("Relationship title cannot be empty")
+    if len(clean) > 60:
+        clean = clean[:60]
+    conn = _get_conn()
+    try:
+        existing = conn.execute(
+            "SELECT id, label, is_builtin, sort_order FROM contact_relationships WHERE label = ? COLLATE NOCASE",
+            (clean,),
+        ).fetchone()
+        if existing:
+            return _row_to_dict(existing)
+        rid = str(uuid.uuid4())
+        conn.execute(
+            "INSERT INTO contact_relationships (id, label, is_builtin, sort_order) VALUES (?, ?, 0, 500)",
+            (rid, clean),
+        )
+        conn.commit()
+        return {"id": rid, "label": clean, "is_builtin": 0, "sort_order": 500}
+    finally:
+        conn.close()
+
+
+def delete_relationship(id_or_label: str) -> bool:
+    """Delete a relationship title by ID or exact case-insensitive label."""
+    key = str(id_or_label or "").strip()
+    if not key:
+        return False
+    conn = _get_conn()
+    try:
+        cur = conn.execute(
+            "DELETE FROM contact_relationships WHERE id = ? OR label = ? COLLATE NOCASE",
+            (key, key),
+        )
+        conn.commit()
+        return cur.rowcount > 0
+    finally:
+        conn.close()
 
 
 def _row_to_dict(row) -> dict:
@@ -120,20 +247,27 @@ def _row_to_dict(row) -> dict:
 def add(first_name: str, last_name: str = None, display_name: str = None,
         company: str = None, role: str = None, birthday: str = None,
         address: str = None, notes: str = None, label_color: str = None,
-        tags: str = None, photo_path: str = None) -> dict:
+        tags: str = None, photo_path: str = None, relationship: str = None,
+        is_emergency: bool = False, is_public_service: bool = False,
+        is_favorite: bool = False, emergency_priority: int = 100) -> dict:
     """Creates a new contact. Returns the contact dict with its new ID."""
     cid = str(uuid.uuid4())
     now = datetime.utcnow().isoformat()
-    dn = display_name or f"{first_name} {last_name}".strip() if last_name else first_name
+    dn = display_name or (f"{first_name} {last_name}".strip() if last_name else first_name)
     conn = _get_conn()
     try:
         conn.execute(
             """INSERT INTO contacts
-               (id, display_name, first_name, last_name, company, role,
-                birthday, address, notes, label_color, tags, photo_path, created_at, updated_at)
-               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-            (cid, dn, first_name, last_name, company, role,
-             birthday, address, notes, label_color, tags, photo_path, now, now)
+               (id, display_name, first_name, last_name, company, role, relationship,
+                birthday, address, notes, label_color, tags, photo_path,
+                is_emergency, is_public_service, is_favorite, emergency_priority,
+                created_at, updated_at)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (cid, dn, first_name, last_name, company, role, relationship,
+             birthday, address, notes, label_color, tags, photo_path,
+             int(bool(is_emergency)), int(bool(is_public_service)),
+             int(bool(is_favorite)), 100 if emergency_priority is None else int(emergency_priority),
+             now, now)
         )
         conn.commit()
         logger.debug("CONTACTS", f"Contact created: [{cid[:8]}] '{dn}'")
@@ -160,18 +294,18 @@ def get_by_id(contact_id: str) -> dict | None:
 
 
 def search(query: str) -> list:
-    """Search contacts by name, company, tag, or any field value."""
+    """Search contacts by name, company, role, relationship, tag, or any field value."""
     q = f"%{query}%"
     conn = _get_conn()
     try:
-        # Main fields search
         rows = conn.execute(
             """SELECT DISTINCT c.* FROM contacts c
                LEFT JOIN contact_fields f ON f.contact_id = c.id
                WHERE c.display_name LIKE ? OR c.first_name LIKE ? OR c.last_name LIKE ?
-                  OR c.company LIKE ? OR c.tags LIKE ? OR f.value LIKE ?
-               ORDER BY c.display_name ASC""",
-            (q, q, q, q, q, q)
+                  OR c.company LIKE ? OR c.role LIKE ? OR c.relationship LIKE ?
+                  OR c.tags LIKE ? OR c.notes LIKE ? OR f.value LIKE ?
+               ORDER BY c.is_favorite DESC, c.is_emergency DESC, c.emergency_priority ASC, c.display_name ASC""",
+            (q, q, q, q, q, q, q, q, q)
         ).fetchall()
         results = []
         for row in rows:
@@ -183,20 +317,92 @@ def search(query: str) -> list:
         conn.close()
 
 
-def list_all(tag: str = None, limit: int = 100) -> list:
-    """List all contacts, optionally filtered by tag."""
+_CATEGORY_SQL = {
+    "personal": "(COALESCE(is_public_service, 0) = 0)",
+    "emergency": (
+        "(COALESCE(is_public_service, 0) = 0 AND "
+        "(is_emergency = 1 OR LOWER(COALESCE(tags,'')) LIKE '%emergency%' OR LOWER(COALESCE(tags,'')) LIKE '%ice%'))"
+    ),
+    "favorites": "(is_favorite = 1)",
+    "public": "(is_public_service = 1)",
+    "family": (
+        "(COALESCE(is_public_service, 0) = 0 AND "
+        "LOWER(COALESCE(relationship,'')) NOT LIKE '%doctor%' AND LOWER(COALESCE(relationship,'')) NOT LIKE '%medic%' AND "
+        "(LOWER(COALESCE(tags,'')) LIKE '%family%' OR LOWER(COALESCE(tags,'')) LIKE '%famiglia%' "
+        "OR LOWER(COALESCE(tags,'')) LIKE '%caregiver%' OR LOWER(COALESCE(relationship,'')) LIKE '%figl%' "
+        "OR LOWER(COALESCE(relationship,'')) LIKE '%famil%' OR LOWER(COALESCE(relationship,'')) LIKE '%caregiver%' "
+        "OR LOWER(COALESCE(relationship,'')) LIKE '%partner%' OR LOWER(COALESCE(relationship,'')) LIKE '%spouse%' "
+        "OR LOWER(COALESCE(relationship,'')) LIKE '%mogli%' OR LOWER(COALESCE(relationship,'')) LIKE '%marit%' "
+        "OR LOWER(COALESCE(relationship,'')) LIKE '%mother%' OR LOWER(COALESCE(relationship,'')) LIKE '%father%' "
+        "OR LOWER(COALESCE(relationship,'')) LIKE '%madre%' OR LOWER(COALESCE(relationship,'')) LIKE '%padre%' "
+        "OR LOWER(COALESCE(relationship,'')) LIKE '%daughter%' OR LOWER(COALESCE(relationship,'')) LIKE '%son%' "
+        "OR LOWER(COALESCE(relationship,'')) LIKE '%sister%' OR LOWER(COALESCE(relationship,'')) LIKE '%brother%' "
+        "OR LOWER(COALESCE(relationship,'')) LIKE '%sorell%' OR LOWER(COALESCE(relationship,'')) LIKE '%fratell%' "
+        "OR LOWER(COALESCE(relationship,'')) LIKE '%relative%' OR LOWER(COALESCE(relationship,'')) LIKE '%nonn%'))"
+    ),
+    "medical": (
+        "(COALESCE(is_public_service, 0) = 0 AND "
+        "(LOWER(COALESCE(tags,'')) LIKE '%medical%' OR LOWER(COALESCE(tags,'')) LIKE '%medic%' "
+        "OR LOWER(COALESCE(tags,'')) LIKE '%doctor%' OR LOWER(COALESCE(tags,'')) LIKE '%farmac%' "
+        "OR LOWER(COALESCE(role,'')) LIKE '%medic%' OR LOWER(COALESCE(role,'')) LIKE '%dott%' "
+        "OR LOWER(COALESCE(role,'')) LIKE '%farmac%' OR LOWER(COALESCE(relationship,'')) LIKE '%medic%' "
+        "OR LOWER(COALESCE(relationship,'')) LIKE '%doctor%' OR LOWER(COALESCE(relationship,'')) LIKE '%pharmac%' "
+        "OR LOWER(COALESCE(relationship,'')) LIKE '%farmac%' OR LOWER(COALESCE(relationship,'')) LIKE '%nurse%' "
+        "OR LOWER(COALESCE(relationship,'')) LIKE '%infermier%'))"
+    ),
+}
+
+
+def get_category_counts() -> dict:
+    """Return total contact count and per-category section counts in a single SQL pass."""
     conn = _get_conn()
     try:
+        row = conn.execute(
+            f"""SELECT
+                COUNT(*) AS all_cnt,
+                COALESCE(SUM(CASE WHEN {_CATEGORY_SQL['personal']} THEN 1 ELSE 0 END), 0) AS personal_cnt,
+                COALESCE(SUM(CASE WHEN {_CATEGORY_SQL['favorites']} THEN 1 ELSE 0 END), 0) AS favorites_cnt,
+                COALESCE(SUM(CASE WHEN {_CATEGORY_SQL['emergency']} THEN 1 ELSE 0 END), 0) AS emergency_cnt,
+                COALESCE(SUM(CASE WHEN {_CATEGORY_SQL['family']} THEN 1 ELSE 0 END), 0) AS family_cnt,
+                COALESCE(SUM(CASE WHEN {_CATEGORY_SQL['medical']} THEN 1 ELSE 0 END), 0) AS medical_cnt,
+                COALESCE(SUM(CASE WHEN {_CATEGORY_SQL['public']} THEN 1 ELSE 0 END), 0) AS public_cnt
+            FROM contacts"""
+        ).fetchone()
+        return {
+            "all": int(row["all_cnt"] or 0),
+            "personal": int(row["personal_cnt"] or 0),
+            "favorites": int(row["favorites_cnt"] or 0),
+            "emergency": int(row["emergency_cnt"] or 0),
+            "family": int(row["family_cnt"] or 0),
+            "medical": int(row["medical_cnt"] or 0),
+            "public": int(row["public_cnt"] or 0),
+        }
+    finally:
+        conn.close()
+
+
+def list_all(tag: str = None, limit: int = 500, category_filter: str = None) -> list:
+    """List contacts, optionally filtered by tag or smart category (`emergency`, `favorites`, `public`, `family`, `medical`)."""
+    conn = _get_conn()
+    try:
+        where = []
+        params = []
         if tag:
-            rows = conn.execute(
-                "SELECT * FROM contacts WHERE tags LIKE ? ORDER BY display_name ASC LIMIT ?",
-                (f"%{tag}%", limit)
-            ).fetchall()
-        else:
-            rows = conn.execute(
-                "SELECT * FROM contacts ORDER BY display_name ASC LIMIT ?",
-                (limit,)
-            ).fetchall()
+            where.append("tags LIKE ?")
+            params.append(f"%{tag}%")
+
+        cat = str(category_filter or "").strip().lower()
+        if cat in _CATEGORY_SQL:
+            where.append(_CATEGORY_SQL[cat])
+
+        where_sql = (" WHERE " + " AND ".join(where)) if where else ""
+        order_sql = (
+            "ORDER BY emergency_priority ASC, is_public_service ASC, display_name ASC"
+            if cat == "emergency"
+            else "ORDER BY is_favorite DESC, is_emergency DESC, emergency_priority ASC, display_name ASC"
+        )
+        params.append(limit)
+        rows = conn.execute(f"SELECT * FROM contacts{where_sql} {order_sql} LIMIT ?", params).fetchall()
         results = []
         for row in rows:
             c = _row_to_dict(row)
@@ -207,14 +413,50 @@ def list_all(tag: str = None, limit: int = 100) -> list:
         conn.close()
 
 
+def list_emergency(tags_filter: list = None, include_public: bool = True, limit: int = 30) -> list:
+    """Return prioritized ICE / Emergency & Caregiver contacts directly from contacts.db."""
+    conn = _get_conn()
+    try:
+        rows = conn.execute(
+            """SELECT * FROM contacts
+               ORDER BY is_emergency DESC, emergency_priority ASC, is_public_service ASC, is_favorite DESC, display_name ASC"""
+        ).fetchall()
+        wanted_tags = {str(t).strip().lower() for t in (tags_filter or []) if str(t).strip()}
+        results = []
+        for row in rows:
+            c = _row_to_dict(row)
+            is_em = bool(c.get("is_emergency"))
+            is_pub = bool(c.get("is_public_service"))
+            if not include_public and is_pub:
+                continue
+            c_tags = {t.strip().lower() for t in (c.get("tags") or "").split(",") if t.strip()}
+            matched = is_em or ("emergency" in c_tags) or ("ice" in c_tags)
+            if wanted_tags:
+                matched = matched or bool(c_tags.intersection(wanted_tags))
+            if matched:
+                c["fields"] = _get_fields_for(conn, c["id"])
+                results.append(c)
+                if len(results) >= limit:
+                    break
+        return results
+    finally:
+        conn.close()
+
+
 def update(contact_id: str, **kwargs) -> bool:
     """Update specific fields of a contact. Accepts partial updates."""
     allowed = {"display_name", "first_name", "last_name", "company", "role",
-               "birthday", "address", "notes", "label_color", "tags",
-               "photo_path", "photo_url"}
+               "relationship", "birthday", "address", "notes", "label_color",
+               "tags", "photo_path", "photo_url", "is_emergency",
+               "is_public_service", "is_favorite", "emergency_priority"}
     fields = {k: v for k, v in kwargs.items() if k in allowed}
     if not fields:
         return False
+    for bcol in ("is_emergency", "is_public_service", "is_favorite"):
+        if bcol in fields:
+            fields[bcol] = int(bool(fields[bcol]))
+    if "emergency_priority" in fields and fields["emergency_priority"] is not None:
+        fields["emergency_priority"] = int(fields["emergency_priority"])
     fields["updated_at"] = datetime.utcnow().isoformat()
     conn = _get_conn()
     try:
@@ -464,23 +706,27 @@ def import_vcard(vcard_text: str) -> list:
 # ── Birthday helpers ───────────────────────────────────────────────────────────
 
 def get_birthdays_today() -> list:
-    """Returns contacts whose birthday is today (MM-DD match)."""
-    today = datetime.utcnow().strftime("%m-%d")
+    """Returns contacts whose birthday is today (local MM-DD match) with attached fields."""
+    today = datetime.now().strftime("%m-%d")
     conn = _get_conn()
     try:
         rows = conn.execute(
             "SELECT * FROM contacts WHERE birthday LIKE ?",
             (f"%-{today}",)
         ).fetchall()
-        return [_row_to_dict(r) for r in rows]
+        results = []
+        for r in rows:
+            c = _row_to_dict(r)
+            c["fields"] = _get_fields_for(conn, c["id"])
+            results.append(c)
+        return results
     finally:
         conn.close()
 
 
 def get_birthdays_upcoming(days: int = 7) -> list:
-    """Returns contacts with a birthday in the next N days."""
-    from datetime import timedelta
-    now = datetime.utcnow()
+    """Returns contacts with a birthday in the next N days (local date) with attached fields."""
+    now = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
     results = []
     conn = _get_conn()
     try:
@@ -492,8 +738,10 @@ def get_birthdays_upcoming(days: int = 7) -> list:
                 this_year = datetime(now.year, int(bd[:2]), int(bd[3:]))
                 if this_year < now:
                     this_year = datetime(now.year + 1, int(bd[:2]), int(bd[3:]))
-                if (this_year - now).days <= days:
-                    c["days_until_birthday"] = (this_year - now).days
+                delta = (this_year - now).days
+                if 0 <= delta <= days:
+                    c["fields"] = _get_fields_for(conn, c["id"])
+                    c["days_until_birthday"] = delta
                     results.append(c)
             except Exception:
                 pass
@@ -527,12 +775,17 @@ def import_full_backup(contacts_list: list, mode: str = "duplicate") -> int:
                 
                 conn.execute(
                     """INSERT INTO contacts
-                       (id, display_name, first_name, last_name, company, role,
-                        birthday, address, notes, label_color, tags, photo_path, photo_url, created_at, updated_at)
-                       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                       (id, display_name, first_name, last_name, company, role, relationship,
+                        birthday, address, notes, label_color, tags, photo_path, photo_url,
+                        is_emergency, is_public_service, is_favorite, emergency_priority,
+                        created_at, updated_at)
+                       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                     (new_id, display_name, c.get("first_name"), c.get("last_name"), c.get("company"), c.get("role"),
-                     c.get("birthday"), c.get("address"), c.get("notes"), c.get("label_color"), c.get("tags"),
-                     c.get("photo_path"), c.get("photo_url"), c.get("created_at") or now, c.get("updated_at") or now)
+                     c.get("relationship"), c.get("birthday"), c.get("address"), c.get("notes"), c.get("label_color"),
+                     c.get("tags"), c.get("photo_path"), c.get("photo_url"),
+                     int(bool(c.get("is_emergency", False))), int(bool(c.get("is_public_service", False))),
+                     int(bool(c.get("is_favorite", False))), int(c.get("emergency_priority") or 100),
+                     c.get("created_at") or now, c.get("updated_at") or now)
                 )
                 
                 # Import fields

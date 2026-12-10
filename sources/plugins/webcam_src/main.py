@@ -34,8 +34,10 @@ class WebcamTools:
         self.status = translator.t("plugin_webcam_status_online")
         self.routing_instructions = (
             "MULTIMODAL CAPABILITY: You DO have 'eyes'! You are natively connected to a visual multimodal core. "
+            "Whenever the user asks 'can you see me?', 'look at me', 'mi vedi?', 'where am I?', or to take a webcam photo, "
+            "you MUST call `WEBCAM__take_snapshot(target='server')` (or `target='client'` if on phone). NEVER use EXECUTOR for webcam photos! "
             "Whenever the user asks you to look at the screen, see what is there, or analyze GUI/windows, "
-            "you MUST actually execute the `desktop_screenshot` tool. The system will take the picture and feed it directly into your visual core! "
+            "you MUST execute `WEBCAM__desktop_screenshot`. The system will take the picture and feed it directly into your visual core! "
             "NEVER say you cannot see the image. Just call the tool, and in the next thought loop you will see it perfectly."
         )
 
@@ -100,7 +102,8 @@ class WebcamTools:
         """
         logger.debug(f"PLUGIN_{self.tag}", f"Snapshot protocol (target={target})")
 
-        if target.lower() == "client":
+        norm_target = str(target or "server").strip().lower()
+        if norm_target in ("client", "phone", "mobile", "smartphone"):
             return "[CAMERA_SNAPSHOT_REQUEST]"
 
         cfg = ConfigManager()
@@ -109,6 +112,24 @@ class WebcamTools:
         camera_index = cfg.get_plugin_config(self.tag, "camera_index", 0)
         delay = cfg.get_plugin_config(self.tag, "stabilization_delay", 0.5)
 
+        # 1. Prefer Shared Vision Core Frame Broker (handles Browser Relay, OmniStage, RTSP, and DirectShow/MSMF cleanly)
+        try:
+            from hecos.core.vision_core import get_vision_core
+            vframe = get_vision_core().capture_frame(explicit_user_action=True)
+            if vframe is not None and vframe.bgr is not None:
+                try:
+                    timestamp = int(time.time())
+                    filename = f"hecos_snap_{timestamp}.{img_format}"
+                    full_path = os.path.join(save_dir, filename)
+                    cv2.imwrite(full_path, vframe.bgr)
+                    logger.info(f"[PLUGIN_{self.tag}] Snapshot captured via VisionCore ({vframe.source_id}/{vframe.source_kind}) -> {full_path}")
+                    return translator.t("plugin_webcam_snap_saved", path=full_path)
+                finally:
+                    vframe.wipe()
+        except Exception as vexc:
+            logger.debug(f"[PLUGIN_{self.tag}] VisionCore capture fallback to direct OpenCV: {vexc}")
+
+        # 2. Legacy direct OpenCV fallback
         try:
             cap = cv2.VideoCapture(camera_index)
             if not cap.isOpened():

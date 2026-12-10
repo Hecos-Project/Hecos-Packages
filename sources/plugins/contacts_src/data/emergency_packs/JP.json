@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.0",
+  "code": "JP",
+  "flag": "🇯🇵",
+  "languages": [
+    "ja"
+  ],
+  "label": "Japan / 日本 (110, 119, #7119)",
+  "contacts": [
+    {
+      "first_name": "警察 110",
+      "display_name": "警察 緊急通報 Police (110)",
+      "company": "警察庁",
+      "role": "事件・事故緊急通報 (24時間)",
+      "relationship": "Emergency",
+      "phone": "110",
+      "notes": "Police emergency hotline — 24/7 free call",
+      "tags": "emergency, public",
+      "label_color": "#3b82f6",
+      "emergency_priority": 1
+    },
+    {
+      "first_name": "消防・救急 119",
+      "display_name": "消防・救急 Ambulance & Fire (119)",
+      "company": "総務省消防庁",
+      "role": "救急車・火災通報 (24時間)",
+      "relationship": "Medical Emergency",
+      "phone": "119",
+      "notes": "Fire department & emergency medical ambulance 24/7",
+      "tags": "emergency, medical, public",
+      "label_color": "#ef4444",
+      "emergency_priority": 2
+    },
+    {
+      "first_name": "救急安心 #7119",
+      "display_name": "救急安心センター (#7119)",
+      "company": "医療相談",
+      "role": "病院・救急車相談窓口",
+      "relationship": "Medical",
+      "phone": "#7119",
+      "notes": "24/7 non-emergency nurse & hospital guidance",
+      "tags": "emergency, medical, public",
+      "label_color": "#f97316",
+      "emergency_priority": 3
+    },
+    {
+      "first_name": "海上保安 118",
+      "display_name": "海上保安庁 Coast Guard (118)",
+      "company": "海上保安庁",
+      "role": "海の緊急通報",
+      "relationship": "Emergency",
+      "phone": "118",
+      "notes": "Maritime emergency rescue",
+      "tags": "emergency, public",
+      "label_color": "#06b6d4",
+      "emergency_priority": 4
+    }
+  ]
+}

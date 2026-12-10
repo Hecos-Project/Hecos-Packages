@@ -43,6 +43,98 @@ class SysNetTools:
         self.tag = "SYS_NET"
         self.desc = "Strumenti di rete avanzati: IP, Ping, Stato Proxy, Mappatura LAN e VPN/DNS."
         self.status = "Online"
+        self.slash_commands = [
+            {
+                "id": "ip",
+                "aliases": ["/ip", "/public_ip", "/mio_ip"],
+                "description": "Check current public outbound IP address.",
+                "usage": "/ip",
+                "example": "/ip",
+                "icon": "🌐",
+                "category": "PLUGINS",
+                "plugin_tag": "SYS_NET",
+                "method": "slash_ip",
+                "args_schema": {"raw_args": "str?"},
+                "requires_auth": "any",
+                "requires_args": False,
+                "output_target": "chat",
+            },
+            {
+                "id": "net_info",
+                "aliases": ["/net_info", "/rete", "/ipconfig"],
+                "description": "Show local IPv4, Subnet, Gateway, DNS, and Hecos proxy configuration.",
+                "usage": "/net_info",
+                "example": "/net_info",
+                "icon": "🖧",
+                "category": "PLUGINS",
+                "plugin_tag": "SYS_NET",
+                "method": "slash_net_info",
+                "args_schema": {"raw_args": "str?"},
+                "requires_auth": "any",
+                "requires_args": False,
+                "output_target": "chat",
+            },
+            {
+                "id": "proxy_status",
+                "aliases": ["/proxy_status", "/stato_proxy"],
+                "description": "Check Hecos proxy status and verify outgoing IP.",
+                "usage": "/proxy_status",
+                "example": "/proxy_status",
+                "icon": "🛡️",
+                "category": "PLUGINS",
+                "plugin_tag": "SYS_NET",
+                "method": "slash_proxy_status",
+                "args_schema": {"raw_args": "str?"},
+                "requires_auth": "any",
+                "requires_args": False,
+                "output_target": "chat",
+            },
+            {
+                "id": "ping",
+                "aliases": ["/ping"],
+                "description": "Run a network ping test to a domain or IP address.",
+                "usage": "/ping <host>",
+                "example": "/ping google.com",
+                "icon": "📡",
+                "category": "PLUGINS",
+                "plugin_tag": "SYS_NET",
+                "method": "slash_ping",
+                "args_schema": {"target": "str"},
+                "requires_auth": "any",
+                "requires_args": True,
+                "output_target": "chat",
+            },
+            {
+                "id": "lan_scan",
+                "aliases": ["/lan_scan", "/arp_scan"],
+                "description": "Scan the local LAN via ARP to list connected devices.",
+                "usage": "/lan_scan",
+                "example": "/lan_scan",
+                "icon": "🔎",
+                "category": "PLUGINS",
+                "plugin_tag": "SYS_NET",
+                "method": "slash_lan_scan",
+                "args_schema": {"raw_args": "str?"},
+                "requires_auth": "any",
+                "requires_args": False,
+                "output_target": "chat",
+            },
+            {
+                "id": "speedtest",
+                "aliases": ["/speedtest", "/internet_speed"],
+                "description": "Measure current internet download/upload speed.",
+                "usage": "/speedtest",
+                "example": "/speedtest",
+                "icon": "🚀",
+                "category": "PLUGINS",
+                "plugin_tag": "SYS_NET",
+                "method": "slash_speedtest",
+                "args_schema": {"raw_args": "str?"},
+                "requires_auth": "any",
+                "requires_args": False,
+                "output_target": "chat",
+            },
+        ]
         
         self.config_schema = {
             "proxy_enabled": {
@@ -374,6 +466,74 @@ class SysNetTools:
             )
         except Exception as e:
             return f"[SYS_NET] Speed test failed: {e}"
+
+    # --- DIRECT SLASH COMMAND HANDLERS ---
+
+    def slash_ip(self, raw_args: str = "") -> str:
+        return self.get_public_ip()
+
+    def slash_net_info(self, raw_args: str = "") -> str:
+        return self.get_network_info()
+
+    def slash_proxy_status(self, raw_args: str = "") -> str:
+        return self.get_proxy_status()
+
+    def slash_ping(self, target: str = "8.8.8.8") -> str:
+        t = (target or "8.8.8.8").strip().strip("\"'")
+        return self.ping_test(t)
+
+    def slash_lan_scan(self, raw_args: str = "") -> str:
+        return self.scan_local_network()
+
+    def slash_speedtest(self, raw_args: str = "") -> str:
+        return self.check_internet_speed()
+
+    # --- PROACTIVE NETWORK WATCHDOG HELPERS ---
+
+    def _get_watchdog(self):
+        try:
+            from ..watchdog import get_network_watchdog  # type: ignore
+            return get_network_watchdog()
+        except Exception:
+            from hecos.hpm.sys_net.watchdog import get_network_watchdog
+            return get_network_watchdog()
+
+    def get_watchdog_status(self) -> str:
+        """Returns the live status of the Sys Net proactive network sentinel and LAN ARP guard."""
+        try:
+            wd = self._get_watchdog()
+            st = wd.get_status()
+            return (
+                f"Sys Net Watchdog Status:\n"
+                f"  Running: {st.get('running')}\n"
+                f"  Online: {st.get('online')}\n"
+                f"  Public IP: {st.get('public_ip') or 'unknown'}\n"
+                f"  Poll Interval: {st.get('poll_interval_sec')}s\n"
+                f"  ARP Guard: {st.get('arp_enabled')} (known devices: {st.get('known_lan_devices')})"
+            )
+        except Exception as e:
+            return f"[SYS_NET] Watchdog status unavailable: {e}"
+
+    def list_lan_known_devices(self) -> str:
+        """Lists LAN devices tracked by the Sys Net ARP guard."""
+        try:
+            wd = self._get_watchdog()
+            devs = wd.get_known_devices()
+            if not devs:
+                return "No LAN devices recorded by ARP guard yet."
+            lines = [f"- {d['ip']} | {d['mac']} | trusted={d['trusted']}" for d in devs]
+            return "Known LAN Devices:\n" + "\n".join(lines)
+        except Exception as e:
+            return f"[SYS_NET] Could not list LAN devices: {e}"
+
+    def trust_lan_device(self, mac: str) -> str:
+        """Adds a MAC address to the trusted LAN whitelist."""
+        try:
+            wd = self._get_watchdog()
+            norm = wd.trust_device(mac)
+            return f"Trusted LAN MAC address: {norm}"
+        except Exception as e:
+            return f"[SYS_NET] Could not trust MAC '{mac}': {e}"
 
 
 # Export the tools

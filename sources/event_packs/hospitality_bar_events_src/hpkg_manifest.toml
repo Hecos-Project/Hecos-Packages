@@ -1,0 +1,32 @@
+id = "hospitality_bar_events"
+manifest_version = "1"
+name = "Hospitality & Bar Companion Events"
+version = "1.0.0"
+hecos_min_version = "0.50.0"
+type = "event_pack"
+category = "INTELLIGENCE"
+author = "Hecos Team"
+description = "Modular Proactive Companion event pack for cafés, bars, and hospitality shift workflows (opening, stock, HACCP, closing)."
+readme = "README.md"
+keywords = [
+    "companion",
+    "event_pack",
+    "hospitality",
+    "bar",
+    "business",
+]
+signature = "ntIqvqLFi9ta6aUcOYiyuUu98X1n28nxvy5ghXLu7P8FMsoPzLUUZG+kwOQ5B84cZbHi0sh0ULSDw/hP0T6cCQ=="
+
+[capabilities]
+llm_tools = []
+slash_commands = []
+has_widget = false
+has_config_panel = false
+has_api_routes = false
+has_system_calls = false
+syscall_notes = ""
+notes = ""
+
+[file_hashes]
+"companion_events.json" = "29d204ee09eccaa77886f8fb65eb372d053d8e34ba041a0be8ba41fd7617685f"
+"README.md" = "9278b09daab86abd1c5c3b3cb8acfe05c3a7ffe4c7a61554e13cfb823feea694"

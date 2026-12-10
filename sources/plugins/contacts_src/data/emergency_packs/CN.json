@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.0",
+  "code": "CN",
+  "flag": "🇨🇳",
+  "languages": [
+    "zh"
+  ],
+  "label": "China / 中国 (110, 120, 119, 122)",
+  "contacts": [
+    {
+      "first_name": "报警 110",
+      "display_name": "公安报警电话 Police (110)",
+      "company": "公共安全",
+      "role": "治安与紧急报警 (24小时)",
+      "relationship": "Emergency",
+      "phone": "110",
+      "notes": "24/7 Police emergency dispatch",
+      "tags": "emergency, public",
+      "label_color": "#3b82f6",
+      "emergency_priority": 1
+    },
+    {
+      "first_name": "急救 120",
+      "display_name": "医疗急救中心 Ambulance (120)",
+      "company": "医疗急救",
+      "role": "救护车与医疗急救 (24小时)",
+      "relationship": "Medical Emergency",
+      "phone": "120",
+      "notes": "24/7 Emergency medical ambulance",
+      "tags": "emergency, medical, public",
+      "label_color": "#ef4444",
+      "emergency_priority": 2
+    },
+    {
+      "first_name": "火警 119",
+      "display_name": "消防救援火警 Fire (119)",
+      "company": "消防救援",
+      "role": "火灾与抢险救援 (24小时)",
+      "relationship": "Emergency",
+      "phone": "119",
+      "notes": "24/7 Fire & rescue emergency",
+      "tags": "emergency, public",
+      "label_color": "#f97316",
+      "emergency_priority": 3
+    },
+    {
+      "first_name": "交通事故 122",
+      "display_name": "交通事故报警 Traffic (122)",
+      "company": "交通管理",
+      "role": "道路交通事故报警",
+      "relationship": "Emergency",
+      "phone": "122",
+      "notes": "Road traffic accident emergency",
+      "tags": "emergency, public",
+      "label_color": "#f59e0b",
+      "emergency_priority": 4
+    }
+  ]
+}

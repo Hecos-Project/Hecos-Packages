@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.0",
+  "code": "FR",
+  "flag": "🇫🇷",
+  "languages": [
+    "fr"
+  ],
+  "label": "France (112, 15 SAMU, 17, 18)",
+  "contacts": [
+    {
+      "first_name": "Urgences EU",
+      "display_name": "Numéro d'Urgence Européen (112)",
+      "company": "Service Public",
+      "role": "Urgences Générales 24/7",
+      "relationship": "Emergency",
+      "phone": "112",
+      "notes": "Gratuit 24h/24 dans toute l'UE",
+      "tags": "emergency, public",
+      "label_color": "#ef4444",
+      "emergency_priority": 1
+    },
+    {
+      "first_name": "SAMU 15",
+      "display_name": "SAMU Urgences Médicales (15)",
+      "company": "SAMU France",
+      "role": "Urgence Médicale & Ambulance",
+      "relationship": "Medical Emergency",
+      "phone": "15",
+      "notes": "Assistance médicale urgente 24/7",
+      "tags": "emergency, medical, public",
+      "label_color": "#ef4444",
+      "emergency_priority": 2
+    },
+    {
+      "first_name": "Pompiers 18",
+      "display_name": "Sapeurs-Pompiers (18)",
+      "company": "Sécurité Civile",
+      "role": "Incendie & Secours",
+      "relationship": "Emergency",
+      "phone": "18",
+      "notes": "Secours d'urgence et incendies",
+      "tags": "emergency, public",
+      "label_color": "#f97316",
+      "emergency_priority": 3
+    },
+    {
+      "first_name": "Police Secours",
+      "display_name": "Police Secours (17)",
+      "company": "Police Nationale",
+      "role": "Sécurité Publique",
+      "relationship": "Emergency",
+      "phone": "17",
+      "notes": "Intervention rapide police",
+      "tags": "emergency, public",
+      "label_color": "#3b82f6",
+      "emergency_priority": 4
+    }
+  ]
+}

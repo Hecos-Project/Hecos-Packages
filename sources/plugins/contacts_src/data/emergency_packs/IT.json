@@ -1,0 +1,95 @@
+{
+  "schema_version": "1.0",
+  "code": "IT",
+  "flag": "🇮🇹",
+  "languages": [
+    "it"
+  ],
+  "label": "Italy / EU (112, 118, 116117, 115...)",
+  "contacts": [
+    {
+      "first_name": "Emergenze (NUE)",
+      "display_name": "Numero Unico Emergenze (112)",
+      "company": "Servizio Pubblico",
+      "role": "Emergenze Generali 24/7",
+      "relationship": "Emergency",
+      "phone": "112",
+      "notes": "Polizia, Carabinieri, Ambulanza, Vigili del Fuoco — gratuito 24/7",
+      "tags": "emergency, public",
+      "label_color": "#ef4444",
+      "emergency_priority": 1
+    },
+    {
+      "first_name": "Emergenza Sanitaria",
+      "display_name": "Ambulanza / Emergenza Sanitaria (118)",
+      "company": "Servizio Sanitario Nazionale",
+      "role": "Soccorso Sanitario Urgente",
+      "relationship": "Medical Emergency",
+      "phone": "118",
+      "notes": "Soccorso medico urgente e ambulanza 24/7",
+      "tags": "emergency, medical, public",
+      "label_color": "#ef4444",
+      "emergency_priority": 2
+    },
+    {
+      "first_name": "Guardia Medica",
+      "display_name": "Guardia Medica / Continuità Assistenziale",
+      "company": "Servizio Sanitario Nazionale",
+      "role": "Assistenza Medica Non Urgente",
+      "relationship": "Medical",
+      "phone": "116117",
+      "notes": "Numero unico europeo per cure mediche non urgenti (notte e festivi)",
+      "tags": "emergency, medical, public",
+      "label_color": "#f97316",
+      "emergency_priority": 3
+    },
+    {
+      "first_name": "Vigili del Fuoco",
+      "display_name": "Vigili del Fuoco (115)",
+      "company": "Corpo Nazionale Vigili del Fuoco",
+      "role": "Incendi & Soccorso Tecnico",
+      "relationship": "Emergency",
+      "phone": "115",
+      "notes": "Soccorso tecnico urgente, incendi, fughe di gas",
+      "tags": "emergency, public",
+      "label_color": "#ef4444",
+      "emergency_priority": 4
+    },
+    {
+      "first_name": "Polizia di Stato",
+      "display_name": "Polizia di Stato (113)",
+      "company": "Forze dell'Ordine",
+      "role": "Soccorso Pubblico & Sicurezza",
+      "relationship": "Emergency",
+      "phone": "113",
+      "notes": "Pronto intervento Polizia di Stato",
+      "tags": "emergency, public",
+      "label_color": "#3b82f6",
+      "emergency_priority": 5
+    },
+    {
+      "first_name": "Centro Antiveleni",
+      "display_name": "Centro Antiveleni (Niguarda 24/7)",
+      "company": "Ospedale Niguarda Milano",
+      "role": "Consulenza Intossicazioni 24/7",
+      "relationship": "Medical",
+      "phone": "02 6610 1029",
+      "notes": "Assistenza telefonica h24 per avvelenamenti o errori di farmaci",
+      "tags": "emergency, medical, public",
+      "label_color": "#f59e0b",
+      "emergency_priority": 6
+    },
+    {
+      "first_name": "Antiviolenza",
+      "display_name": "Numero Antiviolenza e Stalking (1522)",
+      "company": "Servizio Pubblico",
+      "role": "Supporto & Ascolto 24/7",
+      "relationship": "Support",
+      "phone": "1522",
+      "notes": "Numero pubblico gratuito e multilingue attivo 24/7",
+      "tags": "emergency, public",
+      "label_color": "#8b5cf6",
+      "emergency_priority": 7
+    }
+  ]
+}

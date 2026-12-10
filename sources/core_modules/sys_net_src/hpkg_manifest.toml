@@ -1,16 +1,16 @@
 id = "sys_net"
 manifest_version = "1"
 name = "Sys Net"
-version = "2.0.0"
+version = "2.1.0"
 hecos_min_version = "0.42.0"
 type = "core_module"
 author = "Hecos Ecosystem"
-description = "Strumenti di rete avanzati: IP, Ping, Stato Proxy, Mappatura LAN e VPN/DNS."
+description = "Advanced networking tools and proactive network sentinel: Public IP, Ping, Proxy/VPN status, LAN ARP mapping, DNS control, and connectivity/ARP watchdog."
 target_dir = "hpm"
 plugin_dir = "."
 lazy_load = true
 is_class_based = true
-tag = "HPM_SYS_NET"
+tag = "SYS_NET"
 icon_url = "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/Hecos_module_Image_preview_square.png"
 readme = "README.md"
 on_load = true
@@ -27,11 +27,184 @@ js_file = "web_ui/assets/js/panel.js"
 category = "CONNECTIVITY"
 
 [capabilities]
-llm_tools = []
-slash_commands = []
+llm_tools = [
+    "get_public_ip",
+    "get_network_info",
+    "get_proxy_status",
+    "ping_test",
+    "scan_local_network",
+    "traceroute",
+    "check_internet_speed",
+    "set_dns_servers",
+    "reset_dns",
+    "get_watchdog_status",
+    "list_lan_known_devices",
+    "trust_lan_device",
+]
+slash_commands = [
+    "/ip",
+    "/public_ip",
+    "/mio_ip",
+    "/net_info",
+    "/rete",
+    "/ipconfig",
+    "/proxy_status",
+    "/stato_proxy",
+    "/ping",
+    "/lan_scan",
+    "/arp_scan",
+    "/speedtest",
+    "/internet_speed",
+]
 has_widget = false
 has_config_panel = true
 has_api_routes = false
 has_system_calls = false
 syscall_notes = ""
-notes = ""
+notes = "Includes isolated watchdog/ sentinel for connectivity outage/restoration, public IP change, proxy/VPN drop, and unknown LAN ARP devices."
+
+[[slash_commands]]
+id = "ip"
+aliases = ["/ip", "/public_ip", "/mio_ip"]
+description = "Check current public outbound IP address."
+usage = "/ip"
+example = "/ip"
+icon = "🌐"
+category = "PLUGINS"
+plugin_tag = "SYS_NET"
+method = "slash_ip"
+requires_auth = "any"
+requires_args = false
+output_target = "chat"
+
+[[slash_commands]]
+id = "net_info"
+aliases = ["/net_info", "/rete", "/ipconfig"]
+description = "Show local IPv4, Subnet, Gateway, DNS, and Hecos proxy configuration."
+usage = "/net_info"
+example = "/net_info"
+icon = "🖧"
+category = "PLUGINS"
+plugin_tag = "SYS_NET"
+method = "slash_net_info"
+requires_auth = "any"
+requires_args = false
+output_target = "chat"
+
+[[slash_commands]]
+id = "proxy_status"
+aliases = ["/proxy_status", "/stato_proxy"]
+description = "Check Hecos proxy status and verify outgoing IP."
+usage = "/proxy_status"
+example = "/proxy_status"
+icon = "🛡️"
+category = "PLUGINS"
+plugin_tag = "SYS_NET"
+method = "slash_proxy_status"
+requires_auth = "any"
+requires_args = false
+output_target = "chat"
+
+[[slash_commands]]
+id = "ping"
+aliases = ["/ping"]
+description = "Run a network ping test to a domain or IP address."
+usage = "/ping <host>"
+example = "/ping google.com"
+icon = "📡"
+category = "PLUGINS"
+plugin_tag = "SYS_NET"
+method = "slash_ping"
+requires_auth = "any"
+requires_args = true
+output_target = "chat"
+
+[[slash_commands]]
+id = "lan_scan"
+aliases = ["/lan_scan", "/arp_scan"]
+description = "Scan the local LAN via ARP to list connected devices."
+usage = "/lan_scan"
+example = "/lan_scan"
+icon = "🔎"
+category = "PLUGINS"
+plugin_tag = "SYS_NET"
+method = "slash_lan_scan"
+requires_auth = "any"
+requires_args = false
+output_target = "chat"
+
+[[slash_commands]]
+id = "speedtest"
+aliases = ["/speedtest", "/internet_speed"]
+description = "Measure current internet download/upload speed."
+usage = "/speedtest"
+example = "/speedtest"
+icon = "🚀"
+category = "PLUGINS"
+plugin_tag = "SYS_NET"
+method = "slash_speedtest"
+requires_auth = "any"
+requires_args = false
+output_target = "chat"
+
+[[tool_schema]]
+name = "SYS_NET__get_public_ip"
+description = "Queries an external service to return the current public outbound IP address."
+[tool_schema.parameters]
+type = "object"
+required = []
+
+[[tool_schema]]
+name = "SYS_NET__get_network_info"
+description = "Returns local network adapter IPv4, Subnet, Default Gateway, DNS servers, and active Hecos proxy."
+[tool_schema.parameters]
+type = "object"
+required = []
+
+[[tool_schema]]
+name = "SYS_NET__get_proxy_status"
+description = "Checks Hecos proxy configuration status and tests outgoing IP through the proxy."
+[tool_schema.parameters]
+type = "object"
+required = []
+
+[[tool_schema]]
+name = "SYS_NET__ping_test"
+description = "Executes a network ping test to a target domain or IP address."
+[tool_schema.parameters]
+type = "object"
+required = ["target"]
+[tool_schema.parameters.properties.target]
+type = "string"
+description = "Domain name (e.g. 'google.com') or IP address to ping."
+
+[[tool_schema]]
+name = "SYS_NET__scan_local_network"
+description = "Runs an ARP scan to discover active devices connected to the same local LAN."
+[tool_schema.parameters]
+type = "object"
+required = []
+
+[[tool_schema]]
+name = "SYS_NET__traceroute"
+description = "Performs a traceroute to show network hops and latency to a host."
+[tool_schema.parameters]
+type = "object"
+required = ["host"]
+[tool_schema.parameters.properties.host]
+type = "string"
+description = "Domain or IP address to trace."
+
+[[tool_schema]]
+name = "SYS_NET__check_internet_speed"
+description = "Tests current internet download and upload speed."
+[tool_schema.parameters]
+type = "object"
+required = []
+
+[[tool_schema]]
+name = "SYS_NET__get_watchdog_status"
+description = "Returns the live status of the Sys Net proactive network watchdog and LAN ARP guard."
+[tool_schema.parameters]
+type = "object"
+required = []

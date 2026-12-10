@@ -1,17 +1,9 @@
-# Webcam Feed
+# 📷 Webcam Feed Widget (`v1.1.0`)
 
-A zero-latency sidebar widget for Hecos Hub that streams a live webcam feed using the browser's native WebRTC API.
+Modern theme-aware live webcam widget for **Hecos Chat Sidebar** and **Control Room** (1-column and multi-column layouts).
 
 ## Features
-- **Live Camera Feed**: Streams directly from the client device via `navigator.mediaDevices.getUserMedia` — no backend processing, zero latency.
-- **Camera Selection**: Auto-detects all video input devices (integrated, USB, virtual cameras like OBS).
-- **Autostart**: Optionally auto-start the feed when the Hub loads. Setting is saved per-device in `localStorage`.
-- **On/Off Toggle**: Simple button to start or stop the stream at any time.
-
-## Installation
-1. Compile with `Hecos_HPM_Builder` → `webcam_feed-1.0.0.hpkg`.
-2. Install via the HPM Package Manager in the Hub.
-
-## Notes
-- The feed streams from the device **running the browser** (PC, phone, tablet).
-- Browser will ask for camera permission the first time — this is required for WebRTC.
+- **Full-Frame Fit & Auto-Center (`Fit`)**: displays the entire camera view centered in any Control Room column width (`1-col`, `2-col`, `3-col`, or sidebar) with automatic `ResizeObserver` adaptation.
+- **Unlimited Smooth Zoom & Drag-to-Pan**: compact `−` / `1.0x` / `+` / `Fit` pill bar plus mouse-wheel zoom (no upper cap) and drag-to-pan (double-click or press **Fit** to re-center).
+- **Zero-Conflict Vision Core Relay**: optionally shares lightweight RAM-only frames with Hecos Shared Vision Core so Face Identity and Chat Vision work seamlessly while the widget is live on Windows.
+- **Settings**: device selector with refresh, Fit vs Fill framing mode, horizontal self-view mirror, and auto-start persistence.

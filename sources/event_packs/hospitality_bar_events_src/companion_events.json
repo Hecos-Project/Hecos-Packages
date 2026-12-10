@@ -1,0 +1,130 @@
+{
+  "schema_version": "1.0",
+  "pack_id": "hospitality_bar_events",
+  "name": "Hospitality & Bar Operations",
+  "version": "1.0.0",
+  "categories": {
+    "hospitality": {
+      "order": 15,
+      "icon": "fa-mug-hot",
+      "color": "#f59e0b",
+      "label_en": "Bar & Hospitality",
+      "label_it": "Gestione Bar & Locale",
+      "label_es": "Bar y Hostelería"
+    }
+  },
+  "events": [
+    {
+      "id": "bar.shift.opening_checklist",
+      "category": "hospitality",
+      "severity": "important",
+      "offline_safe": true,
+      "label_en": "Bar Opening Shift Checklist",
+      "label_it": "Checklist Apertura Bar",
+      "label_es": "Checklist de Apertura Bar",
+      "description": "Morning reminder to warm the espresso boiler, verify pastry delivery, and check cold display temperatures.",
+      "trigger_type": "daily_time",
+      "trigger_config": {
+        "time": "06:45"
+      },
+      "context_action": "interactive_question",
+      "action_params": {
+        "question_hint": "Verify espresso machine warm-up, counter prep, and morning delivery."
+      },
+      "llm_directive": "Speak briskly and encouragingly for morning opening shift.",
+      "templates": {
+        "it": "Buongiorno {user}! Sono le {current_time}: accensione macchina espresso, controllo vetrina e consegna cornetti pronti?",
+        "en": "Good morning {user}! It's {current_time}: espresso machine warmed up, pastry counter stocked, and ready to open?"
+      },
+      "default_enabled": true,
+      "default_cooldown_sec": 43200,
+      "default_channels": [
+        "voice_tts",
+        "webui_chat"
+      ]
+    },
+    {
+      "id": "bar.stock.inventory_check",
+      "category": "hospitality",
+      "severity": "info",
+      "offline_safe": true,
+      "label_en": "Afternoon Stock & Coffee Order Check",
+      "label_it": "Controllo Scorte Caffè & Bibite",
+      "label_es": "Control de Stock y Pedidos",
+      "description": "Afternoon check to review coffee beans, milk, cups, and supplier reorders before evening cutoff.",
+      "trigger_type": "daily_time",
+      "trigger_config": {
+        "time": "14:30"
+      },
+      "context_action": "interactive_question",
+      "action_params": {
+        "question_hint": "Ask if any supplier order (coffee, milk, beverages) is needed today."
+      },
+      "templates": {
+        "it": "Controllo scorte delle {current_time}, {user}: serve riordinare caffè, latte o bibite ai fornitori prima di sera?",
+        "en": "Inventory check at {current_time}, {user}: do we need to reorder coffee beans, milk, or drinks today?"
+      },
+      "default_enabled": true,
+      "default_cooldown_sec": 43200,
+      "default_channels": [
+        "webui_chat",
+        "webui_toast"
+      ]
+    },
+    {
+      "id": "bar.haccp.temp_reminder",
+      "category": "hospitality",
+      "severity": "important",
+      "offline_safe": true,
+      "label_en": "HACCP Fridge Temperature Log",
+      "label_it": "Promemoria Controllo HACCP Frigo",
+      "label_es": "Control HACCP Temperaturas",
+      "description": "Periodic food-safety reminder during open hours to log fridge/freezer temperatures.",
+      "trigger_type": "interval",
+      "trigger_config": {
+        "every_minutes": 240,
+        "active_start": "07:00",
+        "active_end": "22:00"
+      },
+      "context_action": "none",
+      "templates": {
+        "it": "Promemoria HACCP {user}: verifica e annota le temperature di frigo banco e congelatore ({current_time}).",
+        "en": "HACCP check {user}: please verify and log counter fridge and freezer temperatures ({current_time})."
+      },
+      "default_enabled": true,
+      "default_cooldown_sec": 14400,
+      "default_channels": [
+        "voice_tts",
+        "webui_toast"
+      ]
+    },
+    {
+      "id": "bar.pos.daily_closing",
+      "category": "hospitality",
+      "severity": "important",
+      "offline_safe": true,
+      "label_en": "Daily POS & Cash Closing Check",
+      "label_it": "Chiusura Cassa & POS Giornaliera",
+      "label_es": "Cierre de Caja y POS Diario",
+      "description": "End-of-shift reminder for POS fiscal closing, machine cleaning, and alarm lockup.",
+      "trigger_type": "daily_time",
+      "trigger_config": {
+        "time": "22:30"
+      },
+      "context_action": "interactive_question",
+      "action_params": {
+        "question_hint": "Remind POS closing, espresso group backflush, and shutter/alarm check."
+      },
+      "templates": {
+        "it": "Chiusura locale {user} ({current_time}): chiusura POS, lavaggio gruppi macchina caffè e controllo frigo completati?",
+        "en": "Closing check {user} ({current_time}): POS settlement, coffee machine clean, and lockup ready?"
+      },
+      "default_enabled": true,
+      "default_cooldown_sec": 43200,
+      "default_channels": [
+        "voice_tts",
+        "webui_chat"
+      ]
+    }
+  ]
+}

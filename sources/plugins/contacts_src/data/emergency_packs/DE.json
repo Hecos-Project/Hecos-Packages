@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.0",
+  "code": "DE",
+  "flag": "🇩🇪",
+  "languages": [
+    "de"
+  ],
+  "label": "Germany / Deutschland (112, 110, 116117)",
+  "contacts": [
+    {
+      "first_name": "Notruf 112",
+      "display_name": "Feuerwehr & Rettungsdienst (112)",
+      "company": "Öffentlicher Notdienst",
+      "role": "Medizinischer Notfall & Feuerwehr",
+      "relationship": "Medical Emergency",
+      "phone": "112",
+      "notes": "Kostenlos rund um die Uhr in ganz Europa",
+      "tags": "emergency, medical, public",
+      "label_color": "#ef4444",
+      "emergency_priority": 1
+    },
+    {
+      "first_name": "Polizei 110",
+      "display_name": "Polizei Notruf (110)",
+      "company": "Polizei",
+      "role": "Polizeilicher Notruf 24/7",
+      "relationship": "Emergency",
+      "phone": "110",
+      "notes": "Schnelle Hilfe bei Gefahren & Kriminalität",
+      "tags": "emergency, public",
+      "label_color": "#3b82f6",
+      "emergency_priority": 2
+    },
+    {
+      "first_name": "Ärztlicher Notdienst",
+      "display_name": "Ärztlicher Bereitschaftsdienst (116117)",
+      "company": "Kassenärztliche Vereinigung",
+      "role": "Nicht lebensbedrohliche Hilfe",
+      "relationship": "Medical",
+      "phone": "116117",
+      "notes": "Abends, nachts und am Wochenende",
+      "tags": "emergency, medical, public",
+      "label_color": "#f97316",
+      "emergency_priority": 3
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+id = "senior_care_extended"
+manifest_version = "1"
+name = "Extended Senior Care Events"
+version = "1.0.0"
+hecos_min_version = "0.50.0"
+type = "event_pack"
+category = "INTELLIGENCE"
+author = "Hecos Team"
+description = "Additional modular Senior Care events (meal & nutrition check, medical visit prep, family call nudge)."
+readme = "README.md"
+keywords = [
+    "companion",
+    "event_pack",
+    "senior",
+    "care",
+    "elderly",
+]
+signature = "Q/SN3CtmZdcfHkdnOCd7ced8NzjyKZEQm2OD8t6RdNrhL9Uc5hHnR5A7FxsaaivKOFfApuV+gQbOCFMS7VnRCg=="
+
+[capabilities]
+llm_tools = []
+slash_commands = []
+has_widget = false
+has_config_panel = false
+has_api_routes = false
+has_system_calls = false
+syscall_notes = ""
+notes = ""
+
+[file_hashes]
+"companion_events.json" = "24767a0dbaa8fbbd2783cc8874dc81c89d87a2f657739990c41cdfe269000127"
+"README.md" = "570e5ee6d224b66d669717a0d25d4654e816c07361e08adf105e2ec18922b688"

@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.0",
+  "code": "BR",
+  "flag": "🇧🇷",
+  "languages": [
+    "pt"
+  ],
+  "label": "Brasil (190, 192 SAMU, 193, 188)",
+  "contacts": [
+    {
+      "first_name": "Polícia 190",
+      "display_name": "Polícia Militar (190)",
+      "company": "Segurança Pública",
+      "role": "Emergência Policial 24h",
+      "relationship": "Emergency",
+      "phone": "190",
+      "notes": "Atendimento policial de emergência",
+      "tags": "emergency, public",
+      "label_color": "#3b82f6",
+      "emergency_priority": 1
+    },
+    {
+      "first_name": "SAMU 192",
+      "display_name": "SAMU Ambulância (192)",
+      "company": "Ministério da Saúde",
+      "role": "Urgência Médica 24h",
+      "relationship": "Medical Emergency",
+      "phone": "192",
+      "notes": "Serviço de Atendimento Móvel de Urgência",
+      "tags": "emergency, medical, public",
+      "label_color": "#ef4444",
+      "emergency_priority": 2
+    },
+    {
+      "first_name": "Bombeiros 193",
+      "display_name": "Corpo de Bombeiros (193)",
+      "company": "Defesa Civil",
+      "role": "Incêndios e Resgate",
+      "relationship": "Emergency",
+      "phone": "193",
+      "notes": "Incêndios, resgates e emergências",
+      "tags": "emergency, public",
+      "label_color": "#f97316",
+      "emergency_priority": 3
+    },
+    {
+      "first_name": "CVV 188",
+      "display_name": "Centro de Valorização da Vida (188)",
+      "company": "CVV",
+      "role": "Apoio Emocional 24h",
+      "relationship": "Support",
+      "phone": "188",
+      "notes": "Ligação gratuita 24 horas",
+      "tags": "emergency, public",
+      "label_color": "#8b5cf6",
+      "emergency_priority": 4
+    }
+  ]
+}

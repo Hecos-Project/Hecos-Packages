@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.0",
+  "code": "UK",
+  "flag": "🇬🇧",
+  "languages": [
+    "en-gb"
+  ],
+  "label": "United Kingdom (999, 111, 101)",
+  "contacts": [
+    {
+      "first_name": "999 Emergency",
+      "display_name": "Emergency Services (999 / 112)",
+      "company": "UK Emergency Services",
+      "role": "Police, Ambulance, Fire",
+      "relationship": "Emergency",
+      "phone": "999",
+      "notes": "Life-threatening emergencies 24/7",
+      "tags": "emergency, public",
+      "label_color": "#ef4444",
+      "emergency_priority": 1
+    },
+    {
+      "first_name": "NHS 111",
+      "display_name": "NHS Non-Emergency Medical (111)",
+      "company": "National Health Service",
+      "role": "Urgent Medical Advice 24/7",
+      "relationship": "Medical",
+      "phone": "111",
+      "notes": "When you need medical help fast but not 999",
+      "tags": "emergency, medical, public",
+      "label_color": "#f97316",
+      "emergency_priority": 2
+    },
+    {
+      "first_name": "Police 101",
+      "display_name": "Police Non-Emergency (101)",
+      "company": "UK Police",
+      "role": "Non-Emergency Police Assistance",
+      "relationship": "Emergency",
+      "phone": "101",
+      "notes": "Report non-urgent incidents or scams",
+      "tags": "emergency, public",
+      "label_color": "#3b82f6",
+      "emergency_priority": 3
+    }
+  ]
+}

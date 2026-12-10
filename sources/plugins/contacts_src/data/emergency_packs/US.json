@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.0",
+  "code": "US",
+  "flag": "🇺🇸",
+  "languages": [
+    "en"
+  ],
+  "label": "United States (911, 988, 211, Poison Control)",
+  "contacts": [
+    {
+      "first_name": "911 Emergency",
+      "display_name": "Emergency Services (911)",
+      "company": "Public Safety",
+      "role": "Police, Ambulance, Fire",
+      "relationship": "Emergency",
+      "phone": "911",
+      "notes": "Immediate life-threatening emergencies 24/7",
+      "tags": "emergency, public",
+      "label_color": "#ef4444",
+      "emergency_priority": 1
+    },
+    {
+      "first_name": "988 Lifeline",
+      "display_name": "Suicide & Crisis Lifeline (988)",
+      "company": "Public Health",
+      "role": "24/7 Support & Crisis Care",
+      "relationship": "Support",
+      "phone": "988",
+      "notes": "Free, confidential 24/7 call or text support",
+      "tags": "emergency, medical, public",
+      "label_color": "#8b5cf6",
+      "emergency_priority": 2
+    },
+    {
+      "first_name": "211 Services",
+      "display_name": "Community & Senior Services (211)",
+      "company": "United Way / 211",
+      "role": "Local Assistance & Social Support",
+      "relationship": "Support",
+      "phone": "211",
+      "notes": "Essential local food, caregiver, and health services",
+      "tags": "emergency, public",
+      "label_color": "#3b82f6",
+      "emergency_priority": 3
+    },
+    {
+      "first_name": "Poison Control",
+      "display_name": "Poison Control Center (1-800-222-1222)",
+      "company": "America's Poison Centers",
+      "role": "Toxicology Helpline 24/7",
+      "relationship": "Medical",
+      "phone": "1-800-222-1222",
+      "notes": "Medication error & poisoning guidance",
+      "tags": "emergency, medical, public",
+      "label_color": "#f59e0b",
+      "emergency_priority": 4
+    }
+  ]
+}

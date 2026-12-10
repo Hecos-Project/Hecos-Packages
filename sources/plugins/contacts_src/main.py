@@ -36,7 +36,9 @@ class ContactsTools:
     def add_contact(self, first_name: str, last_name: str = None, display_name: str = None,
                     company: str = None, role: str = None, phone: str = None,
                     email: str = None, birthday: str = None, address: str = None,
-                    notes: str = None, tags: str = None, label_color: str = None) -> str:
+                    notes: str = None, tags: str = None, label_color: str = None,
+                    relationship: str = None, is_emergency: bool = False,
+                    is_favorite: bool = False, is_public_service: bool = False) -> str:
         """Creates a new contact in the address book."""
         from hecos.hpm.contacts import store
         try:
@@ -47,8 +49,10 @@ class ContactsTools:
 
             c = store.add(
                 first_name=first_name, last_name=last_name, display_name=display_name,
-                company=company, role=role, birthday=bday_iso,
-                address=address, notes=notes, label_color=label_color, tags=tags
+                company=company, role=role, relationship=relationship, birthday=bday_iso,
+                address=address, notes=notes, label_color=label_color, tags=tags,
+                is_emergency=bool(is_emergency), is_favorite=bool(is_favorite),
+                is_public_service=bool(is_public_service),
             )
             # Add primary phone/email as multi-value fields
             if phone:
@@ -98,6 +102,22 @@ class ContactsTools:
         except Exception as e:
             logger.debug("CONTACTS", f"delete_contact error: {e}")
             return f"⚠️ Error deleting contact: {e}"
+
+    def get_emergency_contacts(self, tag: str = None) -> str:
+        """Returns prioritized Emergency / ICE, Medical, and Caregiver contacts from the Address Book."""
+        from hecos.hpm.contacts import store
+        try:
+            tags_filter = [tag] if tag else None
+            contacts = store.list_emergency(tags_filter=tags_filter, include_public=True)
+            if not contacts:
+                return "🚨 No emergency (ICE) contacts configured in Address Book yet."
+            lines = [f"🚨 **Emergency & Useful Contacts ({len(contacts)}):**"]
+            for c in contacts:
+                lines.append(self._format_contact_summary(c))
+            return "\n\n".join(lines)
+        except Exception as e:
+            logger.debug("CONTACTS", f"get_emergency_contacts error: {e}")
+            return f"⚠️ Error loading emergency contacts: {e}"
 
     def list_contacts(self, tag: str = None, limit: int = 20) -> str:
         """Returns a formatted list of contacts, optionally filtered by tag."""
@@ -167,9 +187,21 @@ class ContactsTools:
 
     def _format_contact_summary(self, c: dict) -> str:
         """Formats a single contact as a readable markdown block."""
-        lines = [f"**{c.get('display_name', '?')}**"]
+        flags = []
+        if c.get("is_emergency"):
+            flags.append("🚨 ICE")
+        if c.get("is_favorite"):
+            flags.append("⭐")
+        if c.get("is_public_service"):
+            flags.append("🏛️ Public")
+        flag_str = f" [{' · '.join(flags)}]" if flags else ""
+        lines = [f"**{c.get('display_name', '?')}**{flag_str}"]
+        if c.get("relationship"):
+            lines.append(f"  ❤️ {c['relationship']}")
         if c.get("company"):
             lines.append(f"  🏢 {c['company']}" + (f" — {c['role']}" if c.get("role") else ""))
+        elif c.get("role"):
+            lines.append(f"  👤 {c['role']}")
         if c.get("birthday"):
             lines.append(f"  🎂 {c['birthday']}")
         if c.get("tags"):

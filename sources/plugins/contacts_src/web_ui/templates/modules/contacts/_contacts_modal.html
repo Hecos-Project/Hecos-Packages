@@ -2,7 +2,7 @@
 <div id="contact-modal" class="modal-overlay" aria-modal="true" role="dialog">
     <div class="card contact-modal-card">
         <div class="card-title" id="contact-modal-title">{{ t('ext_contacts_modal_title') }}</div>
-        <button class="contact-modal-close" onclick="contactsUI.save()" aria-label="Close">
+        <button type="button" class="contact-modal-close" onclick="contactsUI.closeForm()" aria-label="Close">
             <i class="fas fa-times"></i>
         </button>
 
@@ -18,12 +18,13 @@
                 <input type="file" id="c-photo-input" accept="image/*" style="display:none;"
                     onchange="contactsUI.previewPhoto(this)">
                 <div style="display:flex; gap:8px; margin-top:6px;">
-                    <button class="btn btn-secondary" style="font-size:11px; padding:4px 10px;"
+                    <button type="button" class="btn btn-sm btn-secondary"
                         onclick="document.getElementById('c-photo-input').click()">
                         <i class="fas fa-camera"></i> {{ t('label_change_avatar') }}
                     </button>
-                    <button class="btn btn-secondary" style="font-size:11px; padding:4px 10px; color:var(--muted);"
-                        onclick="contactsUI.clearPhoto()" id="c-photo-clear" style="display:none;">
+                    <button type="button" class="btn btn-sm btn-secondary" id="c-photo-clear"
+                        style="display:none; color:var(--muted);"
+                        onclick="contactsUI.clearPhoto()" title="Remove Photo">
                         <i class="fas fa-trash"></i>
                     </button>
                 </div>
@@ -42,22 +43,76 @@
             </div>
         </div>
 
-        <!-- Display Name -->
-        <div class="field">
-            <label>{{ t('ext_contacts_display') }} <small style="color:var(--muted);">({{ t('option_auto') or 'auto'
-                    }})</small></label>
-            <input type="text" id="c-display" class="form-control" placeholder="Es. Mario Rossi">
+        <!-- Display Name & Relationship -->
+        <div style="display:flex; gap:10px;">
+            <div class="field" style="flex:1;">
+                <label>{{ t('ext_contacts_display') }} <small style="color:var(--muted);">({{ t('option_auto') or 'auto' }})</small></label>
+                <input type="text" id="c-display" class="form-control" placeholder="e.g. Mario Rossi">
+            </div>
+            <div class="field" style="flex:1;">
+                <label><i class="fas fa-heart" style="color:var(--muted); width:14px;"></i> Relationship</label>
+                <div class="contacts-rel-row">
+                    <select id="c-relationship" class="form-control" onchange="contactsUI._syncRelDeleteBtn()">
+                        <option value="">-- None --</option>
+                    </select>
+                    <button type="button" class="btn btn-secondary contacts-rel-icon-btn" onclick="contactsUI.toggleAddRelationship()" title="Add custom relationship title">
+                        <i class="fas fa-plus"></i>
+                    </button>
+                    <button type="button" id="c-rel-del-btn" class="btn btn-danger contacts-rel-icon-btn" onclick="contactsUI.deleteSelectedRelationship()" title="Remove selected title from list" disabled>
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+                <div id="c-rel-add-row" class="contacts-rel-add-row" style="display:none;">
+                    <input type="text" id="c-rel-new-input" class="form-control" placeholder="New title (e.g. Physiotherapist, Lawyer)..." onkeydown="if(event.key==='Enter'){event.preventDefault();contactsUI.addCustomRelationship();}">
+                    <button type="button" class="btn btn-sm btn-primary" onclick="contactsUI.addCustomRelationship()">Add</button>
+                    <button type="button" class="btn btn-sm btn-secondary" onclick="contactsUI.toggleAddRelationship(false)" title="Cancel">&times;</button>
+                </div>
+            </div>
         </div>
 
-        <!-- Address List -->
-        <div style="margin-bottom:16px;">
-            <label style="font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; margin-bottom:8px; display:block;">
-                <i class="fas fa-map-marker-alt" style="width:14px;"></i> {{ t('ext_contacts_address') }}
-            </label>
-            <div id="c-addresses-container" style="display:flex; flex-direction:column; gap:6px; margin-bottom:8px;"></div>
-            <button class="btn btn-sm btn-secondary" onclick="contactsUI.addAddressField()" style="width:100%; border-style:dashed;">
-                <i class="fas fa-plus"></i> {{ t('ext_contacts_add_address') }}
-            </button>
+        <!-- Classification & Emergency Flags (Shared with Proactive Companion) -->
+        <div class="contacts-flags-box">
+            <div class="contacts-flags-grid">
+                <label class="contacts-flag-item" title="Mark as Emergency / ICE contact (automatically available to Proactive Companion and AI tools)">
+                    <span class="contacts-flag-text">
+                        <strong><i class="fas fa-triangle-exclamation" style="color:var(--red, #ef4444);"></i> Emergency (ICE)</strong>
+                        <small>Shown in Companion emergency cards</small>
+                    </span>
+                    <span class="switch">
+                        <input type="checkbox" id="c-is-emergency" onchange="contactsUI._syncPriorityVisibility()">
+                        <span class="slider"></span>
+                    </span>
+                </label>
+
+                <label class="contacts-flag-item" title="Pin contact to the top of your Address Book">
+                    <span class="contacts-flag-text">
+                        <strong><i class="fas fa-star" style="color:var(--yellow, #f59e0b);"></i> Favorite</strong>
+                        <small>Pinned first in lists &amp; search</small>
+                    </span>
+                    <span class="switch">
+                        <input type="checkbox" id="c-is-favorite">
+                        <span class="slider"></span>
+                    </span>
+                </label>
+
+                <label class="contacts-flag-item" title="Mark as official public helpline (112, 118, Pharmacy, etc.)">
+                    <span class="contacts-flag-text">
+                        <strong><i class="fas fa-landmark" style="color:var(--accent);"></i> Public Service</strong>
+                        <small>Official emergency / public line</small>
+                    </span>
+                    <span class="switch">
+                        <input type="checkbox" id="c-is-public">
+                        <span class="slider"></span>
+                    </span>
+                </label>
+            </div>
+
+            <div id="c-priority-row" class="contacts-priority-row" style="display:none;">
+                <label for="c-emergency-priority" style="margin:0; font-size:11px; color:var(--muted); text-transform:uppercase; font-weight:700;">
+                    <i class="fas fa-arrow-up-1-9"></i> Emergency Priority (1 = highest)
+                </label>
+                <input type="number" id="c-emergency-priority" class="form-control" min="1" max="999" value="100" style="width:96px; padding:5px 10px;">
+            </div>
         </div>
 
         <!-- Phone List -->
@@ -66,7 +121,7 @@
                 <i class="fas fa-phone" style="width:14px;"></i> {{ t('ext_contacts_phone') }}
             </label>
             <div id="c-phones-container" style="display:flex; flex-direction:column; gap:6px; margin-bottom:8px;"></div>
-            <button class="btn btn-sm btn-secondary" onclick="contactsUI.addPhoneField()" style="width:100%; border-style:dashed;">
+            <button type="button" class="btn btn-sm btn-secondary" onclick="contactsUI.addPhoneField()" style="width:100%; border-style:dashed;">
                 <i class="fas fa-plus"></i> {{ t('ext_contacts_add_phone') or 'Add Phone' }}
             </button>
         </div>
@@ -77,8 +132,19 @@
                 <i class="fas fa-envelope" style="width:14px;"></i> {{ t('ext_contacts_email') }}
             </label>
             <div id="c-emails-container" style="display:flex; flex-direction:column; gap:6px; margin-bottom:8px;"></div>
-            <button class="btn btn-sm btn-secondary" onclick="contactsUI.addEmailField()" style="width:100%; border-style:dashed;">
+            <button type="button" class="btn btn-sm btn-secondary" onclick="contactsUI.addEmailField()" style="width:100%; border-style:dashed;">
                 <i class="fas fa-plus"></i> {{ t('ext_contacts_add_email') or 'Add Email' }}
+            </button>
+        </div>
+
+        <!-- Address List -->
+        <div style="margin-bottom:16px;">
+            <label style="font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; margin-bottom:8px; display:block;">
+                <i class="fas fa-map-marker-alt" style="width:14px;"></i> {{ t('ext_contacts_address') }}
+            </label>
+            <div id="c-addresses-container" style="display:flex; flex-direction:column; gap:6px; margin-bottom:8px;"></div>
+            <button type="button" class="btn btn-sm btn-secondary" onclick="contactsUI.addAddressField()" style="width:100%; border-style:dashed;">
+                <i class="fas fa-plus"></i> {{ t('ext_contacts_add_address') }}
             </button>
         </div>
 
@@ -88,7 +154,7 @@
                 <i class="fas fa-cube" style="width:14px;"></i> {{ t('ext_contacts_custom_fields') }}
             </label>
             <div id="c-customs-container" style="display:flex; flex-direction:column; gap:6px; margin-bottom:8px;"></div>
-            <button class="btn btn-sm btn-secondary" onclick="contactsUI.addCustomField()" style="width:100%; border-style:dashed;">
+            <button type="button" class="btn btn-sm btn-secondary" onclick="contactsUI.addCustomField()" style="width:100%; border-style:dashed;">
                 <i class="fas fa-plus"></i> {{ t('ext_contacts_add_custom') }}
             </button>
         </div>
@@ -100,23 +166,19 @@
             </label>
             <div id="c-gallery-container" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px; align-items:center;"></div>
             <input type="file" id="c-gallery-input" accept="image/*" multiple style="display:none;" onchange="contactsUI.addGalleryPhotos(this)">
-            <button class="btn btn-sm btn-secondary" onclick="document.getElementById('c-gallery-input').click()" style="width:100%; border-style:dashed;">
+            <button type="button" class="btn btn-sm btn-secondary" onclick="document.getElementById('c-gallery-input').click()" style="width:100%; border-style:dashed;">
                 <i class="fas fa-plus"></i> {{ t('ext_contacts_add_photos') or 'Add Photos' }}
             </button>
         </div>
 
-
-
         <!-- Company / Role -->
         <div style="display:flex; gap:10px;">
             <div class="field" style="flex:1;">
-                <label><i class="fas fa-building" style="color:var(--muted); width:14px;"></i> {{
-                    t('ext_contacts_company') }}</label>
+                <label><i class="fas fa-building" style="color:var(--muted); width:14px;"></i> {{ t('ext_contacts_company') }}</label>
                 <input type="text" id="c-company" class="form-control">
             </div>
             <div class="field" style="flex:1;">
-                <label><i class="fas fa-user-tag" style="color:var(--muted); width:14px;"></i> {{ t('ext_contacts_role')
-                    }}</label>
+                <label><i class="fas fa-user-tag" style="color:var(--muted); width:14px;"></i> {{ t('ext_contacts_role') }}</label>
                 <input type="text" id="c-role" class="form-control">
             </div>
         </div>
@@ -124,21 +186,18 @@
         <!-- Birthday / Tags -->
         <div style="display:flex; gap:10px;">
             <div class="field" style="flex:1;">
-                <label><i class="fas fa-gift" style="color:var(--muted); width:14px;"></i> {{ t('ext_contacts_birthday')
-                    }}</label>
+                <label><i class="fas fa-gift" style="color:var(--muted); width:14px;"></i> {{ t('ext_contacts_birthday') }}</label>
                 <input type="date" id="c-birthday" class="form-control">
             </div>
             <div class="field" style="flex:1;">
-                <label><i class="fas fa-tags" style="color:var(--muted); width:14px;"></i> {{ t('ext_contacts_tags')
-                    }}</label>
-                <input type="text" id="c-tags" class="form-control" placeholder="vip, lavoro, admin">
+                <label><i class="fas fa-tags" style="color:var(--muted); width:14px;"></i> {{ t('ext_contacts_tags') }}</label>
+                <input type="text" id="c-tags" class="form-control" placeholder="family, medical, emergency, vip">
             </div>
         </div>
 
         <!-- Notes -->
         <div class="field">
-            <label><i class="fas fa-sticky-note" style="color:var(--muted); width:14px;"></i> {{ t('ext_contacts_notes')
-                }}</label>
+            <label><i class="fas fa-sticky-note" style="color:var(--muted); width:14px;"></i> {{ t('ext_contacts_notes') }}</label>
             <textarea id="c-notes" class="form-control" rows="2" style="resize:vertical;"></textarea>
         </div>
 
@@ -168,12 +227,15 @@
         <!-- Actions -->
         <div style="display:flex; justify-content:space-between; align-items:center; margin-top:20px;">
             <div>
-                <button class="btn btn-secondary" onclick="contactsUI.exportSingle()" id="btn-contact-export" style="display:none;" title="Export Contact">
+                <button type="button" class="btn btn-secondary" onclick="contactsUI.exportSingle()" id="btn-contact-export" style="display:none;" title="Export Contact">
                     <i class="fas fa-file-export"></i> {{ t('ext_contacts_btn_export') or 'Export' }}
                 </button>
             </div>
             <div style="display:flex; gap:10px;">
-                <button class="btn btn-secondary" onclick="contactsUI.save()">{{ t('chat_btn_close') }}</button>
+                <button type="button" class="btn btn-secondary" onclick="contactsUI.closeForm()">{{ t('ext_contacts_btn_cancel') or 'Cancel' }}</button>
+                <button type="button" class="btn btn-primary" onclick="contactsUI.save()">
+                    <i class="fas fa-save"></i> {{ t('ext_contacts_btn_save') or 'Save' }}
+                </button>
             </div>
         </div>
     </div>

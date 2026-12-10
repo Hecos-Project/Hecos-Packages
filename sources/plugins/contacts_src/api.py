@@ -28,15 +28,161 @@ contacts_bp = Blueprint("contacts", __name__, url_prefix="/api/contacts")
 @contacts_bp.route("", methods=["GET"])
 def list_contacts():
     from hecos.hpm.contacts import store
-    q     = request.args.get("q")
-    tag   = request.args.get("tag")
-    limit = int(request.args.get("limit", 100))
+    q      = request.args.get("q")
+    tag    = request.args.get("tag")
+    cat    = request.args.get("filter") or request.args.get("category")
+    limit  = int(request.args.get("limit", 1000))
     try:
         if q:
             contacts = store.search(q)
+            if cat:
+                cat_ids = {c["id"] for c in store.list_all(tag=tag, limit=limit, category_filter=cat)}
+                contacts = [c for c in contacts if c["id"] in cat_ids]
         else:
-            contacts = store.list_all(tag=tag, limit=limit)
-        return jsonify({"ok": True, "contacts": contacts, "count": len(contacts)})
+            contacts = store.list_all(tag=tag, limit=limit, category_filter=cat)
+        counts = store.get_category_counts()
+        return jsonify({
+            "ok": True,
+            "contacts": contacts,
+            "count": len(contacts),
+            "total_count": counts["all"],
+            "counts": counts,
+        })
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@contacts_bp.route("/emergency", methods=["GET"])
+def list_emergency_contacts():
+    """Return prioritized ICE / Emergency & Caregiver contacts from contacts.db."""
+    from hecos.hpm.contacts import store
+    tags_raw = request.args.get("tags", "")
+    tags_list = [t.strip() for t in tags_raw.split(",") if t.strip()]
+    include_public = request.args.get("include_public", "1").lower() not in ("0", "false", "no")
+    try:
+        items = store.list_emergency(tags_filter=tags_list, include_public=include_public)
+        return jsonify({"ok": True, "contacts": items, "count": len(items)})
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@contacts_bp.route("/emergency-packs", methods=["GET"])
+def get_emergency_packs():
+    from hecos.hpm.contacts.emergency_packs import get_active_emergency_pack, list_available_packs
+    active = get_active_emergency_pack()
+    return jsonify({"ok": True, "packs": list_available_packs(), **active})
+
+
+@contacts_bp.route("/emergency-packs", methods=["DELETE"])
+def delete_emergency_packs_route():
+    from hecos.hpm.contacts.emergency_packs import clear_emergency_packs
+    country = request.args.get("country")
+    try:
+        res = clear_emergency_packs(country_code=country)
+        return jsonify(res)
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@contacts_bp.route("/emergency-packs/seed", methods=["POST"])
+def seed_emergency_pack_route():
+    from hecos.hpm.contacts.emergency_packs import seed_emergency_pack
+    data = request.get_json(silent=True) or {}
+    country = str(data.get("country") if "country" in data else "IT").strip().upper()
+    replace = bool(data.get("replace", True))
+    lang_hint = str(data.get("lang") or "").strip() or None
+    try:
+        res = seed_emergency_pack(country, replace_existing=replace, lang_hint=lang_hint)
+        return jsonify({"ok": True, **res})
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 400
+
+
+@contacts_bp.route("/emergency-packs/export", methods=["GET"])
+def export_emergency_pack_route():
+    from hecos.hpm.contacts.emergency_packs import export_emergency_pack
+    country = str(request.args.get("country") or "").strip().upper() or None
+    try:
+        pack = export_emergency_pack(country_code=country)
+        return jsonify({"ok": True, "filename": f"emergency_pack_{pack['code']}.json", "pack": pack})
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 400
+
+
+@contacts_bp.route("/emergency-packs/import", methods=["POST"])
+def import_emergency_pack_route():
+    import json as _json
+    from hecos.hpm.contacts.emergency_packs import import_emergency_pack
+    try:
+        apply_now = request.args.get("apply", "1").lower() not in ("0", "false", "no")
+        if "file" in request.files:
+            raw_text = request.files["file"].read().decode("utf-8", errors="ignore")
+            raw_data = _json.loads(raw_text)
+        else:
+            raw_data = request.get_json(silent=True) or {}
+        res = import_emergency_pack(raw_data, apply_now=apply_now)
+        return jsonify(res), 201
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 400
+
+
+@contacts_bp.route("/emergency-packs/<country_code>", methods=["DELETE"])
+def delete_custom_emergency_pack_route(country_code):
+    from hecos.hpm.contacts.emergency_packs import delete_custom_emergency_pack
+    if delete_custom_emergency_pack(country_code):
+        return jsonify({"ok": True, "deleted": country_code.upper()})
+    return jsonify({"ok": False, "error": "Custom emergency pack not found"}), 404
+
+
+@contacts_bp.route("/relationships", methods=["GET"])
+def get_relationships_route():
+    from hecos.hpm.contacts import store
+    try:
+        return jsonify({"ok": True, "relationships": store.list_relationships()})
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@contacts_bp.route("/relationships", methods=["POST"])
+def add_relationship_route():
+    from hecos.hpm.contacts import store
+    data = request.get_json(silent=True) or {}
+    label = str(data.get("label") or "").strip()
+    if not label:
+        return jsonify({"ok": False, "error": "Relationship title is required"}), 400
+    try:
+        item = store.add_relationship(label)
+        return jsonify({"ok": True, "relationship": item, "relationships": store.list_relationships()}), 201
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 400
+
+
+@contacts_bp.route("/relationships/<path:rel_id>", methods=["DELETE"])
+def delete_relationship_route(rel_id):
+    from hecos.hpm.contacts import store
+    try:
+        deleted = store.delete_relationship(rel_id)
+        if not deleted:
+            return jsonify({"ok": False, "error": "Relationship title not found"}), 404
+        return jsonify({"ok": True, "relationships": store.list_relationships()})
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+@contacts_bp.route("/<contact_id>/flags", methods=["PATCH"])
+def patch_contact_flags(contact_id):
+    """Fast one-click toggle for favorite / emergency ICE / public service flags."""
+    from hecos.hpm.contacts import store
+    data = request.get_json(silent=True) or {}
+    allowed = {"is_emergency", "is_favorite", "is_public_service", "emergency_priority", "relationship"}
+    patch = {k: v for k, v in data.items() if k in allowed}
+    if not patch:
+        return jsonify({"ok": False, "error": "No valid flag fields provided"}), 400
+    try:
+        ok = store.update(contact_id, **patch)
+        if not ok:
+            return jsonify({"ok": False, "error": "Contact not found"}), 404
+        return jsonify({"ok": True, "contact": store.get_by_id(contact_id)})
     except Exception as e:
         return jsonify({"ok": False, "error": str(e)}), 500
 
@@ -55,11 +201,16 @@ def create_contact():
             display_name=data.get("display_name"),
             company=data.get("company"),
             role=data.get("role"),
+            relationship=data.get("relationship"),
             birthday=data.get("birthday"),
             address=data.get("address"),
             notes=data.get("notes"),
             label_color=data.get("label_color"),
             tags=data.get("tags"),
+            is_emergency=bool(data.get("is_emergency", False)),
+            is_public_service=bool(data.get("is_public_service", False)),
+            is_favorite=bool(data.get("is_favorite", False)),
+            emergency_priority=int(data.get("emergency_priority") or 100),
         )
         # Add phone/email fields if provided
         for ph in data.get("phones", []):
@@ -93,13 +244,15 @@ def update_contact(contact_id):
     from hecos.hpm.contacts import store
     data = request.get_json(force=True) or {}
     allowed = {"display_name", "first_name", "last_name", "company", "role",
-               "birthday", "address", "notes", "label_color", "tags", "photo_path"}
+               "relationship", "birthday", "address", "notes", "label_color",
+               "tags", "photo_path", "is_emergency", "is_public_service",
+               "is_favorite", "emergency_priority"}
     fields = {k: v for k, v in data.items() if k in allowed}
     try:
         updated = store.update(contact_id, **fields)
 
         # Sync multi-value fields if present in payload
-        if any(k in data for k in ["phones", "emails", "socials"]):
+        if any(k in data for k in ["phones", "emails", "addresses", "customs", "socials"]):
             c = store.get_by_id(contact_id)
             if c:
                 # remove existing fields of these types
@@ -314,16 +467,17 @@ def export_vcard(contact_id):
 @contacts_bp.route("/import", methods=["POST"])
 def import_contacts():
     """
-    Universal import endpoint. Accepts:
-    - vCard (.vcf) file upload  →  field 'file' with content-type text/vcard
-    - CSV file upload           →  field 'file' with .csv extension
-    - JSON body                 →  { "contacts": [...] } or raw list
-    - Raw vcf text body
+    Universal import endpoint with Smart Deduplication & Merge. Accepts:
+    - CSV file upload (Google Contacts, Outlook, Apple/iCloud, generic)
+    - JSON file upload / JSON body ({ "contacts": [...] } or raw list)
+    - vCard (.vcf) file upload or raw text body
     Query params:
-      ?mode=duplicate (default) | replace
+      ?mode=merge (default) | duplicate | replace
     """
     from hecos.hpm.contacts import store
-    mode = request.args.get("mode", "duplicate")
+    from hecos.hpm.contacts.importers import parse_csv_contacts, upsert_contacts_smart
+
+    mode = request.args.get("mode", "merge").strip().lower()
     try:
         raw_bytes = None
         filename = ""
@@ -332,40 +486,19 @@ def import_contacts():
             f = request.files["file"]
             filename = (f.filename or "").lower()
             raw_bytes = f.read()
-        
-        # --- CSV import ---
+
+        # --- CSV import (Google / Outlook / Apple / Generic) ---
         if filename.endswith(".csv") or request.content_type == "text/csv":
-            import csv, io
             text = raw_bytes.decode("utf-8-sig", errors="replace") if raw_bytes else request.get_data(as_text=True)
-            reader = csv.DictReader(io.StringIO(text))
-            # Auto-detect column names case-insensitively
-            imported = []
-            for row in reader:
-                row_low = {k.lower().strip(): v.strip() for k, v in row.items() if v}
-                # Find email column
-                email_val = (row_low.get("email") or row_low.get("e-mail") or
-                             row_low.get("email address") or row_low.get("mail") or "")
-                first = (row_low.get("first name") or row_low.get("first_name") or
-                         row_low.get("nome") or row_low.get("name") or
-                         row_low.get("display_name") or row_low.get("full name") or
-                         email_val.split("@")[0] or "Contact")
-                last  = (row_low.get("last name") or row_low.get("last_name") or
-                         row_low.get("cognome") or "")
-                c = store.add(
-                    first_name=first, last_name=last or None,
-                    company=row_low.get("company") or row_low.get("azienda") or None,
-                    role=row_low.get("role") or row_low.get("title") or None,
-                    notes=row_low.get("notes") or row_low.get("note") or None,
-                    tags=row_low.get("tags") or row_low.get("tag") or None,
-                    label_color=row_low.get("color") or row_low.get("label_color") or None,
-                )
-                if email_val:
-                    store.add_field(c["id"], "email", email_val, label="work", is_primary=True)
-                phone_val = row_low.get("phone") or row_low.get("telefono") or row_low.get("mobile") or ""
-                if phone_val:
-                    store.add_field(c["id"], "phone", phone_val, label="mobile", is_primary=True)
-                imported.append(c)
-            return jsonify({"ok": True, "imported": len(imported), "contacts": imported}), 201
+            parsed = parse_csv_contacts(text)
+            created, merged = upsert_contacts_smart(parsed, mode=mode)
+            return jsonify({
+                "ok": True,
+                "imported": created + merged,
+                "created": created,
+                "merged": merged,
+                "mode": mode,
+            }), 201
 
         # --- JSON import ---
         json_data = None
@@ -374,18 +507,24 @@ def import_contacts():
             json_data = _json.loads(raw_bytes.decode("utf-8", errors="replace"))
         elif not raw_bytes:
             json_data = request.get_json(force=True, silent=True)
-        
+
         if json_data is not None:
             contacts_list = json_data if isinstance(json_data, list) else json_data.get("contacts", [])
-            count = store.import_full_backup(contacts_list, mode=mode)
-            return jsonify({"ok": True, "imported": count}), 201
+            created, merged = upsert_contacts_smart(contacts_list, mode=mode)
+            return jsonify({
+                "ok": True,
+                "imported": created + merged,
+                "created": created,
+                "merged": merged,
+                "mode": mode,
+            }), 201
 
         # --- vCard fallback ---
         raw = raw_bytes.decode("utf-8", errors="replace") if raw_bytes else request.get_data(as_text=True)
         if not raw:
             return jsonify({"ok": False, "error": "No data provided. Send a CSV/JSON/vCard file."}), 400
-        created = store.import_vcard(raw)
-        return jsonify({"ok": True, "imported": len(created), "contacts": created}), 201
+        created_list = store.import_vcard(raw)
+        return jsonify({"ok": True, "imported": len(created_list), "created": len(created_list), "merged": 0, "contacts": created_list}), 201
 
     except Exception as e:
         logger.debug("CONTACTS", f"POST /api/contacts/import error: {e}")

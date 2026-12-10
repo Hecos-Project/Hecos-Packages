@@ -1,0 +1,65 @@
+{
+  "schema_version": "1.0",
+  "pack_id": "senior_care_extended",
+  "name": "Extended Senior Care Events",
+  "version": "1.0.0",
+  "categories": {},
+  "events": [
+    {
+      "id": "care.senior.meal_nutrition_check",
+      "category": "care",
+      "severity": "info",
+      "offline_safe": true,
+      "label_en": "Lunch & Warm Meal Check-In",
+      "label_it": "Check-in Pranzo & Nutrizione",
+      "label_es": "Recordatorio de Comida",
+      "description": "Gentle midday check-in asking if the user had lunch nicely.",
+      "trigger_type": "daily_time",
+      "trigger_config": {
+        "time": "12:30"
+      },
+      "context_action": "interactive_question",
+      "action_params": {
+        "question_hint": "Ask gently if they enjoyed lunch or need recipe ideas."
+      },
+      "templates": {
+        "it": "Ciao {user}, è ora di pranzo ({current_time}). Hai già mangiato qualcosa di buono?",
+        "en": "Hi {user}, it's lunchtime ({current_time}). Have you had something nice to eat?"
+      },
+      "default_enabled": true,
+      "default_cooldown_sec": 43200,
+      "default_channels": [
+        "voice_tts",
+        "webui_chat"
+      ]
+    },
+    {
+      "id": "care.senior.family_call_nudge",
+      "category": "care",
+      "severity": "info",
+      "offline_safe": true,
+      "label_en": "Family Social Call Suggestion",
+      "label_it": "Suggerimento Chiamata in Famiglia",
+      "label_es": "Sugerencia de Llamada Familiar",
+      "description": "Shows family ICE numbers gently in the late afternoon to stay connected.",
+      "trigger_type": "daily_time",
+      "trigger_config": {
+        "time": "17:00"
+      },
+      "context_action": "useful_contacts",
+      "action_params": {
+        "tags_filter": "family",
+        "include_public": false
+      },
+      "templates": {
+        "it": "{user}, ti va di sentire qualcuno in famiglia? Ecco i numeri pronti se vuoi chiamare:\n{contacts_card}",
+        "en": "{user}, would you like to call family for a chat? Here are their numbers:\n{contacts_card}"
+      },
+      "default_enabled": false,
+      "default_cooldown_sec": 43200,
+      "default_channels": [
+        "webui_chat"
+      ]
+    }
+  ]
+}

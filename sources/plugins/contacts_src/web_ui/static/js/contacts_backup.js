@@ -1,5 +1,5 @@
 /* ──────────────────────────────────────────────
-   Contacts Module - Backup & Restore
+   Contacts Module - Backup & Smart Import
    Served at: /ext/contacts/static/js/contacts_backup.js
    ────────────────────────────────────────────── */
 (function () {
@@ -20,6 +20,7 @@
 
             const payload = {
                 type: 'hecos_contacts_backup',
+                version: '1.5.0',
                 exported_at: new Date().toISOString(),
                 contacts: data.contacts
             };
@@ -27,9 +28,9 @@
             const filename = `hecos_contacts_backup_${new Date().toISOString().split('T')[0]}.json`;
             const content  = JSON.stringify(payload, null, 2);
 
-            window.contactsUI._downloadJson(filename, content);
+            await window.contactsUI._downloadJson(filename, content);
             if (window.showToast) window.showToast(`Backup of ${data.count} contacts completed`, 'success');
-        } catch(err) {
+        } catch (err) {
             console.error('[CONTACTS] Backup error:', err);
             if (window.showToast) window.showToast(err.message, 'error');
             else window.contactsUI.showAlert('Backup error: ' + err.message);
@@ -46,17 +47,18 @@
 
             const payload = {
                 type: 'hecos_contacts_backup',
+                version: '1.5.0',
                 exported_at: new Date().toISOString(),
                 contacts: [data.contact]
             };
 
-            let name = (data.contact.display_name || 'Contact').replace(/\s+/g, '_');
+            const name = (data.contact.display_name || 'Contact').replace(/\s+/g, '_');
             const filename = `hecos_contact_${name}.json`;
             const content  = JSON.stringify(payload, null, 2);
 
-            window.contactsUI._downloadJson(filename, content);
+            await window.contactsUI._downloadJson(filename, content);
             if (window.showToast) window.showToast('Contact exported successfully', 'success');
-        } catch(err) {
+        } catch (err) {
             console.error('[CONTACTS] Export error:', err);
             window.contactsUI.showAlert('Export error: ' + err.message);
         }
@@ -72,7 +74,7 @@
                 const w = await fh.createWritable();
                 await w.write(content);
                 await w.close();
-            } catch(e) {
+            } catch (e) {
                 if (e.name === 'AbortError') return;
                 throw e;
             }
@@ -86,19 +88,14 @@
         }
     };
 
-    window.contactsUI.restoreFile = async function(e) {
-        const file = e.target.files[0];
-        if (!file) return;
-        // reset input
-        e.target.value = '';
-
+    window.contactsUI._executeRestore = async function(file, mode) {
         try {
-            if (window.showToast) window.showToast('Uploading contacts...', 'info');
+            if (window.showToast) window.showToast(`Importing contacts (${mode})...`, 'info');
 
             const formData = new FormData();
             formData.append('file', file);
 
-            const res = await fetch('/api/contacts/import?mode=duplicate', {
+            const res = await fetch(`/api/contacts/import?mode=${encodeURIComponent(mode)}`, {
                 method: 'POST',
                 body: formData
             });
@@ -107,13 +104,39 @@
             const data = await res.json();
             if (!data.ok) throw new Error(data.error || 'Import failed');
 
-            if (window.showToast) window.showToast(`Imported ${data.imported || 0} contacts successfully`, 'success');
-            if (window.contactsUI.load) window.contactsUI.load(); // refresh grid
-        } catch(err) {
+            const created = data.created != null ? data.created : (data.imported || 0);
+            const merged  = data.merged  != null ? data.merged  : 0;
+            const skipped = data.skipped != null ? data.skipped : 0;
+            let summary = `Import (${mode}): ${created} created`;
+            if (merged > 0) summary += `, ${merged} merged`;
+            if (skipped > 0) summary += `, ${skipped} skipped`;
+
+            if (window.showToast) window.showToast(summary, 'success');
+            window.contactsUI._notifyUpdated();
+            if (window.contactsUI.load) window.contactsUI.load();
+        } catch (err) {
             console.error('[CONTACTS] Import error:', err);
             if (window.showToast) window.showToast(err.message, 'error');
             else window.contactsUI.showAlert('Import error: ' + err.message);
         }
+    };
+
+    window.contactsUI.restoreFile = async function(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        e.target.value = '';
+
+        const modeSel = document.getElementById('contacts-import-mode');
+        const mode = modeSel ? modeSel.value : 'merge';
+
+        if (mode === 'replace') {
+            window.contactsUI.showConfirm(
+                'Replace All will delete your current Address Book before importing this file. Continue?',
+                () => window.contactsUI._executeRestore(file, mode)
+            );
+            return;
+        }
+        await window.contactsUI._executeRestore(file, mode);
     };
 
 })();

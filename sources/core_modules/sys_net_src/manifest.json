@@ -1,0 +1,199 @@
+{
+  "id": "sys_net",
+  "tag": "SYS_NET",
+  "name": "Sys Net",
+  "version": "2.0.0",
+  "description": "Advanced network tools: public IP check, local IPv4/DNS/gateway info, proxy status, ping, traceroute, LAN ARP scan, and internet speed test.",
+  "lazy_load": true,
+  "is_class_based": true,
+  "routing_instructions": "When the user asks for their public IP, local IP/DNS/gateway, proxy status, ping, LAN devices, or internet speed, invoke SYS_NET tools or emit the direct command (/ip, /net_info, /proxy_status, /ping <host>, /lan_scan, /speedtest) on its own line.",
+  "commands": {
+    "get_public_ip": "Get current public outbound IPv4/IPv6 address.",
+    "get_network_info": "Get local network adapter IPv4, Subnet, Gateway, and DNS servers.",
+    "get_proxy_status": "Check Hecos proxy configuration status and live outgoing IP.",
+    "ping_test": "Ping a target domain or IP address.",
+    "scan_local_network": "Run an ARP scan to list active devices on the local LAN.",
+    "traceroute": "Trace network hops and latency to a host.",
+    "check_internet_speed": "Run an internet download/upload speed test.",
+    "set_dns_servers": "Set primary and secondary IPv4 DNS servers (requires Admin).",
+    "reset_dns": "Reset DNS configuration back to automatic DHCP (requires Admin)."
+  },
+  "slash_commands": [
+    {
+      "id": "ip",
+      "aliases": ["/ip", "/public_ip", "/mio_ip"],
+      "description": "Check current public outbound IP address.",
+      "usage": "/ip",
+      "example": "/ip",
+      "icon": "🌐",
+      "category": "PLUGINS",
+      "plugin_tag": "SYS_NET",
+      "method": "slash_ip",
+      "args_schema": {"raw_args": "str?"},
+      "requires_auth": "any",
+      "requires_args": false,
+      "output_target": "chat"
+    },
+    {
+      "id": "net_info",
+      "aliases": ["/net_info", "/rete", "/ipconfig"],
+      "description": "Show local IPv4, Subnet, Gateway, DNS, and Hecos proxy configuration.",
+      "usage": "/net_info",
+      "example": "/net_info",
+      "icon": "🖧",
+      "category": "PLUGINS",
+      "plugin_tag": "SYS_NET",
+      "method": "slash_net_info",
+      "args_schema": {"raw_args": "str?"},
+      "requires_auth": "any",
+      "requires_args": false,
+      "output_target": "chat"
+    },
+    {
+      "id": "proxy_status",
+      "aliases": ["/proxy_status", "/stato_proxy"],
+      "description": "Check Hecos proxy status and verify outgoing IP.",
+      "usage": "/proxy_status",
+      "example": "/proxy_status",
+      "icon": "🛡️",
+      "category": "PLUGINS",
+      "plugin_tag": "SYS_NET",
+      "method": "slash_proxy_status",
+      "args_schema": {"raw_args": "str?"},
+      "requires_auth": "any",
+      "requires_args": false,
+      "output_target": "chat"
+    },
+    {
+      "id": "ping",
+      "aliases": ["/ping"],
+      "description": "Run a network ping test to a domain or IP address.",
+      "usage": "/ping <host>",
+      "example": "/ping google.com",
+      "icon": "📡",
+      "category": "PLUGINS",
+      "plugin_tag": "SYS_NET",
+      "method": "slash_ping",
+      "args_schema": {"target": "str"},
+      "requires_auth": "any",
+      "requires_args": true,
+      "output_target": "chat"
+    },
+    {
+      "id": "lan_scan",
+      "aliases": ["/lan_scan", "/arp_scan"],
+      "description": "Scan the local LAN via ARP to list connected devices.",
+      "usage": "/lan_scan",
+      "example": "/lan_scan",
+      "icon": "🔎",
+      "category": "PLUGINS",
+      "plugin_tag": "SYS_NET",
+      "method": "slash_lan_scan",
+      "args_schema": {"raw_args": "str?"},
+      "requires_auth": "any",
+      "requires_args": false,
+      "output_target": "chat"
+    },
+    {
+      "id": "speedtest",
+      "aliases": ["/speedtest", "/internet_speed"],
+      "description": "Measure current internet download/upload speed.",
+      "usage": "/speedtest",
+      "example": "/speedtest",
+      "icon": "🚀",
+      "category": "PLUGINS",
+      "plugin_tag": "SYS_NET",
+      "method": "slash_speedtest",
+      "args_schema": {"raw_args": "str?"},
+      "requires_auth": "any",
+      "requires_args": false,
+      "output_target": "chat"
+    }
+  ],
+  "tool_schema": [
+    {
+      "type": "function",
+      "function": {
+        "name": "SYS_NET__get_public_ip",
+        "description": "Queries an external service to return the current public outbound IP address.",
+        "parameters": {"type": "object", "properties": {}}
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "SYS_NET__get_network_info",
+        "description": "Returns local network adapter IPv4, Subnet, Default Gateway, DNS servers, and active Hecos proxy.",
+        "parameters": {"type": "object", "properties": {}}
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "SYS_NET__get_proxy_status",
+        "description": "Checks Hecos proxy configuration status and tests outgoing IP through the proxy.",
+        "parameters": {"type": "object", "properties": {}}
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "SYS_NET__ping_test",
+        "description": "Executes a network ping test to a target domain or IP address.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "target": {"type": "string", "description": "Domain name (e.g. 'google.com') or IP address to ping."}
+          },
+          "required": ["target"]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "SYS_NET__scan_local_network",
+        "description": "Runs an ARP scan to discover active devices connected to the same local LAN.",
+        "parameters": {"type": "object", "properties": {}}
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "SYS_NET__traceroute",
+        "description": "Performs a traceroute to show network hops and latency to a host.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "host": {"type": "string", "description": "Domain or IP address to trace."}
+          },
+          "required": ["host"]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "SYS_NET__check_internet_speed",
+        "description": "Tests current internet download and upload speed.",
+        "parameters": {"type": "object", "properties": {}}
+      }
+    }
+  ],
+  "icon": "🌐",
+  "config_panel": {
+    "tab_id": "sys_net_panel",
+    "tab_label": "Sys Net",
+    "tab_icon": "fas fa-globe-europe",
+    "template_file": "web_ui/templates/panel.html",
+    "js_file": "web_ui/assets/js/panel.js",
+    "js_files": [
+      "web_ui/assets/js/panel.js"
+    ],
+    "css_file": null,
+    "category": "CONNECTIVITY",
+    "api_routes_file": null,
+    "config_api_get": null,
+    "config_api_post": null
+  }
+}

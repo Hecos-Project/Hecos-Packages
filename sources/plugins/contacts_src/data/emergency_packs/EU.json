@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0",
+  "code": "EU",
+  "flag": "🇪🇺",
+  "languages": [
+    "eu"
+  ],
+  "label": "Europe Generic (112, 116117)",
+  "contacts": [
+    {
+      "first_name": "EU Emergency",
+      "display_name": "European Emergency Number (112)",
+      "company": "Public Emergency Service",
+      "role": "Police, Ambulance, Fire",
+      "relationship": "Emergency",
+      "phone": "112",
+      "notes": "Free 24/7 across all EU member states",
+      "tags": "emergency, public",
+      "label_color": "#ef4444",
+      "emergency_priority": 1
+    },
+    {
+      "first_name": "Medical On-Call",
+      "display_name": "EU Non-Emergency Medical Helpline (116117)",
+      "company": "Public Health Service",
+      "role": "Medical Advice & Night Doctor",
+      "relationship": "Medical",
+      "phone": "116117",
+      "notes": "Harmonized European medical on-call number",
+      "tags": "emergency, medical, public",
+      "label_color": "#f97316",
+      "emergency_priority": 2
+    }
+  ]
+}

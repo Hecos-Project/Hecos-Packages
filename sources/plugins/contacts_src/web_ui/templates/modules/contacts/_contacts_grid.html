@@ -1,37 +1,108 @@
-<!-- CONTACTS: Grid View — header card with search and contact cards -->
+<!-- CONTACTS: Grid & A-Z List View — header card with search, filters, emergency packs and contact cards -->
 <div class="card">
-    <div class="card-title">
-        <i class="fas fa-address-book"></i> {{ t('ext_contacts_title') }}
-        <div style="margin-left:auto; display:flex; gap:6px;">
-            <button class="tpl-icon-btn" title="Backup All Contacts" onclick="contactsUI.backupFull()">
-                <i class="fas fa-download"></i>
-            </button>
-            <button class="tpl-icon-btn" title="Import Contacts (JSON, CSV, vCard)" onclick="document.getElementById('c-restore-file').click()">
-                <i class="fas fa-upload"></i>
-            </button>
-            <input type="file" id="c-restore-file" accept=".json,.csv,.vcf" style="display:none" onchange="contactsUI.restoreFile(event)">
+    <div class="card-title contacts-header-title">
+        <i class="fas fa-address-book"></i>
+        <span>{{ t('ext_contacts_title') }}</span>
+        <span id="contacts-count-pill" class="badge-pill" title="Total contacts in Address Book">0</span>
+        <div class="contacts-header-actions">
+            <!-- Active Public Emergency Pack Selector (global JSON packs + user Export/Import) -->
+            <div class="contacts-pack-group" title="Select a country Public Emergency Pack (auto-replaces previous country pack; personal contacts are never touched)">
+                <i class="fas fa-kit-medical" style="color:var(--red, #ef4444); font-size:12px;"></i>
+                <select id="contacts-epack-select" class="contacts-toolbar-select" aria-label="Emergency pack country" onchange="contactsUI.seedEmergencyPack(this.value)">
+                    <option value="">Emergency Pack: None</option>
+                    <option value="AUTO">🌐 Auto (My Language)</option>
+                    <option value="IT">🇮🇹 Italy / EU (112/118)</option>
+                    <option value="EU">🇪🇺 Europe Generic (112)</option>
+                    <option value="US">🇺🇸 United States (911)</option>
+                    <option value="UK">🇬🇧 United Kingdom (999)</option>
+                    <option value="FR">🇫🇷 France (112/15/18)</option>
+                    <option value="DE">🇩🇪 Germany (112/110)</option>
+                    <option value="ES">🇪🇸 España (112/061)</option>
+                    <option value="JP">🇯🇵 Japan / 日本 (110/119)</option>
+                    <option value="CN">🇨🇳 China / 中国 (110/120)</option>
+                    <option value="BR">🇧🇷 Brasil (190/192/193)</option>
+                </select>
+                <button type="button" class="btn btn-sm btn-secondary" onclick="contactsUI.exportEmergencyPack()" title="Export active Public Emergency numbers as reusable JSON Pack">
+                    <i class="fas fa-file-export"></i>
+                </button>
+                <button type="button" class="btn btn-sm btn-secondary" onclick="document.getElementById('c-epack-import-file').click()" title="Import Custom Emergency Pack (.json) for any country or language">
+                    <i class="fas fa-file-import"></i>
+                </button>
+                <input type="file" id="c-epack-import-file" accept=".json,application/json" style="display:none;" onchange="contactsUI.importEmergencyPackFile(event)">
+                <button type="button" id="contacts-epack-clear-btn" class="btn btn-sm btn-danger" style="display:none;" onclick="contactsUI.clearEmergencyPack()" title="Remove loaded Public Emergency Pack (keeps all personal contacts)">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </div>
+
+            <!-- Smart Import Mode + Upload / Backup -->
+            <div class="contacts-io-group">
+                <select id="contacts-import-mode" class="contacts-toolbar-select" title="Import deduplication strategy" aria-label="Import mode">
+                    <option value="merge">Smart Merge</option>
+                    <option value="duplicate">Allow Duplicates</option>
+                    <option value="replace">Replace All</option>
+                </select>
+                <button type="button" class="btn btn-sm btn-secondary" title="Import Contacts (JSON, Google/Outlook/Apple CSV, vCard)" onclick="document.getElementById('c-restore-file').click()">
+                    <i class="fas fa-upload"></i> Import
+                </button>
+                <button type="button" class="btn btn-sm btn-secondary" title="Backup All Contacts (JSON)" onclick="contactsUI.backupFull()">
+                    <i class="fas fa-download"></i> Backup
+                </button>
+                <input type="file" id="c-restore-file" accept=".json,.csv,.vcf" style="display:none" onchange="contactsUI.restoreFile(event)">
+            </div>
         </div>
     </div>
-    <p style="font-size:12px; color:var(--muted); margin-bottom:16px;">
+    <p style="font-size:12px; color:var(--muted); margin-bottom:14px;">
         {{ t('ext_contacts_desc') }}
     </p>
 
-    <!-- Controls Header -->
-    <div
-        style="display: flex; gap: 10px; margin-bottom: 20px; align-items: center; justify-content: space-between; flex-wrap: wrap;">
+    <!-- Search + View Switcher + Add Button -->
+    <div class="contacts-controls-row">
         <div class="contacts-search-wrapper" id="contacts-search-wrapper">
-            <span class="contacts-search-icon">🔍</span>
+            <span class="contacts-search-icon"><i class="fas fa-search"></i></span>
             <input type="text" id="contacts-searchbar" placeholder="{{ t('ext_contacts_search') }}" autocomplete="off">
-            <button id="contacts-search-clear" title="Clear (Esc)">✕</button>
+            <button type="button" id="contacts-search-clear" title="Clear (Esc)">&times;</button>
         </div>
-        <div>
-            <button class="btn btn-primary" onclick="contactsUI.openNew()">
-                <i class="fas fa-user-plus"></i> {{ t('ext_contacts_add') }}
+
+        <div class="contacts-view-switcher" role="group" aria-label="View mode">
+            <button type="button" id="contacts-view-grid" class="btn btn-sm btn-secondary active" onclick="contactsUI.setViewMode('grid')" title="Card Grid View">
+                <i class="fas fa-th-large"></i> Grid
+            </button>
+            <button type="button" id="contacts-view-list" class="btn btn-sm btn-secondary" onclick="contactsUI.setViewMode('list')" title="Compact A-Z List View">
+                <i class="fas fa-list"></i> A-Z List
             </button>
         </div>
+
+        <button type="button" class="btn btn-primary" onclick="contactsUI.openNew()">
+            <i class="fas fa-user-plus"></i> {{ t('ext_contacts_add') }}
+        </button>
     </div>
 
-    <!-- Contact Cards Grid -->
+    <!-- Category Filter Bar (Zero-redundancy separation: Personal vs Public Emergency) -->
+    <div class="contacts-filter-bar" id="contacts-filter-bar" role="toolbar" aria-label="Filter contacts">
+        <button type="button" class="contacts-filter-btn active" data-filter="" onclick="contactsUI.setFilter('')">
+            <i class="fas fa-users"></i> All <span class="contacts-filter-count" data-count-key="all">0</span>
+        </button>
+        <button type="button" class="contacts-filter-btn" data-filter="personal" onclick="contactsUI.setFilter('personal')" title="Your personal contacts (excludes national public emergency numbers)">
+            <i class="fas fa-user"></i> Personal <span class="contacts-filter-count is-zero" data-count-key="personal">0</span>
+        </button>
+        <button type="button" class="contacts-filter-btn" data-filter="favorites" onclick="contactsUI.setFilter('favorites')">
+            <i class="fas fa-star"></i> Favorites <span class="contacts-filter-count is-zero" data-count-key="favorites">0</span>
+        </button>
+        <button type="button" class="contacts-filter-btn contacts-filter-ice" data-filter="emergency" onclick="contactsUI.setFilter('emergency')" title="Your personal Emergency / ICE contacts (family, caregiver, doctor)">
+            <i class="fas fa-triangle-exclamation"></i> Personal ICE <span class="contacts-filter-count is-zero" data-count-key="emergency">0</span>
+        </button>
+        <button type="button" class="contacts-filter-btn" data-filter="public" onclick="contactsUI.setFilter('public')" title="National public emergency helplines (112, 118, 911, etc.)">
+            <i class="fas fa-landmark"></i> Public Emergency <span class="contacts-filter-count is-zero" data-count-key="public">0</span>
+        </button>
+        <button type="button" class="contacts-filter-btn" data-filter="family" onclick="contactsUI.setFilter('family')" title="Personal family &amp; caregiver contacts">
+            <i class="fas fa-house-user"></i> Family <span class="contacts-filter-count is-zero" data-count-key="family">0</span>
+        </button>
+        <button type="button" class="contacts-filter-btn" data-filter="medical" onclick="contactsUI.setFilter('medical')" title="Personal doctors, clinics &amp; trusted pharmacies">
+            <i class="fas fa-stethoscope"></i> Medical <span class="contacts-filter-count is-zero" data-count-key="medical">0</span>
+        </button>
+    </div>
+
+    <!-- Contact Cards Grid / Compact A-Z List Container -->
     <div id="contacts-grid" class="contacts-grid-layout">
         <!-- Populated by JS -->
     </div>

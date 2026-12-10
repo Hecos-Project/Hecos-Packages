@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.0",
+  "code": "ES",
+  "flag": "🇪🇸",
+  "languages": [
+    "es"
+  ],
+  "label": "España (112, 061, 091, 080, 016)",
+  "contacts": [
+    {
+      "first_name": "Emergencias 112",
+      "display_name": "Emergencias Generales (112)",
+      "company": "Servicio Público",
+      "role": "Urgencias 24/7",
+      "relationship": "Emergency",
+      "phone": "112",
+      "notes": "Policía, Bomberos y Urgencias Médicas",
+      "tags": "emergency, public",
+      "label_color": "#ef4444",
+      "emergency_priority": 1
+    },
+    {
+      "first_name": "Urgencias 061",
+      "display_name": "Urgencias Sanitarias (061)",
+      "company": "Sistema de Salud",
+      "role": "Asistencia Sanitaria Urgente",
+      "relationship": "Medical Emergency",
+      "phone": "061",
+      "notes": "Atención médica urgente",
+      "tags": "emergency, medical, public",
+      "label_color": "#ef4444",
+      "emergency_priority": 2
+    },
+    {
+      "first_name": "Policía Nacional",
+      "display_name": "Policía Nacional (091)",
+      "company": "Cuerpo Nacional de Policía",
+      "role": "Seguridad Ciudadana",
+      "relationship": "Emergency",
+      "phone": "091",
+      "notes": "Emergencias policiales 24/7",
+      "tags": "emergency, public",
+      "label_color": "#3b82f6",
+      "emergency_priority": 3
+    },
+    {
+      "first_name": "Bomberos 080",
+      "display_name": "Bomberos (080)",
+      "company": "Servicio de Extinción",
+      "role": "Incendios y Rescate",
+      "relationship": "Emergency",
+      "phone": "080",
+      "notes": "Incendios y rescates",
+      "tags": "emergency, public",
+      "label_color": "#f97316",
+      "emergency_priority": 4
+    }
+  ]
+}
