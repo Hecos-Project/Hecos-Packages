@@ -1,12 +1,14 @@
 """
-MODULE: Contacts Extensible Emergency & Utility Packs
-DESCRIPTION: Loads international & user-customizable JSON Public Emergency Packs
-             from built-in (`data/emergency_packs/*.json`) and user-defined
-             (`hecos/memory/contact_emergency_packs/*.json`) directories.
-             Supports:
-               - Regional auto-detection from user language (`auto` -> IT/JP/CN/FR/DE/ES/BR/US)
-               - Idempotent replace-on-switch seeding into `contacts.db` (personal contacts untouched)
-               - Full Export/Import of custom emergency packs for any country/language
+MODULE: Contacts Modular Emergency & Utility Packs
+DESCRIPTION: Zero-hardcode Emergency Pack loader & manager for Address Book.
+             Discovers regional JSON packs dynamically from:
+               1. Active installed HPM packages (`packages.db` status == 'installed')
+                  that contain an `emergency_packs/` folder (e.g. `emergency_numbers_pack`
+                  HPM library installed at `hecos/hpm/libraries/emergency_numbers_pack/`).
+               2. User custom/imported packs in `hecos/memory/contact_emergency_packs/*.json`.
+             Also supports auto-installing `emergency_numbers_pack` from the HPM Store
+             (or reporting Store availability for manual installation), Export/Import JSON,
+             regional language auto-detection, and replace-on-switch seeding.
 """
 from __future__ import annotations
 
@@ -14,14 +16,18 @@ import json
 import os
 import re
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Sequence
 
-_BUILTIN_PACKS_DIR = Path(__file__).resolve().parent / "data" / "emergency_packs"
+DEFAULT_EMERGENCY_LIBRARY_ID = "emergency_numbers_pack"
+
+
+def _default_hecos_root() -> str:
+    import hecos
+    return os.path.dirname(os.path.abspath(hecos.__file__))
 
 
 def _get_user_packs_dir() -> Path:
-    import hecos
-    root = Path(hecos.__file__).resolve().parent
+    root = Path(_default_hecos_root())
     out = root / "memory" / "contact_emergency_packs"
     out.mkdir(parents=True, exist_ok=True)
     return out
@@ -36,7 +42,7 @@ def _norm_phone(val: str) -> str:
     return re.sub(r"[^0-9#+]+", "", str(val or "").strip())
 
 
-def _normalize_pack_dict(raw: dict, *, is_custom: bool = False) -> Optional[Dict]:
+def _normalize_pack_dict(raw: dict, *, is_custom: bool = False, source_pkg: str = "") -> Optional[Dict]:
     if not isinstance(raw, dict):
         return None
     code = _sanitize_pack_code(raw.get("code") or raw.get("country") or "")
@@ -76,30 +82,179 @@ def _normalize_pack_dict(raw: dict, *, is_custom: bool = False) -> Optional[Dict
         "languages": [str(x).lower() for x in (raw.get("languages") or []) if str(x).strip()],
         "label": str(raw.get("label") or raw.get("name") or f"{code} Emergency Pack").strip(),
         "is_custom": bool(is_custom),
+        "source_pkg": source_pkg,
         "contacts": clean_contacts,
     }
 
 
-def load_all_emergency_packs() -> Dict[str, Dict]:
-    """Load built-in JSON packs plus any user-imported custom packs (custom overrides built-in by code)."""
+def _scan_installed_library_pack_dirs(packages_data_dir: Optional[str] = None) -> List[tuple[str, Path]]:
+    """
+    Return `[(pkg_id, emergency_packs_path)]` for every active (`status == 'installed'`)
+    HPM package in `packages.db` that contains an `emergency_packs/` folder.
+    """
+    found: List[tuple[str, Path]] = []
+    try:
+        from hecos.core.package_manager.registry import PackageRegistry
+
+        reg = PackageRegistry(data_dir=packages_data_dir)
+        for rec in reg.list_all():
+            if rec.get("status") != "installed":
+                continue
+            install_path = str(rec.get("install_path") or "").strip()
+            if not install_path:
+                continue
+            ep_dir = Path(install_path) / "emergency_packs"
+            if ep_dir.is_dir():
+                found.append((str(rec.get("id") or ""), ep_dir))
+    except Exception:
+        pass
+    return found
+
+
+def get_emergency_library_status(
+    *,
+    library_id: str = DEFAULT_EMERGENCY_LIBRARY_ID,
+    packages_data_dir: Optional[str] = None,
+    hecos_root: Optional[str] = None,
+) -> Dict:
+    """Report whether the official Emergency Numbers HPM Library is installed or available in Store."""
+    root = hecos_root or _default_hecos_root()
+    data_dir = packages_data_dir or os.path.join(root, "data")
+    installed = False
+    try:
+        from hecos.core.package_manager.registry import PackageRegistry
+        rec = PackageRegistry(data_dir=data_dir).get(library_id)
+        installed = bool(rec and rec.get("status") == "installed")
+    except Exception:
+        pass
+
+    store_entry = None
+    try:
+        from hecos.core.proactive.presets.dependencies import _load_store_catalog_map
+        s_map = _load_store_catalog_map(root)
+        store_entry = s_map.get(library_id)
+    except Exception:
+        pass
+
+    local_hpkg_available = False
+    if store_entry and store_entry.get("version"):
+        ver = str(store_entry["version"])
+        for rel in ("..", "..\\.."):
+            cand = os.path.abspath(os.path.join(root, rel, "Hecos-Packages", "packages", "libraries", f"{library_id}-{ver}.hpkg"))
+            if os.path.isfile(cand):
+                local_hpkg_available = True
+                break
+
+    return {
+        "library_id": library_id,
+        "library_installed": installed,
+        "library_in_store": bool(store_entry) or local_hpkg_available,
+        "library_name": (store_entry or {}).get("name") or "Emergency Numbers Pack",
+        "library_version": (store_entry or {}).get("version") or "",
+    }
+
+
+def install_emergency_library(
+    *,
+    library_id: str = DEFAULT_EMERGENCY_LIBRARY_ID,
+    packages_data_dir: Optional[str] = None,
+    hecos_root: Optional[str] = None,
+    allow_unsigned: bool = False,
+) -> Dict:
+    """
+    Download/locate `emergency_numbers_pack` (.hpkg library) from the HPM Store
+    and install it atomically via HPM `PackageInstaller`.
+    """
+    from hecos.core.package_manager.installer import PackageInstaller
+    from hecos.core.package_manager.registry import PackageRegistry
+    from hecos.core.proactive.presets.dependencies import _load_store_catalog_map
+    import urllib.request
+
+    root = hecos_root or _default_hecos_root()
+    data_dir = packages_data_dir or os.path.join(root, "data")
+    reg = PackageRegistry(data_dir=data_dir)
+    installer = PackageInstaller(hecos_root=root, registry=reg)
+    store_map = _load_store_catalog_map(root)
+    s_entry = store_map.get(library_id) or {}
+    ver = str(s_entry.get("version") or "").strip()
+    dl_url = str(s_entry.get("download_url") or "").strip()
+
+    pkg_bytes = None
+    if ver:
+        for rel in ("..", os.path.join("..", "..")):
+            lc = os.path.abspath(os.path.join(root, rel, "Hecos-Packages", "packages", "libraries", f"{library_id}-{ver}.hpkg"))
+            if os.path.isfile(lc):
+                with open(lc, "rb") as fh:
+                    pkg_bytes = fh.read()
+                break
+
+    if pkg_bytes is None and dl_url:
+        if os.path.isfile(dl_url):
+            with open(dl_url, "rb") as fh:
+                pkg_bytes = fh.read()
+        elif dl_url.startswith(("http://", "https://")):
+            req = urllib.request.Request(dl_url, headers={"User-Agent": "Hecos-HPM/1.5"})
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                pkg_bytes = resp.read()
+
+    if pkg_bytes is None:
+        return {
+            "ok": False,
+            "error": f"Library '{library_id}' not found in HPM Store. Open Module Manager -> Store to sync repositories.",
+        }
+
+    res = installer.install_bytes(pkg_bytes, require_signature=not allow_unsigned)
+    if not res.success:
+        return {"ok": False, "error": res.error or "Failed installing Emergency Numbers Pack library"}
+
+    return {
+        "ok": True,
+        "library_id": library_id,
+        "packs": list_available_packs(packages_data_dir=data_dir),
+    }
+
+
+def load_all_emergency_packs(
+    *,
+    packages_data_dir: Optional[str] = None,
+    extra_packs_dirs: Optional[Sequence[Path | str]] = None,
+) -> Dict[str, Dict]:
+    """
+    Load Emergency Packs strictly from installed HPM libraries + user custom packs
+    (and optional `extra_packs_dirs` in tests). Zero hardcoded regional data in core!
+    """
     packs: Dict[str, Dict] = {}
 
-    if _BUILTIN_PACKS_DIR.is_dir():
-        for fpath in sorted(_BUILTIN_PACKS_DIR.glob("*.json")):
+    for pkg_id, ep_dir in _scan_installed_library_pack_dirs(packages_data_dir=packages_data_dir):
+        for fpath in sorted(ep_dir.glob("*.json")):
             try:
                 raw = json.loads(fpath.read_text(encoding="utf-8"))
-                parsed = _normalize_pack_dict(raw, is_custom=False)
+                parsed = _normalize_pack_dict(raw, is_custom=False, source_pkg=pkg_id)
                 if parsed:
                     packs[parsed["code"]] = parsed
             except Exception:
                 continue
+
+    if extra_packs_dirs:
+        for d in extra_packs_dirs:
+            dp = Path(d)
+            if not dp.is_dir():
+                continue
+            for fpath in sorted(dp.glob("*.json")):
+                try:
+                    raw = json.loads(fpath.read_text(encoding="utf-8"))
+                    parsed = _normalize_pack_dict(raw, is_custom=False, source_pkg="test_dir")
+                    if parsed:
+                        packs[parsed["code"]] = parsed
+                except Exception:
+                    continue
 
     user_dir = _get_user_packs_dir()
     if user_dir.is_dir():
         for fpath in sorted(user_dir.glob("*.json")):
             try:
                 raw = json.loads(fpath.read_text(encoding="utf-8"))
-                parsed = _normalize_pack_dict(raw, is_custom=True)
+                parsed = _normalize_pack_dict(raw, is_custom=True, source_pkg="user_custom")
                 if parsed:
                     packs[parsed["code"]] = parsed
             except Exception:
@@ -108,8 +263,13 @@ def load_all_emergency_packs() -> Dict[str, Dict]:
     return packs
 
 
-def resolve_recommended_pack_for_language(lang_code: Optional[str] = None) -> str:
-    """Resolve the best regional emergency pack code given a UI/TTS language code (e.g. 'ja' -> 'JP')."""
+def resolve_recommended_pack_for_language(
+    lang_code: Optional[str] = None,
+    *,
+    packages_data_dir: Optional[str] = None,
+    extra_packs_dirs: Optional[Sequence[Path | str]] = None,
+) -> str:
+    """Resolve the best regional emergency pack code given a UI/TTS language code."""
     raw = str(lang_code or "").strip().lower().replace("_", "-")
     if not raw or raw == "auto":
         try:
@@ -134,15 +294,15 @@ def resolve_recommended_pack_for_language(lang_code: Optional[str] = None) -> st
         "en-us": "US",
         "en": "US",
     }
-    if raw in explicit_map:
-        cand = explicit_map[raw]
-    else:
-        cand = explicit_map.get(base, "EU")
+    cand = explicit_map.get(raw) or explicit_map.get(base, "EU")
 
-    packs = load_all_emergency_packs()
-    if cand in packs:
+    packs = load_all_emergency_packs(
+        packages_data_dir=packages_data_dir,
+        extra_packs_dirs=extra_packs_dirs,
+    )
+    if cand in packs or not packs:
         return cand
-    return next(iter(packs.keys()), "IT")
+    return next(iter(packs.keys()), cand)
 
 
 def _primary_phone(contact: Dict) -> str:
@@ -160,18 +320,13 @@ def _pack_signatures(pack: Dict) -> set[tuple[str, str]]:
 
 
 def _identify_pack_country(contact: Dict, packs: Optional[Dict[str, Dict]] = None) -> Optional[str]:
-    """
-    Identify whether a contact belongs to an Emergency Pack.
-    Never matches personal contacts (`is_public_service` must be truthy).
-    """
     if not contact.get("is_public_service"):
         return None
     all_packs = packs if packs is not None else load_all_emergency_packs()
     tags = [t.strip().lower() for t in str(contact.get("tags") or "").split(",") if t.strip()]
     for t in tags:
         if t.startswith("pack:"):
-            code = _sanitize_pack_code(t.split(":", 1)[1])
-            return code
+            return _sanitize_pack_code(t.split(":", 1)[1])
 
     sig = (str(contact.get("display_name") or "").strip().lower(), _primary_phone(contact))
     for code, pack in all_packs.items():
@@ -183,8 +338,15 @@ def _identify_pack_country(contact: Dict, packs: Optional[Dict[str, Dict]] = Non
     return None
 
 
-def list_available_packs() -> List[Dict]:
-    packs = load_all_emergency_packs()
+def list_available_packs(
+    *,
+    packages_data_dir: Optional[str] = None,
+    extra_packs_dirs: Optional[Sequence[Path | str]] = None,
+) -> List[Dict]:
+    packs = load_all_emergency_packs(
+        packages_data_dir=packages_data_dir,
+        extra_packs_dirs=extra_packs_dirs,
+    )
     priority = {"IT": 1, "EU": 2, "US": 3, "UK": 4, "FR": 5, "DE": 6, "ES": 7, "JP": 8, "CN": 9, "BR": 10}
     ordered = sorted(
         packs.values(),
@@ -199,16 +361,23 @@ def list_available_packs() -> List[Dict]:
             "name": pack["label"],
             "count": len(pack["contacts"]),
             "is_custom": bool(pack.get("is_custom")),
+            "source_pkg": pack.get("source_pkg", ""),
         }
         for pack in ordered
     ]
 
 
-def get_active_emergency_pack() -> Dict:
-    """Detect which Public Emergency Pack (if any) is currently loaded in contacts.db."""
+def get_active_emergency_pack(
+    *,
+    packages_data_dir: Optional[str] = None,
+    extra_packs_dirs: Optional[Sequence[Path | str]] = None,
+) -> Dict:
     from hecos.hpm.contacts import store
 
-    packs = load_all_emergency_packs()
+    packs = load_all_emergency_packs(
+        packages_data_dir=packages_data_dir,
+        extra_packs_dirs=extra_packs_dirs,
+    )
     counts: Dict[str, int] = {}
     total = 0
     for c in store.list_all(limit=100_000):
@@ -218,19 +387,31 @@ def get_active_emergency_pack() -> Dict:
             counts[code] = counts.get(code, 0) + 1
 
     active_countries = sorted(counts.keys(), key=lambda k: (-counts[k], k))
+    lib_status = get_emergency_library_status(packages_data_dir=packages_data_dir)
     return {
         "active_country": active_countries[0] if active_countries else "",
         "active_countries": active_countries,
         "active_count": total,
-        "recommended_country": resolve_recommended_pack_for_language(),
+        "recommended_country": resolve_recommended_pack_for_language(
+            packages_data_dir=packages_data_dir,
+            extra_packs_dirs=extra_packs_dirs,
+        ),
+        **lib_status,
     }
 
 
-def clear_emergency_packs(country_code: Optional[str] = None) -> Dict:
-    """Remove loaded Public Emergency Pack contacts (never touches personal/family contacts)."""
+def clear_emergency_packs(
+    country_code: Optional[str] = None,
+    *,
+    packages_data_dir: Optional[str] = None,
+    extra_packs_dirs: Optional[Sequence[Path | str]] = None,
+) -> Dict:
     from hecos.hpm.contacts import store
 
-    packs = load_all_emergency_packs()
+    packs = load_all_emergency_packs(
+        packages_data_dir=packages_data_dir,
+        extra_packs_dirs=extra_packs_dirs,
+    )
     target = _sanitize_pack_code(country_code) if country_code else None
     removed = 0
     for c in store.list_all(limit=100_000):
@@ -260,16 +441,17 @@ def seed_emergency_pack(
     *,
     replace_existing: bool = True,
     lang_hint: Optional[str] = None,
+    packages_data_dir: Optional[str] = None,
+    extra_packs_dirs: Optional[Sequence[Path | str]] = None,
 ) -> Dict:
-    """
-    Load public emergency numbers for `country_code` (or `'AUTO'` based on language)
-    into Address Book, replacing any previously loaded pack from another country.
-    """
     from hecos.hpm.contacts import store
 
     raw_code = str(country_code or "").strip().upper()
     if raw_code in ("", "NONE", "OFF", "CLEAR"):
-        cleared = clear_emergency_packs()
+        cleared = clear_emergency_packs(
+            packages_data_dir=packages_data_dir,
+            extra_packs_dirs=extra_packs_dirs,
+        )
         return {
             "ok": True,
             "country": "",
@@ -280,11 +462,24 @@ def seed_emergency_pack(
             "created_ids": [],
         }
 
-    code = resolve_recommended_pack_for_language(lang_hint) if raw_code == "AUTO" else _sanitize_pack_code(raw_code)
-    packs = load_all_emergency_packs()
+    code = (
+        resolve_recommended_pack_for_language(
+            lang_hint,
+            packages_data_dir=packages_data_dir,
+            extra_packs_dirs=extra_packs_dirs,
+        )
+        if raw_code == "AUTO"
+        else _sanitize_pack_code(raw_code)
+    )
+    packs = load_all_emergency_packs(
+        packages_data_dir=packages_data_dir,
+        extra_packs_dirs=extra_packs_dirs,
+    )
     pack = packs.get(code)
     if not pack:
-        raise ValueError(f"Unknown emergency pack country '{code}'. Available: {list(packs.keys())}")
+        raise ValueError(
+            f"Emergency pack '{code}' is not available. Install 'Emergency Numbers Pack' from Module Manager -> Store or import a custom pack JSON."
+        )
 
     target_sigs = _pack_signatures(pack)
     existing = store.list_all(limit=100_000)
@@ -346,14 +541,18 @@ def seed_emergency_pack(
     }
 
 
-def export_emergency_pack(country_code: Optional[str] = None) -> Dict:
-    """
-    Export either a named emergency pack OR the currently configured `Public Service`
-    contacts from Address Book as a portable `hecos-emergency-pack` JSON object.
-    """
+def export_emergency_pack(
+    country_code: Optional[str] = None,
+    *,
+    packages_data_dir: Optional[str] = None,
+    extra_packs_dirs: Optional[Sequence[Path | str]] = None,
+) -> Dict:
     from hecos.hpm.contacts import store
 
-    packs = load_all_emergency_packs()
+    packs = load_all_emergency_packs(
+        packages_data_dir=packages_data_dir,
+        extra_packs_dirs=extra_packs_dirs,
+    )
     if country_code:
         code = _sanitize_pack_code(country_code)
         if code in packs:
@@ -361,7 +560,6 @@ def export_emergency_pack(country_code: Optional[str] = None) -> Dict:
             data["format"] = "hecos-emergency-pack"
             return data
 
-    # Build directly from active public service contacts in contacts.db
     public_rows = [c for c in store.list_all(limit=100_000) if c.get("is_public_service")]
     contacts_out = []
     detected_code = ""
@@ -404,15 +602,17 @@ def export_emergency_pack(country_code: Optional[str] = None) -> Dict:
     }
 
 
-def import_emergency_pack(raw_data: dict, *, apply_now: bool = True) -> Dict:
-    """
-    Validate and save a custom `hecos-emergency-pack` JSON file into
-    `hecos/memory/contact_emergency_packs/<CODE>.json` and optionally activate it.
-    """
+def import_emergency_pack(
+    raw_data: dict,
+    *,
+    apply_now: bool = True,
+    packages_data_dir: Optional[str] = None,
+    extra_packs_dirs: Optional[Sequence[Path | str]] = None,
+) -> Dict:
     if not isinstance(raw_data, dict):
         raise ValueError("Emergency pack must be a valid JSON object.")
     candidate = dict(raw_data.get("pack") if isinstance(raw_data.get("pack"), dict) else raw_data)
-    parsed = _normalize_pack_dict(candidate, is_custom=True)
+    parsed = _normalize_pack_dict(candidate, is_custom=True, source_pkg="user_custom")
     if not parsed:
         raise ValueError("Invalid emergency pack: requires 'code' and at least one contact with a phone number.")
 
@@ -432,17 +632,17 @@ def import_emergency_pack(raw_data: dict, *, apply_now: bool = True) -> Dict:
 
     seed_res = None
     if apply_now:
-        seed_res = seed_emergency_pack(parsed["code"], replace_existing=True)
+        seed_res = seed_emergency_pack(
+            parsed["code"],
+            replace_existing=True,
+            packages_data_dir=packages_data_dir,
+            extra_packs_dirs=extra_packs_dirs,
+        )
 
-    return {
-        "ok": True,
-        "pack": to_save,
-        "applied": seed_res,
-    }
+    return {"ok": True, "pack": to_save, "applied": seed_res}
 
 
 def delete_custom_emergency_pack(country_code: str) -> bool:
-    """Delete a user-imported custom emergency pack JSON from disk (cannot delete built-ins)."""
     code = _sanitize_pack_code(country_code)
     target = _get_user_packs_dir() / f"{code}.json"
     if target.is_file():

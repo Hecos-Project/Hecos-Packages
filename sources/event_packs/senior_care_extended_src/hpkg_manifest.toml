@@ -2,7 +2,7 @@ id = "senior_care_extended"
 manifest_version = "1"
 name = "Extended Senior Care Events"
 version = "1.0.0"
-hecos_min_version = "0.50.0"
+hecos_min_version = "0.35.0"
 type = "event_pack"
 category = "INTELLIGENCE"
 author = "Hecos Team"
@@ -15,7 +15,7 @@ keywords = [
     "care",
     "elderly",
 ]
-signature = "Q/SN3CtmZdcfHkdnOCd7ced8NzjyKZEQm2OD8t6RdNrhL9Uc5hHnR5A7FxsaaivKOFfApuV+gQbOCFMS7VnRCg=="
+signature = "FdNA3N+xJeA5l09I9LKVySxOiJapCJCB/Q7anfzEwK4WOfs0nvcdbkojj0kDVZKTjMueqjiRSfDKR+9F1b2jBQ=="
 
 [capabilities]
 llm_tools = []

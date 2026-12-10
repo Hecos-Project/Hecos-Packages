@@ -66,32 +66,57 @@
 
     window.contactsUI._loadEmergencyPackOptions = async function() {
         const sel = document.getElementById('contacts-epack-select');
+        const instBtn = document.getElementById('contacts-epack-install-btn');
+        const expBtn = document.getElementById('contacts-epack-export-btn');
         const clrBtn = document.getElementById('contacts-epack-clear-btn');
         if (!sel) return;
         try {
             const res = await fetch('/api/contacts/emergency-packs');
             const data = await res.json();
-            if (!data.ok || !Array.isArray(data.packs) || !data.packs.length) return;
-            const rec = data.recommended_country || 'IT';
-            const opts = [
-                '<option value="">Emergency Pack: None</option>',
-                `<option value="AUTO">🌐 Auto (${window.contactsUI._esc(rec)})</option>`,
-            ].concat(
-                data.packs.map(p => {
-                    const code = p.country || p.code || '';
-                    const flag = p.flag ? p.flag + ' ' : '';
-                    const customTag = p.is_custom ? ' [Custom]' : '';
-                    return `<option value="${window.contactsUI._esc(code)}">${flag}${window.contactsUI._esc(p.name || p.label || code)} (${p.count})${customTag}</option>`;
-                })
-            );
-            sel.innerHTML = opts.join('');
-            const activeCode = String(data.active_country || '').toUpperCase();
-            sel.value = data.packs.some(p => (p.country || p.code) === activeCode) ? activeCode : '';
+            if (!data.ok) return;
+
+            const packs = Array.isArray(data.packs) ? data.packs : [];
+            window.contactsUI._state.emergencyPackInfo = {
+                library_installed: Boolean(data.library_installed),
+                library_in_store: Boolean(data.library_in_store),
+                active_country: data.active_country || '',
+                recommended_country: data.recommended_country || 'IT',
+                packs_count: packs.length,
+            };
+
+            if (instBtn) {
+                instBtn.style.display = data.library_installed ? 'none' : 'inline-flex';
+            }
+            if (expBtn) {
+                expBtn.style.display = (packs.length > 0 || Number(data.active_count || 0) > 0) ? 'inline-flex' : 'none';
+            }
+
+            if (packs.length > 0) {
+                const rec = data.recommended_country || 'IT';
+                const opts = [
+                    '<option value="">Emergency Pack: None</option>',
+                    `<option value="AUTO">🌐 Auto (${window.contactsUI._esc(rec)})</option>`,
+                ].concat(
+                    packs.map(p => {
+                        const code = p.country || p.code || '';
+                        const flag = p.flag ? p.flag + ' ' : '';
+                        const customTag = p.is_custom ? ' [Custom]' : '';
+                        return `<option value="${window.contactsUI._esc(code)}">${flag}${window.contactsUI._esc(p.name || p.label || code)} (${p.count})${customTag}</option>`;
+                    })
+                );
+                sel.innerHTML = opts.join('');
+                const activeCode = String(data.active_country || '').toUpperCase();
+                sel.value = packs.some(p => (p.country || p.code) === activeCode) ? activeCode : '';
+                sel.style.display = 'inline-block';
+            } else {
+                sel.style.display = 'none';
+            }
+
             if (clrBtn) {
                 clrBtn.style.display = (Number(data.active_count || 0) > 0) ? 'inline-flex' : 'none';
             }
         } catch (_) {
-            // Keep static HTML options
+            // Leave toolbar clean on fetch error
         }
     };
 

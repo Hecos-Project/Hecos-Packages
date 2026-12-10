@@ -1,0 +1,48 @@
+id = "emergency_numbers_pack"
+manifest_version = "1"
+name = "Emergency Numbers Pack"
+version = "1.0.0"
+hecos_min_version = "0.35.0"
+type = "library"
+tag = "EMERGENCY_NUMBERS_PACK"
+category = "RESOURCES"
+author = "Antonio Meloni"
+description = "Modular HPM Library of international Public Emergency Numbers (IT, EU, US, UK, FR, DE, ES, JP, CN, BR) for Address Book and Proactive Companion."
+readme = "README.md"
+license = "MIT"
+pip_isolation = "shared"
+target_dir = "hpm/libraries"
+plugin_dir = "."
+lazy_load = false
+is_class_based = false
+keywords = [
+    "contacts",
+    "emergency",
+    "library",
+    "senior_care",
+    "companion",
+]
+signature = "JyjUskMEBO63CF7pUP4iQeATe2bFPJuuDBi36mI3uOEGeEgDjnBrVvkdb+eOsY9s6LXDhqvOGRr4UFTdnLJvAQ=="
+
+[capabilities]
+llm_tools = []
+slash_commands = []
+has_widget = false
+has_config_panel = false
+has_api_routes = false
+has_system_calls = false
+syscall_notes = ""
+notes = ""
+
+[file_hashes]
+"README.md" = "41476be20ea5cbb6b71b744fb9fb6229120fbc3a60d82fcab6d4c1d546287508"
+"emergency_packs/BR.json" = "aee458a3ac8cbb1d84be038bc44880f61673b156283132aa0ebf32bf5c03cdc7"
+"emergency_packs/CN.json" = "09378704bbc94603f81c68a58eff25b27a6ec3daf4c303893d6b926494e28ebe"
+"emergency_packs/DE.json" = "60fd565d58ab833864df407400fd9e6fedf1a283b1183e6d7c2b87e9c5022dde"
+"emergency_packs/ES.json" = "cb59a99d6f39aaf20ee58ac1a719873bbe114580433829cfee05599c1a520397"
+"emergency_packs/EU.json" = "0ad7baca62461e9296d14dedd14a5dca7499071f07261f68bcb307346f100a24"
+"emergency_packs/FR.json" = "6b27d68b437a9e50348f8b200a54e354baa6020c972661c4213946a127c4a8f6"
+"emergency_packs/IT.json" = "9aaeb8cba8c5ec9654b0b905970fb4ebe856cb6569cd56f387c44be8d5590629"
+"emergency_packs/JP.json" = "a0a4dc817b61b687b3f2b512732df78050866e53699353707563b4013bf7562b"
+"emergency_packs/UK.json" = "cb27f7a4dc86c7aa7df3249967241b35a2a5447668a1812495b130238bce7cf7"
+"emergency_packs/US.json" = "17137b37316785ca17f9d01fea4408ec0a49f1088f10d94be4517b518abf9dc9"

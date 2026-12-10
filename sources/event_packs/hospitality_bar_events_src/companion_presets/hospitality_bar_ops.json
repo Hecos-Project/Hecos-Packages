@@ -1,0 +1,88 @@
+{
+  "schema_version": "1.0",
+  "id": "hospitality_bar_ops",
+  "name": "Bar & Café Operations",
+  "description": "Coffee shop & bar daily assistant: opening shift checklist, cold-chain HACCP fridge checks, restock reminders, and end-of-day POS closing.",
+  "icon": "fa-mug-hot",
+  "author": "Hecos Team",
+  "version": "1.0.0",
+  "tags": [
+    "business",
+    "hospitality",
+    "bar",
+    "operations"
+  ],
+  "is_builtin": false,
+  "autonomy_profile": "jarvis",
+  "default_style_mode": "creative_live",
+  "address_user_as": "Boss",
+  "max_spoken_tokens": 70,
+  "custom_instructions": "Crisp, practical operational tone tailored for running a busy café/bar shift.",
+  "required_event_packs": [
+    "hospitality_bar_events"
+  ],
+  "required_plugins": [],
+  "rules": {
+    "bar.shift.opening_checklist": {
+      "enabled": true,
+      "severity": "important",
+      "cooldown_sec": 43200,
+      "channels": [
+        "voice_tts",
+        "webui_chat"
+      ],
+      "fallback_template": ""
+    },
+    "bar.stock.inventory_check": {
+      "enabled": true,
+      "severity": "info",
+      "cooldown_sec": 43200,
+      "channels": [
+        "webui_chat",
+        "webui_toast"
+      ],
+      "fallback_template": ""
+    },
+    "bar.haccp.temp_reminder": {
+      "enabled": true,
+      "severity": "important",
+      "cooldown_sec": 14400,
+      "channels": [
+        "voice_tts",
+        "webui_toast"
+      ],
+      "fallback_template": ""
+    },
+    "bar.pos.daily_closing": {
+      "enabled": true,
+      "severity": "important",
+      "cooldown_sec": 43200,
+      "channels": [
+        "voice_tts",
+        "webui_chat"
+      ],
+      "fallback_template": ""
+    },
+    "net.connectivity.lost": {
+      "enabled": true,
+      "severity": "important",
+      "cooldown_sec": 30,
+      "channels": [
+        "voice_tts",
+        "webui_toast",
+        "os_tray"
+      ],
+      "fallback_template": ""
+    },
+    "net.connectivity.restored": {
+      "enabled": true,
+      "severity": "important",
+      "cooldown_sec": 30,
+      "channels": [
+        "voice_tts",
+        "webui_toast"
+      ],
+      "fallback_template": ""
+    }
+  }
+}

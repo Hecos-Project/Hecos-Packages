@@ -2,7 +2,7 @@ id = "hospitality_bar_events"
 manifest_version = "1"
 name = "Hospitality & Bar Companion Events"
 version = "1.0.0"
-hecos_min_version = "0.50.0"
+hecos_min_version = "0.35.0"
 type = "event_pack"
 category = "INTELLIGENCE"
 author = "Hecos Team"
@@ -15,7 +15,7 @@ keywords = [
     "bar",
     "business",
 ]
-signature = "ntIqvqLFi9ta6aUcOYiyuUu98X1n28nxvy5ghXLu7P8FMsoPzLUUZG+kwOQ5B84cZbHi0sh0ULSDw/hP0T6cCQ=="
+signature = "l3kEADRFD7OHY913Zaswpc9adJbgb9BBMOspw77Jfi1O7JOJDLBcM0h2cs6mahFD0tuj+zZXR3zPFyJ33LgxCg=="
 
 [capabilities]
 llm_tools = []
@@ -30,3 +30,4 @@ notes = ""
 [file_hashes]
 "companion_events.json" = "29d204ee09eccaa77886f8fb65eb372d053d8e34ba041a0be8ba41fd7617685f"
 "README.md" = "9278b09daab86abd1c5c3b3cb8acfe05c3a7ffe4c7a61554e13cfb823feea694"
+"companion_presets/hospitality_bar_ops.json" = "a9e378e7ee334a8d6c955205a964758928a653d01acc9008103b9d85b3500e07"

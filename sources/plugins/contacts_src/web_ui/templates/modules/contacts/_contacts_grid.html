@@ -5,24 +5,16 @@
         <span>{{ t('ext_contacts_title') }}</span>
         <span id="contacts-count-pill" class="badge-pill" title="Total contacts in Address Book">0</span>
         <div class="contacts-header-actions">
-            <!-- Active Public Emergency Pack Selector (global JSON packs + user Export/Import) -->
-            <div class="contacts-pack-group" title="Select a country Public Emergency Pack (auto-replaces previous country pack; personal contacts are never touched)">
+            <!-- Modular Public Emergency Pack Selector (powered by HPM Library 'emergency_numbers_pack' or user JSON) -->
+            <div class="contacts-pack-group" title="Regional Public Emergency Packs (loaded dynamically from 'Emergency Numbers Pack' HPM library or custom imported JSON)">
                 <i class="fas fa-kit-medical" style="color:var(--red, #ef4444); font-size:12px;"></i>
-                <select id="contacts-epack-select" class="contacts-toolbar-select" aria-label="Emergency pack country" onchange="contactsUI.seedEmergencyPack(this.value)">
+                <select id="contacts-epack-select" class="contacts-toolbar-select" aria-label="Emergency pack country" onchange="contactsUI.seedEmergencyPack(this.value)" style="display:none;">
                     <option value="">Emergency Pack: None</option>
-                    <option value="AUTO">🌐 Auto (My Language)</option>
-                    <option value="IT">🇮🇹 Italy / EU (112/118)</option>
-                    <option value="EU">🇪🇺 Europe Generic (112)</option>
-                    <option value="US">🇺🇸 United States (911)</option>
-                    <option value="UK">🇬🇧 United Kingdom (999)</option>
-                    <option value="FR">🇫🇷 France (112/15/18)</option>
-                    <option value="DE">🇩🇪 Germany (112/110)</option>
-                    <option value="ES">🇪🇸 España (112/061)</option>
-                    <option value="JP">🇯🇵 Japan / 日本 (110/119)</option>
-                    <option value="CN">🇨🇳 China / 中国 (110/120)</option>
-                    <option value="BR">🇧🇷 Brasil (190/192/193)</option>
                 </select>
-                <button type="button" class="btn btn-sm btn-secondary" onclick="contactsUI.exportEmergencyPack()" title="Export active Public Emergency numbers as reusable JSON Pack">
+                <button type="button" id="contacts-epack-install-btn" class="btn btn-sm btn-secondary" onclick="contactsUI.installEmergencyLibrary(this)" title="Install the 'Emergency Numbers Pack' HPM library from Store (IT, EU, US, UK, FR, DE, ES, JP, CN, BR)">
+                    <i class="fas fa-download"></i> Emergency Library
+                </button>
+                <button type="button" id="contacts-epack-export-btn" class="btn btn-sm btn-secondary" style="display:none;" onclick="contactsUI.exportEmergencyPack()" title="Export active Public Emergency numbers as reusable JSON Pack">
                     <i class="fas fa-file-export"></i>
                 </button>
                 <button type="button" class="btn btn-sm btn-secondary" onclick="document.getElementById('c-epack-import-file').click()" title="Import Custom Emergency Pack (.json) for any country or language">

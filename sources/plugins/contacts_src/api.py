@@ -126,6 +126,26 @@ def import_emergency_pack_route():
         return jsonify({"ok": False, "error": str(e)}), 400
 
 
+@contacts_bp.route("/emergency-packs/install-library", methods=["POST"])
+def install_emergency_library_route():
+    from hecos.hpm.contacts.emergency_packs import get_active_emergency_pack, install_emergency_library
+    data = request.get_json(silent=True) or {}
+    allow_unsigned = bool(data.get("allow_unsigned", False))
+    try:
+        res = install_emergency_library(allow_unsigned=allow_unsigned)
+        if not res.get("ok"):
+            return jsonify(res), 400
+        try:
+            from hecos.modules.web_ui.routes_packages_list import invalidate_packages_cache
+            invalidate_packages_cache()
+        except Exception:
+            pass
+        active = get_active_emergency_pack()
+        return jsonify({"ok": True, **res, **active})
+    except Exception as e:
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
 @contacts_bp.route("/emergency-packs/<country_code>", methods=["DELETE"])
 def delete_custom_emergency_pack_route(country_code):
     from hecos.hpm.contacts.emergency_packs import delete_custom_emergency_pack

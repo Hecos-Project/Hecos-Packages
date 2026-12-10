@@ -29,13 +29,32 @@
             </div>`;
         }
         if (filter === 'public') {
+            const info = window.contactsUI._state.emergencyPackInfo || {};
+            if (!info.library_installed && !info.packs_count) {
+                return `<div class="contacts-empty-state">
+                    <i class="fas fa-cubes" style="color:var(--accent);"></i>
+                    <h3>Emergency Numbers Library Not Installed</h3>
+                    <p>Install the modular <strong>Emergency Numbers Pack</strong> HPM Library (includes IT, EU, US, UK, FR, DE, ES, JP, CN, BR) or import/add your local public numbers manually.</p>
+                    <div style="margin-top:14px; display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+                        <button type="button" class="btn btn-primary" onclick="contactsUI.installEmergencyLibrary(this)">
+                            <i class="fas fa-download"></i> Install Library from Store
+                        </button>
+                        <button type="button" class="btn btn-secondary" onclick="if(typeof showPanel==='function') showPanel('packages')">
+                            <i class="fas fa-store"></i> Open Module Manager
+                        </button>
+                        <button type="button" class="btn btn-secondary" onclick="contactsUI.openNew()">
+                            <i class="fas fa-plus"></i> Add Manually
+                        </button>
+                    </div>
+                </div>`;
+            }
             return `<div class="contacts-empty-state">
                 <i class="fas fa-landmark" style="color:var(--accent);"></i>
                 <h3>No Public Emergency Numbers Loaded</h3>
-                <p>Select your country in the <strong>Emergency Pack</strong> dropdown above (e.g. Italy, EU, US, UK) to load official national helplines in 1 click.</p>
+                <p>Select your country in the <strong>Emergency Pack</strong> dropdown above (or choose <strong>Auto</strong>) to populate national helplines.</p>
                 <div style="margin-top:14px; display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
-                    <button type="button" class="btn btn-primary" onclick="contactsUI.seedEmergencyPack('IT')">
-                        <i class="fas fa-kit-medical"></i> Load IT Emergency Pack
+                    <button type="button" class="btn btn-primary" onclick="contactsUI.seedEmergencyPack('AUTO')">
+                        <i class="fas fa-kit-medical"></i> Load Regional Pack (Auto)
                     </button>
                 </div>
             </div>`;
@@ -477,6 +496,38 @@
         } catch (e) {
             if (window.showToast) window.showToast(e.message, 'error');
             else window.contactsUI.showAlert(e.message);
+        }
+    };
+
+    window.contactsUI.installEmergencyLibrary = async function(btnEl) {
+        const origHtml = btnEl ? btnEl.innerHTML : '';
+        if (btnEl) {
+            btnEl.disabled = true;
+            btnEl.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Installing...';
+        }
+        try {
+            if (window.showToast) window.showToast('Installing Emergency Numbers Pack library from Store...', 'info');
+            const res = await fetch('/api/contacts/emergency-packs/install-library', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({})
+            });
+            const data = await res.json();
+            if (!res.ok || !data.ok) throw new Error(data.error || 'Library not found in Store');
+
+            if (window.showToast) window.showToast('Emergency Numbers Pack library installed! Select your country above.', 'success');
+            if (window.contactsUI._loadEmergencyPackOptions) await window.contactsUI._loadEmergencyPackOptions();
+            window.contactsUI._notifyUpdated();
+            await window.contactsUI.load();
+        } catch (e) {
+            const msg = `${e.message} (You can also install "Emergency Numbers Pack" manually from Module Manager -> Store.)`;
+            if (window.showToast) window.showToast(msg, 'error');
+            else window.contactsUI.showAlert(msg);
+        } finally {
+            if (btnEl) {
+                btnEl.disabled = false;
+                btnEl.innerHTML = origHtml;
+            }
         }
     };
 
