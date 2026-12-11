@@ -21,7 +21,7 @@ readme_url = ""
 dependencies = []
 pip_requirements = []
 python_requires = ">=3.11"
-signature = "rbJ9waAXpGVlLbncK2Em85VZkoOL2dNHoZsUOOXbH+BYQyjBoUaC9m3Ey3tKVPGTKfNFvUHmGEyiAwZU8v4QAQ=="
+signature = "2Ao6Cl7rG4zziabGNtB1OZSqdmZirHniznQpH5aOGg55HCJ7ARoj6Dydhj+jYZustjSMYpI0CpHg0QFEqFyNCw=="
 
 [config_panel]
 category = "RESOURCES"
@@ -62,9 +62,12 @@ notes = ""
 "drive/extensions/editor/static/js/editor_explorer.js" = "b99d14870c77384771a1ee7f9eb61505e5da68d46b106bd449437e1c557da258"
 "drive/extensions/editor/static/js/editor_history_sync.js" = "3d2bd8ad9243472baca14fd0b7985e638e255ee9d8a5f606a89a391d0bb7ef0f"
 "drive/extensions/editor/static/js/editor_ide_panels.js" = "da3d34d2050e64c84ead500bdb0fc9831dc8f2b4d1c4197c2734d0e960721ec6"
-"drive/extensions/editor/static/js/editor_mermaid.js" = "b06c4b1b075e4eb13af31491e5e193ba5c405661c18a424ea3b7acee3f80d43d"
+"drive/extensions/editor/static/js/editor_mermaid.js" = "e06b6508bed4312b0b801ebaeebf6078c19839257dd5842115717362a25e8e5d"
+"drive/extensions/editor/static/js/editor_mermaid_lang.js" = "ca0d4bb3c590c3d21943c39fa701f28b0b5e4e6bcca62122d5f1e801cf59d748"
+"drive/extensions/editor/static/js/editor_mermaid_nav.js" = "4c166d1faf69c03450631ada79caece9fb855118c0168352361998a014cf0159"
+"drive/extensions/editor/static/js/editor_mermaid_render.js" = "aab037220eaee9cf5c33bf3d49e7e1180f7029effb9e0828aa7ebe34fc6c9b73"
 "drive/extensions/editor/static/js/cli_bridge/editor_cli_bridge.js" = "72815be2a4936fffaee31d8027dee59469c03668d45e54045cf7147721bcd499"
-"drive/extensions/editor/templates/editor.html" = "08873ff4c51fdaba186762a00a664b602b2fd4dacc183010a60e78ca2eeb67c2"
+"drive/extensions/editor/templates/editor.html" = "c68329f8fb5784cd32861491384e72a8e30b0cad37dc1c544cd2a5eb39e044e1"
 "drive/static/config_mapper_drive.js" = "c26ecce3a94ba1071ec9958a9c042c79ca8ce12eeaa20fde0b3d34fc02777779"
 "drive/static/css/drive.css" = "1d519b256bd79260ed7843090d49642d98c01ca1c687d6f356e5a70a629b4f9b"
 "drive/static/js/drive_core.js" = "ab0425ee762707324ce29f8778b8599dc0505b2b9a4966005373fdea5dcadffb"
