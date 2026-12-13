@@ -371,7 +371,111 @@
     font-size: 10.5px !important;
 }
 
+#webcam-feed-flash {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    background: #fff;
+    opacity: 0;
+    pointer-events: none;
+}
+
+#webcam-feed-flash.is-flashing {
+    animation: wf-shutter 0.28s ease-out;
+}
+
+#webcam-feed-snap-pip {
+    position: absolute;
+    right: 6px;
+    bottom: 6px;
+    z-index: 5;
+    display: none;
+    width: 58px;
+    height: 42px;
+    border-radius: 6px;
+    overflow: hidden;
+    cursor: zoom-in;
+    border: 1.5px solid rgba(var(--accent-rgb, 108, 140, 255), 0.78);
+    background: var(--bg, #0d0f18);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+}
+
+#webcam-feed-snap-pip.is-visible {
+    display: block;
+}
+
+#webcam-feed-snap-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+#webcam-feed-widget button#webcam-feed-snap-clear {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 15px !important;
+    min-width: 15px !important;
+    height: 15px !important;
+    min-height: 15px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    border-radius: 50% !important;
+    background: rgba(13, 15, 24, 0.85) !important;
+    color: var(--text, #e2e8f0) !important;
+    font-size: 9px !important;
+    line-height: 1 !important;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+#webcam-feed-widget button#webcam-feed-snap-clear:hover {
+    background: var(--red, #f87171) !important;
+    color: #fff !important;
+}
+
+#webcam-feed-capture-bar {
+    display: flex !important;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    flex-shrink: 0;
+}
+
+#webcam-feed-widget button.wf-btn-snap,
+#webcam-feed-widget button.wf-btn-send {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+}
+
+#webcam-feed-widget button.wf-btn-send:not(:disabled) {
+    border-color: rgba(var(--accent-rgb, 108, 140, 255), 0.55) !important;
+    background: var(--glass-b, rgba(108, 140, 255, 0.14)) !important;
+    color: var(--accent, #6c8cff) !important;
+}
+
+#webcam-feed-widget button.wf-btn-send:not(:disabled):hover {
+    border-color: var(--accent, #6c8cff) !important;
+    background: rgba(var(--accent-rgb, 108, 140, 255), 0.24) !important;
+}
+
+#webcam-feed-widget button.wf-btn-send.is-sent {
+    border-color: rgba(var(--green-rgb, 52, 211, 153), 0.65) !important;
+    background: rgba(var(--green-rgb, 52, 211, 153), 0.16) !important;
+    color: var(--green, #34d399) !important;
+}
+
 @keyframes wf-pulse {
     0%, 100% { opacity: 1; }
     50%      { opacity: 0.35; }
+}
+
+@keyframes wf-shutter {
+    0%   { opacity: 0.72; }
+    100% { opacity: 0; }
 }
