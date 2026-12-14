@@ -748,11 +748,11 @@
             const canvas = document.createElement('canvas');
             const vw = video.videoWidth || 640;
             const vh = video.videoHeight || 480;
-            const scale = Math.min(1, 640 / Math.max(vw, vh));
+            const scale = Math.min(1, 1280 / Math.max(vw, vh));
             canvas.width = Math.max(160, Math.round(vw * scale));
             canvas.height = Math.max(120, Math.round(vh * scale));
             canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
-            return canvas.toDataURL('image/jpeg', 0.82);
+            return canvas.toDataURL('image/jpeg', 0.84);
         },
 
         _startVisionRelay () {
@@ -956,24 +956,20 @@
 
                 if (chatWin && typeof chatWin.handleFiles === 'function') {
                     chatWin.handleFiles([file], 'img');
-
-                    if (chatWin.isStreaming) {
-                        this._notify('📷 Photo attached to chat input (ready to send once AI finishes).', 'info');
-                        this._setSendButtonFeedback('idle');
-                        return;
-                    }
-
-                    if (typeof chatWin.sendMessage === 'function') {
-                        await new Promise((resolve) => setTimeout(resolve, 90));
-                        await chatWin.sendMessage();
-                        this._snapshot = null;
-                        this._setSendButtonFeedback('sent');
-                        return;
-                    }
-
-                    this._notify('📷 Photo attached to chat input.', 'info');
                     this._snapshot = null;
                     this._setSendButtonFeedback('sent');
+
+                    try { if (document.activeElement && typeof document.activeElement.blur === 'function') document.activeElement.blur(); } catch (_) {}
+                    const focusParentInput = () => {
+                        try { if (typeof chatWin.focus === 'function') chatWin.focus(); } catch (_) {}
+                        const uInput = chatWin.document && chatWin.document.getElementById('user-input');
+                        if (uInput && typeof uInput.focus === 'function') {
+                            try { uInput.focus({ preventScroll: true }); } catch (_) { try { uInput.focus(); } catch (_) {} }
+                        }
+                    };
+                    focusParentInput();
+                    setTimeout(focusParentInput, 70);
+                    this._notify('📷 Snapshot attached to chat input — add text, press Enter to send to AI, or ✕ to cancel.', 'info');
                     return;
                 }
 
