@@ -1,20 +1,20 @@
 id = "contacts"
-manifest_version = "1.5.1"
+manifest_version = "1.5.2"
 name = "Contacts"
-version = "1.5.1"
+version = "1.5.2"
 hecos_min_version = "0.35.0"
 type = "plugin"
 author = "Antonio Meloni"
 description = "Centralized Address Book plugin for Hecos with Emergency (ICE) packs, Smart Merge CSV/JSON/vCard import, A-Z & Grid views, WhatsApp/Messenger hooks, and Proactive Companion integration."
 target_dir = "hpm"
 plugin_dir = "."
-lazy_load = true
+lazy_load = false
 is_class_based = true
 on_load = true
 tag = "CONTACTS"
 icon_url = "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/Hecos_module_Image_preview_square.png"
 readme = "README.md"
-signature = "ftBVxH0O5xFFlTJtMo3dj3sfZY0XHjo09TYsL0h9lhYiuaLwncV4LgvsR2JjZRCt6QXfadIeXv8tpxto3g20DA=="
+signature = "FbOjc3ADOFvTUZqHZagPEBYiXluZxLDkeYDWlwZpby86iZsaJVAGh3srj3NVPxbHAOXpJHKlUO6O4Wp/Qgv0CA=="
 
 [[tool_schema]]
 type = "function"
@@ -193,7 +193,7 @@ type = "function"
 
 [tool_schema.function]
 name = "CONTACTS__get_emergency_contacts"
-description = "Returns prioritized Emergency (ICE), Family, Medical, Caregiver, and Public Service numbers from the centralized Address Book."
+description = "Returns prioritized Emergency (ICE), Family, Medical, Caregiver, and Public Service numbers (112, 118 ambulance, 113 police, 115 fire, poison control, etc.) from the Address Book. ALWAYS call this when the user asks for emergency numbers, ambulance, police, fire department, or ICE contacts."
 
 [tool_schema.function.parameters]
 type = "object"
@@ -233,13 +233,16 @@ has_system_calls = false
 syscall_notes = ""
 notes = ""
 
+[routing]
+instructions = "When the user asks about saved contacts, phone numbers, emergency/ICE numbers, ambulance (118/112), police, or fire brigade, ALWAYS call CONTACTS__get_emergency_contacts() or CONTACTS__find_contact(query=...) before answering."
+
 [file_hashes]
 "api.py" = "6253660f1b427b2930637e4bb639e0aa8fdafe06acd046009d02f5d915e1ee15"
 "emergency_packs.py" = "350f91f248614d7efa183e5a67a2a552bb41c6f2f197490f2ce4d9e5eee305ab"
 "hooks.py" = "f72c71e0cde006223aeffd9fee0542000badc265b178724d9fd1cc8edf3b405e"
 "importers.py" = "77910059a40d1fd84426ddc98225471e80f4382abd911efdf079db1cd27e0bb5"
 "main.py" = "00ba0719419a18ec9450d63ca53ed955577921e1323c1568ebd2781060b7674c"
-"manifest.json" = "5a291cf2b6867e9464ddac80b0f286ce916f59ebf6669978ebbd4bad30c09e72"
+"manifest.json" = "f4202320a2a2f11d8ace8f04f36e7aaf3664e22c578fd416e4fd3d0603bf141c"
 "README.md" = "14d7374493eb2a29340746580a17dd7f2095f9175b742785b9f15f67c58b6ae4"
 "store.py" = "58d6096334b3ec2e1573c2fb70281beaa02f9c911bf54fbc7df7784db1de73df"
 "__init__.py" = "670a63e9242f8ef023664a8fdd9f3785b2c0a374eeb2d727bec570d54993d111"
