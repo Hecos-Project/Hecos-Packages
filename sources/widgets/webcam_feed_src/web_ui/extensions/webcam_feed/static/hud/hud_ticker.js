@@ -49,7 +49,33 @@
             if (showSync && ageSec >= 0 && ageSec <= 7 && (vlm.category || vlm.subject || vlm.action)) {
                 const cat = String(vlm.category || 'scene').toUpperCase();
                 const desc = [vlm.subject, vlm.action].filter(Boolean).join(' · ') || vlm.summary || '';
-                toast.textContent = `${cat}: ${desc}`;
+                const shortLine = `${cat}: ${desc}`;
+                toast.textContent = shortLine;
+
+                const tipLines = [
+                    `Category: ${cat}`,
+                    vlm.subject ? `Subject: ${vlm.subject}` : '',
+                    vlm.action ? `Action: ${vlm.action}` : '',
+                    vlm.notable_change ? `Change: ${vlm.notable_change}` : '',
+                    vlm.summary ? `Summary: ${vlm.summary}` : '',
+                    vlm.mode_used ? `Engine: ${vlm.mode_used}` : '',
+                ].filter(Boolean);
+                const fullTip = tipLines.join('\n');
+                toast.title = fullTip;
+                if (window.HecosTooltip && typeof window.HecosTooltip.setRichTip === 'function') {
+                    window.HecosTooltip.setRichTip(toast, {
+                        title: `Optical Detection · ${cat}`,
+                        items: tipLines.map((line) => {
+                            const idx = line.indexOf(':');
+                            return idx > 0
+                                ? { k: line.slice(0, idx), v: line.slice(idx + 1).trim() }
+                                : { k: 'Info', v: line };
+                        }),
+                    });
+                } else {
+                    toast.setAttribute('data-hecos-tip-title', `Optical Detection · ${cat}`);
+                    toast.setAttribute('data-hecos-tip', fullTip);
+                }
                 toast.classList.add('is-visible');
             } else {
                 toast.classList.remove('is-visible');
