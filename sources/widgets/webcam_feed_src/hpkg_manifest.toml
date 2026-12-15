@@ -1,7 +1,7 @@
 id = "webcam_feed"
 manifest_version = "1"
 name = "Webcam Feed"
-version = "1.2.7"
+version = "1.2.8"
 hecos_min_version = "0.35.0"
 type = "widget"
 lazy_load = true
@@ -9,7 +9,7 @@ pip_isolation = "shared"
 author = "Antonio Meloni"
 description = "Modern live webcam widget for Chat Sidebar and Control Room (1-col & multi-col). Features automatic full-frame Fit & centering, smooth Zoom & Pan, horizontal mirror, Snapshot Capture & Direct Send to Chat, and zero-conflict Browser Frame Relay for Hecos Vision Core."
 readme = "README.md"
-changelog = "v1.2.7: Replaced literal NONE category with SCENE/EVENT labels on routine observations and wired HecosTooltip.setRichTip (body + metaRows) so hover shows the complete scene summary and details."
+changelog = "v1.2.8: Added 1-click 2-Column / 1-Column (Log Above or Below Video) layout switcher button in Optical Telemetry HUD and Monitor Layout selector in Settings."
 license = "GPL-3.0"
 keywords = [
     "webcam",
@@ -21,7 +21,7 @@ keywords = [
 widgets = [
     { id = "webcam_feed", extension_path = "web_ui/extensions/webcam_feed" },
 ]
-signature = "bg5np87+7FzAWroGVClj2Gxpmtfq7W+ScmX/4g6uAy+Dlop7A+6ORQTnOcFMNkNrrHcDkAD6na4V9IELA9o+Cg=="
+signature = "Af72QwgJ8ygA8aCtjZezCMm5yL+i6AMYkVm/aj5ahVx2e4g6cVXLy3Y9S51v5GVFk0GPjwlqWstmoOu5aIiGAA=="
 
 [capabilities]
 llm_tools = []
@@ -38,11 +38,11 @@ notes = "Modern WebRTC widget with full-frame Fit/Centering for 1-column and mul
 "README.md" = "0e9745177c741be8606395f86d6321a0b0f38b1ea11723000204a3ce73efe1bc"
 "locales/en.json" = "e3566b3a06430868d71e9287dfd6c6c520a3da027aabea01951d407ee131dc2f"
 "web_ui/extensions/webcam_feed/main.py" = "6d1f657e617d025da547a3d04492cf9ab4ceab99b77717426fa1cde19945b8e5"
-"web_ui/extensions/webcam_feed/manifest.json" = "463e29f3bc2242f708f438367cf50c279604e84ea59f6a5558031bd30882e229"
+"web_ui/extensions/webcam_feed/manifest.json" = "dbae538fe098c7d5735c75c7fc1ef75a5c3c7b5f2d099f6c8e5cacfbd564b704"
 "web_ui/extensions/webcam_feed/__init__.py" = "6fee0723882fb1f765dd87f9ac270421170cbb643a600ae078f87601306fb5bd"
 "web_ui/extensions/webcam_feed/static/webcam_feed.css" = "bb39abfa6973f40bf38cbb2c227c64b159820aed3aa99647f6ff45d087491e16"
-"web_ui/extensions/webcam_feed/static/hud/hud_controller.js" = "b5de8f783c630a97cd6d6b918d294a31db14f314e48d826bb836e1eb7d1c2f36"
+"web_ui/extensions/webcam_feed/static/hud/hud_controller.js" = "36ad7a35c6a63aa7e969b53d45391aa3d4cbf549685b3f047ef3998993613b69"
 "web_ui/extensions/webcam_feed/static/hud/hud_overlay.js" = "5790f76c841beef78ced8e481ee58e9ef0257ccdc8e97d708c58364e7fda53e1"
-"web_ui/extensions/webcam_feed/static/hud/hud_styles.css" = "9f7fde65abf266ce7a5e0c132dfcbde5a8efba1c654985ece7967905d18c5315"
+"web_ui/extensions/webcam_feed/static/hud/hud_styles.css" = "4bea0aea5ce29cce06f1678af75163ce5781b5b2e2e47dce369a25b189e82bad"
 "web_ui/extensions/webcam_feed/static/hud/hud_ticker.js" = "7047232c115c5c482fc9f3fdb4518dd7cb58f3ec90c1c671354167d2efdcded3"
-"web_ui/extensions/webcam_feed/templates/webcam_feed_widget.html" = "af0b5f2fece9aea9b85acb320fac6a2f0c8cf0e384fbc52d1628163670df833b"
+"web_ui/extensions/webcam_feed/templates/webcam_feed_widget.html" = "37af97c25d9d7b2f2f82ffd490e8167adebdd756b473c53251228f68523994bc"

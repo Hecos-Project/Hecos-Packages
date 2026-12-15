@@ -12,6 +12,7 @@
         RETICLES: 'hecos_wf_hud_reticles',
         MOTION: 'hecos_wf_hud_motion',
         LOG: 'hecos_wf_hud_log',
+        LAYOUT: 'hecos_wf_hud_layout',
     };
 
     const controller = {
@@ -62,14 +63,66 @@
             setChk('webcam-feed-hud-log', opts.showLog);
             const btn = document.getElementById('webcam-feed-hud-btn');
             if (btn) btn.classList.toggle('is-active', opts.hudEnabled);
+
+            const mode = this.getLayoutMode();
+            const sel = document.getElementById('webcam-feed-hud-layout-select');
+            if (sel) sel.value = mode;
+            const lBtn = document.getElementById('webcam-feed-hud-layout-btn');
+            if (lBtn) {
+                const map = {
+                    auto: ['fa-columns', 'Auto'],
+                    side: ['fa-columns', '2-Col'],
+                    stack_top: ['fa-arrow-up', 'Top'],
+                    stack_bottom: ['fa-arrow-down', '1-Col'],
+                };
+                const [ic, txt] = map[mode] || map.auto;
+                lBtn.innerHTML = `<i class="fas ${ic}"></i> <span>${txt}</span>`;
+            }
+        },
+
+        getLayoutMode() {
+            const raw = localStorage.getItem(LS_KEYS.LAYOUT) || 'auto';
+            return ['auto', 'side', 'stack_top', 'stack_bottom'].includes(raw) ? raw : 'auto';
+        },
+
+        setLayoutMode(mode) {
+            const norm = ['auto', 'side', 'stack_top', 'stack_bottom'].includes(mode) ? mode : 'auto';
+            localStorage.setItem(LS_KEYS.LAYOUT, norm);
+            this.renderFrame();
+            if (this._wfHost && typeof this._wfHost._applyTransform === 'function') {
+                setTimeout(() => this._wfHost._applyTransform(), 30);
+            }
+        },
+
+        cycleLayout() {
+            const cur = this.getLayoutMode();
+            const widget = document.getElementById('webcam-feed-widget');
+            const isCurrentlyWide = Boolean(widget && widget.classList.contains('wf-hud-wide'));
+            let next = 'side';
+            if (cur === 'auto') {
+                next = isCurrentlyWide ? 'stack_top' : 'side';
+            } else if (cur === 'side') {
+                next = 'stack_top';
+            } else if (cur === 'stack_top') {
+                next = 'stack_bottom';
+            } else {
+                next = 'side';
+            }
+            this.setLayoutMode(next);
         },
 
         _syncWideLayout() {
             const widget = document.getElementById('webcam-feed-widget');
             if (!widget) return;
             const opts = this.getOptions();
-            const isWide = Boolean(opts.hudEnabled && (opts.showMotion || opts.showLog) && widget.clientWidth >= 520);
+            const panelActive = Boolean(opts.hudEnabled && (opts.showMotion || opts.showLog));
+            const mode = this.getLayoutMode();
+
+            const isWide = panelActive && (mode === 'side' || (mode === 'auto' && widget.clientWidth >= 520));
+            const isTop = panelActive && mode === 'stack_top';
+
             widget.classList.toggle('wf-hud-wide', isWide);
+            widget.classList.toggle('wf-hud-stack-top', isTop && !isWide);
         },
 
         renderFrame() {

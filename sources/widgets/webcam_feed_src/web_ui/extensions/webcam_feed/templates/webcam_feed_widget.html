@@ -74,6 +74,15 @@
                 <input type="checkbox" id="webcam-feed-hud-log" onchange="window.webcamFeedHud && window.webcamFeedHud.setSubPref('log', this.checked)">
                 Show live optical event log
             </label>
+            <div class="wf-set-row" style="margin-top:4px;">
+                <label for="webcam-feed-hud-layout-select">Monitor Layout</label>
+                <select id="webcam-feed-hud-layout-select" onchange="window.webcamFeedHud && window.webcamFeedHud.setLayoutMode(this.value)">
+                    <option value="auto">Auto (Wide = 2 Columns)</option>
+                    <option value="side">2 Columns (Video + Log Side)</option>
+                    <option value="stack_top">1 Column (Log Above Video)</option>
+                    <option value="stack_bottom">1 Column (Log Below Video)</option>
+                </select>
+            </div>
         </div>
 
         <!-- Video Stage (full-width, full-frame centered in 1-col or multi-col) -->
@@ -159,7 +168,12 @@
             <div id="wf-mon-log-wrap">
                 <div class="wf-mon-log-head">
                     <span>OPTICAL EVENT STREAM</span>
-                    <button type="button" class="wf-mon-clear-btn" onclick="window.webcamFeedHud && window.webcamFeedHud.clearLog()" title="Clear monitor log">Clear</button>
+                    <div class="wf-mon-head-actions">
+                        <button type="button" class="wf-mon-clear-btn wf-mon-layout-btn" id="webcam-feed-hud-layout-btn" onclick="window.webcamFeedHud && window.webcamFeedHud.cycleLayout()" title="Switch 2-column / 1-column (top or bottom) layout">
+                            <i class="fas fa-columns"></i> <span>Auto</span>
+                        </button>
+                        <button type="button" class="wf-mon-clear-btn" onclick="window.webcamFeedHud && window.webcamFeedHud.clearLog()" title="Clear monitor log">Clear</button>
+                    </div>
                 </div>
                 <div id="webcam-feed-monitor-log">
                     <div class="wf-mon-log-empty">Awaiting optical detection or motion telemetry...</div>
@@ -170,7 +184,7 @@
     </div>
 </div>
 
-<link rel="stylesheet" href="/ext/webcam_feed/hud/hud_styles.css?v=1.2.7">
+<link rel="stylesheet" href="/ext/webcam_feed/hud/hud_styles.css?v=1.2.8">
 
 <!-- Scoped Native Hecos Styles (inline like System Telemetry — zero 404 risk in Control Room or Sidebar) -->
 <style>
@@ -480,9 +494,9 @@
 }
 </style>
 
-<script src="/ext/webcam_feed/hud/hud_overlay.js?v=1.2.7"></script>
-<script src="/ext/webcam_feed/hud/hud_ticker.js?v=1.2.7"></script>
-<script src="/ext/webcam_feed/hud/hud_controller.js?v=1.2.7"></script>
+<script src="/ext/webcam_feed/hud/hud_overlay.js?v=1.2.8"></script>
+<script src="/ext/webcam_feed/hud/hud_ticker.js?v=1.2.8"></script>
+<script src="/ext/webcam_feed/hud/hud_controller.js?v=1.2.8"></script>
 <script>
 (function () {
     if (window._webcamFeedInitDone) return;

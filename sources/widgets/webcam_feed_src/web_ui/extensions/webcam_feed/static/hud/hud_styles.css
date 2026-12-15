@@ -333,3 +333,33 @@
 #webcam-feed-widget.wf-hud-wide #webcam-feed-capture-bar {
     grid-column: 1;
 }
+
+/* 1-Column Stacked with Log Above Video */
+#webcam-feed-widget.wf-hud-stack-top #webcam-feed-settings {
+    order: -2;
+}
+#webcam-feed-widget.wf-hud-stack-top #webcam-feed-telemetry-panel {
+    order: -1;
+}
+
+.wf-mon-head-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.wf-mon-layout-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 1px 5px !important;
+    border: 1px solid rgba(56, 189, 248, 0.28) !important;
+    border-radius: 4px;
+    background: rgba(15, 23, 42, 0.6) !important;
+    color: #bae6fd !important;
+}
+
+.wf-mon-layout-btn:hover {
+    border-color: rgba(56, 189, 248, 0.75) !important;
+    color: #38bdf8 !important;
+}
