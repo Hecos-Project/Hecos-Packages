@@ -126,10 +126,10 @@
 
 .wf-hud-detect-toast {
     display: none;
-    padding: 2px 7px;
+    padding: 3px 8px;
     border-radius: 4px;
-    background: rgba(6, 78, 59, 0.88);
-    border: 1px solid rgba(52, 211, 153, 0.7);
+    background: rgba(6, 78, 59, 0.9);
+    border: 1px solid rgba(52, 211, 153, 0.75);
     color: #ecfdf5;
     font-weight: 600;
     line-height: 1.3;
@@ -140,6 +140,12 @@
     pointer-events: auto;
     cursor: help;
     backdrop-filter: blur(4px);
+}
+
+.wf-hud-detect-toast.is-observed {
+    background: rgba(15, 23, 42, 0.88);
+    border-color: rgba(56, 189, 248, 0.55);
+    color: #e0f2fe;
 }
 
 .wf-hud-detect-toast.is-visible {

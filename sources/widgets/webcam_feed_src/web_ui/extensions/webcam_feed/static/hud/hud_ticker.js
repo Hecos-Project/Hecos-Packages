@@ -25,6 +25,14 @@
             .replace(/>/g, '&gt;');
     }
 
+    function _cleanField(val) {
+        const s = String(val ?? '').trim();
+        if (!s) return '';
+        const low = s.toLowerCase();
+        if (low === 'none' || low === 'n/a' || low === 'null') return '';
+        return s;
+    }
+
     function _updatePhaseBanner(snapshot, opts) {
         const pill = document.getElementById('wf-hud-phase-pill');
         const toast = document.getElementById('wf-hud-detect-toast');
@@ -46,39 +54,57 @@
             const vlm = (snapshot && snapshot.vlm) || {};
             const showSync = !(opts && opts.showVlmSync === false);
             const ageSec = vlm.last_detect_ts ? (Date.now() / 1000 - vlm.last_detect_ts) : 999;
-            if (showSync && ageSec >= 0 && ageSec <= 7 && (vlm.category || vlm.subject || vlm.action)) {
-                const cat = String(vlm.category || 'scene').toUpperCase();
-                const desc = [vlm.subject, vlm.action].filter(Boolean).join(' · ') || vlm.summary || '';
-                const shortLine = `${cat}: ${desc}`;
-                toast.textContent = shortLine;
+            const rawCat = _cleanField(vlm.category);
+            const subj = _cleanField(vlm.subject);
+            const act = _cleanField(vlm.action);
+            const summary = _cleanField(vlm.summary);
+            const change = _cleanField(vlm.notable_change);
+            const isLocked = (vlm.status === 'detected');
+            const hasContent = Boolean(rawCat || subj || act || summary || change);
 
-                const tipLines = [
-                    `Category: ${cat}`,
-                    vlm.subject ? `Subject: ${vlm.subject}` : '',
-                    vlm.action ? `Action: ${vlm.action}` : '',
-                    vlm.notable_change ? `Change: ${vlm.notable_change}` : '',
-                    vlm.summary ? `Summary: ${vlm.summary}` : '',
-                    vlm.mode_used ? `Engine: ${vlm.mode_used}` : '',
-                ].filter(Boolean);
-                const fullTip = tipLines.join('\n');
-                toast.title = fullTip;
+            if (showSync && ageSec >= 0 && ageSec <= 18 && hasContent) {
+                const catLabel = rawCat ? rawCat.toUpperCase() : (isLocked ? 'EVENT' : 'SCENE');
+                const shortDesc = [subj, act].filter(Boolean).join(' · ') || change || summary;
+                toast.textContent = `${catLabel}: ${shortDesc}`;
+                toast.classList.toggle('is-observed', !isLocked);
+
+                const fullBodyParts = [];
+                if (summary) fullBodyParts.push(summary);
+                if (change && change !== summary) fullBodyParts.push(`Change: ${change}`);
+                const fullBody = fullBodyParts.join('\n\n') || shortDesc;
+
+                const metaRows = [];
+                if (subj) metaRows.push({ icon: 'fas fa-user-tag', label: 'Subject', value: subj });
+                if (act) metaRows.push({ icon: 'fas fa-bolt', label: 'Action', value: act });
+                if (vlm.gate_reason) metaRows.push({ icon: 'fas fa-filter', label: 'Gate', value: String(vlm.gate_reason) });
+                if (vlm.mode_used) metaRows.push({ icon: 'fas fa-microchip', label: 'Engine', value: String(vlm.mode_used) });
+
+                const plainTip = [
+                    `[${catLabel}] ${isLocked ? 'Event Locked' : 'Scene Observation'}`,
+                    fullBody,
+                    subj ? `Subject: ${subj}` : '',
+                    act ? `Action: ${act}` : '',
+                    vlm.gate_reason ? `Gate: ${vlm.gate_reason}` : '',
+                ].filter(Boolean).join('\n');
+
                 if (window.HecosTooltip && typeof window.HecosTooltip.setRichTip === 'function') {
                     window.HecosTooltip.setRichTip(toast, {
-                        title: `Optical Detection · ${cat}`,
-                        items: tipLines.map((line) => {
-                            const idx = line.indexOf(':');
-                            return idx > 0
-                                ? { k: line.slice(0, idx), v: line.slice(idx + 1).trim() }
-                                : { k: 'Info', v: line };
-                        }),
+                        title: isLocked ? 'Optical Event Locked' : 'Optical Scene Observation',
+                        iconHtml: '<i class="fas fa-eye" style="margin-right:6px;color:#34d399;"></i>',
+                        badge: catLabel,
+                        badgeColor: isLocked ? '#34d399' : '#38bdf8',
+                        body: fullBody,
+                        metaRows: metaRows,
+                        footerText: vlm.camera_name || vlm.camera_id || 'Live Vision',
                     });
                 } else {
-                    toast.setAttribute('data-hecos-tip-title', `Optical Detection · ${cat}`);
-                    toast.setAttribute('data-hecos-tip', fullTip);
+                    toast.title = plainTip;
+                    toast.setAttribute('data-hecos-tip-title', `${isLocked ? 'Optical Event Locked' : 'Optical Scene'} · ${catLabel}`);
+                    toast.setAttribute('data-hecos-tip', plainTip);
                 }
                 toast.classList.add('is-visible');
             } else {
-                toast.classList.remove('is-visible');
+                toast.classList.remove('is-visible', 'is-observed');
             }
         }
     }
