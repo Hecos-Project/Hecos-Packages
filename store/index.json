@@ -1,7 +1,7 @@
 {
   "version": "1",
   "catalog_url": "https://hecos-project.github.io/store/index.json",
-  "generated_at": "2026-12-15T06:29:19Z",
+  "generated_at": "2026-12-15T11:40:22Z",
   "packages": [
     {
       "id": "org.hecos.testbuilder",
@@ -1952,17 +1952,17 @@
       "name": "Webcam Feed",
       "type": "widget",
       "level": 5,
-      "version": "1.2.3",
+      "version": "1.2.4",
       "author": "Antonio Meloni",
       "description": "Modern live webcam widget for Chat Sidebar and Control Room (1-col & multi-col). Features automatic full-frame Fit & centering, smooth Zoom & Pan, horizontal mirror, Snapshot Capture & Direct Send to Chat, and zero-conflict Browser Frame Relay for Hecos Vision Core.",
       "tags": [],
-      "download_url": "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/packages/widgets/webcam_feed-1.2.3.hpkg",
-      "size_bytes": 868427,
-      "sha256": "294451de857740d5760ea46f8007b2f22b8dc213bec2c34f5262150782f2f7b2",
+      "download_url": "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/packages/widgets/webcam_feed-1.2.4.hpkg",
+      "size_bytes": 870088,
+      "sha256": "7e5c371f7e6a6dda8fc8088548d04669dce7db1fbf9b2818438047a9f95211d0",
       "screenshots": [
         "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/sources/widgets/webcam_feed_src/preview.png"
       ],
-      "changelog": "v1.2.3: Send to Chat reliably blurs iframe focus and focuses the chat input box so pressing Enter sends immediately without clicking.",
+      "changelog": "v1.2.4: Fast non-blocking startup, DirectShow hardware claim handoff (/api/ext/vision_core/browser-claim), zero double-open on autostart, and automatic retry when Windows camera is transiently busy.",
       "homepage": "https://hecos-project.github.io/store/#webcam_feed",
       "fa_icon": "fa-box",
       "featured": false,

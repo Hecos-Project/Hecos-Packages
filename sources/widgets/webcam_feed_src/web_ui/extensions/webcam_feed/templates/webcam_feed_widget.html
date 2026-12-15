@@ -56,11 +56,37 @@
                 <input type="checkbox" id="webcam-feed-relay" onchange="webcamFeed.saveRelayPref()">
                 Share frame with Hecos Vision Core
             </label>
+
+            <div class="wf-set-head" style="margin-top:8px;"><i class="fas fa-crosshairs"></i> Optical Telemetry HUD</div>
+            <label class="wf-check">
+                <input type="checkbox" id="webcam-feed-hud-enabled" onchange="window.webcamFeedHud && window.webcamFeedHud.toggleHud(this.checked)">
+                Enable Optical Telemetry HUD
+            </label>
+            <label class="wf-check">
+                <input type="checkbox" id="webcam-feed-hud-reticles" onchange="window.webcamFeedHud && window.webcamFeedHud.setSubPref('reticles', this.checked)">
+                Show face tracking reticles
+            </label>
+            <label class="wf-check">
+                <input type="checkbox" id="webcam-feed-hud-motion" onchange="window.webcamFeedHud && window.webcamFeedHud.setSubPref('motion', this.checked)">
+                Show CPU motion gate meter
+            </label>
+            <label class="wf-check">
+                <input type="checkbox" id="webcam-feed-hud-log" onchange="window.webcamFeedHud && window.webcamFeedHud.setSubPref('log', this.checked)">
+                Show live optical event log
+            </label>
         </div>
 
         <!-- Video Stage (full-width, full-frame centered in 1-col or multi-col) -->
         <div id="webcam-feed-stage" title="Scroll to zoom · Drag when zoomed · Double-click to Fit">
             <video id="webcam-feed-video" autoplay playsinline muted></video>
+            <canvas id="webcam-feed-hud-canvas"></canvas>
+            <div id="webcam-feed-sync-banner">
+                <span class="wf-hud-phase-pill" id="wf-hud-phase-pill">
+                    <span class="wf-hud-phase-dot"></span>
+                    <span class="wf-hud-phase-txt">OPTICAL STANDBY</span>
+                </span>
+                <span class="wf-hud-detect-toast" id="wf-hud-detect-toast"></span>
+            </div>
             <div id="webcam-feed-placeholder">
                 <i class="fas fa-video-slash"></i>
                 <span>Webcam offline</span>
@@ -99,6 +125,10 @@
                     onclick="webcamFeed.fitCenter()" title="Fit & center full camera inside column width">
                     <i class="fas fa-compress-arrows-alt"></i> Fit
                 </button>
+                <button type="button" class="wf-btn" id="webcam-feed-hud-btn"
+                    onclick="window.webcamFeedHud && window.webcamFeedHud.toggleHud()" title="Toggle Optical Telemetry HUD">
+                    <i class="fas fa-crosshairs"></i> HUD
+                </button>
             </div>
         </div>
 
@@ -116,8 +146,31 @@
             </button>
         </div>
 
+        <!-- Modular Optical Telemetry Monitor Panel (Motion Gate + Scrolling Event Ticker) -->
+        <div id="webcam-feed-telemetry-panel">
+            <div class="wf-mon-motion-row" id="wf-mon-motion-row">
+                <span class="wf-mon-motion-lbl">MOTION</span>
+                <div class="wf-mon-bar-track">
+                    <div class="wf-mon-bar-fill" id="wf-mon-motion-fill"></div>
+                    <div class="wf-mon-thresh-tick" id="wf-mon-thresh-tick"></div>
+                </div>
+                <span class="wf-mon-motion-val" id="wf-mon-motion-val">0.000/0.024</span>
+            </div>
+            <div id="wf-mon-log-wrap">
+                <div class="wf-mon-log-head">
+                    <span>OPTICAL EVENT STREAM</span>
+                    <button type="button" class="wf-mon-clear-btn" onclick="window.webcamFeedHud && window.webcamFeedHud.clearLog()" title="Clear monitor log">Clear</button>
+                </div>
+                <div id="webcam-feed-monitor-log">
+                    <div class="wf-mon-log-empty">Awaiting optical detection or motion telemetry...</div>
+                </div>
+            </div>
+        </div>
+
     </div>
 </div>
+
+<link rel="stylesheet" href="/ext/webcam_feed/hud/hud_styles.css?v=1.2.5">
 
 <!-- Scoped Native Hecos Styles (inline like System Telemetry — zero 404 risk in Control Room or Sidebar) -->
 <style>
@@ -427,6 +480,9 @@
 }
 </style>
 
+<script src="/ext/webcam_feed/hud/hud_overlay.js?v=1.2.5"></script>
+<script src="/ext/webcam_feed/hud/hud_ticker.js?v=1.2.5"></script>
+<script src="/ext/webcam_feed/hud/hud_controller.js?v=1.2.5"></script>
 <script>
 (function () {
     if (window._webcamFeedInitDone) return;
@@ -453,6 +509,8 @@
         _snapshot: null,
         _sending: false,
         _sentResetTimer: null,
+        _startSeq: 0,
+        _retryTimer: null,
 
         KEY_COLLAPSED:    'hecos_wf_collapsed',
         KEY_AUTOSTART:    'hecos_wf_autostart',
@@ -461,6 +519,7 @@
         KEY_FIT_MODE:     'hecos_wf_fit_mode',
         KEY_MIRROR:       'hecos_wf_mirror',
         KEY_SHARE_VISION: 'hecos_wf_share_vision',
+        KEY_PREFS:        'hecos_wf_capture_prefs',
 
         $ (id) { return document.getElementById(id); },
 
@@ -476,6 +535,7 @@
             this.fitMode = localStorage.getItem(this.KEY_FIT_MODE) === 'cover' ? 'cover' : 'contain';
             this.mirror = localStorage.getItem(this.KEY_MIRROR) !== 'false';
             this.shareVision = localStorage.getItem(this.KEY_SHARE_VISION) !== 'false';
+            this._capturePrefs = this._getCachedCapturePrefs();
 
             const autostart = localStorage.getItem(this.KEY_AUTOSTART) === 'true';
             if (this.$('webcam-feed-autostart')) this.$('webcam-feed-autostart').checked = autostart;
@@ -486,9 +546,20 @@
             this._bindStageInteractions();
             this._applyTransform();
             this._updateCaptureUI();
+            if (window.webcamFeedHud) {
+                window.webcamFeedHud.init(this);
+            }
 
-            await this.populateDevices();
-            if (autostart) this.start();
+            // Refresh Vision Core capture preferences in background (never block camera startup)
+            this._resolveCapturePrefs();
+
+            if (autostart) {
+                if (this.shareVision) this._signalBrowserClaim(true);
+                await this.populateDevices({ allowProbe: false });
+                await this.start({ isAutostart: true });
+            } else {
+                await this.populateDevices({ allowProbe: true });
+            }
         },
 
         _bindStageInteractions () {
@@ -593,6 +664,9 @@
                 hud.textContent = `${z.toFixed(1)}x · ${this.fitMode === 'cover' ? 'FILL' : 'FIT'}`;
                 hud.classList.toggle('is-visible', this.isLive && (!isCleanFit || z > 1.01));
             }
+            if (window.webcamFeedHud) {
+                window.webcamFeedHud.onTransformChange();
+            }
         },
 
         adjustZoom (delta) {
@@ -644,18 +718,23 @@
             panel.style.display = (panel.style.display === 'flex') ? 'none' : 'flex';
         },
 
-        async populateDevices () {
+        async populateDevices (opts = {}) {
+            const allowProbe = opts && opts.allowProbe !== undefined ? Boolean(opts.allowProbe) : true;
             const select = this.$('webcam-feed-device-select');
             if (!select || !navigator.mediaDevices) return;
             try {
                 let devices = await navigator.mediaDevices.enumerateDevices();
                 let cameras = devices.filter(d => d.kind === 'videoinput');
-                // Only request transient permission probe if labels are still hidden and no live stream holds camera
-                if (!this.isLive && cameras.length > 0 && cameras.every(c => !c.label) && navigator.mediaDevices.getUserMedia) {
-                    const tmp = await navigator.mediaDevices.getUserMedia({ video: true });
-                    tmp.getTracks().forEach(t => t.stop());
-                    devices = await navigator.mediaDevices.enumerateDevices();
-                    cameras = devices.filter(d => d.kind === 'videoinput');
+                // Only request transient permission probe if labels are hidden and caller explicitly allows pre-probe
+                if (allowProbe && !this.isLive && cameras.length > 0 && cameras.every(c => !c.label) && navigator.mediaDevices.getUserMedia) {
+                    try {
+                        const tmp = await navigator.mediaDevices.getUserMedia({ video: true });
+                        tmp.getTracks().forEach(t => t.stop());
+                        devices = await navigator.mediaDevices.enumerateDevices();
+                        cameras = devices.filter(d => d.kind === 'videoinput');
+                    } catch (_) {
+                        // Do not abort device list setup if hardware is transiently locked
+                    }
                 }
                 select.innerHTML = '';
                 if (!cameras.length) {
@@ -695,41 +774,172 @@
             }
         },
 
-        async start () {
-            this.stop(false);
-            const deviceId = this.$('webcam-feed-device-select')?.value || '';
-            const constraints = {
-                video: deviceId
-                    ? { deviceId: { exact: deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } }
-                    : { width: { ideal: 1280 }, height: { ideal: 720 } }
-            };
+        _getCachedCapturePrefs () {
+            const fallback = { mode: 'auto_max', width: 3840, height: 2160, quality: 0.90 };
             try {
-                this.stream = await navigator.mediaDevices.getUserMedia(constraints);
+                const raw = localStorage.getItem(this.KEY_PREFS);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && typeof parsed === 'object') {
+                        return {
+                            mode: String(parsed.mode || 'auto_max'),
+                            width: Number(parsed.width) || 3840,
+                            height: Number(parsed.height) || 2160,
+                            quality: Math.max(0.4, Math.min(1.0, Number(parsed.quality) || 0.90)),
+                        };
+                    }
+                }
+            } catch (_) {}
+            return fallback;
+        },
+
+        _signalBrowserClaim (claiming = true) {
+            try {
+                fetch('/api/ext/vision_core/browser-claim', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ claiming: Boolean(claiming), ttl_sec: claiming ? 8.0 : 0.0 }),
+                    keepalive: true,
+                }).catch(() => {});
+            } catch (_) {}
+        },
+
+        async _resolveCapturePrefs () {
+            const fb = this._getCachedCapturePrefs();
+            try {
+                const res = await fetch('/api/ext/vision_core/config');
+                if (res.ok) {
+                    const data = await res.json();
+                    const hub = data?.config?.camera_hub || {};
+                    const mode = String(hub.capture_resolution_mode || 'auto_max');
+                    const quality = Math.max(0.4, Math.min(1.0, ((data?.config?.jpeg_quality ?? 90) / 100)));
+                    const resolved = (mode === 'auto_max')
+                        ? { mode, width: 3840, height: 2160, quality }
+                        : {
+                            mode,
+                            width: parseInt(hub.capture_width, 10) || 1920,
+                            height: parseInt(hub.capture_height, 10) || 1080,
+                            quality,
+                        };
+                    this._capturePrefs = resolved;
+                    try { localStorage.setItem(this.KEY_PREFS, JSON.stringify(resolved)); } catch (_) {}
+                    return resolved;
+                }
+            } catch (_) {}
+            return fb;
+        },
+
+        async _acquireStreamFast (deviceId, prefs) {
+            const tries = [];
+            if (deviceId) {
+                tries.push({ video: { deviceId: { exact: deviceId }, width: { ideal: prefs.width }, height: { ideal: prefs.height } } });
+                tries.push({ video: { deviceId: { ideal: deviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+            } else {
+                tries.push({ video: { width: { ideal: prefs.width }, height: { ideal: prefs.height } } });
+                tries.push({ video: { width: { ideal: 1920 }, height: { ideal: 1080 } } });
+            }
+            tries.push({ video: true });
+
+            let lastErr = null;
+            for (const c of tries) {
+                try {
+                    return await navigator.mediaDevices.getUserMedia(c);
+                } catch (err) {
+                    lastErr = err;
+                    const name = String(err && err.name || '');
+                    // Permission or busy-hardware errors shouldn't spam fallback constraints within the same attempt
+                    if (name === 'NotAllowedError' || name === 'SecurityError' || name === 'NotReadableError' || name === 'AbortError') {
+                        throw err;
+                    }
+                }
+            }
+            throw lastErr || new Error('Unable to acquire webcam stream');
+        },
+
+        async start (opts = {}) {
+            const isAutostart = Boolean(opts && opts.isAutostart);
+            const attempt = Number((opts && opts.attempt) || 1);
+            const seq = Number((opts && opts.seq) || (this._startSeq + 1));
+            this._startSeq = seq;
+            if (this._retryTimer) { clearTimeout(this._retryTimer); this._retryTimer = null; }
+
+            if (attempt === 1) {
+                this._stopMediaOnly();
+            }
+
+            const btn = this.$('webcam-feed-toggle-btn');
+            const label = this.$('webcam-feed-btn-label');
+            if (btn && label && !this.isLive) {
+                label.textContent = attempt > 1 ? `Retrying (${attempt})...` : 'Starting...';
+            }
+
+            if (this.shareVision) this._signalBrowserClaim(true);
+
+            const select = this.$('webcam-feed-device-select');
+            const deviceId = (select && select.value) || localStorage.getItem(this.KEY_DEVICE) || '';
+            const prefs = this._capturePrefs || this._getCachedCapturePrefs();
+            this._capturePrefs = prefs;
+
+            try {
+                const stream = await this._acquireStreamFast(deviceId, prefs);
+                if (this._startSeq !== seq) {
+                    stream.getTracks().forEach(t => t.stop());
+                    return;
+                }
+                this.stream = stream;
                 const video = this.$('webcam-feed-video');
                 video.srcObject = this.stream;
                 video.style.display = 'block';
+                video.play?.().catch(() => {});
                 if (this.$('webcam-feed-placeholder')) this.$('webcam-feed-placeholder').style.display = 'none';
                 if (this.$('webcam-feed-live-tag')) this.$('webcam-feed-live-tag').classList.add('is-live');
                 this.isLive = true;
                 this._setButtonLive(true);
                 this._applyTransform();
                 if (this.shareVision) this._startVisionRelay();
+
+                // Populate missing camera labels cleanly once permission & stream are already active
+                if (select && [...select.options].some(o => !o.value || /^Camera \d+$/.test(o.text))) {
+                    this.populateDevices({ allowProbe: false });
+                }
             } catch (err) {
+                if (this._startSeq !== seq) return;
+                const errName = String(err && err.name || '');
+                const isBusy = (errName === 'NotReadableError' || errName === 'AbortError' || errName === 'TrackStartError');
+                const maxAttempts = isAutostart ? 6 : 3;
+                if (isBusy && attempt < maxAttempts) {
+                    const delayMs = 350 * attempt;
+                    console.warn(`[Webcam Feed] Camera busy (${errName}), yielding backend & retrying (${attempt}/${maxAttempts}) in ${delayMs}ms...`);
+                    if (this.shareVision) this._signalBrowserClaim(true);
+                    this._retryTimer = setTimeout(() => {
+                        if (this._startSeq === seq) {
+                            this.start({ isAutostart, attempt: attempt + 1, seq });
+                        }
+                    }, delayMs);
+                    return;
+                }
                 console.error('[Webcam Feed] Stream start error:', err);
-                this.stop();
-                if (typeof window.showToast === 'function') {
-                    window.showToast('Webcam Feed: access denied — ' + err.message, 5000, 'error');
+                this.stop(true);
+                if (!isAutostart && typeof window.showToast === 'function') {
+                    window.showToast('Webcam Feed: access denied — ' + (err?.message || errName || 'unknown error'), 5000, 'error');
                 }
             }
         },
 
-        stop (updateUI = true) {
+        _stopMediaOnly () {
             this._stopVisionRelay();
             if (this.stream) {
                 this.stream.getTracks().forEach(t => t.stop());
                 this.stream = null;
             }
+        },
+
+        stop (updateUI = true) {
+            this._startSeq += 1;
+            if (this._retryTimer) { clearTimeout(this._retryTimer); this._retryTimer = null; }
+            this._stopMediaOnly();
             if (updateUI) {
+                this._signalBrowserClaim(false);
                 const video = this.$('webcam-feed-video');
                 if (video) { video.srcObject = null; video.style.display = 'none'; }
                 if (this.$('webcam-feed-placeholder')) this.$('webcam-feed-placeholder').style.display = 'flex';
@@ -748,11 +958,13 @@
             const canvas = document.createElement('canvas');
             const vw = video.videoWidth || 640;
             const vh = video.videoHeight || 480;
-            const scale = Math.min(1, 1280 / Math.max(vw, vh));
+            const prefs = this._capturePrefs || { mode: 'auto_max', width: 3840, height: 2160, quality: 0.90 };
+            const capLong = (prefs.mode === 'auto_max') ? 0 : Math.max(prefs.width || 0, prefs.height || 0);
+            const scale = capLong > 0 ? Math.min(1, capLong / Math.max(vw, vh)) : 1;
             canvas.width = Math.max(160, Math.round(vw * scale));
             canvas.height = Math.max(120, Math.round(vh * scale));
             canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
-            return canvas.toDataURL('image/jpeg', 0.84);
+            return canvas.toDataURL('image/jpeg', prefs.quality || 0.90);
         },
 
         _startVisionRelay () {
@@ -785,6 +997,7 @@
             setTimeout(warmup, 120);
             const video = this.$('webcam-feed-video');
             if (video) {
+                video.addEventListener('loadeddata', () => { if (!firstUploaded) push(); }, { once: true });
                 video.addEventListener('playing', () => { if (!firstUploaded) push(); }, { once: true });
             }
             if (!this._visHandler) {
@@ -793,7 +1006,7 @@
                 };
                 document.addEventListener('visibilitychange', this._visHandler);
             }
-            this._relayTimer = setInterval(push, 3500);
+            this._relayTimer = setInterval(push, 2200);
         },
 
         _stopVisionRelay () {
