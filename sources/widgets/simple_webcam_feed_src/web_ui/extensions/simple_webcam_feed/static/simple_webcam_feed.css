@@ -1,0 +1,193 @@
+/* Hecos Simple Webcam Feed v1.0.0 — Lightweight Mirror Stylesheet */
+
+#swf-widget {
+    padding: 10px 12px;
+    width: 100%;
+    min-width: 0;
+    display: flex !important;
+    flex-direction: column !important;
+    font-family: var(--font-sans, 'Inter', sans-serif);
+    font-size: var(--font-size-sm, 12px);
+    color: var(--text, #e2e8f0);
+}
+#swf-widget *, #swf-widget *::before, #swf-widget *::after { box-sizing: border-box; }
+#main-wrapper #swf-widget {
+    height: 100% !important;
+    padding: 10px 12px !important;
+}
+
+#swf-widget .swf-header {
+    display: flex; align-items: center; gap: 6px;
+    cursor: pointer; margin: 0; padding: 0; flex-shrink: 0; user-select: none;
+}
+#swf-widget .swf-live-tag {
+    display: none; align-items: center; gap: 4px;
+    font-family: var(--font-mono, 'JetBrains Mono', monospace);
+    font-size: 9.5px; font-weight: 700; letter-spacing: 0.05em;
+    color: var(--green, #34d399); padding: 1px 6px; border-radius: 4px;
+    background: rgba(var(--green-rgb, 52, 211, 153), 0.12);
+    border: 1px solid rgba(var(--green-rgb, 52, 211, 153), 0.3);
+}
+#swf-widget .swf-live-tag.is-live { display: inline-flex; }
+#swf-widget .swf-live-dot {
+    width: 5px; height: 5px; border-radius: 50%;
+    background: var(--green, #34d399);
+    animation: swf-pulse 1.5s infinite;
+}
+#swf-widget .swf-cog {
+    margin-left: auto; cursor: pointer; font-size: 12px;
+    color: var(--muted, #8b95a8); opacity: 0.68; padding: 0 4px;
+    transition: opacity 0.18s ease, color 0.18s ease;
+}
+#swf-widget .swf-cog:hover { opacity: 1; color: var(--accent, #6c8cff); }
+#swf-widget .swf-chevron { transition: transform 0.2s ease; }
+
+#swf-body {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 1 auto;
+    min-height: 0;
+    min-width: 0;
+    gap: 7px;
+    margin-top: 8px;
+    padding: 0 !important;
+}
+#main-wrapper #swf-body {
+    flex: 1 1 0;
+    min-height: 0;
+}
+#swf-body.is-collapsed { display: none !important; }
+
+#swf-settings {
+    display: none;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--bg2, #141726);
+    border: 1px solid var(--border, #252b46);
+    flex-shrink: 0;
+}
+#swf-settings .swf-set-head {
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.8px; color: var(--muted, #8b95a8);
+    padding-bottom: 4px; border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+#swf-settings .swf-set-row { display: flex; flex-direction: column; gap: 3px; }
+#swf-settings .swf-set-row label { font-size: 10px; color: var(--muted, #8b95a8); font-weight: 600; }
+#swf-settings .swf-dev-inline { display: flex; align-items: center; gap: 5px; }
+#swf-settings select {
+    width: 100%; flex: 1; min-width: 0;
+    padding: 4px 8px !important; font-size: 11px !important;
+    background: var(--bg3, #1c2033) !important;
+    border: 1px solid var(--border, #252b46) !important;
+    border-radius: 6px !important; color: var(--text, #e2e8f0) !important;
+}
+#swf-settings .swf-check {
+    display: flex; align-items: center; gap: 7px;
+    font-size: 11px; color: var(--muted, #8b95a8);
+    cursor: pointer; user-select: none;
+}
+#swf-settings .swf-check input[type="checkbox"] {
+    width: 12px !important; height: 12px !important; margin: 0; padding: 0 !important;
+    accent-color: var(--accent, #6c8cff); cursor: pointer; flex-shrink: 0;
+}
+
+#swf-stage {
+    position: relative;
+    width: 100%;
+    flex: 1 1 auto;
+    min-height: 120px;
+    aspect-ratio: 16 / 9;
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--bg, #0d0f18);
+    border: 1px solid var(--border, #252b46);
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+}
+
+#swf-video {
+    width: 100%; height: 100%;
+    max-width: 100%; max-height: 100%;
+    display: none;
+    object-fit: contain;
+    transform-origin: center center;
+}
+#swf-video.is-mirrored { transform: scaleX(-1); }
+
+#swf-placeholder {
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+    color: var(--muted, #8b95a8); font-size: 11px; opacity: 0.55; user-select: none;
+}
+#swf-placeholder i { font-size: 24px; }
+
+#swf-flash {
+    position: absolute; inset: 0; z-index: 6;
+    background: #fff; opacity: 0; pointer-events: none;
+}
+#swf-flash.is-flashing { animation: swf-flash-anim 0.24s ease-out; }
+@keyframes swf-flash-anim { 0% { opacity: 0.72; } 100% { opacity: 0; } }
+
+#swf-snap-pip {
+    position: absolute; right: 8px; bottom: 8px; z-index: 5;
+    width: 78px; height: 54px; display: none;
+    border-radius: 7px; overflow: hidden; cursor: pointer;
+    border: 1.5px solid rgba(255, 255, 255, 0.35);
+    background: #0d0f18; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+}
+#swf-snap-pip.is-visible { display: block; }
+#swf-snap-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+#swf-snap-clear {
+    position: absolute; top: 3px; right: 3px; width: 16px !important; height: 16px !important;
+    min-height: 16px !important; padding: 0 !important; border-radius: 50% !important;
+    border: none !important; background: rgba(0, 0, 0, 0.72) !important;
+    color: #fff !important; font-size: 9px !important;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+}
+
+#swf-controls {
+    display: flex; align-items: center; gap: 6px;
+    width: 100%; flex-shrink: 0;
+}
+
+#swf-widget button.swf-btn {
+    height: 28px !important; min-height: 28px !important;
+    padding: 0 9px !important; margin: 0 !important;
+    border-radius: 7px !important; font-size: 11px !important; font-weight: 600 !important;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    border: 1px solid var(--border, #252b46) !important;
+    background: var(--bg3, #1c2033) !important;
+    color: var(--text, #e2e8f0) !important;
+    cursor: pointer; white-space: nowrap; flex: 1 1 0;
+    transition: all 0.16s ease;
+}
+#swf-widget button.swf-btn-sq {
+    flex: 0 0 auto !important;
+    width: 26px !important; min-width: 26px !important; padding: 0 !important;
+}
+#swf-widget button.swf-btn:hover:not(:disabled) {
+    border-color: var(--accent, #6c8cff) !important;
+    color: var(--accent, #6c8cff) !important;
+}
+#swf-widget button.swf-btn:disabled {
+    opacity: 0.4 !important; cursor: not-allowed !important;
+}
+#swf-widget button#swf-toggle-btn.is-live {
+    border-color: rgba(239, 68, 68, 0.45) !important;
+    background: rgba(239, 68, 68, 0.12) !important;
+    color: #fca5a5 !important;
+}
+#swf-widget button.swf-btn-send {
+    border-color: rgba(var(--accent-rgb, 108, 140, 255), 0.45) !important;
+    background: rgba(var(--accent-rgb, 108, 140, 255), 0.15) !important;
+    color: var(--accent, #6c8cff) !important;
+}
+#swf-widget button.swf-btn-send.is-sent {
+    border-color: rgba(var(--green-rgb, 52, 211, 153), 0.55) !important;
+    background: rgba(var(--green-rgb, 52, 211, 153), 0.16) !important;
+    color: var(--green, #34d399) !important;
+}
+
+@keyframes swf-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }

@@ -1,0 +1,76 @@
+<div class="sidebar-card" id="swf-widget">
+
+    <div class="sidebar-card-title swf-header" onclick="simpleWebcamFeed.toggleBody()">
+        <span class="ql-icon"><i class="fas fa-video"></i></span>
+        <span class="ql-title">Simple Webcam</span>
+        <span class="swf-live-tag" id="swf-live-tag">
+            <span class="swf-live-dot"></span> LIVE
+        </span>
+        <span class="swf-cog" onclick="event.stopPropagation(); simpleWebcamFeed.toggleSettings()" title="Webcam Settings">
+            <i class="fas fa-cog"></i>
+        </span>
+        <span class="ql-chevron swf-chevron" id="swf-chevron">
+            <i class="fas fa-chevron-down"></i>
+        </span>
+    </div>
+
+    <div id="swf-body" class="ql-body">
+
+        <div id="swf-settings">
+            <div class="swf-set-head"><i class="fas fa-sliders-h"></i> Mirror Settings</div>
+            <div class="swf-set-row">
+                <label for="swf-device-select">Camera</label>
+                <div class="swf-dev-inline">
+                    <select id="swf-device-select" onchange="simpleWebcamFeed.onDeviceChange()">
+                        <option value="">Searching...</option>
+                    </select>
+                    <button type="button" class="swf-btn swf-btn-sq" onclick="simpleWebcamFeed.populateDevices(false)" title="Refresh cameras">
+                        <i class="fas fa-sync-alt"></i>
+                    </button>
+                </div>
+            </div>
+            <label class="swf-check">
+                <input type="checkbox" id="swf-mirror" checked onchange="simpleWebcamFeed.toggleMirror(this.checked)">
+                Mirror horizontally
+            </label>
+            <label class="swf-check">
+                <input type="checkbox" id="swf-autostart" onchange="simpleWebcamFeed.saveAutostart()">
+                Start automatically on open
+            </label>
+        </div>
+
+        <div id="swf-stage">
+            <video id="swf-video" autoplay playsinline muted></video>
+            <div id="swf-placeholder">
+                <i class="fas fa-video-slash"></i>
+                <span>Mirror offline</span>
+            </div>
+            <div id="swf-flash"></div>
+            <div id="swf-snap-pip" onclick="simpleWebcamFeed.previewSnapshot()" title="Click to preview captured photo">
+                <img id="swf-snap-img" alt="Snapshot preview">
+                <button type="button" id="swf-snap-clear" onclick="simpleWebcamFeed.clearSnapshot(event)" title="Discard photo">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+        </div>
+
+        <div id="swf-controls">
+            <button type="button" class="swf-btn" id="swf-toggle-btn" onclick="simpleWebcamFeed.toggle()">
+                <i class="fas fa-power-off"></i>
+                <span id="swf-toggle-label">Start</span>
+            </button>
+            <button type="button" class="swf-btn" id="swf-snap-btn" onclick="simpleWebcamFeed.takeSnapshot()" disabled title="Take a snapshot">
+                <i class="fas fa-camera"></i>
+                <span id="swf-snap-label">Take Photo</span>
+            </button>
+            <button type="button" class="swf-btn swf-btn-send" id="swf-send-btn" onclick="simpleWebcamFeed.sendSnapshotToChat()" disabled title="Send captured photo to chat">
+                <i class="fas fa-paper-plane"></i>
+                <span id="swf-send-label">Send to Chat</span>
+            </button>
+        </div>
+
+    </div>
+</div>
+
+<link rel="stylesheet" href="/ext/simple_webcam_feed/simple_webcam_feed.css?v=1.0.0">
+<script src="/ext/simple_webcam_feed/simple_webcam_feed.js?v=1.0.0"></script>

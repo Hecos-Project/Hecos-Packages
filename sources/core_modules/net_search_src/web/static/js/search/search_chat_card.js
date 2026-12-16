@@ -148,6 +148,7 @@
               <div class="hsearch-sub">
                 <span class="hsearch-eng">${escapeHtml(r.engine || 'web')}</span>
                 <span class="hsearch-net">${r.network === 'tor' || (r.url && r.url.includes('.onion')) ? '🧅 Tor' : '🌐 Clear'}</span>
+                <button type="button" class="hsearch-tor-btn" onclick="window.openHSearchWithTor && window.openHSearchWithTor('${escapeHtml(r.url)}')" title="Open with Tor" style="background:rgba(168,85,247,0.12); border:1px solid rgba(168,85,247,0.35); color:#c084fc; border-radius:4px; padding:1px 6px; font-size:10px; cursor:pointer; display:inline-flex; align-items:center; gap:4px;"><i class="fas fa-user-secret"></i> Open with Tor</button>
                 <span class="hsearch-url">${escapeHtml(r.url)}</span>
               </div>
             </div>
@@ -168,6 +169,35 @@
   }
 
   // ── Global Window Interactivity Handlers ─────────────────────────────────────
+  window.openHSearchWithTor = async function (url) {
+    if (!url) return;
+    let action = window.currentTorAction || '';
+    if (!action) {
+      try {
+        const cfgRes = await fetch('/api/hsearch/config').then(r => r.json());
+        action = (cfgRes && cfgRes.config && cfgRes.config.tor && cfgRes.config.tor.onion_action) || 'hecos_viewer';
+      } catch (_) {
+        action = 'hecos_viewer';
+      }
+    }
+    if (action === 'tor_browser') {
+      try {
+        const res = await fetch('/api/hsearch/open_tor_browser', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url })
+        }).then(r => r.json());
+        if (!res.ok && typeof window.showToast === 'function') {
+          window.showToast('Tor Browser error: ' + (res.error || res.message || 'Not found'), 4000, 'error');
+        }
+      } catch (e) {
+        if (typeof window.showToast === 'function') window.showToast('Tor Browser launch error: ' + e.message, 4000, 'error');
+      }
+      return;
+    }
+    window.open(`/search/viewer?url=${encodeURIComponent(url)}`, '_blank', 'noopener');
+  };
+
   window.toggleHSearchSources = function (sessionId) {
     const content = document.getElementById(`hsearch-card-${sessionId}-content`);
     const icon = document.getElementById(`hsearch-card-${sessionId}-icon`);

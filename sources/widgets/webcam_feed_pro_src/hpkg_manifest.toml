@@ -1,0 +1,56 @@
+id = "webcam_feed_pro"
+manifest_version = "1"
+name = "Webcam Feed Pro"
+version = "1.4.0"
+hecos_min_version = "0.35.0"
+type = "widget"
+lazy_load = true
+pip_isolation = "shared"
+author = "Antonio Meloni"
+description = "Pro multi-camera WebRTC & NVR widget for Chat Sidebar and Control Room. Includes automatic Camera IDs & click-to-rename, live Vision Core relay & Optical Telemetry HUD (reticles, motion gate, resizable log height), SmartPSS-style Live & Playback modes, MP4 video recording with audio & burned-in date/time OSD, forensic specs & SHA-256 JSON reports, and Snapshot to Chat."
+readme = "README.md"
+changelog = "v1.4.0: Renamed package to webcam_feed_pro alongside lightweight simple_webcam_feed; added SmartPSS-style Live/Playback modes, NVR MP4 recording + audio selector + burned-in OSD + SHA-256 forensic sheets, resizable log & video heights, auto CAM-XX numbering, and click-to-rename."
+license = "GPL-3.0"
+keywords = [
+    "webcam",
+    "feed",
+    "pro",
+    "nvr",
+    "video",
+    "widget",
+    "camera",
+]
+widgets = [
+    { id = "webcam_feed_pro", extension_path = "web_ui/extensions/webcam_feed_pro" },
+]
+signature = "8kzwoSXpIWM32IZ3t3xpmDyJ+Strs24w7gSw8aDv2yi5g2911TEnjc0AnnIiIrZqBr0CyW/vsOftHxOVpbOiBQ=="
+
+[capabilities]
+llm_tools = []
+slash_commands = []
+has_widget = true
+has_config_panel = false
+has_api_routes = false
+has_system_calls = true
+syscall_notes = "Uses browser WebRTC API (navigator.mediaDevices.getUserMedia) to access device camera. Permission prompt shown on first use."
+notes = "Pro multi-camera WebRTC & NVR widget with full-frame Fit/Centering, smooth Zoom/Pan, Vision Core Optical Telemetry HUD, MP4 recording + Playback Mode, forensic SHA-256 technical reports, auto Camera IDs & click-to-rename."
+
+[file_hashes]
+"preview.png" = "f1e51c45fc3b21139231091729bf6c6805f5578b81f06972cdbe32f6c762f9b0"
+"README.md" = "2bc56eb763b2ceea33f679de11d6da8dd90262d604419e91f8d424b2b67f5148"
+"locales/en.json" = "e3566b3a06430868d71e9287dfd6c6c520a3da027aabea01951d407ee131dc2f"
+"web_ui/extensions/webcam_feed_pro/main.py" = "ea8326111c4ef76ab1dc045eaa9cc8eb5b3ef3beb1b814e9d287bf228eca8a04"
+"web_ui/extensions/webcam_feed_pro/manifest.json" = "4abd3ec0c522ae15f477c09a798865de47e19f2749983bd12a0e9a82c49924a6"
+"web_ui/extensions/webcam_feed_pro/README.md" = "2bc56eb763b2ceea33f679de11d6da8dd90262d604419e91f8d424b2b67f5148"
+"web_ui/extensions/webcam_feed_pro/__init__.py" = "6fee0723882fb1f765dd87f9ac270421170cbb643a600ae078f87601306fb5bd"
+"web_ui/extensions/webcam_feed_pro/static/webcam_feed.css" = "0f7671b93901a029d1e9ac064fcfe94fbe6fc61d2744be35983a5a8caac8fdb4"
+"web_ui/extensions/webcam_feed_pro/static/hud/hud_controller.js" = "8d8363413294a7678b9466af53d338ae22457aaa9cd02cd7b8ef0c3153312491"
+"web_ui/extensions/webcam_feed_pro/static/hud/hud_overlay.js" = "dc87aa948b2cc86fbcdd83ced78367afb93849b352c8118312bd54027efa5d01"
+"web_ui/extensions/webcam_feed_pro/static/hud/hud_styles.css" = "6ca516866bad50e63d2127da5118c61078e9d5f19bb3cf5c6db89830d93acf2b"
+"web_ui/extensions/webcam_feed_pro/static/hud/hud_ticker.js" = "c0ac38fcbf15213dbe4a0e26e52dedf9fa7c7909440d4368e3548e55c1d51bb3"
+"web_ui/extensions/webcam_feed_pro/static/js/wf_camera.js" = "e6e0c3edb9ccbc395e8272fb8987dfbc5a09f56e068d4f2377e280aa2f6241ba"
+"web_ui/extensions/webcam_feed_pro/static/js/wf_capture.js" = "ff9e8ac509ced959fdaf703c0e8a953c2585eaed4aaed966ebc42b3c2e1d79c9"
+"web_ui/extensions/webcam_feed_pro/static/js/wf_core.js" = "8131bfd9ac831f159993ea275e4c1b96d86ff82b59111b22804a4c1649ae62d9"
+"web_ui/extensions/webcam_feed_pro/static/js/wf_playback.js" = "fb191c9ceb1cd53f124a7cdc76a254ef2d7dd0b21cf6e1ee7bfcdb051b9f6f4f"
+"web_ui/extensions/webcam_feed_pro/static/js/wf_recorder.js" = "c040a4804abf1c95817f3a2bac1bdc85d89a493c1b348ac5fdf419cf9fbda291"
+"web_ui/extensions/webcam_feed_pro/templates/webcam_feed_pro_widget.html" = "a48a2b592f435a2b03f7e73ffd64d859cf9ff2a119c1ed8ad0904f0375ef7afc"

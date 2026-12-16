@@ -181,7 +181,7 @@
     <!-- URL Address Bar -->
     <div class="viewer-address-bar">
       <i class="fas fa-lock" style="color:var(--accent-purple, #a855f7); font-size:11px; margin-left:4px;" title="Encrypted Tor SOCKS5h Circuit"></i>
-      <input type="text" id="viewer-url-input" class="viewer-address-input" value="{{ target_url }}" placeholder="http://...onion" onkeydown="if(event.key==='Enter') navigateToUrl()">
+      <input type="text" id="viewer-url-input" class="viewer-address-input" value="{{ target_url }}" placeholder="https://... or http://...onion" onkeydown="if(event.key==='Enter') navigateToUrl()">
       <button type="button" class="btn-icon" style="width:24px; height:24px; border-radius:4px;" onclick="reloadViewer()" title="Reload page">
         <i class="fas fa-redo" style="font-size:10px;"></i>
       </button>
@@ -201,7 +201,7 @@
         <i class="fas fa-external-link-alt" style="color:var(--accent-purple, #a855f7);"></i> <span class="btn-text-hide">Tor Browser</span>
       </button>
 
-      <button type="button" class="btn btn-sm btn-secondary" style="border-radius:6px; font-size:11px; padding:5px 10px;" onclick="copyOnionUrl()" title="Copy .onion link to clipboard">
+      <button type="button" class="btn btn-sm btn-secondary" style="border-radius:6px; font-size:11px; padding:5px 10px;" onclick="copyOnionUrl()" title="Copy URL to clipboard">
         <i class="fas fa-copy"></i> <span class="btn-text-hide">Copy</span>
       </button>
     </div>
@@ -322,7 +322,7 @@
 
     function copyOnionUrl() {
       navigator.clipboard.writeText(currentUrl).then(() => {
-        showViewerBanner('Copied .onion link to clipboard', 'success', 2500);
+        showViewerBanner('Copied link to clipboard', 'success', 2500);
       }).catch(() => {
         showViewerBanner('Could not copy link to clipboard', 'error', 3000);
       });

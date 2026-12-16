@@ -198,7 +198,7 @@ def register_endpoint_routes(app, logger=None):
                         m_ref = _re.search(r'url\s*=\s*["\']?([^"\';\s]+)', content_val, flags=_re.IGNORECASE)
                         if m_ref:
                             abs_r = urllib.parse.urljoin(base_target, m_ref.group(1).strip())
-                            target_r = _viewer_url(abs_r) if ".onion" in abs_r.lower() else _proxy_url(abs_r)
+                            target_r = _viewer_url(abs_r) if abs_r.startswith(("http://", "https://")) else _proxy_url(abs_r)
                             prefix_delay = content_val.split(";")[0].strip() or "0"
                             meta["content"] = f"{prefix_delay}; url={target_r}"
 
@@ -215,18 +215,15 @@ def register_endpoint_routes(app, logger=None):
                         form["action"] = _proxy_url(abs_act)
                         form["target"] = "_self"
 
-                # Rewrite <a> and <area> tags so clicking navigation stays inside Hecos Tor Viewer
+                # Rewrite <a> and <area> tags so clicking HTTP(S) navigation stays inside Hecos Tor Viewer
                 for a in soup.find_all(["a", "area"], href=True):
                     href = str(a["href"]).strip()
                     if not href or href.startswith(("javascript:", "#", "mailto:", "tel:")):
                         continue
                     abs_url = urllib.parse.urljoin(base_target, href)
-                    if ".onion" in abs_url.lower():
+                    if abs_url.startswith(("http://", "https://")):
                         a["href"] = _viewer_url(abs_url)
                         a["target"] = "_top"
-                    elif abs_url.startswith(("http://", "https://")):
-                        a["target"] = "_blank"
-                        a["rel"] = "noopener noreferrer"
 
                 # Inject lightweight client-side bridge for dynamic links, GET forms & URL bar sync
                 bridge_js = f"""
@@ -261,7 +258,7 @@ def register_endpoint_routes(app, logger=None):
     }}
     try {{
       var resolved = new URL(rawHref, baseOnionUrl).href;
-      if (resolved.toLowerCase().indexOf('.onion') !== -1) {{
+      if (resolved.indexOf('http://') === 0 || resolved.indexOf('https://') === 0) {{
         ev.preventDefault();
         routeToViewer(resolved);
       }}
@@ -343,11 +340,11 @@ def register_endpoint_routes(app, logger=None):
 </head>
 <body>
   <div class="err-card">
-    <h3><i class="fas fa-exclamation-triangle"></i> Dark Web Connection Error</h3>
-    <p>Failed to establish SOCKS5h Tor circuit to hidden service:</p>
+    <h3><i class="fas fa-exclamation-triangle"></i> Tor Proxy Connection Error</h3>
+    <p>Failed to reach target through SOCKS5h Tor circuit:</p>
     <p><code>{target_url}</code></p>
     <p style="font-size:12px; color:#f87171; max-height:80px; overflow-y:auto; background:rgba(248,113,113,0.08); padding:8px; border-radius:6px;">{str(e)}</p>
-    <p style="font-size:11px; color:#6e738d; margin-top:12px;">The hidden service may be slow to respond, offline, or Tor is establishing a new rendezvous circuit.</p>
+    <p style="font-size:11px; color:#6e738d; margin-top:12px;">The destination may be slow to respond, offline, blocking Tor exit nodes, or Tor is establishing a new circuit.</p>
     <div class="btn-group">
       <button class="btn-action btn-retry" onclick="location.reload()"><i class="fas fa-redo"></i> Retry Connection</button>
       <button class="btn-action btn-newnym" onclick="newCircuitAndReload()"><i class="fas fa-sync-alt"></i> New Tor Circuit</button>

@@ -150,7 +150,7 @@ def init_plugin_routes(app, cfg_mgr, root_dir, logger=None):
         '\n<!-- Hecos Net Search Card Injection -->'
         '\n<link rel="stylesheet" href="/netsearch_static/css/search_chat_card.css?t=20261211_split1">'
         '\n<script src="/netsearch_static/js/search/search_chat_card_media.js?t=20261211_split1"></script>'
-        '\n<script src="/netsearch_static/js/search/search_chat_card.js?t=20261029"></script>'
+        '\n<script src="/netsearch_static/js/search/search_chat_card.js?t=20261215_torbtn1"></script>'
         '\n<!-- /Hecos Net Search -->'
     ).encode('utf-8')
 

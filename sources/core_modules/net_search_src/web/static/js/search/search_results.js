@@ -109,16 +109,16 @@ window.SearchResults = (function () {
         <div class="result-snippet">${safeSnippet}</div>
         <div class="result-actions">
           ${isTor ? `
-            <button class="btn-result-action primary" onclick="SearchResults.openInViewer('${safeUrl}')" title="Open in Hecos Tor Live Viewer (In-App Cross-Browser)">
-              <i class="fas fa-desktop"></i> Live Viewer
-            </button>
-            <button class="btn-result-action" onclick="SearchResults.openInTorBrowser('${safeUrl}')" title="Launch link in desktop Tor Browser">
-              <i class="fas fa-external-link-alt" style="color:var(--accent-purple, #a855f7);"></i> Tor Browser
+            <button type="button" class="btn-result-action primary" onclick="SearchResults.openWithTor('${safeUrl}', '${safeTitle}')" title="Open with Tor (uses your configured Hecos Viewer or Tor Browser Standalone)">
+              <i class="fas fa-user-secret"></i> Open with Tor
             </button>
           ` : `
             <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="btn-result-action primary" style="text-decoration:none;">
               <i class="fas fa-external-link-alt"></i> Open
             </a>
+            <button type="button" class="btn-result-action btn-open-tor" onclick="SearchResults.openWithTor('${safeUrl}', '${safeTitle}')" title="Open with Tor (uses your configured Hecos Viewer or Tor Browser Standalone)">
+              <i class="fas fa-user-secret" style="color:var(--accent-purple, #a855f7);"></i> Open with Tor
+            </button>
           `}
           <button class="btn-result-action" onclick="SearchResults.copyLink('${safeUrl}')">
             <i class="fas fa-copy"></i> Copy Link
@@ -157,6 +157,9 @@ window.SearchResults = (function () {
           <div class="media-card-footer">
             <span class="media-source-tag"><i class="fas fa-globe"></i> ${domain}</span>
             <div class="media-card-actions">
+              <button type="button" class="btn-result-action" style="padding:3px 7px; font-size:10px;" onclick="SearchResults.openWithTor('${safeUrl}', '${safeTitle}')" title="Open with Tor">
+                <i class="fas fa-user-secret" style="color:var(--accent-purple, #a855f7);"></i>
+              </button>
               <button class="btn-result-action" style="padding:3px 7px; font-size:10px;" onclick="SearchResults.copyLink('${imgUrl}')" title="Copy image link">
                 <i class="fas fa-copy"></i>
               </button>
@@ -212,6 +215,9 @@ window.SearchResults = (function () {
           <div class="media-card-footer">
             <span class="media-source-tag"><i class="${brandIcon}"></i> ${pub} <small style="opacity:0.75; margin-left:4px;">(${safeEngine})</small></span>
             <div class="media-card-actions">
+              <button type="button" class="btn-result-action" style="padding:3px 7px; font-size:10px;" onclick="SearchResults.openWithTor('${safeUrl}', '${safeTitle}')" title="Open with Tor">
+                <i class="fas fa-user-secret" style="color:var(--accent-purple, #a855f7);"></i>
+              </button>
               <button class="btn-result-action" style="padding:3px 7px; font-size:10px;" onclick="SearchResults.copyLink('${safeUrl}')" title="Copy video link">
                 <i class="fas fa-copy"></i>
               </button>
@@ -285,6 +291,9 @@ window.SearchResults = (function () {
           <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="btn-result-action primary">
             <i class="fas fa-headphones"></i> Listen on ${domain}
           </a>
+          <button type="button" class="btn-result-action btn-open-tor" onclick="SearchResults.openWithTor('${safeUrl}', '${safeTitle}')" title="Open with Tor">
+            <i class="fas fa-user-secret" style="color:var(--accent-purple, #a855f7);"></i> Open with Tor
+          </button>
           <button class="btn-result-action" onclick="SearchResults.copyLink('${safeUrl}')">
             <i class="fas fa-copy"></i> Copy Link
           </button>
@@ -319,6 +328,9 @@ window.SearchResults = (function () {
           <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="btn-result-action primary" download>
             <i class="fas fa-download"></i> Download / Open ${ext}
           </a>
+          <button type="button" class="btn-result-action btn-open-tor" onclick="SearchResults.openWithTor('${safeUrl}', '${safeTitle}')" title="Open with Tor">
+            <i class="fas fa-user-secret" style="color:var(--accent-purple, #a855f7);"></i> Open with Tor
+          </button>
           <button class="btn-result-action" onclick="SearchResults.copyLink('${safeUrl}')">
             <i class="fas fa-copy"></i> Copy Link
           </button>
@@ -473,6 +485,10 @@ window.SearchResults = (function () {
       });
     },
 
+    openWithTor(url, title) {
+      return this.handleTorClick(url, title);
+    },
+
     handleTorClick(url, title) {
       const action = window.currentTorAction || 'hecos_viewer';
       if (action === 'tor_browser') {
@@ -509,7 +525,7 @@ window.SearchResults = (function () {
           <div class="search-modal-backdrop" id="tor-action-modal" onclick="if(event.target===this) this.classList.remove('open')">
             <div class="search-modal" style="max-width:480px;">
               <div class="search-modal-header">
-                <h3 style="margin:0; font-size:15px; font-weight:700; color:var(--text);"><i class="fas fa-user-secret" style="color:var(--accent-purple, #a855f7);"></i> Open Dark Web (.onion) Site</h3>
+                <h3 style="margin:0; font-size:15px; font-weight:700; color:var(--text);"><i class="fas fa-user-secret" style="color:var(--accent-purple, #a855f7);"></i> Open with Tor</h3>
                 <button type="button" class="search-modal-close" onclick="document.getElementById('tor-action-modal').classList.remove('open')">&times;</button>
               </div>
               <div class="search-modal-body" style="padding:18px;">
@@ -518,20 +534,20 @@ window.SearchResults = (function () {
                   <button type="button" class="btn btn-primary" id="btn-modal-viewer" style="border-radius:6px; padding:10px 14px; font-size:12px; text-align:left; display:flex; align-items:center; gap:10px;">
                     <i class="fas fa-desktop" style="font-size:16px;"></i>
                     <div>
-                      <strong>Open in Hecos Tor Live Viewer</strong>
-                      <div style="font-size:10px; opacity:0.8;">Browse directly inside Chrome via Hecos SOCKS5h Tor proxy</div>
+                      <strong>Hecos Tor Live Viewer (In-App)</strong>
+                      <div style="font-size:10px; opacity:0.8;">Browse directly inside Hecos via local SOCKS5h Tor proxy</div>
                     </div>
                   </button>
                   <button type="button" class="btn btn-secondary" id="btn-modal-browser" style="border-radius:6px; padding:10px 14px; font-size:12px; text-align:left; display:flex; align-items:center; gap:10px;">
                     <i class="fas fa-external-link-alt" style="font-size:16px; color:var(--accent-purple, #a855f7);"></i>
                     <div>
-                      <strong>Launch in Desktop Tor Browser</strong>
-                      <div style="font-size:10px; opacity:0.8;">Open natively in your installed Tor Browser application</div>
+                      <strong>Tor Browser Standalone (External)</strong>
+                      <div style="font-size:10px; opacity:0.8;">Launch natively in your installed standalone Tor Browser app</div>
                     </div>
                   </button>
                   <button type="button" class="btn btn-secondary" id="btn-modal-copy" style="border-radius:6px; padding:8px 14px; font-size:12px; text-align:left; display:flex; align-items:center; gap:10px;">
                     <i class="fas fa-copy" style="font-size:14px;"></i>
-                    <span>Copy .onion Address</span>
+                    <span>Copy Link</span>
                   </button>
                 </div>
               </div>

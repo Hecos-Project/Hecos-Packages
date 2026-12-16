@@ -1,0 +1,46 @@
+id = "simple_webcam_feed"
+manifest_version = "1"
+name = "Simple Webcam Feed"
+version = "1.0.0"
+hecos_min_version = "0.35.0"
+type = "widget"
+lazy_load = true
+pip_isolation = "shared"
+author = "Antonio Meloni"
+description = "Lightweight, mirror-style WebRTC webcam widget for Hecos Chat Sidebar and Control Room. Shows your live camera cleanly with Take Photo and Send to Chat — zero extra overhead. Upgrade to webcam_feed_pro for NVR recording, multi-cam IDs, and Optical HUD."
+readme = "README.md"
+changelog = "v1.0.0: Initial release of Simple Webcam Feed — clean WebRTC mirror view with device picker, Take Photo snapshot capture, and 1-click Send to Chat."
+license = "GPL-3.0"
+keywords = [
+    "webcam",
+    "mirror",
+    "simple",
+    "snapshot",
+    "chat",
+    "widget",
+]
+widgets = [
+    { id = "simple_webcam_feed", extension_path = "web_ui/extensions/simple_webcam_feed" },
+]
+signature = "h6xePm9YqGgr7mHTNhjBkepApL35eEiFae6BKlE5OeS4G0ojOg8nzZhPWoz7tU/36iy77lLecxz69tjkLYiyCw=="
+
+[capabilities]
+llm_tools = []
+slash_commands = []
+has_widget = true
+has_config_panel = false
+has_api_routes = false
+has_system_calls = true
+syscall_notes = "Uses browser WebRTC API (navigator.mediaDevices.getUserMedia) locally in the browser to stream camera video and capture JPEG snapshots."
+notes = "Pure lightweight WebRTC mirror widget. No backend Vision Core loops, no recording, and zero disk writes unless you attach a photo to Chat."
+
+[file_hashes]
+"preview.png" = "f1e51c45fc3b21139231091729bf6c6805f5578b81f06972cdbe32f6c762f9b0"
+"README.md" = "8c9bdfd53e7c9f15487dea0854a85a653c06845c41b7663bc41e6a25102dff35"
+"locales/en.json" = "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+"web_ui/extensions/simple_webcam_feed/main.py" = "00ed9bd69f812383a8f6b5933dc3a41d3130f3aebebd6f88239a8a3f8d9cef09"
+"web_ui/extensions/simple_webcam_feed/manifest.json" = "61e24fc6df333f3ede1c1a308b3af46cb15ae0a5c78ba3584ace14cd88a60a4d"
+"web_ui/extensions/simple_webcam_feed/__init__.py" = "8e98bf6f3951d62d9031e37e36fc1a1541867f67cbc5dd96556d4bf47f4a2352"
+"web_ui/extensions/simple_webcam_feed/static/simple_webcam_feed.css" = "acd41dad803e017dd5f3e6045f2c26f9767fdb9cc5a4ec3f5e3fa452d0a6a35d"
+"web_ui/extensions/simple_webcam_feed/static/simple_webcam_feed.js" = "411aee981763d1e7bbc9966e4e785e16b6d0eb3b454fb4edee42019ee2bdc422"
+"web_ui/extensions/simple_webcam_feed/templates/simple_webcam_feed_widget.html" = "a0bb15f9683f011afa56e364691da9bfb685333dfc8e69e751e2c85e2c013695"

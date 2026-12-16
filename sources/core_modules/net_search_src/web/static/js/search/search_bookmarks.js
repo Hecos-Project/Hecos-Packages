@@ -211,6 +211,9 @@ window.BookmarksManager = (function() {
             </a>
             ${safeSnippet ? `<p style="font-size:12px; color:var(--muted); margin-bottom:8px; line-height:1.4; max-height:48px; overflow:hidden; text-overflow:ellipsis;">${safeSnippet}</p>` : ''}
             <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+              <button type="button" class="btn-result-action" style="font-size:10.5px; padding:3px 8px;" onclick="if(window.SearchResults&&SearchResults.openWithTor){SearchResults.openWithTor('${safeUrl}','${safeTitle}');}else{window.open('/search/viewer?url='+encodeURIComponent('${safeUrl}'),'_blank');}" title="Open with Tor">
+                <i class="fas fa-user-secret" style="color:var(--accent-purple, #a855f7);"></i> Open with Tor
+              </button>
               <button class="btn-result-action" style="font-size:10.5px; padding:3px 8px;" onclick="SearchResults.copyLink('${safeUrl}')">
                 <i class="fas fa-copy"></i> Copy Link
               </button>

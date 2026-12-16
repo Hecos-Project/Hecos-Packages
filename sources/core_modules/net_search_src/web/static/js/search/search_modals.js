@@ -279,22 +279,22 @@
           <div id="endp-tor-engines-wrap" style="display:flex; flex-direction:column; gap:10px;"></div>
         </div>
 
-        <!-- Dark Web (.onion) Link Action -->
+        <!-- Open with Tor Target Action -->
         <div class="endpoint-group">
           <div class="endpoint-group-header">
-            <span class="endpoint-group-title"><i class="fas fa-external-link-alt" style="color:var(--accent-purple, #a855f7);"></i> Dark Web (.onion) Link Action</span>
+            <span class="endpoint-group-title"><i class="fas fa-user-secret" style="color:var(--accent-purple, #a855f7);"></i> &quot;Open with Tor&quot; Target</span>
             <span class="badge-pill badge-neutral">Tor SOCKS5h Routing</span>
           </div>
           <p style="font-size:11px; color:var(--muted); margin-bottom:8px;">
-            Choose how .onion links are opened in standard browsers. Hecos can render them cross-browser in the Live Viewer or launch desktop Tor Browser.
+            Choose whether clicking <strong>Open with Tor</strong> on any search result uses Hecos&apos;s built-in Tor Live Viewer, launches Tor Browser Standalone, or asks every time.
           </p>
           <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:10px;">
             <div>
-              <label style="font-size:11px; color:var(--muted); display:block; margin-bottom:3px; font-weight:600;">Default Action</label>
+              <label style="font-size:11px; color:var(--muted); display:block; margin-bottom:3px; font-weight:600;">Target Application</label>
               <select id="endp-tor-onion-action" class="endpoint-proto-select" style="width:100%;">
-                <option value="hecos_viewer" ${(torCfg.onion_action === 'hecos_viewer' || !torCfg.onion_action) ? 'selected' : ''}>Hecos Tor Live Viewer (In-App Cross-Browser)</option>
-                <option value="tor_browser" ${torCfg.onion_action === 'tor_browser' ? 'selected' : ''}>External Tor Browser</option>
-                <option value="ask_menu" ${torCfg.onion_action === 'ask_menu' ? 'selected' : ''}>Always Show Choices Menu</option>
+                <option value="hecos_viewer" ${(torCfg.onion_action === 'hecos_viewer' || !torCfg.onion_action) ? 'selected' : ''}>Hecos Tor Live Viewer (In-App SOCKS5h Proxy)</option>
+                <option value="tor_browser" ${torCfg.onion_action === 'tor_browser' ? 'selected' : ''}>Tor Browser Standalone (External App)</option>
+                <option value="ask_menu" ${torCfg.onion_action === 'ask_menu' ? 'selected' : ''}>Always Ask (Viewer or Standalone)</option>
               </select>
             </div>
             <div>
