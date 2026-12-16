@@ -1,1 +1,4 @@
-{}
+{
+  "ext_map_widget_title": "GPS Map",
+  "ext_map_widget_desc": "Interactive GPS map with home location and real-time geolocation."
+}

@@ -1,0 +1,6 @@
+{
+  "ext_telemetry_title": "Telemetria di Sistema",
+  "ext_telemetry_desc": "Metriche hardware di sistema, stato audio e panoramica del contesto del modello.",
+  "ext_telemetry_hw_title": "Monitoraggio Hardware",
+  "webui_telemetry_warning": "ATTENZIONE: L'attivazione del monitoraggio hardware in tempo reale potrebbe causare instabilità o rallentamenti su sistemi con risorse limitate."
+}

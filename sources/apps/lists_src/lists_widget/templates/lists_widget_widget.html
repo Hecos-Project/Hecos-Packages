@@ -1,17 +1,23 @@
 <!-- LISTS WIDGET — Mini-App Operativa -->
 <div class="sidebar-card" id="lists-widget" style="padding:10px 12px; display:flex; flex-direction:column; height:100%;">
     <!-- Header -->
-    <div class="sidebar-card-title" style="cursor:pointer; display:flex; align-items:center; gap:6px; margin-bottom:0; padding:0;" onclick="_lwToggle()">
+    <div class="sidebar-card-title"
+         style="cursor:{{ 'default' if in_control_room else 'pointer' }}; display:flex; align-items:center; justify-content:{{ 'flex-end' if in_control_room else 'flex-start' }}; gap:6px; margin-bottom:{{ '4px' if in_control_room else '0' }}; padding:0;"
+         {% if not in_control_room %}onclick="_lwToggle()"{% endif %}>
+        {% if not in_control_room %}
         <span class="ql-icon"><i class="fas fa-list-check"></i></span>
-        <span class="ql-title" data-i18n="hub_mod_lists">{{ t('hub_mod_lists') or 'Gestore Liste' }}</span>
+        <span class="ql-title" data-i18n="hub_mod_lists">{{ t('hub_mod_lists') or 'Lists Manager' }}</span>
+        {% endif %}
         <span onclick="event.stopPropagation(); _lwOpenFull()"
-              style="margin-left:auto; cursor:pointer; font-size:12px; opacity:0.6; padding-right:8px;"
-              title="{{ t('lists_fullscreen') or 'Vista completa' }}"><i class="fas fa-cog"></i></span>
+              style="margin-left:auto; cursor:pointer; font-size:12px; opacity:0.6; padding-right:{{ '2px' if in_control_room else '8px' }};"
+              title="{{ t('lists_fullscreen') or 'Full View' }}"><i class="fas fa-cog"></i></span>
+        {% if not in_control_room %}
         <span class="ql-chevron" id="lw-toggle-icon"><i class="fas fa-chevron-down"></i></span>
+        {% endif %}
     </div>
 
     <!-- Body -->
-    <div id="lw-body" class="ql-body" style="margin-top:10px; flex:1; display:flex; flex-direction:column; min-height:0;">
+    <div id="lw-body" class="ql-body" style="margin-top:{{ '4px' if in_control_room else '10px' }}; flex:1; display:flex{{ ' !important' if in_control_room else '' }}; flex-direction:column; min-height:0;">
 
         <!-- Two-column layout: list nav + content -->
         <div class="lw-app" id="lw-app">
@@ -559,11 +565,10 @@
             // if previously selected list still exists, refresh items
             if (_lw_activeId && _lw_lists.find(l => l.id === _lw_activeId)) {
                 await _lwFetchItems(_lw_activeId);
-            } else if (_lw_lists.length > 0) {
-                await _lwSelectList(_lw_lists[0].id);
-            } else {
-                _lw_activeId = null;
-                localStorage.removeItem('hecos-lw-active');
+            } else if (_lw_lists.length > 0 && !_lw_activeId) {
+                // auto-select first list
+                _lwSelectList(_lw_lists[0].id);
+            } else if (_lw_lists.length === 0) {
                 _lwShowPlaceholder();
             }
         } catch(e) {
@@ -920,15 +925,7 @@
         _lwApplyCollapsed(_lw_collapsed);
         _lwFetchLists();
         _lwFetchCategories();
-        if (window._lwPollTimer) clearInterval(window._lwPollTimer);
-        window._lwPollTimer = setInterval(_lwFetchLists, 60000);
-
-        window.listsWidget = {
-            refresh: async function() {
-                await _lwFetchLists();
-                await _lwFetchCategories();
-            }
-        };
+        setInterval(_lwFetchLists, 60000);
 
         // -- Resizer logic --
         const resizer = document.getElementById('lw-items-resizer');

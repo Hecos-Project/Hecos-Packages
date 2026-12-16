@@ -2,7 +2,9 @@
 
     <!-- Header -->
     <div class="vv-header">
+        {% if not in_control_room %}
         <span class="vv-title"><i class="fas fa-wave-square"></i> VOICE SYNC</span>
+        {% endif %}
         <div class="vv-controls">
             <select id="vv-mode-select" title="Visualization Mode">
                 <optgroup label="Abstract">

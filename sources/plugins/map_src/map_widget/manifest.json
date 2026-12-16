@@ -1,6 +1,7 @@
 {
     "extension_id": "map_widget",
-    "display_name": "GPS Map",
+    "display_name": "ext_map_widget_title",
+    "icon": "fas fa-map-marked-alt",
     "required_plugin": "MAP",
     "enabled": true,
     "visible": false,
@@ -9,6 +10,6 @@
     "room_span": 1,
     "room_height": "420px",
     "theme": "default",
-    "description": "Interactive GPS map with home location and real-time geolocation.",
+    "description": "ext_map_widget_desc",
     "eager_load": true
 }

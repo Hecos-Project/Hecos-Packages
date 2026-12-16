@@ -1,9 +1,10 @@
 {
     "extension_id": "simple_webcam_feed",
     "parent_plugin": "WEB_UI",
-    "display_name": "Simple Webcam Feed",
-    "version": "1.0.0",
-    "description": "Lightweight WebRTC mirror webcam widget with Take Photo and Send to Chat.",
+    "display_name": "ext_simple_webcam_title",
+    "icon": "fas fa-video",
+    "version": "1.0.1",
+    "description": "ext_simple_webcam_desc",
     "sidebar_widget": true,
     "eager_load": true,
     "visible": true,

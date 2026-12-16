@@ -1,7 +1,7 @@
 id = "weather_pro"
 manifest_version = "1"
 name = "Weather Pro"
-version = "1.0.2"
+version = "1.0.3"
 readme = "README.md"
 hecos_min_version = "0.34.0"
 type = "plugin"
@@ -19,7 +19,7 @@ widgets = [
     { id = "weather_pro_widget", extension_path = "web_ui/extensions/weather_pro_widget/" },
 ]
 update_date = "2026-12-06T08:42:23Z"
-signature = "N3mlJdqMUJU+3hQXf1SJYmGI7ahksU627Ho8V1EHXDKTq4Ro+Fo+5plDm301fjGmsPJohpKhsYJMZ/kr/r+JBQ=="
+signature = "BocBGmtGsdm0v7SM5kGV3P2mtg18tldKvsyLinFEY4PQM7E0zSfpW+VhmG+iEhGjgtOMc7KKPYt56MEZZ8pLAQ=="
 
 [commands]
 get_current_weather = "Get current weather for a city, street address, or user's profile location."
@@ -128,9 +128,9 @@ notes = "Hybrid plugin+widget. Uses Open-Meteo & Nominatim (free, no key needed)
 "README.md" = "6ec91b079738fc3d856389a9f43eab61d3040f421bda52a6f526e0d4a4175772"
 "routing_override.yaml" = "eecbd3f32c671b6f7397aeeb6bcbd22e3c9e28bb4d779a202caf05d00b6c91b2"
 "__init__.py" = "b96a9851a81f8bc97b55fc7dc8df339d0273c3feab0950a4ba21fecbbdf142f2"
-"locales/en.json" = "16882efddac4d50244659b7d67cad9b21960b617815c27d24c292541c550ddec"
-"locales/es.json" = "847e9f92e1ce2bff0e59c091a3434fe09e0bdb522332a10497b738b9e46af5f9"
-"locales/it.json" = "a684d67163419095d6324ac755c019a1dee0db837fef85e3d0bfee4a55bfe9d4"
+"locales/en.json" = "a2cd84fbbbffb9a8b190ba5a890b951e89b8fd2868bb84e155d6bfc8ce9bf833"
+"locales/es.json" = "46a0275a8ad7698aac01034d13f3377b3cca442191d7142d79d47fde2abaeead"
+"locales/it.json" = "9f457bd2afa6f8e422e6467d319d66c6b02e246f0e8a9497ddb7e40880eab4d2"
 "weather_pro_config/config_manager.py" = "f059cede02f5b556c81195de1d3268c08444248fa315429e77511d1952ad1a89"
 "weather_pro_config/weather_pro.toml" = "e071887554aa275be0d20005d394fa53fc4575952905a3d97d3ffb07099f28cf"
 "weather_pro_config/__init__.py" = "2655d356591acb7c98b3ab2b8de818f6187bd5ffa0d8abd289062db0010180ea"
@@ -138,5 +138,8 @@ notes = "Hybrid plugin+widget. Uses Open-Meteo & Nominatim (free, no key needed)
 "web/__init__.py" = "68ecfb4dd359e9b38135712d40fa233370f2251dc25fd8f3ca204413b393e3ac"
 "web/templates/config_weather_pro.html" = "acfef3f0afde749205eaf3459bfe0e2857c0c55e2d706f618e4dea68bd4a576e"
 "web_ui/extensions/weather_pro_widget/main.py" = "194d6de756a8348c3c0833b815c2f07ee4c7c383e71e0a38bed7012448f8c7fc"
-"web_ui/extensions/weather_pro_widget/manifest.json" = "6ef6378d710292ffb676e4ec64193ca6a81b53c54ef111de85e250ae1fef8d1d"
+"web_ui/extensions/weather_pro_widget/manifest.json" = "049f6f55b4c134d1a2ecbe45757486c82fcd4c606c6e4e4ee9288fba090bb3a7"
+"web_ui/extensions/weather_pro_widget/locales/en.json" = "983f68f9856b44f3a0b236b2eb2ce39ca5e193d90722ef32b10e0d4596f2f39b"
+"web_ui/extensions/weather_pro_widget/locales/es.json" = "baa82eaf009a6fcc18710d50f853e8e9cbe462caeaca2be4e7cc1e877378712b"
+"web_ui/extensions/weather_pro_widget/locales/it.json" = "08e4956d89bc5ede558e082a713503bf229c0a53ff04db5e792aad83e5e574c3"
 "web_ui/extensions/weather_pro_widget/templates/weather_pro_widget_widget.html" = "33683b85f87fd3fcfc2ab4d1dfd779ff997076b80c056a42e7614d43294407c3"

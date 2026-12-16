@@ -1,0 +1,545 @@
+id = "webcam_feed_pro"
+manifest_version = "1"
+name = "Webcam Feed Pro"
+version = "1.5.2"
+hecos_min_version = "0.35.0"
+type = "plugin"
+category = "PLUGINS"
+tag = "WEBCAM_PRO"
+target_dir = "hpm"
+plugin_dir = "webcam_feed_pro"
+lazy_load = true
+is_class_based = true
+pip_isolation = "shared"
+author = "Antonio Meloni"
+description = "Pro multi-camera WebRTC & NVR widget + autonomous AI/voice tool suite (`WEBCAM_PRO__*`) and HDCS direct commands (`/cam`, `/camzoom`, `/camphoto`, `/scatta`, `/rec`, `/playback`, `/clips`, `/hud`)."
+readme = "README.md"
+changelog = "v1.5.0: Promoted to hybrid AI Plugin + Widget; added 8 autonomous WEBCAM_PRO__* LLM tools for voice/chat control, 7 direct HDCS slash commands (/cam, /camzoom, /scatta, /rec, /playback, /clips, /hud), real-time SSE widget command bridge (wf_remote.js), and HECOS_Helping_Companion_System_REC naming."
+license = "GPL-3.0"
+keywords = [
+    "webcam",
+    "feed",
+    "pro",
+    "nvr",
+    "video",
+    "widget",
+    "camera",
+    "voice-control",
+]
+widgets = [
+    { id = "webcam_feed_pro", extension_path = "web_ui/extensions/webcam_feed_pro" },
+]
+signature = "vRvybjukGv6q3RM9SvcdenuEg5RQsLpp3dG1ZTNzkmb/CmZwUcufcNCb9DjT7m56HjXSQebxMGZYCQKX4VgUDQ=="
+
+[routing]
+instructions = "WEBCAM_PRO CONTROL RULE: When the user asks to control the Webcam Feed widget, turn cameras on/off, switch camera sources, rename cameras (e.g. CAM-01 / Camera Ufficio), zoom, mirror, collapse video/logs, start/stop MP4 video recording, switch to Playback mode, inspect or play recorded clips, toggle Optical HUD reticles/YOLO objects/motion/privacy shutter, ALWAYS use `WEBCAM_PRO__*` tools. Use `WEBCAM__desktop_screenshot` only when asked to look at the computer screen."
+
+[commands]
+camera_power = "Turn Webcam Feed Pro camera on/off, check status, or switch video device."
+view_control = "Adjust zoom, fit, horizontal mirror, framing, video/log height or collapse, and monitor layout."
+capture_photo = "Take a snapshot photo from the live Webcam Feed Pro widget and optionally send it to Chat."
+recording_control = "Start, stop, or inspect NVR/WebRTC MP4 video recording and configure microphone audio or burned-in OSD."
+playback_control = "Switch Live/Playback mode, play/pause/skip clips, set speed, toggle recordings drawer, or open recordings folder."
+recordings_library = "List saved NVR clips, inspect forensic technical specs & SHA-256, export JSON report, or delete a clip."
+hud_and_vision = "Toggle Optical Telemetry HUD features (reticles, YOLO objects, motion bar, logs), speed profile, or Privacy Shutter."
+manage_cameras = "List cameras & CAM-XX IDs, rename a camera slot, or add a new multi-camera tile to Control Room."
+
+[[tool_schema]]
+type = "function"
+
+[tool_schema.function]
+name = "WEBCAM_PRO__camera_power"
+description = "Turn Webcam Feed Pro camera on/off, check live status of all cameras, or switch to another video device / RTSP camera."
+
+[tool_schema.function.parameters]
+type = "object"
+
+[tool_schema.function.parameters.properties.action]
+type = "string"
+description = "Operation: 'start', 'stop', 'toggle', 'status', or 'switch_device'."
+enum = [
+    "start",
+    "stop",
+    "toggle",
+    "status",
+    "switch_device",
+]
+
+[tool_schema.function.parameters.properties.target]
+type = "string"
+description = "Optional camera target: 'CAM-01', 'CAM-02', custom camera name (e.g. 'Ufficio'), or 'all'."
+
+[tool_schema.function.parameters.properties.device]
+type = "string"
+description = "Target camera device name or ID when action='switch_device'."
+
+[[tool_schema]]
+type = "function"
+
+[tool_schema.function]
+name = "WEBCAM_PRO__view_control"
+description = "Control Webcam Feed Pro zoom, fit/reset, horizontal mirror, contain/cover framing, video & log height/collapse, and 1-col/2-col monitor layout."
+
+[tool_schema.function.parameters]
+type = "object"
+
+[tool_schema.function.parameters.properties.zoom]
+type = "number"
+description = "Absolute zoom factor (minimum 1.0, e.g. 2.0)."
+
+[tool_schema.function.parameters.properties.zoom_delta]
+type = "number"
+description = "Relative zoom delta (e.g. +0.5 or -0.5)."
+
+[tool_schema.function.parameters.properties.fit]
+type = "boolean"
+description = "Set true to reset zoom to 1.0x and center full frame."
+
+[tool_schema.function.parameters.properties.mirror]
+type = "boolean"
+description = "Enable/disable horizontal mirror."
+
+[tool_schema.function.parameters.properties.framing]
+type = "string"
+enum = [
+    "contain",
+    "cover",
+]
+description = "'contain' (Fit) or 'cover' (Fill)."
+
+[tool_schema.function.parameters.properties.video_collapse]
+type = "boolean"
+description = "Collapse (true) or restore (false) the video stage."
+
+[tool_schema.function.parameters.properties.video_height]
+type = "integer"
+description = "Custom video stage height in pixels (>= 56)."
+
+[tool_schema.function.parameters.properties.log_collapse]
+type = "boolean"
+description = "Collapse (true) or restore (false) the telemetry log area."
+
+[tool_schema.function.parameters.properties.log_height]
+type = "integer"
+description = "Custom log height in pixels (>= 36)."
+
+[tool_schema.function.parameters.properties.layout]
+type = "string"
+enum = [
+    "auto",
+    "side",
+    "stack_top",
+    "stack_bottom",
+]
+description = "HUD Monitor layout."
+
+[tool_schema.function.parameters.properties.target]
+type = "string"
+description = "Optional camera target ('CAM-01', camera name, or 'all')."
+
+[[tool_schema]]
+type = "function"
+
+[tool_schema.function]
+name = "WEBCAM_PRO__capture_photo"
+description = "Take a photo directly from the Webcam Feed Pro widget (starts camera if needed) and attach it to Chat."
+
+[tool_schema.function.parameters]
+type = "object"
+
+[tool_schema.function.parameters.properties.send_to_chat]
+type = "boolean"
+description = "Attach captured photo to chat input (default true)."
+
+[tool_schema.function.parameters.properties.target]
+type = "string"
+description = "Optional camera target ('CAM-01', camera name, etc.)."
+
+[[tool_schema]]
+type = "function"
+
+[tool_schema.function]
+name = "WEBCAM_PRO__recording_control"
+description = "Start, stop, or check status of MP4 video recording (WebRTC browser or server NVR), microphone audio, and burned-in OSD date/time."
+
+[tool_schema.function.parameters]
+type = "object"
+
+[tool_schema.function.parameters.properties.action]
+type = "string"
+enum = [
+    "start",
+    "stop",
+    "toggle",
+    "status",
+]
+description = "Recording action."
+
+[tool_schema.function.parameters.properties.target]
+type = "string"
+description = "Camera target ('CAM-01', camera name, or server camera_id)."
+
+[tool_schema.function.parameters.properties.audio]
+type = "boolean"
+description = "Enable/disable microphone audio recording (WebRTC)."
+
+[tool_schema.function.parameters.properties.audio_device]
+type = "string"
+description = "Optional microphone device name/ID."
+
+[tool_schema.function.parameters.properties.osd]
+type = "boolean"
+description = "Enable/disable burned-in date/time HECOS OSD watermark."
+
+[tool_schema.function.parameters.properties.duration_sec]
+type = "integer"
+description = "Optional max auto-stop duration in seconds for server NVR."
+
+[[tool_schema]]
+type = "function"
+
+[tool_schema.function]
+name = "WEBCAM_PRO__playback_control"
+description = "Switch between Live and Playback mode, play latest or specific clip, pause/resume/skip, change speed, toggle recordings drawer (list/cards), or open clips folder."
+
+[tool_schema.function.parameters]
+type = "object"
+
+[tool_schema.function.parameters.properties.action]
+type = "string"
+enum = [
+    "on",
+    "live",
+    "latest",
+    "play",
+    "pause",
+    "resume",
+    "next",
+    "prev",
+    "speed",
+    "clips_open",
+    "clips_close",
+    "info",
+    "open_folder",
+]
+description = "Playback or drawer command."
+
+[tool_schema.function.parameters.properties.filename]
+type = "string"
+description = "Specific recording filename when action='play'."
+
+[tool_schema.function.parameters.properties.speed]
+type = "number"
+description = "Playback speed (0.5, 1, 1.5, 2, 4)."
+
+[tool_schema.function.parameters.properties.clips_view]
+type = "string"
+enum = [
+    "list",
+    "cards",
+]
+description = "Optional clips drawer view mode."
+
+[tool_schema.function.parameters.properties.target]
+type = "string"
+description = "Optional camera target ('CAM-01', camera name)."
+
+[[tool_schema]]
+type = "function"
+
+[tool_schema.function]
+name = "WEBCAM_PRO__recordings_library"
+description = "List saved HECOS NVR MP4 recordings, inspect full forensic metadata (date/time, resolution, FPS, codec, bitrate, audio, SHA-256), export technical JSON report, or delete a clip."
+
+[tool_schema.function.parameters]
+type = "object"
+
+[tool_schema.function.parameters.properties.action]
+type = "string"
+enum = [
+    "list",
+    "info",
+    "export_report",
+    "delete",
+]
+description = "Library operation."
+
+[tool_schema.function.parameters.properties.filename]
+type = "string"
+description = "Clip filename (optional for info/export_report -> defaults to latest)."
+
+[tool_schema.function.parameters.properties.limit]
+type = "integer"
+description = "Max clips returned when action='list' (default 15)."
+
+[[tool_schema]]
+type = "function"
+
+[tool_schema.function]
+name = "WEBCAM_PRO__hud_and_vision"
+description = "Control Optical Telemetry HUD overlays (face reticles, YOLOv8 objects, motion meter, logs), clear logs, change Live Vision speed profile, or open/close Optical Privacy Shutter."
+
+[tool_schema.function.parameters]
+type = "object"
+
+[tool_schema.function.parameters.properties.hud_enabled]
+type = "boolean"
+description = "Turn Optical Telemetry HUD on/off."
+
+[tool_schema.function.parameters.properties.reticles]
+type = "boolean"
+description = "Show face tracking reticles."
+
+[tool_schema.function.parameters.properties.objects]
+type = "boolean"
+description = "Track objects via local YOLOv8n."
+
+[tool_schema.function.parameters.properties.motion]
+type = "boolean"
+description = "Show CPU motion gate meter."
+
+[tool_schema.function.parameters.properties.motion_regions]
+type = "boolean"
+description = "Show CPU motion bounding boxes."
+
+[tool_schema.function.parameters.properties.phantoms]
+type = "boolean"
+description = "Show filtered false-positive ghost reticles."
+
+[tool_schema.function.parameters.properties.log_visible]
+type = "boolean"
+description = "Show live optical event log."
+
+[tool_schema.function.parameters.properties.clear_log]
+type = "boolean"
+description = "Clear optical event telemetry log."
+
+[tool_schema.function.parameters.properties.profile]
+type = "string"
+enum = [
+    "quiet",
+    "balanced",
+    "live",
+]
+description = "Live Vision speed profile."
+
+[tool_schema.function.parameters.properties.shutter_open]
+type = "boolean"
+description = "Open (true) or close (false) Master Optical Privacy Shutter."
+
+[tool_schema.function.parameters.properties.target]
+type = "string"
+description = "Optional camera target ('all', 'CAM-01', etc.)."
+
+[[tool_schema]]
+type = "function"
+
+[tool_schema.function]
+name = "WEBCAM_PRO__manage_cameras"
+description = "List all Control Room cameras and auto-assigned IDs (CAM-01, CAM-02...), rename a camera slot, or add a new independent multi-camera tile."
+
+[tool_schema.function.parameters]
+type = "object"
+
+[tool_schema.function.parameters.properties.action]
+type = "string"
+enum = [
+    "list",
+    "rename",
+    "add_tile",
+]
+description = "Camera slot management action."
+
+[tool_schema.function.parameters.properties.target]
+type = "string"
+description = "Camera ID or current name to rename (e.g. 'CAM-01', '1', 'Camera 1')."
+
+[tool_schema.function.parameters.properties.new_name]
+type = "string"
+description = "New display name for the camera (e.g. 'Camera Ufficio')."
+
+[[slash_commands]]
+id = "cam"
+manifest_version = "1"
+aliases = [
+    "/cam",
+    "/camera",
+]
+description = "Control Webcam Feed Pro camera power, devices, list & rename"
+usage = "/cam [start|stop|status|list|add|switch <name>|rename <id> <name>]"
+example = "/cam start"
+icon = "📹"
+method = "_slash_cam"
+requires_args = false
+
+[slash_commands.args_schema]
+args = "str?"
+
+[[slash_commands]]
+id = "camzoom"
+manifest_version = "1"
+aliases = [
+    "/camzoom",
+    "/zoomcam",
+]
+description = "Adjust zoom, fit, mirror, framing, or collapse video/logs"
+usage = "/camzoom [<zoom>|in|out|fit|mirror|fill|collapse|logs]"
+example = "/camzoom 2.0"
+icon = "🔍"
+method = "_slash_camzoom"
+requires_args = false
+
+[slash_commands.args_schema]
+args = "str?"
+
+[[slash_commands]]
+id = "camphoto"
+manifest_version = "1"
+aliases = [
+    "/camphoto",
+    "/scatta",
+]
+description = "Take snapshot from Webcam Feed Pro and attach to Chat"
+usage = "/camphoto [CAM-01|nosend]"
+example = "/scatta"
+icon = "📸"
+method = "_slash_camphoto"
+requires_args = false
+
+[slash_commands.args_schema]
+args = "str?"
+
+[[slash_commands]]
+id = "camrec"
+manifest_version = "1"
+aliases = [
+    "/camrec",
+    "/rec",
+]
+description = "Start/stop MP4 video recording or toggle mic audio & OSD"
+usage = "/rec [start|stop|status|audio on|off|osd on|off]"
+example = "/rec start"
+icon = "⏺️"
+method = "_slash_camrec"
+requires_args = false
+
+[slash_commands.args_schema]
+args = "str?"
+
+[[slash_commands]]
+id = "camplay"
+manifest_version = "1"
+aliases = [
+    "/camplay",
+    "/playback",
+]
+description = "Switch Live/Playback mode, play clips, speed, drawer & folder"
+usage = "/playback [on|live|latest|next|prev|pause|play|speed <x>|clips|cards|list|folder]"
+example = "/playback latest"
+icon = "🎬"
+method = "_slash_camplay"
+requires_args = false
+
+[slash_commands.args_schema]
+args = "str?"
+
+[[slash_commands]]
+id = "camclips"
+manifest_version = "1"
+aliases = [
+    "/camclips",
+    "/clips",
+]
+description = "List, inspect forensic technical info, or delete NVR clips"
+usage = "/clips [list|info [filename]|delete <filename>]"
+example = "/clips info"
+icon = "🗂️"
+method = "_slash_camclips"
+requires_args = false
+
+[slash_commands.args_schema]
+args = "str?"
+
+[[slash_commands]]
+id = "camhud"
+manifest_version = "1"
+aliases = [
+    "/camhud",
+    "/hud",
+]
+description = "Control Optical HUD overlays, YOLO objects, speed & shutter"
+usage = "/hud [on|off|reticles|objects|clear|quiet|balanced|live|shutter open|close]"
+example = "/hud objects on"
+icon = "🎯"
+method = "_slash_camhud"
+requires_args = false
+
+[slash_commands.args_schema]
+args = "str?"
+
+[capabilities]
+llm_tools = [
+    "camera_power",
+    "view_control",
+    "capture_photo",
+    "recording_control",
+    "playback_control",
+    "recordings_library",
+    "hud_and_vision",
+    "manage_cameras",
+]
+slash_commands = [
+    "/cam",
+    "/camera",
+    "/camzoom",
+    "/zoomcam",
+    "/camphoto",
+    "/scatta",
+    "/camrec",
+    "/rec",
+    "/camplay",
+    "/playback",
+    "/camclips",
+    "/clips",
+    "/camhud",
+    "/hud",
+]
+has_widget = true
+has_config_panel = false
+has_api_routes = false
+has_system_calls = true
+syscall_notes = "Controls browser WebRTC widget via VisionMonitor SSE command bus and manages server NVR recordings & Vision Core HUD configuration."
+notes = "Hybrid AI Plugin + Pro Multi-Cam NVR Widget with full voice/LLM tool & slash command automation."
+
+[file_hashes]
+"preview.png" = "f1e51c45fc3b21139231091729bf6c6805f5578b81f06972cdbe32f6c762f9b0"
+"preview_1.png" = "0abe8880a3706446d087491bc4c6cd5cc974fb50cccb179e1a17691796bc12c0"
+"README.md" = "6f35268c308e1e219d56f0a78bac86ce0ec8f6df3bc84c4c511256e61032a85c"
+"locales/en.json" = "08b708651dce28500110090d89c1f5c22d05b339805877204190a72cfaa26cb6"
+"locales/es.json" = "4ca7b78c2d284c4f28c7d66d0d2d7ffaff2404d263284568ad9934bcf68cb3b0"
+"locales/it.json" = "2dde5082e67ac85054cce258321fef298b51724fb3eba81e31e16ab8b333c594"
+"webcam_feed_pro/main.py" = "588b9fe9c53cdcbcace4704e6426dba2580b66f6cdfb14cdb413d1f0ba3a178e"
+"webcam_feed_pro/manifest.json" = "9ae2c11eb39bc14545ec0488eed6a5c2df3c0a82691456af0b6cfdf31e6f90f1"
+"webcam_feed_pro/__init__.py" = "5391953706c61a5e5f487c94506e3c685c22b24330ab70c54e07492f8c152cc3"
+"webcam_feed_pro/locales/en.json" = "08b708651dce28500110090d89c1f5c22d05b339805877204190a72cfaa26cb6"
+"webcam_feed_pro/locales/es.json" = "4ca7b78c2d284c4f28c7d66d0d2d7ffaff2404d263284568ad9934bcf68cb3b0"
+"webcam_feed_pro/locales/it.json" = "2dde5082e67ac85054cce258321fef298b51724fb3eba81e31e16ab8b333c594"
+"web_ui/extensions/webcam_feed_pro/main.py" = "78001782d56c2c7e8aacc0ee942bceb36e5028e588d789d1a2864e7f89bd1e65"
+"web_ui/extensions/webcam_feed_pro/manifest.json" = "ef4ed3bac0604da4a1de976602aa63e004b290c3e3e4b4adbc788fa607bdeb61"
+"web_ui/extensions/webcam_feed_pro/README.md" = "e31b634d1922df8e65c0968c8cec339788de39b9010cef1dcd841d983956513c"
+"web_ui/extensions/webcam_feed_pro/__init__.py" = "6fee0723882fb1f765dd87f9ac270421170cbb643a600ae078f87601306fb5bd"
+"web_ui/extensions/webcam_feed_pro/locales/en.json" = "08b708651dce28500110090d89c1f5c22d05b339805877204190a72cfaa26cb6"
+"web_ui/extensions/webcam_feed_pro/locales/es.json" = "4ca7b78c2d284c4f28c7d66d0d2d7ffaff2404d263284568ad9934bcf68cb3b0"
+"web_ui/extensions/webcam_feed_pro/locales/it.json" = "2dde5082e67ac85054cce258321fef298b51724fb3eba81e31e16ab8b333c594"
+"web_ui/extensions/webcam_feed_pro/static/webcam_feed.css" = "8315117b87a0bec87fb95bde6c3d7ab575dfdc21aacc019b7890ae3576e9a7b7"
+"web_ui/extensions/webcam_feed_pro/static/hud/hud_controller.js" = "87ce1b7d6914a1199e5779470e3b3895264238c02a27cc9b5eb9fc37e327244d"
+"web_ui/extensions/webcam_feed_pro/static/hud/hud_overlay.js" = "dc87aa948b2cc86fbcdd83ced78367afb93849b352c8118312bd54027efa5d01"
+"web_ui/extensions/webcam_feed_pro/static/hud/hud_styles.css" = "ce69a865b8090ac019b4ee5f54f08ca55a3621f4b4c90c7f245375fdeecc0969"
+"web_ui/extensions/webcam_feed_pro/static/hud/hud_ticker.js" = "beeeffc7523febc5ce3363e41b05d768c906851a83179bdca9d60dad9e9594ac"
+"web_ui/extensions/webcam_feed_pro/static/js/wf_camera.js" = "e6e0c3edb9ccbc395e8272fb8987dfbc5a09f56e068d4f2377e280aa2f6241ba"
+"web_ui/extensions/webcam_feed_pro/static/js/wf_capture.js" = "59cef572824d4b7e711b066d1e2c1871a4fdf7a4dbd68311ffe59ed1592fec92"
+"web_ui/extensions/webcam_feed_pro/static/js/wf_core.js" = "22ff77c0ecec128a56fc8126607b49847eebd76a0e5152f8231c723d83336d20"
+"web_ui/extensions/webcam_feed_pro/static/js/wf_playback.js" = "64a248fea1a1f02a5f3993057052e0a3595e77fabf12a130504745a35f7bdf93"
+"web_ui/extensions/webcam_feed_pro/static/js/wf_recorder.js" = "992c86fdd55e66002d674c91cffb120c4c73919ce1e0399fb37746c565d4ec79"
+"web_ui/extensions/webcam_feed_pro/static/js/wf_remote.js" = "ad5e55bc201dedd4565d0ac7772ff5e6a7263378aac4702afad7c8065a18fa42"
+"web_ui/extensions/webcam_feed_pro/templates/webcam_feed_pro_widget.html" = "da0349ac66d4b9856c2c12c555a749d278e39d883bc5e7e5b14e64efe198f1a5"

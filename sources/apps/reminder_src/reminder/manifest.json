@@ -1,6 +1,7 @@
 {
     "extension_id": "reminder",
-    "display_name": "Reminder",
+    "display_name": "ext_reminder_title",
+    "icon": "fas fa-bell",
     "required_plugin": "REMINDER",
     "enabled": true,
     "visible": false,
@@ -9,6 +10,6 @@
     "room_span": 1,
     "room_height": "250px",
     "theme": "default",
-    "description": "Local Reminder Widget",
+    "description": "ext_reminder_desc",
     "eager_load": true
 }

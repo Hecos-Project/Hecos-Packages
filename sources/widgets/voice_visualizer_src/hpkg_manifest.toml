@@ -1,7 +1,7 @@
 id = "voice_visualizer"
 manifest_version = "1"
 name = "Voice Visualizer"
-version = "1.0.2"
+version = "1.0.3"
 readme = "README.md"
 hecos_min_version = "0.35.0"
 type = "widget"
@@ -13,19 +13,26 @@ description = "Retro-80s voice animation. Shows KITT-style scanner or a pixelate
 widgets = [
     { id = "voice_visualizer", extension_path = "web_ui/extensions/voice_visualizer" },
 ]
-signature = "sXd72jGYutnD45jvappSf2/DzVxmrDhHOUt6D4zHE7SaJhcSsWImo4SaLwM7B7v+6BjcR1VcRVICMEEa+PVFDA=="
+signature = "HZkpDeXFcmnOuXf1SUS/jJHt0JhZBKKw6naxQyPeejPxw0n8vGIeh8Uso120a69JuajyjNJeqJ/9RwIje8CPBg=="
 
 [file_hashes]
 "preview_1.png" = "ff846dcaa4d1e364620c4ebd459c2c738c90c2c53cc0afd5b2e415e0f5e29430"
 "preview_2.png" = "bd9dd9ff75333dade14d2070220a9fb94d5336f232acb0eedcde22fa4b5bb98b"
 "preview_3.png" = "55e217cda8b23c303046129adcace5f953832ac51a079111696cf12abd7ab160"
 "README.md" = "793f2f845f18c0702ea367792cb1e837a2fdbcb3abcd3a356790528a37785280"
+"locales/en.json" = "d52300709b835b17e8873d2e00bb01bf096dc91d40c184fd65c40c9500e38e54"
+"locales/es.json" = "0612a6909dbdec1e90c46ca211529647bd6cb09cf4c9c0c40ee77c9ce96e625a"
+"locales/it.json" = "08b3cd84ec7a0d1bae18754a358e95eebbac9ef1940adf33ceb1b44e853a6ee5"
 "web_ui/extensions/voice_visualizer/main.py" = "38bfa14f2539021778f667a5fc87a5c9f9cbc2b8acff097cf430f261d7d83e97"
-"web_ui/extensions/voice_visualizer/manifest.json" = "66e0758c6e4196f75560c1313f2d0865edda1cb788f81c5dcdb2ddbbd1f14f12"
+"web_ui/extensions/voice_visualizer/manifest.json" = "28fceb19d9d64595e41627b9380759310caaeb2ae373769671592a4209fbe753"
+"web_ui/extensions/voice_visualizer/README.md" = "793f2f845f18c0702ea367792cb1e837a2fdbcb3abcd3a356790528a37785280"
 "web_ui/extensions/voice_visualizer/__init__.py" = "9bd05c970481b8a325d969b13b1cd26a970a5e07a6fdc49c410e36e933146cbf"
-"web_ui/extensions/voice_visualizer/static/voice_visualizer.css" = "b11889dfeebdf517abc33af190421f3612e5a5252a9d87e601a8409463a517d6"
+"web_ui/extensions/voice_visualizer/locales/en.json" = "d52300709b835b17e8873d2e00bb01bf096dc91d40c184fd65c40c9500e38e54"
+"web_ui/extensions/voice_visualizer/locales/es.json" = "0612a6909dbdec1e90c46ca211529647bd6cb09cf4c9c0c40ee77c9ce96e625a"
+"web_ui/extensions/voice_visualizer/locales/it.json" = "08b3cd84ec7a0d1bae18754a358e95eebbac9ef1940adf33ceb1b44e853a6ee5"
+"web_ui/extensions/voice_visualizer/static/voice_visualizer.css" = "13bad44a1e649b5d9e93f15097d13c2175aa07927f359b271c78ad9c1bae000d"
 "web_ui/extensions/voice_visualizer/static/voice_visualizer.js" = "6ac619503d0d8a8df6520438105a291634cd8c7fc21dcaeae1d1510d583e6b6c"
-"web_ui/extensions/voice_visualizer/templates/voice_visualizer_widget.html" = "663d5c5940fd37ce1c4761a9e77ab7d3dacd70f77626e601efae34b8c55134ee"
+"web_ui/extensions/voice_visualizer/templates/voice_visualizer_widget.html" = "673246ee194839feff162f670622c87564debd1febf96040ccb24ae2e42c35d9"
 
 [capabilities]
 llm_tools = []

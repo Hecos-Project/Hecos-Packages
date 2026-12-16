@@ -1,7 +1,7 @@
 id = "media_player"
 manifest_version = "1"
 name = "Hecos Media Player"
-version = "1.1.0"
+version = "1.1.1"
 author = "Antonio Meloni"
 license = "GPL-3.0"
 description = "Universal media player for Hecos. OS-level playback (VLC/mpv), gallery for Drive and Chat, AI-driven playlist management."
@@ -23,6 +23,7 @@ api_routes_file = "media_player/routes.py"
 widgets = [
     { id = "media_player_widget", extension_path = "media_player_widget/" },
 ]
+signature = "XeVQK7sW5fEMEXa+lETlLOXiUmDU3tGRyKqRA6m+J+4/Wmy36xhF0igQksprauEW0RV48Z5zQTto0GyEaVD1Ag=="
 
 [commands]
 play = "Play a media file or URL"
@@ -384,3 +385,35 @@ has_api_routes = true
 has_system_calls = true
 syscall_notes = "Launches VLC/mpv via OS subprocess for audio/video playback"
 notes = ""
+
+[file_hashes]
+"main.py" = "208683a93c0e1f441eb33c924cc18ef6bc92a23652db1e9d5bd66c5a72c12add"
+"preview.png" = "c4f3ed48aedc54c2e2bdb839b69eda6d570e11abb1a24f5bc717cee30249a851"
+"README.md" = "a88d60924708333cfc0de13244f4f3f87a105552d5a70cf702f489874da27983"
+"__init__.py" = "63dec1a794569e0f59108bd599a2a44bd80f00935534c484db2c1a134245e27c"
+"locales/en.json" = "5c78f432b7f837b959431f93857be1d35702891f2073bb21d6b61de9d2e8e5ce"
+"locales/es.json" = "71080972274b636a51da512f2d3349962bceee151a48080a4fdc365222fdad72"
+"locales/it.json" = "08816aebe9782acd4eea6bdb45eb2fa7b9e647662eee496d9fa385505bf5a4fd"
+"media_player/main.py" = "34c6054e9cb0dc9d5c79d091f5e1b4d05358679a44af84202e5cb7779602bb25"
+"media_player/manifest.json" = "0040a81f485004d457e633f28ab15ee0261819eece06cbbe71d14c28499accb9"
+"media_player/player_engine.py" = "612a2804e4c96f26c525218b2dccf2904d4ec7f122aebbcf1f6143c037e35fff"
+"media_player/playlist_store.py" = "315fb47407ac4105d441c35b5cd9ae5ceef203cf4adb64a7f4a70a5c2413f6f3"
+"media_player/routes.py" = "24fe16a270a853c3b0424d5758c0076da11186f9b9ed85dc8168664e9e57fa22"
+"media_player/__init__.py" = "47195926781bf2acbf85f570644147b67b91ca2891b08a707f4430c2a5afcb35"
+"media_player/static/css/media_player.css" = "6351414fa41942b84218e8dadac6846ff820680515470e3b3bdae4a8a9d87edc"
+"media_player/static/js/media_player.js" = "4e5c5ccb70bcdf8ab91d010d8d38bfe0c8bcd8461a4bc3639cef88207d85d05f"
+"media_player/static/js/player_audio.js" = "6c984cdf13ecab36e62d00f8b312c5839a980a657e41b8de288c8b68a0d0d593"
+"media_player/static/js/player_filmstrip.js" = "4e4c558197bcb09dd4d5611bdd435bcbd5ce42a6fb20ff2a2781b98765768933"
+"media_player/static/js/player_image.js" = "ba7a12987153173226e887f893fc680d91ae32299ef5b3d65e2e89d25083417d"
+"media_player/static/js/player_video.js" = "b979a82e9fe9a9ddbe8a3f60d497b69da47caf200a450eb786686de17dcccb07"
+"media_player_config/config_manager.py" = "055846eb5d52655e55057167e9a6783605ed66f899effbc59c58ee0e786f9355"
+"media_player_config/defaults.toml" = "d585f48e7ac4719658b1c52e2b76198a6081d6c706ab7b7361a95f3944039867"
+"media_player_config/__init__.py" = "7e07fd415755a1ae36035a8dc8c8858e1cafc9090433fc021360fe598b43d44b"
+"media_player_widget/main.py" = "9b7cb8e08a8b5df3c7368c2ce257e6cafb5cab19e730920c8af724caa174b7b6"
+"media_player_widget/manifest.json" = "2b932b29c63e5a282240b3466e6a5c92f27202c8082d417a0f81d41c6b960834"
+"media_player_widget/__init__.py" = "6ff3ed2e6d1b98cdfc73bbbf47c522416568e6abd632393e7f6b643da334527d"
+"media_player_widget/locales/en.json" = "ea96a8a73a508bc2344ffd662a5fcc2f1f279cadd338b601059358d5934858f2"
+"media_player_widget/locales/es.json" = "45344f98728ce378b05162f3e411d2c0acdca15ab4d137739b7b1079e6ee2911"
+"media_player_widget/locales/it.json" = "0336d35492abeac1cffb5ad9f52c165dd465b56b3c9c3dc41f72d4074fa7dbd5"
+"media_player_widget/templates/media_player_widget_widget.html" = "a45b25e29a7481af021b81c9f68fb3ec0423eb9db334ed3245c8eec400123c58"
+"web_ui/templates/config_media_player.html" = "ef118a1395492b5e6bbd70d19b23d2418dfa0434a6091c0b6c01cbe190b44545"

@@ -1,7 +1,7 @@
 id = "lists"
 manifest_version = "1"
 name = "Lists Manager"
-version = "2.0.2"
+version = "2.0.3"
 author = "Antonio Meloni"
 license = "GPL-3.0"
 description = "Create and manage multiple lists (e.g. groceries, todos) with Hecos. Supports custom colors, archived lists, item states, and LLM autonomous management."
@@ -23,7 +23,7 @@ widgets = [
     { id = "lists_widget", extension_path = "lists_widget/" },
 ]
 update_date = "2026-12-05T09:48:26Z"
-signature = "XwYYGw1lOxLd+8dwKOvkt770uquyof2b7rizeQcJh4PhwJ6WIfHAHlwTeVVL7q/SQ8/3z3MfQcdc4mvJnOENBg=="
+signature = "Xs0K1aWRsKNAQUwK6ecDfwP111tGyF2htYW+LzlO5mqne+aTuI7L1DRedUnB5V7lmoY/eRN+DBG94ZOU/gcICQ=="
 
 [backup]
 enabled = true
@@ -474,9 +474,12 @@ notes = "Universal list manager: shopping, to-do, blacklists, any type. Supports
 "lists_config/config_manager.py" = "0da1e3293e74aeef682d0adbd6e4a7855684016a9a06c96dcdadf72882f0248a"
 "lists_config/lists.toml" = "3758ddbff295f792212c5ea5d3577c18d765ab4744c818ec65cd4b48cbd49ae4"
 "lists_widget/main.py" = "9f29e16ed60bdb8ffdcb7fbf92eab7cd3c4d23e25544bb0f444a631b98976008"
-"lists_widget/manifest.json" = "bdfe38b880b90f209e2708086f187944ee24281d16c976bdf35047c84c44f2b7"
-"lists_widget/templates/lists_widget_widget.html" = "d1f20882dd770dfa3be382399718ba906b6c6f2933146a54f7303ff56cb4090f"
-"locales/en.json" = "7825b845781ff9a3345136720cb42f9991a26799c3be2336ef224042c21ee040"
-"locales/es.json" = "2b50b6d75219c5c434e0fc9ddfac1b9a1f06a5fb71d6360401ab2dd80d9a5dd4"
-"locales/it.json" = "f5e0bba737a7675c564f2c0bef264aa46d9c2fc332cee310206f13553a1b63fa"
+"lists_widget/manifest.json" = "2cab95a639d3f67d0033c342b952f52a7402fd979ef6c9ea75d4a5800b105b16"
+"lists_widget/locales/en.json" = "12dff8a72c9307baf149804dd8cda92437c56a8d8fa328778b49d8e43e335905"
+"lists_widget/locales/es.json" = "67d8a863225fa41db8904466a064f08aaff8e2977b71e86ff663254abc5756c1"
+"lists_widget/locales/it.json" = "51e22ba3971eba24c05098dfdb9591ce217f9fbbfa314483ed42ec89f255de08"
+"lists_widget/templates/lists_widget_widget.html" = "c96f04abfde0a947d1f7c46da5b2bd5e9f54d55fbc84688d8abf5ef3907f2bb9"
+"locales/en.json" = "0cde6e4bdcb29324591537d5ad324e5c60449b8ba2db0cbf35083f50eec24db3"
+"locales/es.json" = "873a4031d23ea0f684702563eed7e500662afcaf6c70c7341c012e4850ee4545"
+"locales/it.json" = "66e42d22be19f7800056e46263a688860ce50befbe3946bde77b8363eab97134"
 "templates/config/config_lists.html" = "847a3bf620175fbb06d66b0aec18388f950f28dbb69768e4ed6034aa0640a778"

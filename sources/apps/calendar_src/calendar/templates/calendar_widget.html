@@ -35,23 +35,29 @@
 </style>
 
 <div class="sidebar-card" id="calendar-widget" style="padding:10px 12px; display:flex; flex-direction:column;">
-    <div class="sidebar-card-title" style="cursor:pointer; display:flex; align-items:center; gap:6px; margin-bottom:0; padding:0;" onclick="calendarWidget.toggleBody()">
+    <div class="sidebar-card-title"
+         style="cursor:{{ 'default' if in_control_room else 'pointer' }}; display:flex; align-items:center; justify-content:{{ 'flex-end' if in_control_room else 'flex-start' }}; gap:6px; margin-bottom:{{ '4px' if in_control_room else '0' }}; padding:0;"
+         {% if not in_control_room %}onclick="calendarWidget.toggleBody()"{% endif %}>
+        {% if not in_control_room %}
         <span class="ql-icon"><i class="fas fa-calendar-alt"></i></span>
-        <span class="ql-title">CALENDAR</span>
-        
+        <span class="ql-title">{{ t('ext_calendar_title') }}</span>
+        {% endif %}
+
         <!-- Navigation Arrows -->
         <span style="margin-left:auto; display:flex; gap:12px; align-items:center; opacity:0.8;">
             <span onclick="event.stopPropagation(); calendarWidget.prev()" style="cursor:pointer; padding:2px; font-size:12px;" title="Previous Week"><i class="fas fa-chevron-left"></i></span>
             <span onclick="event.stopPropagation(); calendarWidget.next()" style="cursor:pointer; padding:2px; font-size:12px;" title="Next Week"><i class="fas fa-chevron-right"></i></span>
         </span>
 
-        <span onclick="event.stopPropagation(); window.hecosOpenConfig('#calendar')" 
-              style="margin-left:12px; cursor:pointer; font-size:12px; opacity:0.6; padding-right:4px;" 
+        <span onclick="event.stopPropagation(); window.hecosOpenConfig('#calendar')"
+              style="margin-left:12px; cursor:pointer; font-size:12px; opacity:0.6; padding-right:4px;"
               title="Configure Calendar"><i class="fas fa-cog"></i></span>
+        {% if not in_control_room %}
         <span class="ql-chevron" id="calendar-widget-toggle"><i class="fas fa-chevron-down"></i></span>
+        {% endif %}
     </div>
 
-    <div id="calendar-widget-body" class="ql-body" style="margin-top:10px;">
+    <div id="calendar-widget-body" class="ql-body" style="margin-top:{{ '4px' if in_control_room else '10px' }};{{ ' display:block !important;' if in_control_room else '' }}">
         <div id="sidebar-fullcalendar" style="border:1px solid rgba(255,255,255,0.05); border-radius:8px; overflow:hidden;"></div>
     </div>
 </div>

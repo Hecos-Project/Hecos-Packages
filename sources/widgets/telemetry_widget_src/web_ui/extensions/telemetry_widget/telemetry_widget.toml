@@ -1,0 +1,4 @@
+[telemetry_widget]
+track_cpu = true
+track_ram = true
+track_vram = true

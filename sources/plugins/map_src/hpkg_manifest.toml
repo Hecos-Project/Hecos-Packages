@@ -1,7 +1,7 @@
 id = "map"
 manifest_version = "1"
 name = "Simple Maps"
-version = "1.0.1"
+version = "1.0.2"
 author = "Antonio Meloni"
 license = "GPL-3.0"
 description = "Simple Map Module based on Leaflet and Nominatim."
@@ -24,7 +24,7 @@ is_class_based = true
 widgets = [
     { id = "map_widget", extension_path = "map_widget/" },
 ]
-signature = "bmbGZPPIiNBkBHmmuRDTV9OxJQzjRy5sEZ5vqsjVDCvtL7f/M6b+STPifCyoMMuWw6KKeJ4KkFZx42q3/ehzCQ=="
+signature = "BuiijNSWNcKadxEoQHsnWzimJNy6tQUjw2KUZ9NGuZ++dTECTGUf9d4HCWOvjV7MFM9toS28wOwnYCs7+O8zBw=="
 
 [commands]
 get_home_location = "Get the lat/lon coordinates of the user's home location"
@@ -77,9 +77,15 @@ notes = "Uses Leaflet.js for map rendering and OpenStreetMap Nominatim for free 
 "preview.png" = "2852089317c2a46e1ad673efb52f98a83ae0c0f40362fbe956f8b09c4415a350"
 "README.md" = "b90a3d8227ef0d3f691c51ff6e8dcf0e9875e4afbf9e72691d03b4240975567e"
 "__init__.py" = "97c09d77fc4be9376eb6389cc4df25e2e500c2a961575f5a9f78424a4a16e584"
-"map_widget/main.py" = "d70ef85ef809d3ca4e6ca5ff37dbe29590d66d9f8625e9176033e9a31e464561"
-"map_widget/manifest.json" = "2ab6975307d8dddbf6f4d531f9d3e835c304bba9d449e9b6c8fce519b3ffdc52"
+"locales/en.json" = "279d56a5c522ba131c091359ab7a278afb90a9de9c82dbe410f382d975b61426"
+"locales/es.json" = "33cc01f2d39ae06f20351adc89d426d601379fff6d9adaed9884255190d6a0dc"
+"locales/it.json" = "a52a836f3c39cd2fbe2cf3776245ae4b4006351d872518ba152111439087b6f5"
+"map_widget/main.py" = "af838091ca20ed1f98000c97ea605fc0df270e7d563c9f1dd6325d75779a7b54"
+"map_widget/manifest.json" = "37cdd065906419ac1fb54729c0851f371475258103782ba5a027e5eb1b5097a1"
 "map_widget/__init__.py" = "c81f1f000e789adb6d962ab5d43c5dc5e7db66d1788f21c27047570ccfd2fe7a"
+"map_widget/locales/en.json" = "279d56a5c522ba131c091359ab7a278afb90a9de9c82dbe410f382d975b61426"
+"map_widget/locales/es.json" = "33cc01f2d39ae06f20351adc89d426d601379fff6d9adaed9884255190d6a0dc"
+"map_widget/locales/it.json" = "a52a836f3c39cd2fbe2cf3776245ae4b4006351d872518ba152111439087b6f5"
 "map_widget/static/css/map_widget.css" = "20782d14a1240eb83f9b632217e11f378da17c218f8ffeb43289e98b228300f3"
 "map_widget/static/js/map_widget.js" = "31962f1ee11c73a30e293040c3cc5a26e96b893b9f269eb6e68a0bfbec14019b"
-"map_widget/templates/map_widget_widget.html" = "cc87995c62a96f756b0967e80615d7639d330d4957ab071bb84d81a983e6f6f9"
+"map_widget/templates/map_widget_widget.html" = "0587f813c1277f46bfa05f6aee76200d7bc6c775936873b50d6881085d71b99f"

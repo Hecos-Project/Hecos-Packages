@@ -1,9 +1,10 @@
 {
     "extension_id": "voice_visualizer",
     "parent_plugin": "WEB_UI",
-    "display_name": "Voice Visualizer",
+    "display_name": "ext_voice_visualizer_title",
+    "icon": "fas fa-wave-square",
     "version": "1.0.0",
-    "description": "Retro-80s voice animation. Shows KITT-style scanner or a pixelated talking mouth when Hecos speaks.",
+    "description": "ext_voice_visualizer_desc",
     "sidebar_widget": true,
     "eager_load": true,
     "visible": true,

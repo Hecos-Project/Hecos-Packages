@@ -26,12 +26,12 @@ screenshots = []
 tag = "REMINDER"
 target_dir = "hpm"
 type = "app"
-version = "1.0.5"
+version = "1.0.6"
 widgets = [
     { extension_path = "reminder/", id = "reminder" },
 ]
 update_date = "2026-12-05T09:48:26Z"
-signature = "xTcv2nadfG6/vEwQ6ij4J5pOMKRZkWo5/cuJc2QAGYzfaJ5RK6CoV2IraDAOdhhLVwJInAx/8zALoN/NeXQ0Bg=="
+signature = "yGHsOoFrm+RcL8HxTnxBqf6dM4P2grff5VJKc29pQWPAu3zRDr50OtsTrFa3cKCInohQ6wNHdCU2oWqQ4LnZDw=="
 
 [backup]
 backup_endpoint = "/api/reminders/backup"
@@ -286,9 +286,12 @@ instructions = "REMINDER RULES: When the user asks to set, list, snooze, or canc
 "locales/es.json" = "fc156a5e3850fe0000ce707ca7d542c0bface0faa5fe5e8522a86573acaf7b46"
 "locales/it.json" = "4f50459786fea3bcb572095835af3536b32649a28e54ed333d419b813395a776"
 "reminder/main.py" = "d9742603637b7d865b5514da6cf978edcce7723cc4435f1f7963067dd2ebe4df"
-"reminder/manifest.json" = "39653a0743f857b2a733824a0b45f39cef661cc23ad81adeb39d11ae06079675"
+"reminder/manifest.json" = "58908b556f29965d73280b1fd6d0634d72e87c6677dfe01855a5a987d3ebcbb5"
 "reminder/__init__.py" = "c808cedf3a3c00163514b02346d492fcc649f9950e9ebff1dfa2f01021acae51"
-"reminder/templates/reminder_widget.html" = "e139727b51a9489092f4a03b6896b4037a9389c2faea0d56849e27814ba76f23"
+"reminder/locales/en.json" = "86e87b7bdf0a70a2be8942e3a424bc4719e1f5c447730e684918acf46a8132f6"
+"reminder/locales/es.json" = "fc156a5e3850fe0000ce707ca7d542c0bface0faa5fe5e8522a86573acaf7b46"
+"reminder/locales/it.json" = "4f50459786fea3bcb572095835af3536b32649a28e54ed333d419b813395a776"
+"reminder/templates/reminder_widget.html" = "ac290b4bf39dcd77316faf85029aa485895024a21c3274291e03554f385add90"
 "reminder_config/config_manager.py" = "172c56490ecf0afa80038f09aa8b22165ef8edb141736d27f42d86bcd4badb23"
 "reminder_config/reminder.toml" = "a05b8018312daffd9d9231eb6ba40a359cc589d04a54cefd82936d45ed23f44e"
 "reminder_config/__init__.py" = "2f59ef07028edb835724001e18dc4ae44a7b5ed75b1cd24ba0ca6876c4b3e5bc"

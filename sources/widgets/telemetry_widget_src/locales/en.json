@@ -1,0 +1,6 @@
+{
+  "ext_telemetry_title": "System Telemetry",
+  "ext_telemetry_desc": "System hardware metrics, audio toggles, and model context status overview.",
+  "ext_telemetry_hw_title": "Hardware Monitoring",
+  "webui_telemetry_warning": "WARNING: Enabling real-time hardware monitoring may cause instability or performance drops on low-resource systems."
+}

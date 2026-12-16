@@ -1,17 +1,21 @@
 <div class="sidebar-card" id="swf-widget">
 
-    <div class="sidebar-card-title swf-header" onclick="simpleWebcamFeed.toggleBody()">
+    <div class="sidebar-card-title swf-header" {% if not in_control_room %}onclick="simpleWebcamFeed.toggleBody()"{% endif %}>
+        {% if not in_control_room %}
         <span class="ql-icon"><i class="fas fa-video"></i></span>
-        <span class="ql-title">Simple Webcam</span>
+        <span class="ql-title">{{ t('ext_simple_webcam_title') }}</span>
+        {% endif %}
         <span class="swf-live-tag" id="swf-live-tag">
             <span class="swf-live-dot"></span> LIVE
         </span>
         <span class="swf-cog" onclick="event.stopPropagation(); simpleWebcamFeed.toggleSettings()" title="Webcam Settings">
             <i class="fas fa-cog"></i>
         </span>
+        {% if not in_control_room %}
         <span class="ql-chevron swf-chevron" id="swf-chevron">
             <i class="fas fa-chevron-down"></i>
         </span>
+        {% endif %}
     </div>
 
     <div id="swf-body" class="ql-body">

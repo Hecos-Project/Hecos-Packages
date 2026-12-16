@@ -1,14 +1,24 @@
 {
     "extension_id": "telemetry_widget",
     "parent_plugin": "WEB_UI",
-    "display_name": "WebUI Telemetry Dashboard",
+    "display_name": "ext_telemetry_title",
+    "icon": "fas fa-tachometer-alt",
     "version": "1.3.2",
-    "description": "System hardware metrics, audio toggles, and model context status overview.",
+    "description": "ext_telemetry_desc",
     "sidebar_widget": true,
     "eager_load": true,
     "visible": true,
     "room_visible": true,
     "room_span": 2,
     "room_height": 320,
+    "config_api": "/api/telemetry_widget/config",
+    "config_section_title": "ext_telemetry_hw_title",
+    "config_section_icon": "fas fa-microchip",
+    "config_switches": [
+        { "key": "track_cpu", "label": "CPU" },
+        { "key": "track_ram", "label": "RAM" },
+        { "key": "track_vram", "label": "VRAM" }
+    ],
+    "config_warning": "webui_telemetry_warning",
     "config_schema": {}
 }

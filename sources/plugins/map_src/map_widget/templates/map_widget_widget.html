@@ -5,10 +5,14 @@
 
     <!-- Header / Title Row -->
     <div class="sidebar-card-title m-0 p-0"
-         style="cursor:pointer; display:flex; align-items:center; gap:6px; z-index:2; position:relative;"
-         onclick="mapWidget.toggleBody()"
-         title="Click to expand/collapse">
-        <i class="fas fa-map-marked-alt"></i> Simple Maps
+         style="cursor:{{ 'default' if in_control_room else 'pointer' }}; display:flex; align-items:center; gap:6px; z-index:2; position:relative;"
+         {% if not in_control_room %}onclick="mapWidget.toggleBody()" title="Click to expand/collapse"{% endif %}>
+        {% if not in_control_room %}
+        <span class="mw-title-wrap" style="display:inline-flex; align-items:center; gap:6px;">
+            <span class="ql-icon"><i class="fas fa-map-marked-alt"></i></span>
+            <span class="ql-title">{{ t('ext_map_widget_title') }}</span>
+        </span>
+        {% endif %}
         <span id="mw-location"
               style="flex:1; text-align:center; font-size:10px; color:var(--muted); text-transform:none; padding:0 5px;
                      white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"

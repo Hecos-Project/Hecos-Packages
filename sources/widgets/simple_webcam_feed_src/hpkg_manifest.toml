@@ -1,7 +1,7 @@
 id = "simple_webcam_feed"
 manifest_version = "1"
 name = "Simple Webcam Feed"
-version = "1.0.0"
+version = "1.0.2"
 hecos_min_version = "0.35.0"
 type = "widget"
 lazy_load = true
@@ -22,7 +22,7 @@ keywords = [
 widgets = [
     { id = "simple_webcam_feed", extension_path = "web_ui/extensions/simple_webcam_feed" },
 ]
-signature = "h6xePm9YqGgr7mHTNhjBkepApL35eEiFae6BKlE5OeS4G0ojOg8nzZhPWoz7tU/36iy77lLecxz69tjkLYiyCw=="
+signature = "zwIK9qEm7FvTL28PcD+VUxEVIIIvNlIZHM/m4vYgSC9P+t8h2+o57ru0aTjJ7NvjD5P1xIwhv0jMdmb4UdlRCQ=="
 
 [capabilities]
 llm_tools = []
@@ -37,10 +37,15 @@ notes = "Pure lightweight WebRTC mirror widget. No backend Vision Core loops, no
 [file_hashes]
 "preview.png" = "f1e51c45fc3b21139231091729bf6c6805f5578b81f06972cdbe32f6c762f9b0"
 "README.md" = "8c9bdfd53e7c9f15487dea0854a85a653c06845c41b7663bc41e6a25102dff35"
-"locales/en.json" = "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+"locales/en.json" = "d137b378234cad3d56f366c67e65559165f5d81d1a55e3e83577cadb55042f81"
+"locales/es.json" = "0793387a8f7c42359ff3c2e62f0d442c975b601357ed724a7260d57a0e402719"
+"locales/it.json" = "d71e9c939c25824fb08a3366f5f7fbf3e9bf860ca08aef34e360a6f6490535c2"
 "web_ui/extensions/simple_webcam_feed/main.py" = "00ed9bd69f812383a8f6b5933dc3a41d3130f3aebebd6f88239a8a3f8d9cef09"
-"web_ui/extensions/simple_webcam_feed/manifest.json" = "61e24fc6df333f3ede1c1a308b3af46cb15ae0a5c78ba3584ace14cd88a60a4d"
+"web_ui/extensions/simple_webcam_feed/manifest.json" = "1bd0ca4b3e8fa40c9a806c6ce9fd064bf22481f4f7662ac8da68dbdaaf6c7aa5"
 "web_ui/extensions/simple_webcam_feed/__init__.py" = "8e98bf6f3951d62d9031e37e36fc1a1541867f67cbc5dd96556d4bf47f4a2352"
-"web_ui/extensions/simple_webcam_feed/static/simple_webcam_feed.css" = "acd41dad803e017dd5f3e6045f2c26f9767fdb9cc5a4ec3f5e3fa452d0a6a35d"
+"web_ui/extensions/simple_webcam_feed/locales/en.json" = "d137b378234cad3d56f366c67e65559165f5d81d1a55e3e83577cadb55042f81"
+"web_ui/extensions/simple_webcam_feed/locales/es.json" = "0793387a8f7c42359ff3c2e62f0d442c975b601357ed724a7260d57a0e402719"
+"web_ui/extensions/simple_webcam_feed/locales/it.json" = "d71e9c939c25824fb08a3366f5f7fbf3e9bf860ca08aef34e360a6f6490535c2"
+"web_ui/extensions/simple_webcam_feed/static/simple_webcam_feed.css" = "5e4b552e28d8897847b766ed667355bf82fbb93c60ad2ee90454275f15003a4a"
 "web_ui/extensions/simple_webcam_feed/static/simple_webcam_feed.js" = "411aee981763d1e7bbc9966e4e785e16b6d0eb3b454fb4edee42019ee2bdc422"
-"web_ui/extensions/simple_webcam_feed/templates/simple_webcam_feed_widget.html" = "a0bb15f9683f011afa56e364691da9bfb685333dfc8e69e751e2c85e2c013695"
+"web_ui/extensions/simple_webcam_feed/templates/simple_webcam_feed_widget.html" = "0e8b147a21aca931320edc26334b9b81cc4d96ebbfa7b35ca029ed3358b16366"

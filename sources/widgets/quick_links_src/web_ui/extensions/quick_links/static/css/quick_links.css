@@ -44,6 +44,9 @@
 /* ── Body ── */
 .ql-body { padding: 4px 8px 8px; }
 
+html.hecos-control-room #quick-links-panel .sidebar-card-title { display: none !important; }
+html.hecos-control-room #quick-links-panel #ql-body { display: block !important; margin-top: 0 !important; padding-top: 0; }
+
 /* ── Link List ── */
 .ql-list {
   list-style: none;

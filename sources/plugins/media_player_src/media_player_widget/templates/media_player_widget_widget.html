@@ -29,18 +29,22 @@
 
   <!-- ── Header (collapsible) ─────────────────────────────────── -->
   <div class="sidebar-card-title"
-       style="cursor:pointer; display:flex; align-items:center; gap:6px; margin-bottom:0; padding:0;"
-       onclick="mpWidgetToggle()" title="Click to collapse/expand">
-    <span id="mp-widget-led" style="font-size:10px; color:var(--muted);"><i class="fas fa-music"></i></span>
-    <span>MEDIA PLAYER</span>
-    <span onclick="event.stopPropagation(); window.hecosOpenConfig('#media')" 
-          style="margin-left:auto; cursor:pointer; font-size:12px; opacity:0.6; padding-right:4px;" 
+       style="cursor:{{ 'default' if in_control_room else 'pointer' }}; display:flex; align-items:center; justify-content:{{ 'flex-end' if in_control_room else 'flex-start' }}; gap:6px; margin-bottom:{{ '4px' if in_control_room else '0' }}; padding:0;"
+       {% if not in_control_room %}onclick="mpWidgetToggle()" title="Click to collapse/expand"{% endif %}>
+    <span id="mp-widget-led" style="font-size:10px; color:var(--muted);{{ ' display:none;' if in_control_room else '' }}"><i class="fas fa-music"></i></span>
+    {% if not in_control_room %}
+    <span class="ql-title">{{ t('ext_media_player_title') }}</span>
+    {% endif %}
+    <span onclick="event.stopPropagation(); window.hecosOpenConfig('#media')"
+          style="margin-left:auto; cursor:pointer; font-size:12px; opacity:0.6; padding-right:4px;"
           title="Configure Media Player"><i class="fas fa-cog"></i></span>
+    {% if not in_control_room %}
     <span id="mp-widget-chevron" style="font-size:10px; color:var(--muted); transition: transform 0.3s;"><i class="fas fa-chevron-down"></i></span>
+    {% endif %}
   </div>
 
   <!-- ── Body ───────────────────────────────────────────────────── -->
-  <div id="mp-widget-body" style="margin-top:10px;">
+  <div id="mp-widget-body" style="margin-top:{{ '4px' if in_control_room else '10px' }};{{ ' display:block !important;' if in_control_room else '' }}">
 
     <!-- Playlist Selector -->
     <div style="margin-bottom:8px;">

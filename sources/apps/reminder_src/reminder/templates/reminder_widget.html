@@ -1,14 +1,20 @@
 <div class="sidebar-card" id="reminder-widget" style="padding:10px 12px;">
-    <div class="sidebar-card-title" style="cursor:pointer; display:flex; align-items:center; gap:6px; margin-bottom:0; padding:0;" onclick="reminderWidget.toggleBody()">
+    <div class="sidebar-card-title"
+         style="cursor:{{ 'default' if in_control_room else 'pointer' }}; display:flex; align-items:center; justify-content:{{ 'flex-end' if in_control_room else 'flex-start' }}; gap:6px; margin-bottom:{{ '4px' if in_control_room else '0' }}; padding:0;"
+         {% if not in_control_room %}onclick="reminderWidget.toggleBody()"{% endif %}>
+        {% if not in_control_room %}
         <span class="ql-icon"><i class="fas fa-bell"></i></span>
         <span class="ql-title">{{ t('ext_reminder_title') }}</span>
-        <span onclick="event.stopPropagation(); window.hecosOpenConfig('#reminder')" 
-              style="margin-left:auto; cursor:pointer; font-size:12px; opacity:0.6; padding-right:4px;" 
+        {% endif %}
+        <span onclick="event.stopPropagation(); window.hecosOpenConfig('#reminder')"
+              style="margin-left:auto; cursor:pointer; font-size:12px; opacity:0.6; padding-right:4px;"
               title="Configure Reminder"><i class="fas fa-cog"></i></span>
+        {% if not in_control_room %}
         <span class="ql-chevron" id="reminder-widget-toggle"><i class="fas fa-chevron-down"></i></span>
+        {% endif %}
     </div>
-    
-    <div id="reminder-widget-body" class="ql-body" style="margin-top:8px;">
+
+    <div id="reminder-widget-body" class="ql-body" style="margin-top:{{ '4px' if in_control_room else '8px' }};{{ ' display:block !important;' if in_control_room else '' }}">
         {# ── Upcoming & last 3 expired list (compact 2-row items) ── #}
         <div id="reminder-list" class="rem-list">
           <span style="color:var(--muted);font-size:0.8em;padding-left:12px;">{{ t('webui_chat_loading') }}</span>
@@ -441,9 +447,8 @@ window.reminderWidget = (function() {
     }
   }
 
-  // Auto-refresh every 60 seconds (clear prior timer if widget HTML is re-mounted)
-  if (window._remPollTimer) clearInterval(window._remPollTimer);
-  window._remPollTimer = setInterval(refresh, 60000);
+  // Auto-refresh every 60 seconds
+  setInterval(refresh, 60000);
   
   // Initial load
   if (document.readyState === 'loading') {
