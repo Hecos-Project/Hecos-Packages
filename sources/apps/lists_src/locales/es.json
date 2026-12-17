@@ -59,5 +59,13 @@
   "lists_ai_saved": "✅ Ajustes IA de Listas guardados y sincronizados.",
   "lists_ai_save_err": "⚠️ Error al guardar los ajustes IA de Listas.",
   "hub_mod_lists": "Gestor de Listas",
-  "ext_lists_widget_desc": "Widget operativo rápido para gestionar listas, tareas y etiquetas."
+  "ext_lists_widget_desc": "Widget operativo rápido para gestionar listas, tareas y etiquetas.",
+  "lists_empty_nav": "Sin listas",
+  "lists_empty_all": "Lista vacía",
+  "lists_empty_pending": "Nada pendiente",
+  "lists_empty_done": "Sin completados",
+  "lists_no_labels": "Sin etiquetas guardadas",
+  "lists_add_to_ph": "Añadir elemento a",
+  "lists_select_list_first": "Selecciona o crea una lista primero...",
+  "lists_labels_resize_tip": "Arrastra para redimensionar etiquetas · Doble clic para restablecer"
 }

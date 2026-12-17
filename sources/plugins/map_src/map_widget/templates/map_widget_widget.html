@@ -1,64 +1,292 @@
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-<link rel="stylesheet" href="/ext/map_widget/static/css/map_widget.css?v={{ version }}">
+{%- macro _mw_tr(key, fallback) -%}{%- set _v = t(key) if t is defined else key -%}{{ fallback if (not _v or _v == key) else _v }}{%- endmacro -%}
+<link rel="stylesheet" href="/ext/map_widget/static/vendor/maplibre-gl.css?v={{ version }}&m=143" />
+<link rel="stylesheet" href="/ext/map_widget/static/vendor/leaflet.css?v={{ version }}&m=143" />
+<link rel="stylesheet" href="/ext/map_widget/static/css/map_widget.css?v={{ version }}&m=143">
+<link rel="stylesheet" href="/ext/map_widget/static/css/map_widget_features.css?v={{ version }}&m=143">
 
 <div class="sidebar-card map-widget-card" id="map-widget" style="padding:10px 12px; position:relative; overflow:hidden; display:flex; flex-direction:column; height:100%;">
 
     <!-- Header / Title Row -->
-    <div class="sidebar-card-title m-0 p-0"
-         style="cursor:{{ 'default' if in_control_room else 'pointer' }}; display:flex; align-items:center; gap:6px; z-index:2; position:relative;"
-         {% if not in_control_room %}onclick="mapWidget.toggleBody()" title="Click to expand/collapse"{% endif %}>
+    <div class="sidebar-card-title m-0 p-0 mw-header-row"
+         style="cursor:{{ 'default' if in_control_room else 'pointer' }};"
+         {% if not in_control_room %}onclick="window.mapWidget && window.mapWidget.toggleBody()" title="Click to expand/collapse"{% endif %}>
         {% if not in_control_room %}
-        <span class="mw-title-wrap" style="display:inline-flex; align-items:center; gap:6px;">
+        <span class="mw-title-wrap">
             <span class="ql-icon"><i class="fas fa-map-marked-alt"></i></span>
-            <span class="ql-title">{{ t('ext_map_widget_title') }}</span>
+            <span class="ql-title">{{ _mw_tr('ext_map_widget_title', 'GPS Map') }}</span>
         </span>
         {% endif %}
-        <span id="mw-location"
-              style="flex:1; text-align:center; font-size:10px; color:var(--muted); text-transform:none; padding:0 5px;
-                     white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"
-              title="Current Position">Loading...</span>
-        
-        <!-- Source Selector Dropdown -->
-        <select id="mw-source-selector" 
-                onclick="event.stopPropagation()" 
-                onchange="mapWidget.changeSource(this.value)"
-                style="font-size:10px; padding:2px 4px; background:var(--bg-card); color:var(--text); border:1px solid var(--border); border-radius:4px; outline:none; cursor:pointer;">
-            <option value="profile">User Profile</option>
-            <option value="gps">GPS Sensor</option>
-            <option value="ip">Network (IP)</option>
-            <option value="manual">Manual Address</option>
-        </select>
+        <span id="mw-location" class="mw-location-label" title="Current Position">Loading...</span>
+
+        <div class="mw-header-actions" onclick="event.stopPropagation()">
+            <select id="mw-source-selector"
+                    onchange="window.mapWidget && window.mapWidget.changeSource(this.value)"
+                    aria-label="Location Source">
+                <option value="profile">{{ _mw_tr('ext_map_src_profile', 'User Profile') }}</option>
+                <option value="gps">{{ _mw_tr('ext_map_src_gps', 'GPS Sensor') }}</option>
+                <option value="ip">{{ _mw_tr('ext_map_src_ip', 'Network (IP)') }}</option>
+                <option value="manual">{{ _mw_tr('ext_map_src_manual', 'Manual / Coords') }}</option>
+            </select>
+            <button type="button" id="mw-pin-btn" class="mw-icon-btn"
+                    onclick="window.mapWidgetPins && window.mapWidgetPins.togglePinPopover()"
+                    title="{{ _mw_tr('ext_map_pin_btn', 'Save / view pinned places') }}" aria-label="Pins">
+                <i class="fas fa-thumbtack"></i>
+            </button>
+            <button type="button" id="mw-route-btn" class="mw-icon-btn"
+                    onclick="window.mapWidgetRoute && window.mapWidgetRoute.toggleRouteBar()"
+                    title="{{ _mw_tr('ext_map_route_btn', 'Destination & distance') }}" aria-label="Route">
+                <i class="fas fa-route"></i>
+            </button>
+            <button type="button" id="mw-refresh-btn" class="mw-icon-btn"
+                    onclick="window.mapWidget && window.mapWidget.refresh()"
+                    title="{{ _mw_tr('ext_map_refresh', 'Refresh location') }}" aria-label="Refresh">
+                <i class="fas fa-sync-alt"></i>
+            </button>
+            <button type="button" id="mw-center-btn" class="mw-icon-btn"
+                    onclick="window.mapWidget && window.mapWidget.recenter()"
+                    title="{{ _mw_tr('ext_map_recenter', 'Re-center map') }}" aria-label="Re-center">
+                <i class="fas fa-crosshairs"></i>
+            </button>
+            <button type="button" id="mw-settings-btn" class="mw-icon-btn"
+                    onclick="window.mapWidget && window.mapWidget.toggleSettings()"
+                    title="{{ _mw_tr('ext_map_settings_title', 'Map Settings') }}" aria-label="Settings" aria-expanded="false">
+                <i class="fas fa-cog"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Gear Settings Drawer -->
+    <div id="mw-settings-panel" class="mw-settings-panel" style="display:none;" onclick="event.stopPropagation()">
+        <div class="mw-settings-head">
+            <span><i class="fas fa-cog"></i> {{ _mw_tr('ext_map_settings_title', 'Map Settings') }}</span>
+            <button type="button" class="mw-icon-btn" onclick="window.mapWidget && window.mapWidget.toggleSettings(false)" aria-label="Close">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="mw-settings-grid">
+            <label class="mw-check mw-field-full mw-online-toggle-box">
+                <input type="checkbox" id="mw-set-online" onchange="window.mapWidget && window.mapWidget._onOnlineToggleInput(this.checked)">
+                <span>{{ _mw_tr('ext_map_enable_online', 'Enable online services (OpenFreeMap 3D, Satellite, Geocoding, IP)') }}</span>
+            </label>
+            <div id="mw-online-hint" class="mw-hint mw-field-full">
+                {{ _mw_tr('ext_map_online_hint', 'Local mode active by default: zero external calls.') }}
+            </div>
+            <label class="mw-field">
+                <span>{{ _mw_tr('ext_map_default_source', 'Default Source') }}</span>
+                <select id="mw-set-source" class="mw-input">
+                    <option value="profile">{{ _mw_tr('ext_map_src_profile', 'User Profile') }}</option>
+                    <option value="gps">{{ _mw_tr('ext_map_src_gps', 'GPS Sensor') }}</option>
+                    <option value="ip">{{ _mw_tr('ext_map_src_ip', 'Network (IP)') }}</option>
+                    <option value="manual">{{ _mw_tr('ext_map_src_manual', 'Manual / Coords') }}</option>
+                </select>
+            </label>
+            <label class="mw-field">
+                <span>{{ _mw_tr('ext_map_tile_style', 'Map Theme') }}</span>
+                <select id="mw-set-tile" class="mw-input" onchange="window.mapWidget && window.mapWidget._onStyleSelectInput(this.value)">
+                    <option value="local">Local Vector (Offline)</option>
+                    <option value="vector_dark">Vector Dark 3D (Online)</option>
+                    <option value="vector_liberty">Vector Liberty (Online)</option>
+                    <option value="osm">OpenStreetMap (Online)</option>
+                    <option value="satellite">Satellite HD (Online)</option>
+                    <option value="topo">Topo (Online)</option>
+                </select>
+            </label>
+            <label class="mw-field mw-field-full">
+                <span class="mw-field-inline">
+                    <span>{{ _mw_tr('ext_map_zoom_level', 'Default Zoom') }}</span>
+                    <strong id="mw-set-zoom-val">13</strong>
+                </span>
+                <input type="range" id="mw-set-zoom" min="2" max="18" step="1" value="13"
+                       oninput="document.getElementById('mw-set-zoom-val').textContent = this.value">
+            </label>
+            <label class="mw-field mw-field-full">
+                <span>{{ _mw_tr('ext_map_custom_home', 'Custom Home Override') }}</span>
+                <input type="text" id="mw-set-custom-address" class="mw-input"
+                       placeholder="{{ _mw_tr('ext_map_custom_home_ph', 'City, street or lat, lon...') }}">
+            </label>
+            <label class="mw-check mw-field-full">
+                <input type="checkbox" id="mw-set-autofallback" checked>
+                <span>{{ _mw_tr('ext_map_auto_fallback', 'GPS auto-fallback (IP / Home if browser blocks GPS)') }}</span>
+            </label>
+            <label class="mw-check mw-field-full">
+                <input type="checkbox" id="mw-set-show-coords" checked>
+                <span>{{ _mw_tr('ext_map_show_coords', 'Show coordinates bar') }}</span>
+            </label>
+            <label class="mw-check mw-field-full">
+                <input type="checkbox" id="mw-set-tech-hud" checked>
+                <span>{{ _mw_tr('ext_map_show_tech_hud', 'Show technical HUD (DMS, zoom, cache coverage)') }}</span>
+            </label>
+
+            <!-- Offline Regional Map Downloader -->
+            <div class="mw-offline-box mw-field-full">
+                <div class="mw-offline-head">
+                    <span><i class="fas fa-download"></i> {{ _mw_tr('ext_map_offline_packs', 'Offline Maps (Streets Cache)') }}</span>
+                    <span id="mw-offline-cache-info" class="mw-cache-pill">0 MB</span>
+                </div>
+                <div class="mw-offline-controls">
+                    <select id="mw-offline-region" class="mw-input" aria-label="Offline Region"></select>
+                    <select id="mw-offline-provider" class="mw-input" style="max-width:132px;" aria-label="Offline Layer"
+                            onchange="window.mapWidgetOffline && window.mapWidgetOffline.onProviderChange(this.value)">
+                        <option value="esri_streets">Streets (ESRI)</option>
+                        <option value="osm">OpenStreetMap</option>
+                        <option value="esri_sat">Satellite HD</option>
+                    </select>
+                </div>
+                <div class="mw-offline-btns">
+                    <button type="button" id="mw-offline-dl-btn" class="mw-btn-primary mw-btn-xs"
+                            onclick="window.mapWidgetOffline && window.mapWidgetOffline.startDownload()">
+                        <i class="fas fa-cloud-download-alt"></i> {{ _mw_tr('ext_map_offline_download', 'Download Region') }}
+                    </button>
+                    <button type="button" id="mw-offline-cancel-btn" class="mw-fallback-btn" style="display:none;"
+                            onclick="window.mapWidgetOffline && window.mapWidgetOffline.cancelDownload()">
+                        <i class="fas fa-stop"></i>
+                    </button>
+                    <button type="button" id="mw-offline-clear-btn" class="mw-fallback-btn"
+                            onclick="window.mapWidgetOffline && window.mapWidgetOffline.clearCache()"
+                            title="{{ _mw_tr('ext_map_offline_clear', 'Clear offline map cache') }}">
+                        <i class="fas fa-trash-alt"></i>
+                    </button>
+                </div>
+                <div id="mw-offline-progress-wrap" class="mw-offline-progress-wrap" style="display:none;">
+                    <div class="mw-offline-bar"><div id="mw-offline-bar-fill" style="width:0%;"></div></div>
+                    <div id="mw-offline-progress-text" class="mw-hint"></div>
+                </div>
+            </div>
+        </div>
+        <div class="mw-settings-actions">
+            <button type="button" id="mw-set-save-btn" class="mw-btn-primary" onclick="window.mapWidget && window.mapWidget.saveSettingsFromUI()">
+                <i class="fas fa-check"></i> {{ _mw_tr('ext_map_save', 'Save Settings') }}
+            </button>
+        </div>
     </div>
 
     <!-- Body -->
-    <div class="mw-body" id="mw-body" style="z-index:2; position:relative; margin-top:10px;">
-    
-        <!-- Manual Address Input (Hidden by default) -->
-        <div id="mw-manual-input-container" style="display:none; margin-bottom:10px; gap:5px; align-items:center;" onclick="event.stopPropagation()">
-            <input type="text" id="mw-manual-address" placeholder="e.g. Colosseum, Rome or 10 Downing St, London" 
-                   onkeydown="if(event.key === 'Enter') mapWidget.fetchManualLocation()"
-                   style="flex:1; font-size:11px; padding:4px 6px; background:var(--bg-input); color:var(--text); border:1px solid var(--border); border-radius:4px; outline:none; width:100%;">
-            <button onclick="mapWidget.fetchManualLocation()" style="font-size:11px; padding:4px 8px; background:var(--accent); color:#fff; border:none; border-radius:4px; cursor:pointer;" title="Search">
+    <div class="mw-body" id="mw-body" style="z-index:2; position:relative; margin-top:8px;">
+
+        <!-- Manual Address / Coordinates Input (Hidden by default) -->
+        <div id="mw-manual-input-container" style="display:none; margin-bottom:8px; gap:5px; align-items:center;" onclick="event.stopPropagation()">
+            <input type="text" id="mw-manual-address" placeholder="e.g. Serdiana, Roma, Tokyo or 39.3786, 9.1558"
+                   onkeydown="if(event.key === 'Enter') window.mapWidget && window.mapWidget.fetchManualLocation(true)"
+                   style="flex:1; font-size:11px; padding:5px 8px; background:var(--bg3, #1c2033); color:var(--text); border:1px solid var(--border); border-radius:6px; outline:none; width:100%;">
+            <button type="button" id="mw-manual-search-btn" onclick="window.mapWidget && window.mapWidget.fetchManualLocation(true)"
+                    style="font-size:11px; padding:5px 10px; background:var(--accent); color:#fff; border:none; border-radius:6px; cursor:pointer;" title="Search">
                 <i class="fas fa-search"></i>
             </button>
         </div>
 
-        <!-- GPS Badge Row -->
-        <div class="mw-status-row" id="mw-status-row">
+        <!-- Save Pin Quick Popover -->
+        <div id="mw-pin-popover" class="mw-pin-popover" onclick="event.stopPropagation()">
+            <i class="fas fa-thumbtack" style="color:#f59e0b; font-size:11px;"></i>
+            <input type="text" id="mw-pin-name-input" class="mw-inline-input"
+                   placeholder="{{ _mw_tr('ext_map_pin_name_ph', 'Pin name (e.g. Home, Airport)...') }}"
+                   onkeydown="if(event.key === 'Enter') window.mapWidgetPins && window.mapWidgetPins.savePinFromPopover()">
+            <button type="button" id="mw-pin-save-btn" class="mw-btn-primary mw-btn-xs"
+                    onclick="window.mapWidgetPins && window.mapWidgetPins.savePinFromPopover()">
+                <i class="fas fa-check"></i>
+            </button>
+            <button type="button" class="mw-fallback-btn" onclick="window.mapWidgetPins && window.mapWidgetPins.closePinPopover()" aria-label="Close">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <!-- Saved Pins Strip -->
+        <div id="mw-pins-bar" class="mw-pins-bar" onclick="event.stopPropagation()">
+            <div id="mw-pins-scroll" class="mw-pins-scroll"></div>
+        </div>
+
+        <!-- Destination / Distance Input Bar (with Origin + Swap + Datalist) -->
+        <datalist id="mw-places-list">
+            <option value="Home"></option>
+            <option value="Current"></option>
+        </datalist>
+        <div id="mw-route-bar" class="mw-route-bar" onclick="event.stopPropagation()">
+            <input type="text" id="mw-route-origin" class="mw-inline-input" list="mw-places-list"
+                   placeholder="{{ _mw_tr('ext_map_origin_ph', 'Start (home, pin...)') }}"
+                   onkeydown="if(event.key === 'Enter') window.mapWidgetRoute && window.mapWidgetRoute.setDestinationFromInput()">
+            <button type="button" id="mw-route-swap-bar-btn" class="mw-fallback-btn"
+                    onclick="window.mapWidgetRoute && window.mapWidgetRoute.swapRoute()"
+                    title="{{ _mw_tr('ext_map_swap_route', 'Swap origin & destination') }}">
+                <i class="fas fa-exchange-alt"></i>
+            </button>
+            <input type="text" id="mw-route-input" class="mw-inline-input" list="mw-places-list"
+                   placeholder="{{ _mw_tr('ext_map_route_ph', 'Destination (city, home, pin...)') }}"
+                   onkeydown="if(event.key === 'Enter') window.mapWidgetRoute && window.mapWidgetRoute.setDestinationFromInput()">
+            <button type="button" id="mw-route-go-btn" class="mw-btn-primary mw-btn-xs"
+                    onclick="window.mapWidgetRoute && window.mapWidgetRoute.setDestinationFromInput()">
+                <i class="fas fa-location-arrow"></i>
+            </button>
+            <button type="button" id="mw-route-clear-btn" class="mw-fallback-btn"
+                    onclick="window.mapWidgetRoute && window.mapWidgetRoute.clearDestination()"
+                    title="{{ _mw_tr('ext_map_route_clear', 'Clear destination') }}">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <!-- Active Route Distance / Bearing HUD -->
+        <div id="mw-route-hud" class="mw-route-hud" onclick="event.stopPropagation()">
+            <div class="mw-route-hud-top">
+                <div id="mw-route-hud-text" class="mw-route-hud-text"></div>
+                <div class="mw-route-hud-actions">
+                    <button type="button" id="mw-route-swap-hud-btn" class="mw-pin-chip-act"
+                            onclick="window.mapWidgetRoute && window.mapWidgetRoute.swapRoute()"
+                            title="{{ _mw_tr('ext_map_swap_route', 'Swap origin & destination') }}">
+                        <i class="fas fa-exchange-alt"></i>
+                    </button>
+                    <button type="button" id="mw-route-topin-btn" class="mw-pin-chip-act"
+                            onclick="window.mapWidgetRoute && window.mapWidgetRoute.saveDestinationAsPin()"
+                            title="{{ _mw_tr('ext_map_save_as_pin', 'Save destination as Pin') }}">
+                        <i class="fas fa-thumbtack"></i>
+                    </button>
+                    <button type="button" id="mw-route-copy-btn" class="mw-pin-chip-act"
+                            onclick="window.mapWidgetRoute && window.mapWidgetRoute.copyRouteInfo(this)"
+                            title="{{ _mw_tr('ext_map_copy_info', 'Copy address & coordinates') }}">
+                        <i class="fas fa-copy"></i>
+                    </button>
+                    <button type="button" class="mw-pin-chip-act"
+                            onclick="window.mapWidgetRoute && window.mapWidgetRoute.clearDestination()"
+                            title="{{ _mw_tr('ext_map_route_clear', 'Clear destination') }}">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Status Badges + Quick Map Style Selector Row -->
+        <div class="mw-status-row" id="mw-status-row" onclick="event.stopPropagation()">
             <div class="mw-badge mw-badge-home" id="mw-badge-home" title="Home position from profile">
                 <i class="fas fa-home"></i> <span id="mw-home-label">Home</span>
             </div>
-            <div class="mw-badge mw-badge-live" id="mw-badge-live" title="Live GPS (Device)" style="display:none;">
-                <i class="fas fa-satellite-dish fa-pulse"></i> Live
+            <div class="mw-badge mw-badge-live" id="mw-badge-live" title="Active position" style="display:none;">
+                <i class="fas fa-satellite-dish"></i> <span id="mw-live-label">Live</span>
+            </div>
+            <div class="mw-badge mw-badge-fallback" id="mw-badge-fallback" title="Automatic fallback" style="display:none;">
+                <i class="fas fa-exchange-alt"></i> <span id="mw-fallback-label">Fallback</span>
             </div>
             <div class="mw-badge mw-badge-error" id="mw-badge-error" title="Error" style="display:none;">
                 <i class="fas fa-exclamation-triangle"></i> <span id="mw-error-text">Error</span>
             </div>
+            <select id="mw-style-selector"
+                    onchange="window.mapWidget && window.mapWidget.changeStyle(this.value)"
+                    title="{{ _mw_tr('ext_map_tile_style', 'Map Theme') }}"
+                    aria-label="Map Theme">
+                <option value="local">Local Vector (Offline)</option>
+                <option value="vector_dark">Vector Dark 3D (Online)</option>
+                <option value="vector_liberty">Vector Liberty (Online)</option>
+                <option value="osm">OpenStreetMap (Online)</option>
+                <option value="satellite">Satellite HD (Online)</option>
+                <option value="topo">OpenTopoMap (Online)</option>
+            </select>
+            <span id="mw-mode-chip" class="mw-mode-chip is-local" title="Map engine mode">Local</span>
+            <span id="mw-provider-chip" class="mw-provider-chip" style="display:none;"></span>
         </div>
 
-        <!-- Leaflet Map Container -->
+        <!-- Map Container -->
         <div id="mw-map-container" class="mw-map-container">
             <div id="mw-map"></div>
+            <div id="mw-download-banner" class="mw-download-banner" style="display:none;">
+                <i class="fas fa-spinner fa-spin"></i>
+                <span id="mw-download-text">Downloading map tiles…</span>
+            </div>
             <div id="mw-map-placeholder" class="mw-placeholder">
                 <i class="fas fa-spinner fa-spin"></i>
                 <span>Loading map...</span>
@@ -75,9 +303,21 @@
                 <i class="fas fa-arrows-alt-h"></i>
                 <span id="mw-lon">--</span>
             </div>
+            <button type="button" id="mw-copy-btn" class="mw-pin-chip-act"
+                    onclick="window.mapWidget && window.mapWidget.copyCurrentLocation(this)"
+                    title="{{ _mw_tr('ext_map_copy_info', 'Copy address & coordinates') }}"
+                    aria-label="Copy">
+                <i class="fas fa-copy"></i>
+            </button>
         </div>
 
-        <!-- Live GPS Note -->
+        <!-- Compact Technical HUD (DMS, Zoom, Cache Coverage) -->
+        <div class="mw-tech-hud" id="mw-tech-hud">
+            <span class="mw-tech-pill"><span>DMS:</span> <strong id="mw-hud-dms">--</strong></span>
+            <span class="mw-tech-pill"><strong id="mw-hud-zoom">z13</strong> · <span id="mw-hud-cov">Local Vector</span></span>
+        </div>
+
+        <!-- Fallback / Note -->
         <div class="mw-gps-note" id="mw-gps-note" style="display:none;">
             <i class="fas fa-info-circle"></i>
             <span id="mw-gps-note-text">Live GPS active</span>
@@ -86,5 +326,63 @@
     </div>
 </div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="/ext/map_widget/static/js/map_widget.js?v={{ version }}&bust={{ range(1, 1000000) | random }}"></script>
+<script>
+window.MW_I18N = {
+    ext_map_grp_local: {{ _mw_tr('ext_map_grp_local', 'Your Area (Detailed Streets)') | tojson }},
+    ext_map_grp_italy: {{ _mw_tr('ext_map_grp_italy', 'Italy') | tojson }},
+    ext_map_grp_europe: {{ _mw_tr('ext_map_grp_europe', 'Europe') | tojson }},
+    ext_map_grp_world: {{ _mw_tr('ext_map_grp_world', 'World / Continents') | tojson }},
+    ext_map_reg_home_area: {{ _mw_tr('ext_map_reg_home_area', 'My Area (Home / Position ±12 km · Streets)') | tojson }},
+    ext_map_reg_home_wide: {{ _mw_tr('ext_map_reg_home_wide', 'Metro / Wide Area (±35 km · Roads)') | tojson }},
+    ext_map_reg_sardegna: {{ _mw_tr('ext_map_reg_sardegna', 'Sardinia') | tojson }},
+    ext_map_reg_italy_north: {{ _mw_tr('ext_map_reg_italy_north', 'Northern Italy') | tojson }},
+    ext_map_reg_italy_center: {{ _mw_tr('ext_map_reg_italy_center', 'Central Italy') | tojson }},
+    ext_map_reg_italy_south: {{ _mw_tr('ext_map_reg_italy_south', 'Southern Italy & Sicily') | tojson }},
+    ext_map_reg_italy: {{ _mw_tr('ext_map_reg_italy', 'Italy (Full)') | tojson }},
+    ext_map_reg_france: {{ _mw_tr('ext_map_reg_france', 'France') | tojson }},
+    ext_map_reg_spain: {{ _mw_tr('ext_map_reg_spain', 'Spain & Portugal') | tojson }},
+    ext_map_reg_germany: {{ _mw_tr('ext_map_reg_germany', 'Germany') | tojson }},
+    ext_map_reg_uk: {{ _mw_tr('ext_map_reg_uk', 'United Kingdom & Ireland') | tojson }},
+    ext_map_reg_europe: {{ _mw_tr('ext_map_reg_europe', 'Europe (Full)') | tojson }},
+    ext_map_reg_north_america: {{ _mw_tr('ext_map_reg_north_america', 'North America') | tojson }},
+    ext_map_reg_south_america: {{ _mw_tr('ext_map_reg_south_america', 'South America') | tojson }},
+    ext_map_reg_asia: {{ _mw_tr('ext_map_reg_asia', 'Asia') | tojson }},
+    ext_map_reg_africa: {{ _mw_tr('ext_map_reg_africa', 'Africa') | tojson }},
+    ext_map_reg_oceania: {{ _mw_tr('ext_map_reg_oceania', 'Oceania') | tojson }},
+    ext_map_reg_world_base: {{ _mw_tr('ext_map_reg_world_base', 'World Base (z0–z5)') | tojson }},
+    ext_map_downloading_map: {{ _mw_tr('ext_map_downloading_map', 'Downloading map tiles…') | tojson }},
+    ext_map_offline_ready: {{ _mw_tr('ext_map_offline_ready', 'Ready on disk') | tojson }},
+    ext_map_offline_not_cached: {{ _mw_tr('ext_map_offline_not_cached', 'Not downloaded yet — click Download Region') | tojson }},
+    ext_map_online_style_fallback: {{ _mw_tr('ext_map_online_style_fallback', 'Online map connection failed → Local Vector') | tojson }},
+    ext_map_mode_local: {{ _mw_tr('ext_map_mode_local', 'Local') | tojson }},
+    ext_map_mode_local_streets: {{ _mw_tr('ext_map_mode_local_streets', 'Local + Streets') | tojson }},
+    ext_map_tiles_unit: {{ _mw_tr('ext_map_tiles_unit', 'tiles') | tojson }},
+    ext_map_route_here: {{ _mw_tr('ext_map_route_here', 'Measure route to pin') | tojson }},
+    ext_map_pin_delete: {{ _mw_tr('ext_map_pin_delete', 'Delete pin') | tojson }},
+    ext_map_hud_vector: {{ _mw_tr('ext_map_hud_vector', 'Local Vector') | tojson }},
+    ext_map_hud_online: {{ _mw_tr('ext_map_hud_online', 'Live Tiles') | tojson }},
+    ext_map_click_pin: {{ _mw_tr('ext_map_click_pin', 'Pin') | tojson }},
+    ext_map_click_dest: {{ _mw_tr('ext_map_click_dest', 'Route') | tojson }},
+    ext_map_set_origin: {{ _mw_tr('ext_map_set_origin', 'Set as Start / Origin') | tojson }},
+    ext_map_origin_short: {{ _mw_tr('ext_map_origin_short', 'Start') | tojson }},
+    ext_map_dest_short: {{ _mw_tr('ext_map_dest_short', 'Dest') | tojson }},
+    ext_map_swap_route: {{ _mw_tr('ext_map_swap_route', 'Swap origin & destination') | tojson }},
+    ext_map_save_as_pin: {{ _mw_tr('ext_map_save_as_pin', 'Save destination as Pin') | tojson }},
+    ext_map_copy_info: {{ _mw_tr('ext_map_copy_info', 'Copy address & coordinates') | tojson }},
+    ext_map_origin_ph: {{ _mw_tr('ext_map_origin_ph', "Start (or 'home', pin...)") | tojson }},
+    ext_map_route_dist: {{ _mw_tr('ext_map_route_dist', 'Distance') | tojson }},
+    ext_map_route_heading: {{ _mw_tr('ext_map_route_heading', 'Heading') | tojson }},
+    ext_map_route_car: {{ _mw_tr('ext_map_route_car', 'By car') | tojson }},
+    ext_map_route_bike: {{ _mw_tr('ext_map_route_bike', 'By bike') | tojson }},
+    ext_map_route_walk: {{ _mw_tr('ext_map_route_walk', 'On foot') | tojson }},
+    ext_map_route_mode_osrm: {{ _mw_tr('ext_map_route_mode_osrm', 'OSRM Road') | tojson }},
+    ext_map_route_mode_geo: {{ _mw_tr('ext_map_route_mode_geo', 'Direct Air') | tojson }}
+};
+</script>
+<script src="/ext/map_widget/static/vendor/maplibre-gl.js?v={{ version }}&m=143"></script>
+<script src="/ext/map_widget/static/vendor/leaflet.js?v={{ version }}&m=143"></script>
+<script src="/ext/map_widget/static/js/map_widget_engine.js?v={{ version }}&m=143"></script>
+<script src="/ext/map_widget/static/js/map_widget_offline_ui.js?v={{ version }}&m=143"></script>
+<script src="/ext/map_widget/static/js/map_widget_pins_ui.js?v={{ version }}&m=143"></script>
+<script src="/ext/map_widget/static/js/map_widget_route_ui.js?v={{ version }}&m=143"></script>
+<script src="/ext/map_widget/static/js/map_widget.js?v={{ version }}&m=143"></script>

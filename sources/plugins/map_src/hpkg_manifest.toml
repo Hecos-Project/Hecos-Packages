@@ -1,10 +1,10 @@
 id = "map"
 manifest_version = "1"
 name = "Simple Maps"
-version = "1.0.2"
+version = "1.4.3"
 author = "Antonio Meloni"
 license = "GPL-3.0"
-description = "Simple Map Module based on Leaflet and Nominatim."
+description = "Local-first interactive GPS Map plugin & widget with bundled MapLibre GL + offline vector GeoJSON/gazetteer, persistent disk cache, and opt-in online 3D OpenFreeMap / Satellite / Nominatim layers."
 type = "plugin"
 pip_isolation = "shared"
 target_dir = "hpm"
@@ -24,17 +24,25 @@ is_class_based = true
 widgets = [
     { id = "map_widget", extension_path = "map_widget/" },
 ]
-signature = "BuiijNSWNcKadxEoQHsnWzimJNy6tQUjw2KUZ9NGuZ++dTECTGUf9d4HCWOvjV7MFM9toS28wOwnYCs7+O8zBw=="
+signature = "SQvmxrpZq9/kjOgsHiHhTJEKPOpq/gTbz5x2O7JoHEasJ2zJxrTitU43kDeT6WrLDGWiA7LTPibqsykMd3hYDQ=="
 
 [commands]
 get_home_location = "Get the lat/lon coordinates of the user's home location"
-geocode = "Geocode an address or city into lat/lon coordinates"
+geocode = "Geocode an address or city into lat/lon coordinates and optionally center the map"
+focus_location = "Move and zoom the map widget to a city, saved pin, or coordinates"
+add_pin = "Save a named map pin at a place or current map view"
+list_pins = "List all saved map pins"
+remove_pin = "Delete a saved map pin by name or id"
+set_destination = "Set destination and measure distance, bearing, and travel estimates on the map"
+swap_route = "Invert active origin and destination on the map"
+clear_destination = "Clear the active destination route from the map"
+get_map_state = "Read current map position, active destination, pins, and offline cache state"
 
 [[tool_schema]]
 
 [tool_schema.function]
 name = "MAP__get_home_location"
-description = "Returns the geographic coordinates (lat/lon) of the user's home address. Use this when the user asks where they live, their home location, or to show their home on a map."
+description = "Returns the geographic coordinates (lat/lon + DMS) of the user's home address."
 
 [tool_schema.function.parameters]
 type = "object"
@@ -47,7 +55,7 @@ default = "admin"
 
 [tool_schema.function]
 name = "MAP__geocode"
-description = "Converts a city name or address string into geographic coordinates (lat/lon). Use when you need to locate a place mentioned by the user."
+description = "Converts a city name, address, or saved pin into geographic coordinates and optionally centers the map widget."
 
 [tool_schema.function.parameters]
 type = "object"
@@ -57,35 +65,285 @@ required = [
 
 [tool_schema.function.parameters.properties.query]
 type = "string"
-description = "Address, city name, or place to geocode (e.g. 'Rome, Italy', 'Via Roma 1, Milano')"
+description = "Address, city name, saved pin, or 'lat, lon'"
+
+[tool_schema.function.parameters.properties.focus_map]
+type = "boolean"
+default = true
+
+[[tool_schema]]
+
+[tool_schema.function]
+name = "MAP__focus_location"
+description = "Moves and zooms the live GPS Map widget in real time to a city, address, saved pin, or coordinates."
+
+[tool_schema.function.parameters]
+type = "object"
+required = [
+    "query",
+]
+
+[tool_schema.function.parameters.properties.query]
+type = "string"
+description = "City, address, saved pin name, or 'lat, lon'"
+
+[tool_schema.function.parameters.properties.zoom]
+type = "integer"
+default = 13
+
+[[tool_schema]]
+
+[tool_schema.function]
+name = "MAP__add_pin"
+description = "Saves a persistent pin marker on the map at the given place or at the currently focused map coordinates."
+
+[tool_schema.function.parameters]
+type = "object"
+required = [
+    "name",
+]
+
+[tool_schema.function.parameters.properties.name]
+type = "string"
+description = "Short name for the pin (e.g. 'Home', 'Airport')"
+
+[tool_schema.function.parameters.properties.query]
+type = "string"
+description = "Optional place or coordinates; leave empty to pin current map view"
+default = ""
+
+[tool_schema.function.parameters.properties.note]
+type = "string"
+default = ""
+
+[[tool_schema]]
+
+[tool_schema.function]
+name = "MAP__list_pins"
+description = "Lists all saved map pins with their coordinates and notes."
+
+[tool_schema.function.parameters]
+type = "object"
+
+[[tool_schema]]
+
+[tool_schema.function]
+name = "MAP__remove_pin"
+description = "Removes a saved map pin by name or id."
+
+[tool_schema.function.parameters]
+type = "object"
+required = [
+    "name_or_id",
+]
+
+[tool_schema.function.parameters.properties.name_or_id]
+type = "string"
+
+[[tool_schema]]
+
+[tool_schema.function]
+name = "MAP__set_destination"
+description = "Draws an origin->destination route on the live map widget and computes distance (km), bearing, cardinal direction, and walk/bike/car ETA."
+
+[tool_schema.function.parameters]
+type = "object"
+required = [
+    "destination",
+]
+
+[tool_schema.function.parameters.properties.destination]
+type = "string"
+description = "Destination city, address, saved pin name, or coordinates"
+
+[tool_schema.function.parameters.properties.origin]
+type = "string"
+description = "Optional origin place/pin; empty uses current active map position or user home"
+default = ""
+
+[[tool_schema]]
+
+[tool_schema.function]
+name = "MAP__swap_route"
+description = "Inverts the active origin and destination on the GPS Map widget and recalculates the route."
+
+[tool_schema.function.parameters]
+type = "object"
+
+[[tool_schema]]
+
+[tool_schema.function]
+name = "MAP__clear_destination"
+description = "Clears the active destination and route line from the map widget."
+
+[tool_schema.function.parameters]
+type = "object"
+
+[[tool_schema]]
+
+[tool_schema.function]
+name = "MAP__get_map_state"
+description = "Returns the active map position, active destination route, saved pins, and offline cache stats."
+
+[tool_schema.function.parameters]
+type = "object"
+
+[[slash_commands]]
+id = "map"
+manifest_version = "1"
+aliases = [
+    "/map",
+    "/mappa",
+]
+description = "Focus the GPS map widget on a place, saved pin, or coordinates"
+usage = "/map <place | pin | lat, lon>"
+example = "/map Cagliari"
+icon = "🗺️"
+method = "slash_map"
+requires_args = false
+
+[slash_commands.args_schema]
+raw = "str?"
+
+[[slash_commands]]
+id = "pin"
+manifest_version = "1"
+aliases = [
+    "/pin",
+]
+description = "Save a map pin on the current map view or a given place"
+usage = "/pin <name> [| <place>]"
+example = "/pin Airport | Elmas"
+icon = "📍"
+method = "slash_pin"
+requires_args = true
+
+[slash_commands.args_schema]
+raw = "str"
+
+[[slash_commands]]
+id = "pins"
+manifest_version = "1"
+aliases = [
+    "/pins",
+]
+description = "List all saved map pins"
+usage = "/pins"
+example = "/pins"
+icon = "📌"
+method = "slash_pins"
+requires_args = false
+
+[[slash_commands]]
+id = "route"
+manifest_version = "1"
+aliases = [
+    "/route",
+    "/rotta",
+    "/dist",
+    "/distanza",
+]
+description = "Set a destination on the map and calculate distance, bearing & ETA"
+usage = "/route [origin ->] <destination>"
+example = "/route Cagliari -> Oristano"
+icon = "🎯"
+method = "slash_route"
+requires_args = true
+
+[slash_commands.args_schema]
+raw = "str"
+
+[[slash_commands]]
+id = "swap_route"
+manifest_version = "1"
+aliases = [
+    "/swap",
+    "/inverti",
+]
+description = "Swap the active route origin and destination on the map"
+usage = "/swap"
+example = "/swap"
+icon = "⇄"
+method = "slash_swap_route"
+requires_args = false
+
+[[slash_commands]]
+id = "map_clear"
+manifest_version = "1"
+aliases = [
+    "/map_clear",
+]
+description = "Clear the active destination/route from the map"
+usage = "/map_clear"
+example = "/map_clear"
+icon = "🧹"
+method = "slash_map_clear"
+requires_args = false
 
 [capabilities]
 llm_tools = [
     "get_home_location",
     "geocode",
+    "focus_location",
+    "add_pin",
+    "list_pins",
+    "remove_pin",
+    "set_destination",
+    "swap_route",
+    "clear_destination",
+    "get_map_state",
 ]
-slash_commands = []
+slash_commands = [
+    "/map",
+    "/mappa",
+    "/pin",
+    "/pins",
+    "/route",
+    "/rotta",
+    "/dist",
+    "/distanza",
+    "/swap",
+    "/inverti",
+    "/map_clear",
+]
 has_widget = true
 has_config_panel = false
 has_api_routes = false
 has_system_calls = false
 syscall_notes = ""
-notes = "Uses Leaflet.js for map rendering and OpenStreetMap Nominatim for free geocoding. No API key required. Home location is read from user profile config."
+notes = "Local-first by default: bundled MapLibre/Leaflet + offline vector world GeoJSON + local city/coordinate resolver, persistent pins, geodesic/OSRM distance routing, technical HUD, slash commands, and SSE widget control."
 
 [file_hashes]
-"main.py" = "531581cfcf84ad6aaa1c9f446c2dff880dd06479fa189f70a84e2a089c2fd12e"
+"main.py" = "b81fb17e11c067500e7e90649caaf468d75d95c132a72662a323621715ce0672"
+"map_geocoder.py" = "109439a07218a62ae5932842416b732a8f4363926bef3a6bae1a9e7607771bce"
+"map_geo_math.py" = "39232ff93dd4c28f6a06afc96cfba4cf38ff4bf281ca43e391c437be0eac8483"
+"map_offline_regions.py" = "5d4048edd908b8053014f11d1137a0e1130100824d06de6dd5dd65008a95b908"
+"map_pins.py" = "e04db16ed3dbb277ecd834f7f4ca92b81053ca7bfce7edd7190d34f680618824"
+"map_settings.py" = "6e058dd0d8186339a3accf6906fed8614f3210e5efae0e0ad6be59493f25bbfc"
+"map_state.py" = "98f87a6b3bbc0d2ec633ec0e1a4f2a220337a607cf1d44653a818e8cd6463e64"
 "preview.png" = "2852089317c2a46e1ad673efb52f98a83ae0c0f40362fbe956f8b09c4415a350"
 "README.md" = "b90a3d8227ef0d3f691c51ff6e8dcf0e9875e4afbf9e72691d03b4240975567e"
 "__init__.py" = "97c09d77fc4be9376eb6389cc4df25e2e500c2a961575f5a9f78424a4a16e584"
-"locales/en.json" = "279d56a5c522ba131c091359ab7a278afb90a9de9c82dbe410f382d975b61426"
-"locales/es.json" = "33cc01f2d39ae06f20351adc89d426d601379fff6d9adaed9884255190d6a0dc"
-"locales/it.json" = "a52a836f3c39cd2fbe2cf3776245ae4b4006351d872518ba152111439087b6f5"
-"map_widget/main.py" = "af838091ca20ed1f98000c97ea605fc0df270e7d563c9f1dd6325d75779a7b54"
+"locales/en.json" = "b87ed24a98d796f554351abbde3a975257af6469b3a956bdf00024f1436aade0"
+"locales/es.json" = "f618a8ae0e6e9f36df80be649cdfcfa7b09e5085da02d6ca3cede6e211a3e72b"
+"locales/it.json" = "d9d292af2f9fab696d944a1348412dc57f100b7ce3b761add10fb84d9abaad71"
+"map_widget/main.py" = "7c26f7ac4c7076b46bcd32cc8dd9902da06173784a8dae70fda16a7302ba4aff"
 "map_widget/manifest.json" = "37cdd065906419ac1fb54729c0851f371475258103782ba5a027e5eb1b5097a1"
 "map_widget/__init__.py" = "c81f1f000e789adb6d962ab5d43c5dc5e7db66d1788f21c27047570ccfd2fe7a"
-"map_widget/locales/en.json" = "279d56a5c522ba131c091359ab7a278afb90a9de9c82dbe410f382d975b61426"
-"map_widget/locales/es.json" = "33cc01f2d39ae06f20351adc89d426d601379fff6d9adaed9884255190d6a0dc"
-"map_widget/locales/it.json" = "a52a836f3c39cd2fbe2cf3776245ae4b4006351d872518ba152111439087b6f5"
-"map_widget/static/css/map_widget.css" = "20782d14a1240eb83f9b632217e11f378da17c218f8ffeb43289e98b228300f3"
-"map_widget/static/js/map_widget.js" = "31962f1ee11c73a30e293040c3cc5a26e96b893b9f269eb6e68a0bfbec14019b"
-"map_widget/templates/map_widget_widget.html" = "0587f813c1277f46bfa05f6aee76200d7bc6c775936873b50d6881085d71b99f"
+"map_widget/locales/en.json" = "b87ed24a98d796f554351abbde3a975257af6469b3a956bdf00024f1436aade0"
+"map_widget/locales/es.json" = "f618a8ae0e6e9f36df80be649cdfcfa7b09e5085da02d6ca3cede6e211a3e72b"
+"map_widget/locales/it.json" = "d9d292af2f9fab696d944a1348412dc57f100b7ce3b761add10fb84d9abaad71"
+"map_widget/static/css/map_widget.css" = "73eedb8dd7efc22cd2bbc29b58c939b057062dc2b49564cdf62eb7d0aa95b5c7"
+"map_widget/static/css/map_widget_features.css" = "b7dc6121d8f98553d32882cd090079902c8aca18e7b003afc7a099de045eead0"
+"map_widget/static/data/cities_local.json" = "e524928b334185d66f70528bd381b45e511d08edc5cc6c5bab98ac62a73496c5"
+"map_widget/static/data/countries.geo.json" = "2fed7f8cf07192f0e51e668b458953725b4f98c6cf6050cbc435a51ced73a002"
+"map_widget/static/js/map_widget.js" = "d3118f569bbb4ecaee3b9355212ed022c3c5bc52bc0aac395e767332c35861ad"
+"map_widget/static/js/map_widget_engine.js" = "f87c585d98c603f90d63e076560e032b6b6cbd4cb7b1b5ca5ca2442d1a28c9b1"
+"map_widget/static/js/map_widget_offline_ui.js" = "b81532b8140724a7dfba34758f59f9f33c2c6307592cc39566ea46cf18da8579"
+"map_widget/static/js/map_widget_pins_ui.js" = "cf1a88ece9116de996e32a5e59b4f54e4f40e0e30d7acddfff954a3488d8a9c2"
+"map_widget/static/js/map_widget_route_ui.js" = "da01b8066745ddcb7f2d97d99db39711debef649373504e3d259f4486be625dd"
+"map_widget/static/vendor/leaflet.css" = "a7837102824184820dfa198d1ebcd109ff6d0ff9a2672a074b9a1b4d147d04c6"
+"map_widget/static/vendor/leaflet.js" = "db49d009c841f5ca34a888c96511ae936fd9f5533e90d8b2c4d57596f4e5641a"
+"map_widget/static/vendor/maplibre-gl.css" = "576b085fdd9487a65a19215328c1e086c07ce5bf6da09b666b3806d3d008dae9"
+"map_widget/static/vendor/maplibre-gl.js" = "be9633c4d870e26fb37f1cfe5c5a77181667114003ea16207ac7850d8da8add1"
+"map_widget/templates/map_widget_widget.html" = "b1b79ca91b3d1461918d98e02f3a3f7d0f371ad3d30f9510e04680ad2227cbf5"

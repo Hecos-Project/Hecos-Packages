@@ -1,7 +1,7 @@
 id = "lists"
 manifest_version = "1"
 name = "Lists Manager"
-version = "2.0.3"
+version = "2.1.3"
 author = "Antonio Meloni"
 license = "GPL-3.0"
 description = "Create and manage multiple lists (e.g. groceries, todos) with Hecos. Supports custom colors, archived lists, item states, and LLM autonomous management."
@@ -23,7 +23,7 @@ widgets = [
     { id = "lists_widget", extension_path = "lists_widget/" },
 ]
 update_date = "2026-12-05T09:48:26Z"
-signature = "Xs0K1aWRsKNAQUwK6ecDfwP111tGyF2htYW+LzlO5mqne+aTuI7L1DRedUnB5V7lmoY/eRN+DBG94ZOU/gcICQ=="
+signature = "fnY/J9YZQi8GPBPNrxgzO3Jyba3F+IAZcDR9vfTEV38JOJeif+P0teumcsKh+ecWU09zP6QD9rWWwqI6LQicDQ=="
 
 [backup]
 enabled = true
@@ -473,13 +473,15 @@ notes = "Universal list manager: shopping, to-do, blacklists, any type. Supports
 "__init__.py" = "4a9287339ec05fa025eb687ec2b67d6638b0cca86d94c1f71a8f7ecad27d08f1"
 "lists_config/config_manager.py" = "0da1e3293e74aeef682d0adbd6e4a7855684016a9a06c96dcdadf72882f0248a"
 "lists_config/lists.toml" = "3758ddbff295f792212c5ea5d3577c18d765ab4744c818ec65cd4b48cbd49ae4"
-"lists_widget/main.py" = "9f29e16ed60bdb8ffdcb7fbf92eab7cd3c4d23e25544bb0f444a631b98976008"
+"lists_widget/main.py" = "fa6221a04dff5c5c85110fac59d1d0bfe7f39cc3c3608cb40dc02ed4812b23d0"
 "lists_widget/manifest.json" = "2cab95a639d3f67d0033c342b952f52a7402fd979ef6c9ea75d4a5800b105b16"
 "lists_widget/locales/en.json" = "12dff8a72c9307baf149804dd8cda92437c56a8d8fa328778b49d8e43e335905"
 "lists_widget/locales/es.json" = "67d8a863225fa41db8904466a064f08aaff8e2977b71e86ff663254abc5756c1"
 "lists_widget/locales/it.json" = "51e22ba3971eba24c05098dfdb9591ce217f9fbbfa314483ed42ec89f255de08"
-"lists_widget/templates/lists_widget_widget.html" = "c96f04abfde0a947d1f7c46da5b2bd5e9f54d55fbc84688d8abf5ef3907f2bb9"
-"locales/en.json" = "0cde6e4bdcb29324591537d5ad324e5c60449b8ba2db0cbf35083f50eec24db3"
-"locales/es.json" = "873a4031d23ea0f684702563eed7e500662afcaf6c70c7341c012e4850ee4545"
-"locales/it.json" = "66e42d22be19f7800056e46263a688860ce50befbe3946bde77b8363eab97134"
+"lists_widget/static/css/lists_widget.css" = "e567604cf7623bd671e6b2f806fcc19cb816049322d20949181efb357a908ed0"
+"lists_widget/static/js/lists_widget.js" = "0bf1ab6f52dd4d90d9dea768414194b5a95776a99747cea931df4eddea687873"
+"lists_widget/templates/lists_widget_widget.html" = "620a9cfdafd5b9f9bcfb0689e6466cb15bc005770cae7f432fb3d6e087672f0f"
+"locales/en.json" = "673388b69cfdaaa0f47c32d46c211ae1743e07ebe4e3621a82abf4a9708309db"
+"locales/es.json" = "6f1505f610f3c7bf3f8d3c25d1d2dfa4173ae0ff9247c05ac65980cafa5d3f4d"
+"locales/it.json" = "d02da1f5c5c8b3e2df6e28275a88b3c75d5ca6cb5618e3eb54a1e0e71871cc00"
 "templates/config/config_lists.html" = "847a3bf620175fbb06d66b0aec18388f950f28dbb69768e4ed6034aa0640a778"

@@ -59,5 +59,13 @@
   "lists_ai_saved": "✅ Lists AI settings saved & synced.",
   "lists_ai_save_err": "⚠️ Error saving Lists AI settings.",
   "hub_mod_lists": "Lists Manager",
-  "ext_lists_widget_desc": "Quick operational widget for managing checklists, tasks, and labels."
+  "ext_lists_widget_desc": "Quick operational widget for managing checklists, tasks, and labels.",
+  "lists_empty_nav": "No lists",
+  "lists_empty_all": "Empty list",
+  "lists_empty_pending": "Nothing pending",
+  "lists_empty_done": "No completed items",
+  "lists_no_labels": "No saved labels",
+  "lists_add_to_ph": "Add item to",
+  "lists_select_list_first": "Select or create a list first...",
+  "lists_labels_resize_tip": "Drag to resize labels · Double-click to reset"
 }

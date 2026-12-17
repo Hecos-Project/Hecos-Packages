@@ -59,5 +59,13 @@
   "lists_ai_saved": "✅ Impostazioni AI Liste salvate e sincronizzate.",
   "lists_ai_save_err": "⚠️ Errore nel salvataggio delle impostazioni AI Liste.",
   "hub_mod_lists": "Gestore Liste",
-  "ext_lists_widget_desc": "Widget operativo rapido per gestire liste, attività ed etichette."
+  "ext_lists_widget_desc": "Widget operativo rapido per gestire liste, attività ed etichette.",
+  "lists_empty_nav": "Nessuna lista",
+  "lists_empty_all": "Lista vuota",
+  "lists_empty_pending": "Nessuno da fare",
+  "lists_empty_done": "Nessun completato",
+  "lists_no_labels": "Nessuna etichetta salvata",
+  "lists_add_to_ph": "Aggiungi elemento a",
+  "lists_select_list_first": "Seleziona o crea prima una lista...",
+  "lists_labels_resize_tip": "Trascina per ridimensionare le etichette · Doppio clic per ripristinare"
 }
