@@ -87,6 +87,7 @@
     function _lwSyncAddBarState() {
         const addInp = document.getElementById('lw-add-input');
         const addBtn = document.getElementById('lw-add-btn');
+        const micBtn = document.getElementById('lw-mic-btn');
         const activeLst = _lw_lists.find(l => l.id === _lw_activeId);
         if (addInp) {
             if (activeLst) {
@@ -98,6 +99,7 @@
             }
         }
         if (addBtn) addBtn.disabled = !activeLst;
+        if (micBtn) micBtn.disabled = !activeLst;
     }
 
     async function _lwFetchLists() {
@@ -270,33 +272,45 @@
         } catch (e) { console.error('[LW] remove item label error:', e); }
     };
 
+    global._lwAddItemsBatch = async function (texts) {
+        if (!_lw_activeId || !Array.isArray(texts) || texts.length === 0) return false;
+        const prioEl = document.getElementById('lw-add-priority');
+        const labelEl = document.getElementById('lw-add-label');
+        const prio = prioEl ? parseInt(prioEl.value, 10) : 0;
+        const label = labelEl ? labelEl.value.trim().replace(/^#/, '') : '';
+        let addedAny = false;
+        for (const raw of texts) {
+            const clean = String(raw || '').trim();
+            if (!clean) continue;
+            try {
+                const res = await fetch(`/api/lists/${_lw_activeId}/items`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: clean, priority: prio, label: label || null })
+                });
+                const data = await res.json();
+                if (data && data.ok) addedAny = true;
+            } catch (e) { console.error('[LW] add batch item error:', e); }
+        }
+        if (addedAny) {
+            if (prioEl) prioEl.value = '0';
+            if (labelEl) labelEl.value = '';
+            await _lwFetchItems(_lw_activeId);
+            await _lwFetchLists();
+            const scrollEl = document.getElementById('lw-items');
+            if (scrollEl) scrollEl.scrollTop = scrollEl.scrollHeight;
+        }
+        return addedAny;
+    };
+
     global._lwAddItem = async function () {
         if (!_lw_activeId) return;
         const input = document.getElementById('lw-add-input');
-        const prioEl = document.getElementById('lw-add-priority');
-        const labelEl = document.getElementById('lw-add-label');
         const text = input ? input.value.trim() : '';
-        const prio = prioEl ? parseInt(prioEl.value, 10) : 0;
-        const label = labelEl ? labelEl.value.trim().replace(/^#/, '') : '';
         if (!text) return;
         input.value = '';
-        if (prioEl) prioEl.value = '0';
-        if (labelEl) labelEl.value = '';
-        try {
-            const res = await fetch(`/api/lists/${_lw_activeId}/items`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ text, priority: prio, label: label || null })
-            });
-            const data = await res.json();
-            if (data.ok) {
-                await _lwFetchItems(_lw_activeId);
-                await _lwFetchLists();
-                const scrollEl = document.getElementById('lw-items');
-                if (scrollEl) scrollEl.scrollTop = scrollEl.scrollHeight;
-                input.focus();
-            }
-        } catch (e) { console.error('[LW] add item error:', e); }
+        const ok = await global._lwAddItemsBatch([text]);
+        if (ok && input) input.focus();
     };
 
     global._lwCreateList = async function () {

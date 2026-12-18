@@ -125,6 +125,35 @@
         <!-- TAB: Settings -->
         <div id="lhub-pane-settings" class="lists-hub-pane" style="display:none; flex:1; overflow-y:auto; padding: 8px 0;">
 
+            <!-- Voice Dictation (Widget Mic) -->
+            <div class="lhub-section" id="lhub-voice-section">
+                <div class="lhub-section-title"><i class="fas fa-microphone"></i> <span data-i18n="lists_voice_title">{{ t('lists_voice_title') or 'Voice Dictation (Widget Mic)' }}</span></div>
+                <p class="lhub-section-desc" data-i18n="lists_voice_desc">{{ t('lists_voice_desc') or 'Choose whether dictated text fills the input box for review (priority/label) or adds items immediately.' }}</p>
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:10px; align-items:end;">
+                    <label style="display:flex; flex-direction:column; gap:4px; font-size:0.78rem; color:var(--muted);">
+                        <span data-i18n="lists_voice_mode_label">{{ t('lists_voice_mode_label') or 'After transcription' }}</span>
+                        <select id="lists-voice-auto-add" class="config-input" onchange="listsSaveVoiceConfig()">
+                            <option value="false" data-i18n="lists_voice_mode_review">{{ t('lists_voice_mode_review') or 'Fill input box (review before adding)' }}</option>
+                            <option value="true" data-i18n="lists_voice_mode_instant">{{ t('lists_voice_mode_instant') or 'Add immediately to active list' }}</option>
+                        </select>
+                    </label>
+                    <label style="display:flex; flex-direction:column; gap:4px; font-size:0.78rem; color:var(--muted);">
+                        <span data-i18n="lists_voice_lang_label">{{ t('lists_voice_lang_label') or 'Speech language' }}</span>
+                        <select id="lists-voice-language" class="config-input" onchange="listsSaveVoiceConfig()">
+                            <option value="auto" data-i18n="lists_voice_lang_auto">{{ t('lists_voice_lang_auto') or 'Auto (Hecos language)' }}</option>
+                            <option value="it-IT">Italiano (it-IT)</option>
+                            <option value="en-US">English (en-US)</option>
+                            <option value="es-ES">Español (es-ES)</option>
+                        </select>
+                    </label>
+                    <label style="display:flex; align-items:center; gap:8px; font-size:0.8rem; color:var(--text); cursor:pointer; padding-bottom:6px;">
+                        <input type="checkbox" id="lists-voice-split-items" checked onchange="listsSaveVoiceConfig()">
+                        <span data-i18n="lists_voice_split_label">{{ t('lists_voice_split_label') or 'Split comma-separated items when auto-adding' }}</span>
+                    </label>
+                </div>
+                <div id="lists-voice-status" style="margin-top:8px; font-size:0.8rem; display:none;"></div>
+            </div>
+
             <!-- Export folder -->
             <div class="lhub-section">
                 <div class="lhub-section-title"><i class="fas fa-folder-open"></i> {{ t('lists_export_folder_label') or 'Cartella di esportazione' }}</div>
@@ -1477,6 +1506,12 @@ async function listsLoadAiConfig() {
         if (folderInp && typeof c.export_folder === 'string') {
             folderInp.value = c.export_folder;
         }
+        const vAuto = document.getElementById('lists-voice-auto-add');
+        const vLang = document.getElementById('lists-voice-language');
+        const vSplit = document.getElementById('lists-voice-split-items');
+        if (vAuto) vAuto.value = c.voice_auto_add ? 'true' : 'false';
+        if (vLang && c.voice_language) vLang.value = c.voice_language;
+        if (vSplit) vSplit.checked = c.voice_split_items !== false;
         const rChk = document.getElementById('lists-routing-override-enabled');
         const rTxt = document.getElementById('lists-routing-override-prompt');
         const gChk = document.getElementById('lists-anti-hallucination-enabled');
@@ -1488,6 +1523,40 @@ async function listsLoadAiConfig() {
         listsUpdateAiBoxStates();
     } catch (e) {
         console.error('[LHUB] load AI config error:', e);
+    }
+}
+
+async function listsSaveVoiceConfig() {
+    const status = document.getElementById('lists-voice-status');
+    const payload = {
+        voice_auto_add: document.getElementById('lists-voice-auto-add')?.value === 'true',
+        voice_split_items: document.getElementById('lists-voice-split-items')?.checked !== false,
+        voice_language: document.getElementById('lists-voice-language')?.value || 'auto',
+    };
+    try {
+        const res = await fetch('/hecos/api/plugins/lists/config', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (data.ok) {
+            try {
+                if (typeof BroadcastChannel !== 'undefined') {
+                    new BroadcastChannel('hecos_lists_cfg').postMessage({ type: 'lists_cfg_updated', config: data.config });
+                }
+            } catch (_) {}
+            if (status) {
+                status.style.display = 'block';
+                status.style.color = 'var(--accent)';
+                status.textContent = (window.t && window.t('lists_voice_saved') !== 'lists_voice_saved')
+                    ? window.t('lists_voice_saved')
+                    : '✅ Voice dictation settings saved.';
+                setTimeout(() => { if (status) status.style.display = 'none'; }, 2500);
+            }
+        }
+    } catch (e) {
+        console.error('[LHUB] save voice config error:', e);
     }
 }
 

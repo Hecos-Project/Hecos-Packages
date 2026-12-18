@@ -33,6 +33,9 @@ class ListsConfig(BaseModel):
     max_lists: int = 50
     show_completed: bool = True
     export_folder: str = ""
+    voice_auto_add: bool = False
+    voice_split_items: bool = True
+    voice_language: str = "auto"
     routing_override_enabled: bool = True
     routing_override_prompt: str = Field(default=DEFAULT_LISTS_ROUTING_OVERRIDE)
     anti_hallucination_guard_enabled: bool = True

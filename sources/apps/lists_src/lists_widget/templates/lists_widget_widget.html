@@ -1,5 +1,5 @@
 {%- macro _lw_tr(key, fallback) -%}{%- set _v = t(key) if t is defined else key -%}{{ fallback if (not _v or _v == key) else _v }}{%- endmacro -%}
-<link rel="stylesheet" href="/ext/lists_widget/static/css/lists_widget.css?v={{ version }}&m=213">
+<link rel="stylesheet" href="/ext/lists_widget/static/css/lists_widget.css?v={{ version }}&m=221">
 
 <!-- LISTS WIDGET — Operational Task & Checklist Manager -->
 <div class="sidebar-card{{ ' lw-in-room' if in_control_room else '' }}" id="lists-widget">
@@ -76,13 +76,19 @@
             </div>
         </div>
 
-        <!-- Primary Prominent Full-Width Footer: ADD ITEM -->
+        <!-- Primary Prominent Full-Width Footer: ADD ITEM + MIC -->
         <div class="lw-footer">
             <div class="lw-quick-add" id="lw-quick-add">
                 <input type="text" id="lw-add-input"
                        placeholder="{{ _lw_tr('lists_add_ph', 'Add item...') }}"
                        class="lw-add-text-input"
                        onkeydown="if(event.key==='Enter') _lwAddItem()">
+                <button type="button" id="lw-mic-btn" class="lw-mic-btn"
+                        onclick="window._lwMic && window._lwMic.toggle()"
+                        title="{{ _lw_tr('lists_mic_tip_review', 'Voice input (fills box for review)') }}"
+                        aria-label="Voice input">
+                    <i class="fas fa-microphone"></i>
+                </button>
                 <select id="lw-add-priority" class="lw-prio-select" title="{{ _lw_tr('lists_priority', 'Priority') }}">
                     <option value="0">P0</option>
                     <option value="1">P1</option>
@@ -107,18 +113,36 @@
 
 <script>
 window.LW_I18N = {
-    lists_empty_nav: {{ _lw_tr('lists_empty_nav', 'No lists') | tojson }},
-    lists_empty_all: {{ _lw_tr('lists_empty_all', 'Empty list') | tojson }},
-    lists_empty_pending: {{ _lw_tr('lists_empty_pending', 'Nothing pending') | tojson }},
-    lists_empty_done: {{ _lw_tr('lists_empty_done', 'No completed items') | tojson }},
-    lists_no_labels: {{ _lw_tr('lists_no_labels', 'No saved labels') | tojson }},
-    lists_confirm_del_item: {{ _lw_tr('lists_confirm_del_item', 'Delete item?') | tojson }},
-    lists_delete_btn: {{ _lw_tr('lists_delete_btn', 'Delete') | tojson }},
-    lists_add_to_ph: {{ _lw_tr('lists_add_to_ph', 'Add item to') | tojson }},
-    lists_select_list_first: {{ _lw_tr('lists_select_list_first', 'Select or create a list first...') | tojson }},
-    lists_p0: {{ _lw_tr('lists_p0', 'P0 (Normal)') | tojson }},
-    lists_p1: {{ _lw_tr('lists_p1', 'P1 (High)') | tojson }},
-    lists_p2: {{ _lw_tr('lists_p2', 'P2 (Urgent)') | tojson }}
+{%- for _k, _fb in [
+    ('lists_empty_nav', 'No lists'),
+    ('lists_empty_all', 'Empty list'),
+    ('lists_empty_pending', 'Nothing pending'),
+    ('lists_empty_done', 'No completed items'),
+    ('lists_no_labels', 'No saved labels'),
+    ('lists_confirm_del_item', 'Delete item?'),
+    ('lists_delete_btn', 'Delete'),
+    ('lists_add_to_ph', 'Add item to'),
+    ('lists_select_list_first', 'Select or create a list first...'),
+    ('lists_p0', 'P0 (Normal)'),
+    ('lists_p1', 'P1 (High)'),
+    ('lists_p2', 'P2 (Urgent)'),
+    ('lists_mic_tip_review', 'Voice input (fills box for review)'),
+    ('lists_mic_tip_instant', 'Voice input (auto-adds directly to list)'),
+    ('lists_mic_stop_tip', 'Listening… click to stop & transcribe'),
+    ('lists_mic_busy_tip', 'Transcribing voice…'),
+    ('lists_mic_listening_ph', 'Listening… click mic to stop'),
+    ('lists_mic_transcribing_ph', 'Transcribing voice…'),
+    ('lists_mic_unavailable', 'Microphone unavailable in this browser.'),
+    ('lists_mic_denied', 'Microphone permission denied.'),
+    ('lists_mic_empty', 'No speech recognized — try speaking closer.'),
+    ('lists_mic_err', 'Voice transcription failed.')
+] %}
+    {%- set _v = t(_k) if t is defined else _k %}
+    {{ _k }}: {{ (_fb if (not _v or _v == _k) else _v) | tojson }}{{ ',' if not loop.last else '' }}
+{%- endfor %}
 };
 </script>
-<script src="/ext/lists_widget/static/js/lists_widget.js?v={{ version }}&m=213"></script>
+<script src="/static/js/audio_bus.js?v={{ version }}"></script>
+<script src="/static/js/audio_encoder.js?v={{ version }}"></script>
+<script src="/ext/lists_widget/static/js/lists_widget.js?v={{ version }}&m=221"></script>
+<script src="/ext/lists_widget/static/js/lists_widget_mic.js?v={{ version }}&m=221"></script>
