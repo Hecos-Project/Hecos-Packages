@@ -40,5 +40,7 @@
   "wp_guard_desc": "Intercepta turnos donde pides el clima o pronóstico pero la IA no ejecuta ninguna herramienta WEATHER_PRO__* ni comando /weather /forecast.",
   "wp_reset_default": "Restablecer Predeterminado",
   "ext_weather_pro_title": "Clima Pro",
-  "ext_weather_pro_desc": "Widget meteorológico interactivo con detalles en vivo, franja horaria y pronóstico extendido."
+  "ext_weather_pro_desc": "Widget meteorológico interactivo con detalles en vivo, franja horaria y pronóstico extendido.",
+  "wp_widget_language_label": "Idioma del Widget",
+  "wp_lang_auto": "Automático (Idioma del Sistema Hecos)"
 }

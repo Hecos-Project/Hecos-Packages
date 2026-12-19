@@ -161,6 +161,30 @@
             </div>
         </div>
 
+        <div class="field" style="margin-top:16px;">
+            <label for="wp-widget-language">
+                <i class="fas fa-language"></i> {{ t('wp_widget_language_label', default='Widget Language') }}
+            </label>
+            <select id="wp-widget-language" class="config-input" onchange="wpSyncLangAndSave(this.value)">
+                <option value="auto">{{ t('wp_lang_auto', default='Auto (Hecos System Language)') }}</option>
+                <option value="en">English</option>
+                <option value="it">Italiano</option>
+                <option value="es">Español</option>
+                <option value="fr">Français</option>
+                <option value="de">Deutsch</option>
+                <option value="pt">Português</option>
+                <option value="ru">Русский</option>
+                <option value="ar">العربية</option>
+                <option value="zh">中文 (简体)</option>
+                <option value="ja">日本語</option>
+                <option value="ko">한국어</option>
+                <option value="hi">हिन्दी</option>
+                <option value="th">ไทย</option>
+                <option value="vi">Tiếng Việt</option>
+                <option value="id">Bahasa Indonesia</option>
+            </select>
+        </div>
+
         <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-top:20px; padding-top:16px; border-top:1px solid var(--border);">
             <span id="wp-save-msg" class="badge-pill badge-ok" style="display:none;">
                 <i class="fas fa-check-circle"></i> {{ t('wp_saved_msg', default='Settings saved & synced') }}
@@ -291,6 +315,8 @@
             if (uEl) uEl.checked = true;
             const daysSel = document.getElementById('wp-forecast-days');
             if (daysSel) daysSel.value = String(wp.forecast_days || 10);
+            const langSel = document.getElementById('wp-widget-language');
+            if (langSel) langSel.value = wp.widget_language || 'auto';
 
             const rChk = document.getElementById('wp-routing-override-enabled');
             const rTxt = document.getElementById('wp-routing-override-prompt');
@@ -332,14 +358,21 @@
         }
     }
 
+    window.wpSyncLangAndSave = function(lang) {
+        try { localStorage.setItem('hecos_wp_widget_lang_v1', (lang || 'auto').trim().toLowerCase()); } catch(_) {}
+        window.wpSaveAll();
+    };
+
     window.wpSaveAll = function() {
         const units = document.querySelector('input[name="wp-units"]:checked')?.value || 'celsius';
         const daysVal = parseInt(document.getElementById('wp-forecast-days')?.value || '10', 10);
+        const widgetLang = document.getElementById('wp-widget-language')?.value || 'auto';
         saveWpConfig({
             location_mode: document.getElementById('wp-location-mode')?.value || 'auto_profile',
             default_city: (document.getElementById('wp-default-city')?.value || '').trim(),
             units,
             forecast_days: daysVal,
+            widget_language: widgetLang,
             routing_override_enabled: !!document.getElementById('wp-routing-override-enabled')?.checked,
             routing_override_prompt: document.getElementById('wp-routing-override-prompt')?.value || '',
             anti_hallucination_guard_enabled: !!document.getElementById('wp-guard-enabled')?.checked,

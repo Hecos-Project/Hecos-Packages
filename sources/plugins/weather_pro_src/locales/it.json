@@ -40,5 +40,7 @@
   "wp_guard_desc": "Intercetta i turni in cui chiedi meteo o previsioni ma l'IA non invoca nessun tool WEATHER_PRO__* o comando diretto /weather /forecast.",
   "wp_reset_default": "Ripristina Default",
   "ext_weather_pro_title": "Meteo Pro",
-  "ext_weather_pro_desc": "Widget meteo interattivo con dettagli in tempo reale, fascia oraria e previsioni multi-giorno."
+  "ext_weather_pro_desc": "Widget meteo interattivo con dettagli in tempo reale, fascia oraria e previsioni multi-giorno.",
+  "wp_widget_language_label": "Lingua Widget",
+  "wp_lang_auto": "Automatica (Lingua di Sistema Hecos)"
 }

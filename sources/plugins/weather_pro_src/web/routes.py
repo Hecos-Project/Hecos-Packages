@@ -90,6 +90,7 @@ def post_weather_pro_config_api():
             "default_city",
             "units",
             "forecast_days",
+            "widget_language",
             "routing_override_enabled",
             "routing_override_prompt",
             "anti_hallucination_guard_enabled",

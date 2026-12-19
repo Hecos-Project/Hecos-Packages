@@ -35,6 +35,9 @@ except ImportError:
 
 LocationMode = Literal["auto_profile", "custom", "ip_only"]
 UnitsMode = Literal["celsius", "fahrenheit"]
+WidgetLanguageMode = Literal[
+    "auto", "en", "it", "es", "fr", "de", "pt", "ru", "ar", "zh", "ja", "ko", "hi", "th", "vi", "id"
+]
 
 
 class WeatherProConfig(BaseModel):
@@ -46,6 +49,7 @@ class WeatherProConfig(BaseModel):
     default_city: str = ""
     units: UnitsMode = "celsius"
     forecast_days: int = Field(default=10, ge=7, le=14)
+    widget_language: WidgetLanguageMode = "auto"
     routing_override_enabled: bool = True
     routing_override_prompt: str = Field(default=DEFAULT_WEATHER_PRO_ROUTING_OVERRIDE)
     anti_hallucination_guard_enabled: bool = True

@@ -40,5 +40,7 @@
   "wp_guard_desc": "Catches turns where you ask about weather/forecasts but the AI executes no WEATHER_PRO__* tool or /weather /forecast command.",
   "wp_reset_default": "Reset Default",
   "ext_weather_pro_title": "Weather Pro",
-  "ext_weather_pro_desc": "Interactive weather widget with live current details, hourly strip, and multi-day forecast cards."
+  "ext_weather_pro_desc": "Interactive weather widget with live current details, hourly strip, and multi-day forecast cards.",
+  "wp_widget_language_label": "Widget Language",
+  "wp_lang_auto": "Auto (Hecos System Language)"
 }

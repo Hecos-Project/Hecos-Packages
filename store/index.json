@@ -1,7 +1,7 @@
 {
   "version": "1",
   "catalog_url": "https://hecos-project.github.io/store/index.json",
-  "generated_at": "2026-12-18T04:58:10Z",
+  "generated_at": "2026-12-19T05:42:26Z",
   "packages": [
     {
       "id": "builder_studio",
@@ -1768,13 +1768,13 @@
       "name": "Weather Pro",
       "type": "plugin",
       "level": 5,
-      "version": "1.0.3",
+      "version": "1.0.10",
       "author": "Antonio Meloni",
       "description": "Hybrid weather module: AI plugin (current weather + 10/14-day & hourly forecasts via Open-Meteo & Nominatim) + interactive multi-day sidebar/Control Room widget. Supports user profile street addresses and live refresh.",
       "tags": [],
-      "download_url": "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/packages/plugins/weather_pro-1.0.3.hpkg",
-      "size_bytes": 38443,
-      "sha256": "2f3ada2c7cfc7da9b8edf3bd9ec7050ced0d16bcd4ee28920d4051c77101a7c2",
+      "download_url": "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/packages/plugins/weather_pro-1.0.10.hpkg",
+      "size_bytes": 83534,
+      "sha256": "a0f2188f7b21f4c429021b4444c44522ac04ca1f9b7cae8cc787a25ecd2c4fad",
       "screenshots": [
         "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/Hecos_module_Image_preview.png"
       ],
