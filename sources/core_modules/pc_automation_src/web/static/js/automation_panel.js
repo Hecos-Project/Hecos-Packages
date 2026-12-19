@@ -6,6 +6,7 @@
 
 (function () {
     function loadAutomationConfig() {
+        if (!document.getElementById('tab-automation')) return;
         fetch('/hecos/api/plugins/pc_automation/config')
             .then(r => r.json())
             .then(cfg => {
@@ -24,9 +25,13 @@
             .catch(err => console.warn('[PC_AUTOMATION] Failed to load config:', err));
     }
 
-    // Run when panel becomes active
-    document.addEventListener('DOMContentLoaded', loadAutomationConfig);
+    // Run immediately when lazy-loaded after DOMContentLoaded, or wait if still loading
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', loadAutomationConfig);
+    } else {
+        loadAutomationConfig();
+    }
 
-    // Also expose for manual reload
+    // Also expose for manual reload / showTab
     window.reloadAutomationPanel = loadAutomationConfig;
 })();

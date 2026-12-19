@@ -29,11 +29,11 @@ python_requires = ">=3.11"
 readme = "README.md"
 readme_url = ""
 screenshots = []
-signature = ""
+signature = "UIYzTaK1SyzKZy3OvVYZ6ctkFeLGYd5CtpdPSv1lLCfXSCBThlCMYTYxTn4V1H10xanIHhOBW+g2nvqUamHxDQ=="
 tag = "AUTOMATION"
 target_dir = "modules"
 type = "core_module"
-version = "1.0.0"
+version = "1.0.1"
 date = ""
 
 [capabilities]
@@ -83,9 +83,21 @@ js_file = "web/static/js/automation_panel.js"
 tab_icon = "<i class=\"fas fa-magic\"></i>"
 tab_id = "automation"
 tab_label = "PC Automation"
-template_file = "web/templates/config_panel.html"
+template_file = "web/templates/config_automation.html"
 
 [file_hashes]
+"main.py" = "31d978c1cd92bc83c7683199f7f57353d20d97f7741d345194a588b8c931db10"
+"README.md" = "4138df1410d4ff398f75af53f1dbfc26fde05f244f981ec425a4288321e559ad"
+"__init__.py" = "92d69fe0187d92cd82af3f6ec7708894839ebc337d890cf17975716e4e7dbd24"
+"plugin/keyboard.py" = "db03c6aaac09e35c036032c7f1e6968fdd5d1dd3f3224e794387628073447ef2"
+"plugin/mouse.py" = "52eb6111895a090f15d5a1224c2035a1586f0dbcfe23e8f5716267955a7c6d53"
+"plugin/ocr.py" = "6d7c0c47b5bc47cf8af48049435b8e0dcb77f685449083bb6ea144126ac2c941"
+"plugin/ui_automation.py" = "1046757af7f5bb0a6d2599096e933957e49187dd59a9d8e8ce10377637ddbb25"
+"plugin/windows.py" = "12d3133d473be8411fb621f4cb7b9dd90d2662188527389fa7afe7c8b192b44d"
+"plugin/__init__.py" = "923e3114815ce5d62cd617a097a2aa4464cd885aefb9dab6c1933a1bd79d7861"
+"web/routes.py" = "d5384b0d6966259a56e24b50908dffd34ed78bdf4f246b6d810afe7eec5178e2"
+"web/static/js/automation_panel.js" = "27481f081d8b2e7418ac8af916d9f0af8cfb16f0ba67df514133b2110edf007d"
+"web/templates/config_automation.html" = "1e789763e08aa01fabbfdf15d1cf7b4375dce6c6dcc093084933c5479c6fc810"
 
 [routing]
 instructions = "VISION/AUTOMATION SYNERGY: You DO have 'eyes'! You can interact with the user's screen. When asked to click on something, FIRST call WEBCAM__desktop_screenshot to perceive the screen. THEN, instead of guessing (x, y) coordinates, use AUTOMATION__click_text to deterministically find and click labeled buttons, tabs, or menus. ATTENTION: For browser-specific tasks (searching, reading web content, or switching tabs in a browser), PREFER the BROWSER plugin if it's enabled in CDP Mode. Only use AUTOMATION for native desktop apps or if BROWSER tools fail."
