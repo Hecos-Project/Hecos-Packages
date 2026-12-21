@@ -87,12 +87,31 @@ window.calendarWidget = (function() {
         _applyCollapsed(_collapsed);
     }
 
-    function initCalendar() {
+    async function initCalendar() {
         const el = document.getElementById('sidebar-fullcalendar');
         if (!el || !window.FullCalendar) {
             console.error("[CALENDAR WIDGET] FullCalendar library missing or element not found.");
             return;
         }
+
+        let cfgLocale = 'en-US';
+        let cfgFirstDay = 1;
+        try {
+            const cr = await fetch('/api/packages/calendar/config', { cache: 'no-store' });
+            if (cr.ok) {
+                const cd = await cr.json();
+                const cc = (cd.extensions || {}).calendar || {};
+                if (cc.calendar_locale) cfgLocale = cc.calendar_locale;
+                const low = String(cfgLocale).toLowerCase();
+                if (low === 'en-us' || low === 'ja' || low === 'ko' || low === 'zh-tw' || low === 'fil' || low === 'hi' || low === 'pt-br') {
+                    cfgFirstDay = 0;
+                } else if (low === 'ar') {
+                    cfgFirstDay = 6;
+                } else {
+                    cfgFirstDay = 1;
+                }
+            }
+        } catch (_) {}
 
         calendar = new FullCalendar.Calendar(el, {
             // Create a custom view that shows exactly 14 days from the current day,
@@ -106,13 +125,13 @@ window.calendarWidget = (function() {
             initialView: 'listRolling14',
             headerToolbar: false, // Hidden because we use custom arrows in the widget title
             height: 'auto',
-            firstDay: 1, // Start on Monday
-            locale: 'en', // Using English as requested by user
+            firstDay: cfgFirstDay,
+            locale: cfgLocale,
             // Custom event source: the Hecos API wraps events in {ok, events:[...]},
             // so we must unwrap it manually — FullCalendar expects a plain array.
             events: function(fetchInfo, successCallback, failureCallback) {
-                const url = `/api/ext/calendar/events?start=${fetchInfo.startStr}&end=${fetchInfo.endStr}`;
-                fetch(url)
+                const url = `/api/ext/calendar/events?start=${encodeURIComponent(fetchInfo.startStr)}&end=${encodeURIComponent(fetchInfo.endStr)}&_=${Date.now()}`;
+                fetch(url, { cache: 'no-store' })
                     .then(r => r.json())
                     .then(data => {
                         if (data.ok && Array.isArray(data.events)) {

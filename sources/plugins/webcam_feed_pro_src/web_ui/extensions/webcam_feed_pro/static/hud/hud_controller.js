@@ -188,26 +188,102 @@
             } catch (_) {}
         },
 
-        _connectStream() {
-            if (this._sse) return;
-            if (typeof EventSource === 'undefined') {
-                this._startPollFallback();
-                return;
-            }
+        _getSharedMonitorHub() {
+            // Share ONE lightweight short-polling hub across all Control Room widget iframes
+            // so HTTP/1.1's 6-connection-per-origin limit is never exhausted by SSE streams.
+            let hostWin = window;
             try {
-                const es = new EventSource(`/api/ext/vision_core/monitor/stream?since_seq=${this._lastSeq}`);
-                this._sse = es;
-                es.onmessage = (ev) => {
-                    try {
-                        const data = JSON.parse(ev.data || '{}');
-                        this._applySnapshot(data);
-                    } catch (_) {}
+                if (window.HECOS_WIDGET_FRAME && window.parent && window.parent !== window && window.parent.location.origin === window.location.origin) {
+                    hostWin = window.parent;
+                }
+            } catch (_) {
+                hostWin = window;
+            }
+            if (!hostWin.__hecosVisionMonitorHub) {
+                const hub = {
+                    subs: new Set(),
+                    timer: null,
+                    inFlight: false,
+                    lastSeq: 0,
+                    lastCmdSeq: 0,
+                    lastSnapshot: null,
+                    eventsRing: [],
+                    async tick() {
+                        if (hub.inFlight || !hub.subs.size) return;
+                        hub.inFlight = true;
+                        try {
+                            const cmdQs = hub.lastCmdSeq ? `&since_cmd_seq=${hub.lastCmdSeq}` : '';
+                            const res = await hostWin.fetch(
+                                `/api/ext/vision_core/monitor/snapshot?since_seq=${hub.lastSeq}${cmdQs}`,
+                                { cache: 'no-store' }
+                            );
+                            if (res.ok) {
+                                const data = await res.json();
+                                if (data && data.ok) {
+                                    if (data.seq && data.seq > hub.lastSeq) hub.lastSeq = Number(data.seq);
+                                    if (typeof data.cmd_seq === 'number' && data.cmd_seq > hub.lastCmdSeq) {
+                                        hub.lastCmdSeq = Number(data.cmd_seq);
+                                    }
+                                    if (Array.isArray(data.events) && data.events.length) {
+                                        const seen = new Set(hub.eventsRing.map((e) => e && e.seq));
+                                        for (const ev of data.events) {
+                                            if (ev && !seen.has(ev.seq)) hub.eventsRing.push(ev);
+                                        }
+                                        if (hub.eventsRing.length > 200) {
+                                            hub.eventsRing = hub.eventsRing.slice(-200);
+                                        }
+                                    }
+                                    hub.lastSnapshot = { ...data, events: hub.eventsRing.slice() };
+                                    for (const cb of Array.from(hub.subs)) {
+                                        try { cb(data); } catch (_) {}
+                                    }
+                                }
+                            }
+                        } catch (_) {}
+                        finally {
+                            hub.inFlight = false;
+                        }
+                        hub.schedule();
+                    },
+                    schedule() {
+                        if (hub.timer) { clearTimeout(hub.timer); hub.timer = null; }
+                        if (!hub.subs.size) return;
+                        const hidden = Boolean(hostWin.document && hostWin.document.hidden);
+                        hub.timer = hostWin.setTimeout(() => {
+                            hub.timer = null;
+                            hub.tick();
+                        }, hidden ? 4000 : 1200);
+                    },
+                    subscribe(cb) {
+                        hub.subs.add(cb);
+                        if (hub.lastSnapshot) {
+                            try { cb(hub.lastSnapshot); } catch (_) {}
+                        }
+                        if (!hub.timer && !hub.inFlight) hub.tick();
+                        return () => {
+                            hub.subs.delete(cb);
+                            if (!hub.subs.size && hub.timer) {
+                                hostWin.clearTimeout(hub.timer);
+                                hub.timer = null;
+                            }
+                        };
+                    },
                 };
-                es.onerror = () => {
-                    try { es.close(); } catch (_) {}
-                    this._sse = null;
-                    this._startPollFallback();
-                };
+                if (hostWin.document && hostWin.document.addEventListener) {
+                    hostWin.document.addEventListener('visibilitychange', () => {
+                        if (!hostWin.document.hidden && hub.subs.size) hub.tick();
+                    });
+                }
+                hostWin.__hecosVisionMonitorHub = hub;
+            }
+            return hostWin.__hecosVisionMonitorHub;
+        },
+
+        _connectStream() {
+            if (this._hubUnsub || this._sse || this._pollTimer) return;
+            try {
+                const hub = this._getSharedMonitorHub();
+                this._hubUnsub = hub.subscribe((data) => this._applySnapshot(data));
             } catch (_) {
                 this._startPollFallback();
             }
@@ -216,11 +292,16 @@
         _startPollFallback() {
             if (this._pollTimer) return;
             this._pollTimer = setInterval(() => {
+                if (document.hidden) return;
                 this.fetchSnapshot();
             }, 2000);
         },
 
         _disconnectStream() {
+            if (this._hubUnsub) {
+                try { this._hubUnsub(); } catch (_) {}
+                this._hubUnsub = null;
+            }
             if (this._sse) {
                 try { this._sse.close(); } catch (_) {}
                 this._sse = null;
@@ -602,10 +683,14 @@
                 this._resizeObs = new ResizeObserver(() => this.renderFrame());
                 this._resizeObs.observe(widget);
             }
-            this.fetchSnapshot().then(() => {
-                this._connectStream();
-                this.renderFrame();
-            });
+            this._connectStream();
+            this.renderFrame();
+            if (!this._unloadBound) {
+                this._unloadBound = true;
+                const cleanup = () => this._disconnectStream();
+                window.addEventListener('pagehide', cleanup);
+                window.addEventListener('beforeunload', cleanup);
+            }
         },
     };
 

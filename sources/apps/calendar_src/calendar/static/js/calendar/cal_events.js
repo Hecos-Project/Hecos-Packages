@@ -85,10 +85,18 @@
         ['cal-f-title', 'cal-f-start', 'cal-f-start-display', 'cal-f-end', 'cal-f-end-display', 'cal-f-notes']
             .forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
 
+        const allDayEl = document.getElementById('cal-f-allday');
+        if (allDayEl) allDayEl.checked = false;
+        const colorEl = document.getElementById('cal-f-color');
+        if (colorEl) colorEl.value = '#3498db';
+        const msgEl = document.getElementById('cal-form-msg');
+        if (msgEl) msgEl.textContent = '';
+
         const cb = document.getElementById('cal-f-remind');
         if (cb) {
             cb.checked = false;
-            document.getElementById('cal-reminder-options').style.display = 'none';
+            const opts = document.getElementById('cal-reminder-options');
+            if (opts) opts.style.display = 'none';
         }
     }
 
@@ -188,21 +196,49 @@
         const ev         = info.event;
         const notes      = ev.extendedProps?.notes || '';
         const hasReminder = ev.extendedProps?.has_reminder;
+        const isHoliday  = !!ev.extendedProps?.is_holiday;
+        const pack       = window.hcal.getLocalePack ? window.hcal.getLocalePack(s.localeStr) : null;
 
-        popup.innerHTML = `
-            <div class="pop-title" style="display:flex; align-items:center; justify-content:space-between;">
-                ${ev.title}
-                ${hasReminder ? '<span title="Reminder Active" style="color:#f1c40f; font-size:14px;"><i class="fas fa-bell"></i></span>' : ''}
-            </div>
-            <div class="pop-time">📅 ${window.hcal._fmt(ev.startStr)}${ev.endStr ? ' → ' + window.hcal._fmt(ev.endStr) : ''}</div>
-            ${notes ? `<div class="pop-notes">${notes}</div>` : ''}
-            <div class="pop-actions" style="margin-top:12px; display:flex; gap:8px;">
-                <button class="pop-edit" onclick="hcal.editEvent('${ev.id}')" style="background:var(--accent); color:white; border:none; padding:4px 10px; border-radius:4px; font-size:12px; cursor:pointer;"><i class="fas fa-edit"></i> ${hcalT.edit || 'Edit'}</button>
-                <button class="pop-delete" onclick="hcal.deleteEvent('${ev.id}')" style="background:rgba(220,53,69,0.1); color:#dc3545; border:1px solid rgba(220,53,69,0.2); padding:4px 10px; border-radius:4px; font-size:12px; cursor:pointer;"><i class="fas fa-trash-alt"></i></button>
-                <button class="pop-export" onclick="hcal.exportSingleEvent('${ev.id}')" style="background:rgba(255,255,255,0.1); color:var(--text); border:1px solid rgba(255,255,255,0.2); padding:4px 10px; border-radius:4px; font-size:12px; cursor:pointer;" title="Export Event"><i class="fas fa-download"></i></button>
-                <button class="pop-close" onclick="document.getElementById('cal-event-popup').style.display='none'" style="background:none; border:none; color:var(--muted); padding:4px 8px; cursor:pointer;"><i class="fas fa-times"></i></button>
-            </div>
-        `;
+        const esc = window.hcal._escHtml || ((v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
+        const safeTitle = esc(ev.title);
+        const safeNotes = esc(notes);
+        const safeId    = esc(ev.id);
+
+        if (isHoliday) {
+            const country = esc(ev.extendedProps?.country || s.countryStr || '');
+            const badge = esc((pack && pack.holidayBadge) || 'Public Holiday');
+            const closeLbl = esc((pack && pack.close) || 'Close');
+            let dateTxt = ev.startStr || '';
+            try {
+                const d = new Date((ev.startStr || '').slice(0, 10) + 'T12:00:00');
+                dateTxt = d.toLocaleDateString(s.localeStr || 'en-US', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
+            } catch (_) {}
+            popup.innerHTML = `
+                <div class="pop-title" style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                    <span>🎉 ${safeTitle}</span>
+                    <span style="font-size:10px; padding:2px 6px; border-radius:999px; background:rgba(231,76,60,0.18); color:#ff7675; border:1px solid rgba(231,76,60,0.35); flex-shrink:0;">${country}</span>
+                </div>
+                <div class="pop-time">${badge} · ${esc(dateTxt)}</div>
+                <div class="pop-actions" style="margin-top:12px; display:flex; justify-content:flex-end;">
+                    <button class="pop-close" onclick="document.getElementById('cal-event-popup').style.display='none'">${closeLbl}</button>
+                </div>
+            `;
+        } else {
+            popup.innerHTML = `
+                <div class="pop-title" style="display:flex; align-items:center; justify-content:space-between;">
+                    <span>${safeTitle}</span>
+                    ${hasReminder ? '<span title="Reminder Active" style="color:#f1c40f; font-size:14px;"><i class="fas fa-bell"></i></span>' : ''}
+                </div>
+                <div class="pop-time">📅 ${esc(window.hcal._fmt(ev.startStr))}${ev.endStr ? ' → ' + esc(window.hcal._fmt(ev.endStr)) : ''}</div>
+                ${notes ? `<div class="pop-notes">${safeNotes}</div>` : ''}
+                <div class="pop-actions" style="margin-top:12px; display:flex; gap:8px;">
+                    <button class="pop-edit" onclick="hcal.editEvent('${safeId}')" style="background:var(--accent); color:white; border:none; padding:4px 10px; border-radius:4px; font-size:12px; cursor:pointer;"><i class="fas fa-edit"></i> ${esc(hcalT.edit || 'Edit')}</button>
+                    <button class="pop-delete" onclick="hcal.deleteEvent('${safeId}')" style="background:rgba(220,53,69,0.1); color:#dc3545; border:1px solid rgba(220,53,69,0.2); padding:4px 10px; border-radius:4px; font-size:12px; cursor:pointer;"><i class="fas fa-trash-alt"></i></button>
+                    <button class="pop-export" onclick="hcal.exportSingleEvent('${safeId}')" style="background:rgba(255,255,255,0.1); color:var(--text); border:1px solid rgba(255,255,255,0.2); padding:4px 10px; border-radius:4px; font-size:12px; cursor:pointer;" title="Export Event"><i class="fas fa-download"></i></button>
+                    <button class="pop-close" onclick="document.getElementById('cal-event-popup').style.display='none'" style="background:none; border:none; color:var(--muted); padding:4px 8px; cursor:pointer;"><i class="fas fa-times"></i></button>
+                </div>
+            `;
+        }
         popup.style.display = 'block';
         const r = info.el.getBoundingClientRect();
         popup.style.top  = (r.bottom + 6) + 'px';
@@ -238,19 +274,36 @@
         e.target.value = '';
         try {
             const text = await file.text();
-            const payload = JSON.parse(text);
-            if (!payload.title || !payload.start) {
+            const raw = JSON.parse(text);
+            const normalized = {
+                title: (raw.title || '').trim(),
+                start: (raw.start || raw.start_iso || '').trim(),
+                end: (raw.end || raw.end_iso || '').trim() || null,
+                allDay: Boolean(raw.allDay ?? raw.all_day ?? false),
+                color: raw.color || '#3498db',
+                notes: raw.notes || null,
+                interactive: Boolean(raw.interactive ?? false),
+                remindMe: false,
+            };
+            if (!normalized.title || !normalized.start) {
                 throw new Error("Formato evento non valido (titolo o data d'inizio mancanti).");
+            }
+            // Only preserve remindMe when the imported event is still in the future
+            if (raw.remindMe && !normalized.allDay) {
+                const dt = new Date(normalized.start);
+                if (!isNaN(dt.getTime()) && dt.getTime() > Date.now()) {
+                    normalized.remindMe = true;
+                }
             }
             if (window.toast) window.toast('info', 'Importazione evento...');
             const res = await fetch('/api/ext/calendar/events', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
+                body: JSON.stringify(normalized)
             });
             const data = await res.json();
             if (!data.ok) throw new Error(data.error || "Errore durante l'importazione");
-            if (window.toast) window.toast('success', `Evento "${payload.title}" importato`);
+            if (window.toast) window.toast('success', `Evento "${normalized.title}" importato`);
             if (s.calendar) s.calendar.refetchEvents();
             if (window.calendarWidget) window.calendarWidget.refresh();
         } catch (err) {

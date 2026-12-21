@@ -15,13 +15,13 @@
             if (!vw || !vh) return null;
 
             const canvas = document.createElement('canvas');
-            const prefs = this._capturePrefs || { mode: 'auto_max', width: 3840, height: 2160, quality: 0.90 };
-            const capLong = (prefs.mode === 'auto_max') ? 0 : Math.max(prefs.width || 0, prefs.height || 0);
+            const prefs = this._capturePrefs || { mode: 'auto_max', width: 1280, height: 720, quality: 0.82 };
+            const capLong = (prefs.mode === 'auto_max') ? 1280 : Math.min(1280, Math.max(prefs.width || 1280, prefs.height || 720));
             const scale = capLong > 0 ? Math.min(1, capLong / Math.max(vw, vh)) : 1;
             canvas.width = Math.max(160, Math.round(vw * scale));
             canvas.height = Math.max(120, Math.round(vh * scale));
             canvas.getContext('2d').drawImage(el, 0, 0, canvas.width, canvas.height);
-            return canvas.toDataURL('image/jpeg', prefs.quality || 0.90);
+            return canvas.toDataURL('image/jpeg', Math.min(0.85, prefs.quality || 0.82));
         },
 
         _startVisionRelay () {

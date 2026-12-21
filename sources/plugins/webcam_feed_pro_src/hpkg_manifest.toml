@@ -29,7 +29,7 @@ keywords = [
 widgets = [
     { id = "webcam_feed_pro", extension_path = "web_ui/extensions/webcam_feed_pro" },
 ]
-signature = "vRvybjukGv6q3RM9SvcdenuEg5RQsLpp3dG1ZTNzkmb/CmZwUcufcNCb9DjT7m56HjXSQebxMGZYCQKX4VgUDQ=="
+signature = "uK6OWaJj7/Re4rwcH5m4O8FjJIgdu8GxPmwSmypH5o9XS61dyoENSKwIvkLHMNhSWa2MKazj5k81MChBoWHQAQ=="
 
 [routing]
 instructions = "WEBCAM_PRO CONTROL RULE: When the user asks to control the Webcam Feed widget, turn cameras on/off, switch camera sources, rename cameras (e.g. CAM-01 / Camera Ufficio), zoom, mirror, collapse video/logs, start/stop MP4 video recording, switch to Playback mode, inspect or play recorded clips, toggle Optical HUD reticles/YOLO objects/motion/privacy shutter, ALWAYS use `WEBCAM_PRO__*` tools. Use `WEBCAM__desktop_screenshot` only when asked to look at the computer screen."
@@ -519,7 +519,7 @@ notes = "Hybrid AI Plugin + Pro Multi-Cam NVR Widget with full voice/LLM tool & 
 "locales/es.json" = "4ca7b78c2d284c4f28c7d66d0d2d7ffaff2404d263284568ad9934bcf68cb3b0"
 "locales/it.json" = "2dde5082e67ac85054cce258321fef298b51724fb3eba81e31e16ab8b333c594"
 "webcam_feed_pro/main.py" = "588b9fe9c53cdcbcace4704e6426dba2580b66f6cdfb14cdb413d1f0ba3a178e"
-"webcam_feed_pro/manifest.json" = "9ae2c11eb39bc14545ec0488eed6a5c2df3c0a82691456af0b6cfdf31e6f90f1"
+"webcam_feed_pro/manifest.json" = "f81a55b5cce6d5c45914d85080284b8b360244afc79d4aa719648eec421bd6b0"
 "webcam_feed_pro/__init__.py" = "5391953706c61a5e5f487c94506e3c685c22b24330ab70c54e07492f8c152cc3"
 "webcam_feed_pro/locales/en.json" = "08b708651dce28500110090d89c1f5c22d05b339805877204190a72cfaa26cb6"
 "webcam_feed_pro/locales/es.json" = "4ca7b78c2d284c4f28c7d66d0d2d7ffaff2404d263284568ad9934bcf68cb3b0"
@@ -532,14 +532,14 @@ notes = "Hybrid AI Plugin + Pro Multi-Cam NVR Widget with full voice/LLM tool & 
 "web_ui/extensions/webcam_feed_pro/locales/es.json" = "4ca7b78c2d284c4f28c7d66d0d2d7ffaff2404d263284568ad9934bcf68cb3b0"
 "web_ui/extensions/webcam_feed_pro/locales/it.json" = "2dde5082e67ac85054cce258321fef298b51724fb3eba81e31e16ab8b333c594"
 "web_ui/extensions/webcam_feed_pro/static/webcam_feed.css" = "8315117b87a0bec87fb95bde6c3d7ab575dfdc21aacc019b7890ae3576e9a7b7"
-"web_ui/extensions/webcam_feed_pro/static/hud/hud_controller.js" = "87ce1b7d6914a1199e5779470e3b3895264238c02a27cc9b5eb9fc37e327244d"
+"web_ui/extensions/webcam_feed_pro/static/hud/hud_controller.js" = "e7c7da6e1c5566f3cfaef3e1f37ffb94b838d62bae88230f3429587ef0a6e8ee"
 "web_ui/extensions/webcam_feed_pro/static/hud/hud_overlay.js" = "dc87aa948b2cc86fbcdd83ced78367afb93849b352c8118312bd54027efa5d01"
 "web_ui/extensions/webcam_feed_pro/static/hud/hud_styles.css" = "ce69a865b8090ac019b4ee5f54f08ca55a3621f4b4c90c7f245375fdeecc0969"
 "web_ui/extensions/webcam_feed_pro/static/hud/hud_ticker.js" = "beeeffc7523febc5ce3363e41b05d768c906851a83179bdca9d60dad9e9594ac"
-"web_ui/extensions/webcam_feed_pro/static/js/wf_camera.js" = "e6e0c3edb9ccbc395e8272fb8987dfbc5a09f56e068d4f2377e280aa2f6241ba"
-"web_ui/extensions/webcam_feed_pro/static/js/wf_capture.js" = "59cef572824d4b7e711b066d1e2c1871a4fdf7a4dbd68311ffe59ed1592fec92"
-"web_ui/extensions/webcam_feed_pro/static/js/wf_core.js" = "22ff77c0ecec128a56fc8126607b49847eebd76a0e5152f8231c723d83336d20"
+"web_ui/extensions/webcam_feed_pro/static/js/wf_camera.js" = "63e07ef02455cd370083ca81b4eccd0d873bfa48ef71b3b679d8960dc1d39589"
+"web_ui/extensions/webcam_feed_pro/static/js/wf_capture.js" = "d70923c4efeadf18358825e6a736518735f3ee77a7d0fbab4eaa3cd41bb1c7b5"
+"web_ui/extensions/webcam_feed_pro/static/js/wf_core.js" = "08a4a566dc5ef74cbade62060151966056729ec4810f93b3f21c46ecda035ee3"
 "web_ui/extensions/webcam_feed_pro/static/js/wf_playback.js" = "64a248fea1a1f02a5f3993057052e0a3595e77fabf12a130504745a35f7bdf93"
 "web_ui/extensions/webcam_feed_pro/static/js/wf_recorder.js" = "992c86fdd55e66002d674c91cffb120c4c73919ce1e0399fb37746c565d4ec79"
 "web_ui/extensions/webcam_feed_pro/static/js/wf_remote.js" = "ad5e55bc201dedd4565d0ac7772ff5e6a7263378aac4702afad7c8065a18fa42"
-"web_ui/extensions/webcam_feed_pro/templates/webcam_feed_pro_widget.html" = "da0349ac66d4b9856c2c12c555a749d278e39d883bc5e7e5b14e64efe198f1a5"
+"web_ui/extensions/webcam_feed_pro/templates/webcam_feed_pro_widget.html" = "671285532785cf84df99ba569c3dab0eb889c9cdbaa65200565c7d4897a807ab"

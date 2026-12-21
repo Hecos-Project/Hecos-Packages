@@ -139,7 +139,7 @@ class CalendarTools:
                 country = str(cfg_country).upper()
 
         # Format "today" natively using babel.
-        locale_str = cal_cfg.get("calendar_locale") or "it_IT"
+        locale_str = (cal_cfg.get("calendar_locale") or "it_IT").replace("-", "_")
         try:
             # Fallback locale logic if no config found (not strictly needed but good to have)
             pass
@@ -211,7 +211,7 @@ class CalendarTools:
                 locale_str = "it_IT"
                 from hecos.hpm.calendar.calendar_config.config_manager import get_calendar_config
                 cal_cfg = get_calendar_config()
-                locale_str = cal_cfg.get("calendar_locale") or "en_US"
+                locale_str = (cal_cfg.get("calendar_locale") or "en_US").replace("-", "_")
                 return babel.dates.format_datetime(dt, format="full", locale=locale_str)
             except ImportError:
                 return dt.strftime("%A %d %B %Y at %H:%M")

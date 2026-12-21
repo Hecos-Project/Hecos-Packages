@@ -318,7 +318,7 @@
 
                 // Append Vision Core IP/USB/RTSP cameras so multi-cam grids can pick any backend camera
                 try {
-                    const vcRes = await fetch('/api/ext/vision_core/cameras');
+                    const vcRes = await fetch('/api/ext/vision_core/cameras?probe=0');
                     if (vcRes.ok) {
                         const vcData = await vcRes.json();
                         const extCams = (vcData && Array.isArray(vcData.cameras)) ? vcData.cameras : [];
@@ -437,13 +437,15 @@
 
         _signalBrowserClaim (claiming = true) {
             try {
-                fetch('/api/ext/vision_core/browser-claim', {
+                return fetch('/api/ext/vision_core/browser-claim', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ claiming: Boolean(claiming), ttl_sec: claiming ? 8.0 : 0.0 }),
                     keepalive: true,
                 }).catch(() => {});
-            } catch (_) {}
+            } catch (_) {
+                return Promise.resolve();
+            }
         },
 
         async _resolveCapturePrefs () {

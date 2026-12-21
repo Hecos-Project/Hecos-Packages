@@ -117,25 +117,67 @@ def init_routes(app, root_dir: str = None):
                 years = [datetime.now().year]
 
             country = "IT"
+            lang_req = (request.args.get("lang") or "").strip()
+            country_arg = (request.args.get("country") or "").strip()
             try:
                 cal_cfg = get_calendar_config()
-                tmp = cal_cfg.get("calendar_country")
+                tmp = country_arg or cal_cfg.get("calendar_country")
                 if tmp:
                     country = str(tmp).upper()
-                logger.info(f"CALENDAR: holidays country={country!r}")
+                if not lang_req:
+                    lang_req = str(cal_cfg.get("calendar_locale") or "").strip()
+                logger.info(f"CALENDAR: holidays country={country!r} lang={lang_req!r}")
             except Exception as err:
                 logger.error(f"CALENDAR: holidays config read error: {err}")
 
-            country_holidays = holidays.country_holidays(country, years=years)
+            # Resolve best supported language for this country in `holidays`
+            resolved_lang = None
+            try:
+                probe = holidays.country_holidays(country, years=years)
+                supported = set(getattr(probe, "supported_languages", ()) or ())
+                if supported and lang_req:
+                    norm = lang_req.replace("-", "_")
+                    base = norm.split("_")[0].lower()
+                    if norm in supported:
+                        resolved_lang = norm
+                    elif base in supported:
+                        resolved_lang = base
+                    else:
+                        # Case-insensitive or prefix match (e.g. it -> it_IT, zh -> zh_CN)
+                        match = next(
+                            (l for l in sorted(supported) if l.lower() == norm.lower() or l.lower().split("_")[0] == base),
+                            None,
+                        )
+                        if match:
+                            resolved_lang = match
+                        elif base == "en" and "en_US" in supported:
+                            resolved_lang = "en_US"
+            except Exception:
+                resolved_lang = None
+
+            if resolved_lang:
+                country_holidays = holidays.country_holidays(country, years=years, language=resolved_lang)
+            else:
+                country_holidays = holidays.country_holidays(country, years=years)
+
             fc_events = []
             for dt, name in sorted(country_holidays.items()):
                 fc_events.append({
                     "title": name,
                     "start": dt.isoformat(),
                     "allDay": True,
-                    "color": "#e74c3c"
+                    "color": "#e74c3c",
+                    "editable": False,
+                    "classNames": ["cal-holiday-event"],
+                    "extendedProps": {
+                        "is_holiday": True,
+                        "country": country,
+                        "holiday_name": name,
+                    },
                 })
-            return jsonify(fc_events)
+            resp = jsonify(fc_events)
+            resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+            return resp
         except Exception as e:
             err_details = traceback.format_exc()
             print(f"[CALENDAR-HOLIDAYS-ERROR] {err_details}")
@@ -151,9 +193,9 @@ def init_routes(app, root_dir: str = None):
 
         data = request.get_json(silent=True) or {}
         title   = (data.get("title") or "").strip()
-        start   = (data.get("start") or "").strip()
-        end     = (data.get("end") or "").strip() or None
-        all_day = bool(data.get("allDay", False))
+        start   = (data.get("start") or data.get("start_iso") or "").strip()
+        end     = (data.get("end") or data.get("end_iso") or "").strip() or None
+        all_day = bool(data.get("allDay", data.get("all_day", False)))
         color   = (data.get("color") or "").strip() or None
         notes   = (data.get("notes") or "").strip() or None
         remind  = bool(data.get("remindMe", False))
@@ -340,32 +382,89 @@ def init_routes(app, root_dir: str = None):
         if not store:
             return jsonify({"ok": False, "error": "Calendar plugin unavailable"}), 503
         try:
+            import uuid
+            from datetime import datetime, timezone
             data = request.get_json(force=True) or {}
-            events_data = data.get("events", [])
+            # Support both Calendar UI backup ({events: [...]}) and Global Backup ({data: [...]})
+            events_data = data.get("events")
+            if events_data is None:
+                events_data = data.get("data", [])
             mode = data.get("mode", "duplicate")
 
-            if mode == "replace":
-                existing = store.get_all()
-                for ev in existing:
-                    store.delete(ev["id"])
+            if not isinstance(events_data, list):
+                return jsonify({"ok": False, "error": "Invalid backup format: expected list of events"}), 400
 
-            created = 0
+            prepared = []
+            skipped = 0
+            now_iso = datetime.now(timezone.utc).isoformat()
             for ev in events_data:
-                store.add(
-                    title=ev.get("title", "Evento ripristinato"),
-                    start_iso=ev.get("start_iso", ""),
-                    end_iso=ev.get("end_iso"),
-                    all_day=bool(ev.get("all_day", False)),
-                    color=ev.get("color"),
-                    notes=ev.get("notes"),
-                    linked_reminder_id=ev.get("linked_reminder_id"),
-                    interactive=bool(ev.get("interactive", False)),
-                    external_id=ev.get("external_id"),
-                    sync_source=ev.get("sync_source")
-                )
-                created += 1
+                if not isinstance(ev, dict):
+                    skipped += 1
+                    continue
+                start_iso = (ev.get("start_iso") or ev.get("start") or "").strip()
+                if not start_iso:
+                    skipped += 1
+                    continue
+                title = (ev.get("title") or "Evento ripristinato").strip() or "Evento ripristinato"
+                prepared.append((
+                    str(uuid.uuid4()),
+                    title,
+                    start_iso,
+                    (ev.get("end_iso") or ev.get("end") or None),
+                    int(bool(ev.get("all_day", ev.get("allDay", False)))),
+                    ev.get("color"),
+                    ev.get("notes"),
+                    ev.get("linked_reminder_id") if mode == "replace" else None,
+                    int(bool(ev.get("interactive", False))),
+                    ev.get("external_id"),
+                    ev.get("sync_source"),
+                    ev.get("created_at") or now_iso,
+                ))
 
-            return jsonify({"ok": True, "restored_count": created}), 201
+            if mode == "replace" and events_data and not prepared:
+                return jsonify({"ok": False, "error": "No valid events found in backup; existing calendar was NOT wiped."}), 400
+
+            conn = store._get_conn()
+            linked_to_cancel = []
+            try:
+                conn.execute("BEGIN")
+                if mode == "replace":
+                    rows = conn.execute(
+                        "SELECT linked_reminder_id FROM calendar_events WHERE linked_reminder_id IS NOT NULL"
+                    ).fetchall()
+                    linked_to_cancel = [r["linked_reminder_id"] for r in rows if r["linked_reminder_id"]]
+                    conn.execute("DELETE FROM calendar_events")
+                if prepared:
+                    conn.executemany(
+                        """INSERT INTO calendar_events
+                           (id, title, start_iso, end_iso, all_day, color, notes,
+                            linked_reminder_id, interactive, external_id, sync_source, created_at)
+                           VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
+                        prepared,
+                    )
+                conn.commit()
+            except Exception:
+                conn.rollback()
+                raise
+            finally:
+                conn.close()
+
+            # Clean up orphaned reminders after DB replace succeeds
+            if linked_to_cancel:
+                kept_ids = {p[7] for p in prepared if p[7]}
+                try:
+                    from hecos.hpm.reminder import store as r_store, scheduler as r_sched
+                    for rid in linked_to_cancel:
+                        if rid not in kept_ids:
+                            try:
+                                r_sched.cancel_job(rid)
+                                r_store.cancel(rid)
+                            except Exception:
+                                pass
+                except Exception as rem_err:
+                    logger.warning(f"CALENDAR: Reminder cleanup after restore failed: {rem_err}")
+
+            return jsonify({"ok": True, "restored_count": len(prepared), "skipped": skipped}), 201
         except Exception as e:
             return jsonify({"ok": False, "error": str(e)}), 500
 

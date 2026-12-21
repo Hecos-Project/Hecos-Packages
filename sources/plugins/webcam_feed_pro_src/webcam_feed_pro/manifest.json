@@ -1,7 +1,7 @@
 {
     "tag": "WEBCAM_PRO",
     "name": "Webcam Feed Pro",
-    "version": "1.5.0",
+    "version": "1.5.2",
     "description": "Pro multi-camera WebRTC & NVR widget + autonomous AI/voice tool suite (`WEBCAM_PRO__*`) and HDCS direct commands (`/cam`, `/camzoom`, `/camphoto`, `/scatta`, `/rec`, `/playback`, `/clips`, `/hud`).",
     "lazy_load": true,
     "is_class_based": true,
@@ -30,7 +30,13 @@
                         "action": {
                             "type": "string",
                             "description": "Operation: 'start', 'stop', 'toggle', 'status', or 'switch_device'.",
-                            "enum": ["start", "stop", "toggle", "status", "switch_device"]
+                            "enum": [
+                                "start",
+                                "stop",
+                                "toggle",
+                                "status",
+                                "switch_device"
+                            ]
                         },
                         "target": {
                             "type": "string",
@@ -52,17 +58,60 @@
                 "parameters": {
                     "type": "object",
                     "properties": {
-                        "zoom": { "type": "number", "description": "Absolute zoom factor (minimum 1.0, e.g. 2.0)." },
-                        "zoom_delta": { "type": "number", "description": "Relative zoom delta (e.g. +0.5 or -0.5)." },
-                        "fit": { "type": "boolean", "description": "Set true to reset zoom to 1.0x and center full frame." },
-                        "mirror": { "type": "boolean", "description": "Enable/disable horizontal mirror." },
-                        "framing": { "type": "string", "enum": ["contain", "cover"], "description": "'contain' (Fit) or 'cover' (Fill)." },
-                        "video_collapse": { "type": "boolean", "description": "Collapse (true) or restore (false) the video stage." },
-                        "video_height": { "type": "integer", "description": "Custom video stage height in pixels (>= 56)." },
-                        "log_collapse": { "type": "boolean", "description": "Collapse (true) or restore (false) the telemetry log area." },
-                        "log_height": { "type": "integer", "description": "Custom log height in pixels (>= 36)." },
-                        "layout": { "type": "string", "enum": ["auto", "side", "stack_top", "stack_bottom"], "description": "HUD Monitor layout." },
-                        "target": { "type": "string", "description": "Optional camera target ('CAM-01', camera name, or 'all')." }
+                        "zoom": {
+                            "type": "number",
+                            "description": "Absolute zoom factor (minimum 1.0, e.g. 2.0)."
+                        },
+                        "zoom_delta": {
+                            "type": "number",
+                            "description": "Relative zoom delta (e.g. +0.5 or -0.5)."
+                        },
+                        "fit": {
+                            "type": "boolean",
+                            "description": "Set true to reset zoom to 1.0x and center full frame."
+                        },
+                        "mirror": {
+                            "type": "boolean",
+                            "description": "Enable/disable horizontal mirror."
+                        },
+                        "framing": {
+                            "type": "string",
+                            "enum": [
+                                "contain",
+                                "cover"
+                            ],
+                            "description": "'contain' (Fit) or 'cover' (Fill)."
+                        },
+                        "video_collapse": {
+                            "type": "boolean",
+                            "description": "Collapse (true) or restore (false) the video stage."
+                        },
+                        "video_height": {
+                            "type": "integer",
+                            "description": "Custom video stage height in pixels (>= 56)."
+                        },
+                        "log_collapse": {
+                            "type": "boolean",
+                            "description": "Collapse (true) or restore (false) the telemetry log area."
+                        },
+                        "log_height": {
+                            "type": "integer",
+                            "description": "Custom log height in pixels (>= 36)."
+                        },
+                        "layout": {
+                            "type": "string",
+                            "enum": [
+                                "auto",
+                                "side",
+                                "stack_top",
+                                "stack_bottom"
+                            ],
+                            "description": "HUD Monitor layout."
+                        },
+                        "target": {
+                            "type": "string",
+                            "description": "Optional camera target ('CAM-01', camera name, or 'all')."
+                        }
                     }
                 }
             }
@@ -75,8 +124,14 @@
                 "parameters": {
                     "type": "object",
                     "properties": {
-                        "send_to_chat": { "type": "boolean", "description": "Attach captured photo to chat input (default true)." },
-                        "target": { "type": "string", "description": "Optional camera target ('CAM-01', camera name, etc.)." }
+                        "send_to_chat": {
+                            "type": "boolean",
+                            "description": "Attach captured photo to chat input (default true)."
+                        },
+                        "target": {
+                            "type": "string",
+                            "description": "Optional camera target ('CAM-01', camera name, etc.)."
+                        }
                     }
                 }
             }
@@ -89,12 +144,36 @@
                 "parameters": {
                     "type": "object",
                     "properties": {
-                        "action": { "type": "string", "enum": ["start", "stop", "toggle", "status"], "description": "Recording action." },
-                        "target": { "type": "string", "description": "Camera target ('CAM-01', camera name, or server camera_id)." },
-                        "audio": { "type": "boolean", "description": "Enable/disable microphone audio recording (WebRTC)." },
-                        "audio_device": { "type": "string", "description": "Optional microphone device name/ID." },
-                        "osd": { "type": "boolean", "description": "Enable/disable burned-in date/time HECOS OSD watermark." },
-                        "duration_sec": { "type": "integer", "description": "Optional max auto-stop duration in seconds for server NVR." }
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "start",
+                                "stop",
+                                "toggle",
+                                "status"
+                            ],
+                            "description": "Recording action."
+                        },
+                        "target": {
+                            "type": "string",
+                            "description": "Camera target ('CAM-01', camera name, or server camera_id)."
+                        },
+                        "audio": {
+                            "type": "boolean",
+                            "description": "Enable/disable microphone audio recording (WebRTC)."
+                        },
+                        "audio_device": {
+                            "type": "string",
+                            "description": "Optional microphone device name/ID."
+                        },
+                        "osd": {
+                            "type": "boolean",
+                            "description": "Enable/disable burned-in date/time HECOS OSD watermark."
+                        },
+                        "duration_sec": {
+                            "type": "integer",
+                            "description": "Optional max auto-stop duration in seconds for server NVR."
+                        }
                     }
                 }
             }
@@ -109,13 +188,43 @@
                     "properties": {
                         "action": {
                             "type": "string",
-                            "enum": ["on", "live", "latest", "play", "pause", "resume", "next", "prev", "speed", "clips_open", "clips_close", "info", "open_folder"],
+                            "enum": [
+                                "on",
+                                "live",
+                                "latest",
+                                "play",
+                                "pause",
+                                "resume",
+                                "next",
+                                "prev",
+                                "speed",
+                                "clips_open",
+                                "clips_close",
+                                "info",
+                                "open_folder"
+                            ],
                             "description": "Playback or drawer command."
                         },
-                        "filename": { "type": "string", "description": "Specific recording filename when action='play'." },
-                        "speed": { "type": "number", "description": "Playback speed (0.5, 1, 1.5, 2, 4)." },
-                        "clips_view": { "type": "string", "enum": ["list", "cards"], "description": "Optional clips drawer view mode." },
-                        "target": { "type": "string", "description": "Optional camera target ('CAM-01', camera name)." }
+                        "filename": {
+                            "type": "string",
+                            "description": "Specific recording filename when action='play'."
+                        },
+                        "speed": {
+                            "type": "number",
+                            "description": "Playback speed (0.5, 1, 1.5, 2, 4)."
+                        },
+                        "clips_view": {
+                            "type": "string",
+                            "enum": [
+                                "list",
+                                "cards"
+                            ],
+                            "description": "Optional clips drawer view mode."
+                        },
+                        "target": {
+                            "type": "string",
+                            "description": "Optional camera target ('CAM-01', camera name)."
+                        }
                     }
                 }
             }
@@ -128,9 +237,24 @@
                 "parameters": {
                     "type": "object",
                     "properties": {
-                        "action": { "type": "string", "enum": ["list", "info", "export_report", "delete"], "description": "Library operation." },
-                        "filename": { "type": "string", "description": "Clip filename (optional for info/export_report -> defaults to latest)." },
-                        "limit": { "type": "integer", "description": "Max clips returned when action='list' (default 15)." }
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "list",
+                                "info",
+                                "export_report",
+                                "delete"
+                            ],
+                            "description": "Library operation."
+                        },
+                        "filename": {
+                            "type": "string",
+                            "description": "Clip filename (optional for info/export_report -> defaults to latest)."
+                        },
+                        "limit": {
+                            "type": "integer",
+                            "description": "Max clips returned when action='list' (default 15)."
+                        }
                     }
                 }
             }
@@ -143,17 +267,55 @@
                 "parameters": {
                     "type": "object",
                     "properties": {
-                        "hud_enabled": { "type": "boolean", "description": "Turn Optical Telemetry HUD on/off." },
-                        "reticles": { "type": "boolean", "description": "Show face tracking reticles." },
-                        "objects": { "type": "boolean", "description": "Track objects via local YOLOv8n." },
-                        "motion": { "type": "boolean", "description": "Show CPU motion gate meter." },
-                        "motion_regions": { "type": "boolean", "description": "Show CPU motion bounding boxes." },
-                        "phantoms": { "type": "boolean", "description": "Show filtered false-positive ghost reticles." },
-                        "log_visible": { "type": "boolean", "description": "Show live optical event log." },
-                        "clear_log": { "type": "boolean", "description": "Clear optical event telemetry log." },
-                        "profile": { "type": "string", "enum": ["quiet", "balanced", "live"], "description": "Live Vision speed profile." },
-                        "shutter_open": { "type": "boolean", "description": "Open (true) or close (false) Master Optical Privacy Shutter." },
-                        "target": { "type": "string", "description": "Optional camera target ('all', 'CAM-01', etc.)." }
+                        "hud_enabled": {
+                            "type": "boolean",
+                            "description": "Turn Optical Telemetry HUD on/off."
+                        },
+                        "reticles": {
+                            "type": "boolean",
+                            "description": "Show face tracking reticles."
+                        },
+                        "objects": {
+                            "type": "boolean",
+                            "description": "Track objects via local YOLOv8n."
+                        },
+                        "motion": {
+                            "type": "boolean",
+                            "description": "Show CPU motion gate meter."
+                        },
+                        "motion_regions": {
+                            "type": "boolean",
+                            "description": "Show CPU motion bounding boxes."
+                        },
+                        "phantoms": {
+                            "type": "boolean",
+                            "description": "Show filtered false-positive ghost reticles."
+                        },
+                        "log_visible": {
+                            "type": "boolean",
+                            "description": "Show live optical event log."
+                        },
+                        "clear_log": {
+                            "type": "boolean",
+                            "description": "Clear optical event telemetry log."
+                        },
+                        "profile": {
+                            "type": "string",
+                            "enum": [
+                                "quiet",
+                                "balanced",
+                                "live"
+                            ],
+                            "description": "Live Vision speed profile."
+                        },
+                        "shutter_open": {
+                            "type": "boolean",
+                            "description": "Open (true) or close (false) Master Optical Privacy Shutter."
+                        },
+                        "target": {
+                            "type": "string",
+                            "description": "Optional camera target ('all', 'CAM-01', etc.)."
+                        }
                     }
                 }
             }
@@ -166,9 +328,23 @@
                 "parameters": {
                     "type": "object",
                     "properties": {
-                        "action": { "type": "string", "enum": ["list", "rename", "add_tile"], "description": "Camera slot management action." },
-                        "target": { "type": "string", "description": "Camera ID or current name to rename (e.g. 'CAM-01', '1', 'Camera 1')." },
-                        "new_name": { "type": "string", "description": "New display name for the camera (e.g. 'Camera Ufficio')." }
+                        "action": {
+                            "type": "string",
+                            "enum": [
+                                "list",
+                                "rename",
+                                "add_tile"
+                            ],
+                            "description": "Camera slot management action."
+                        },
+                        "target": {
+                            "type": "string",
+                            "description": "Camera ID or current name to rename (e.g. 'CAM-01', '1', 'Camera 1')."
+                        },
+                        "new_name": {
+                            "type": "string",
+                            "description": "New display name for the camera (e.g. 'Camera Ufficio')."
+                        }
                     }
                 }
             }
@@ -178,86 +354,121 @@
         {
             "id": "cam",
             "manifest_version": "1",
-            "aliases": ["/cam", "/camera"],
+            "aliases": [
+                "/cam",
+                "/camera"
+            ],
             "description": "Control Webcam Feed Pro camera power, devices, list & rename",
             "usage": "/cam [start|stop|status|list|add|switch <name>|rename <id> <name>]",
             "example": "/cam start",
             "icon": "📹",
             "method": "_slash_cam",
-            "args_schema": { "args": "str?" },
-            "requires_args": false
+            "requires_args": false,
+            "args_schema": {
+                "args": "str?"
+            }
         },
         {
             "id": "camzoom",
             "manifest_version": "1",
-            "aliases": ["/camzoom", "/zoomcam"],
+            "aliases": [
+                "/camzoom",
+                "/zoomcam"
+            ],
             "description": "Adjust zoom, fit, mirror, framing, or collapse video/logs",
             "usage": "/camzoom [<zoom>|in|out|fit|mirror|fill|collapse|logs]",
             "example": "/camzoom 2.0",
             "icon": "🔍",
             "method": "_slash_camzoom",
-            "args_schema": { "args": "str?" },
-            "requires_args": false
+            "requires_args": false,
+            "args_schema": {
+                "args": "str?"
+            }
         },
         {
             "id": "camphoto",
             "manifest_version": "1",
-            "aliases": ["/camphoto", "/scatta"],
+            "aliases": [
+                "/camphoto",
+                "/scatta"
+            ],
             "description": "Take snapshot from Webcam Feed Pro and attach to Chat",
             "usage": "/camphoto [CAM-01|nosend]",
             "example": "/scatta",
             "icon": "📸",
             "method": "_slash_camphoto",
-            "args_schema": { "args": "str?" },
-            "requires_args": false
+            "requires_args": false,
+            "args_schema": {
+                "args": "str?"
+            }
         },
         {
             "id": "camrec",
             "manifest_version": "1",
-            "aliases": ["/camrec", "/rec"],
+            "aliases": [
+                "/camrec",
+                "/rec"
+            ],
             "description": "Start/stop MP4 video recording or toggle mic audio & OSD",
             "usage": "/rec [start|stop|status|audio on|off|osd on|off]",
             "example": "/rec start",
             "icon": "⏺️",
             "method": "_slash_camrec",
-            "args_schema": { "args": "str?" },
-            "requires_args": false
+            "requires_args": false,
+            "args_schema": {
+                "args": "str?"
+            }
         },
         {
             "id": "camplay",
             "manifest_version": "1",
-            "aliases": ["/camplay", "/playback"],
+            "aliases": [
+                "/camplay",
+                "/playback"
+            ],
             "description": "Switch Live/Playback mode, play clips, speed, drawer & folder",
             "usage": "/playback [on|live|latest|next|prev|pause|play|speed <x>|clips|cards|list|folder]",
             "example": "/playback latest",
             "icon": "🎬",
             "method": "_slash_camplay",
-            "args_schema": { "args": "str?" },
-            "requires_args": false
+            "requires_args": false,
+            "args_schema": {
+                "args": "str?"
+            }
         },
         {
             "id": "camclips",
             "manifest_version": "1",
-            "aliases": ["/camclips", "/clips"],
+            "aliases": [
+                "/camclips",
+                "/clips"
+            ],
             "description": "List, inspect forensic technical info, or delete NVR clips",
             "usage": "/clips [list|info [filename]|delete <filename>]",
             "example": "/clips info",
             "icon": "🗂️",
             "method": "_slash_camclips",
-            "args_schema": { "args": "str?" },
-            "requires_args": false
+            "requires_args": false,
+            "args_schema": {
+                "args": "str?"
+            }
         },
         {
             "id": "camhud",
             "manifest_version": "1",
-            "aliases": ["/camhud", "/hud"],
+            "aliases": [
+                "/camhud",
+                "/hud"
+            ],
             "description": "Control Optical HUD overlays, YOLO objects, speed & shutter",
             "usage": "/hud [on|off|reticles|objects|clear|quiet|balanced|live|shutter open|close]",
             "example": "/hud objects on",
             "icon": "🎯",
             "method": "_slash_camhud",
-            "args_schema": { "args": "str?" },
-            "requires_args": false
+            "requires_args": false,
+            "args_schema": {
+                "args": "str?"
+            }
         }
     ]
 }

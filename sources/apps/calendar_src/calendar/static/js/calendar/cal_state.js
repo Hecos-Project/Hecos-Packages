@@ -8,9 +8,13 @@
 window.hcal_state = {
     calendar: null,
     localeStr: 'en-US',
-    dayColors: {},
+    countryStr: 'IT',
+    calCfg: null,
+    dayColors: [],
     dayPickers: {},
     bgPicker: null,
+    pickersReady: false,
+    pickersPromise: null,
     syncUrls: [],
     currentEditId: null,
     saveTimeout: null

@@ -16,76 +16,31 @@
             const resp = await fetch('/api/packages/calendar/config');
             const data = await resp.json();
             const calCfg = (data.extensions || {}).calendar || {};
+            s.calCfg     = calCfg;
             
             s.localeStr  = calCfg.calendar_locale || 'en-US';
+            s.countryStr = calCfg.calendar_country || 'IT';
+            if (window.hcal._applyCardBackground) {
+                window.hcal._applyCardBackground(calCfg.bg_color, calCfg.bg_image);
+            }
             window.hcal._applyDayColors(calCfg.day_colors);
 
             // Populate locale / country dropdowns
             const locEl = document.getElementById('cal-set-locale');
             const cntEl = document.getElementById('cal-set-country');
-            if (calCfg.calendar_locale && locEl.querySelector(`option[value="${calCfg.calendar_locale}"]`)) {
+            if (locEl && calCfg.calendar_locale && locEl.querySelector(`option[value="${calCfg.calendar_locale}"]`)) {
                 locEl.value = calCfg.calendar_locale;
             }
-            if (calCfg.calendar_country && cntEl.querySelector(`option[value="${calCfg.calendar_country}"]`)) {
+            if (cntEl && calCfg.calendar_country && cntEl.querySelector(`option[value="${calCfg.calendar_country}"]`)) {
                 cntEl.value = calCfg.calendar_country;
             }
+            if (window.hcal.applyLocale) {
+                window.hcal.applyLocale(s.localeStr);
+            }
 
-            // Aesthetic picker — calendar background
-            if (window.HecosAestheticPicker) {
-                s.bgPicker = new HecosAestheticPicker('cal-bg-picker-container', {
-                    initialColor  : calCfg.bg_color || '',
-                    initialImage  : calCfg.bg_image || '',
-                    colorLabel    : 'Colore Sfondo Calendario',
-                    showHex       : false,
-                    onColorChange : () => window.hcal.saveSettings(),
-                    onImageChange : () => window.hcal.saveSettings(),
-                    onClearImage  : () => window.hcal.saveSettings(),
-                    onReset       : (p) => {
-                        console.log('[HCAL] Resetting background aesthetic...');
-                        p.currentColor = '';
-                        p.currentImage = '';
-                        p.render();
-                        window.hcal.saveSettings();
-                    }
-                });
-
-                // Aesthetic pickers — day colour grid
-                const grid = document.getElementById('cal-days-aesthetic-grid');
-                if (grid) {
-                    grid.innerHTML = '';
-                    for (let i = 0; i < 7; i++) {
-                        const dayDiv = document.createElement('div');
-                        dayDiv.id = `cal-day-picker-${i}`;
-                        grid.appendChild(dayDiv);
-
-                        let col = calCfg.day_colors ? calCfg.day_colors[i] : '';
-                        if (col && col.startsWith('rgba')) {
-                            const m = col.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
-                            if (m) {
-                                const r = parseInt(m[1]).toString(16).padStart(2, '0');
-                                const g = parseInt(m[2]).toString(16).padStart(2, '0');
-                                const b = parseInt(m[3]).toString(16).padStart(2, '0');
-                                col = `#${r}${g}${b}`;
-                            }
-                        }
-
-                        s.dayPickers[i] = new HecosAestheticPicker(dayDiv, {
-                            initialColor  : col || '',
-                            showImage     : false,
-                            showHex       : false,
-                            colorLabel    : (typeof t === 'function' ? window.t(`day_${i}`) : null) || `Giorno ${i}`,
-                            onColorChange : () => window.hcal.saveSettings(),
-                            onColorLive   : () => window.hcal.previewColors(),
-                            onReset       : (p) => {
-                                console.log('[HCAL] Resetting day aesthetic index...');
-                                p.currentColor = '';
-                                p.render();
-                                window.hcal.previewColors();
-                                window.hcal.saveSettings();
-                            }
-                        });
-                    }
-                }
+            // Ensure Aesthetic Pickers (loads Phase 2 scripts on demand if not ready yet)
+            if (window.hcal.ensureAestheticPickers) {
+                window.hcal.ensureAestheticPickers(calCfg);
             }
 
             s.syncUrls = calCfg.calendar_sync_urls || [];
@@ -93,16 +48,19 @@
 
         } catch (e) { console.warn('Calendar config fetch error:', e); }
 
-        // FullCalendar instance
-        s.calendar = new FullCalendar.Calendar(el, {
-            locale      : s.localeStr,
+        // FullCalendar instance (with offline localized options)
+        const fcLocOpts = window.hcal.getFcLocaleOptions
+            ? window.hcal.getFcLocaleOptions(s.localeStr)
+            : { locale: s.localeStr };
+
+        s.calendar = new FullCalendar.Calendar(el, Object.assign({
             initialView : 'dayGridMonth',
             headerToolbar: { left: 'prev,next today', center: 'title', right: '' },
             height      : 'auto',
             eventSources: [
                 {
                     events: function (fetchInfo, successCallback, failureCallback) {
-                        fetch(`/api/ext/calendar/events?start=${fetchInfo.startStr}&end=${fetchInfo.endStr}`)
+                        fetch(`/api/ext/calendar/events?start=${encodeURIComponent(fetchInfo.startStr)}&end=${encodeURIComponent(fetchInfo.endStr)}&_=${Date.now()}`, { cache: 'no-store' })
                             .then(r => r.json())
                             .then(data => successCallback(data.ok ? data.events : []))
                             .catch(failureCallback);
@@ -110,7 +68,9 @@
                 },
                 {
                     events: function (fetchInfo, successCallback, failureCallback) {
-                        fetch(`/api/ext/calendar/holidays?start=${fetchInfo.startStr}&end=${fetchInfo.endStr}`)
+                        const c = encodeURIComponent(s.countryStr || 'IT');
+                        const l = encodeURIComponent(s.localeStr || 'en-US');
+                        fetch(`/api/ext/calendar/holidays?start=${encodeURIComponent(fetchInfo.startStr)}&end=${encodeURIComponent(fetchInfo.endStr)}&country=${c}&lang=${l}&_=${Date.now()}`, { cache: 'no-store' })
                             .then(r => r.json())
                             .then(data => {
                                 if (data && data.error) {
@@ -126,8 +86,12 @@
             ],
             eventClick : function (info) { window.hcal._showPopup(info); },
             dateClick  : function (info) { window.hcal.openNewEventForm(info.dateStr + 'T09:00:00'); },
-        });
+        }, fcLocOpts));
         s.calendar.render();
+        // Recompute header contrast once FullCalendar mounts .fc-col-header-cell
+        if (window.hcal._applyDayColors && s.dayColors && s.dayColors.length) {
+            window.hcal._applyDayColors(s.dayColors);
+        }
 
         // FullCalendar calculates column widths at render time. When the panel is
         // lazy-loaded, the container may have width=0 at the instant the first render()

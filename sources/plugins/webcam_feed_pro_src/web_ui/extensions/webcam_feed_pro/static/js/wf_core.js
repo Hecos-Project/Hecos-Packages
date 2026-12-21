@@ -347,9 +347,26 @@
                     const video = this.$('webcam-feed-video');
                     if (video) { video.srcObject = null; video.style.display = 'none'; }
                     if (mjpeg) {
-                        mjpeg.onload = () => { this._syncStageAspect(); this._applyTransform(); };
+                        this._mjpegRetryCount = 0;
+                        mjpeg.onload = () => {
+                            this._mjpegRetryCount = 0;
+                            if (this._mjpegRetryTimer) { clearTimeout(this._mjpegRetryTimer); this._mjpegRetryTimer = null; }
+                            this._syncStageAspect();
+                            this._applyTransform();
+                        };
                         mjpeg.onerror = () => {
-                            if (this.isLive && this.activeVisionCamId === camId) {
+                            if (!this.isLive || this.activeVisionCamId !== camId) return;
+                            const retries = Number(this._mjpegRetryCount || 0) + 1;
+                            this._mjpegRetryCount = retries;
+                            if (retries <= 5) {
+                                if (this._mjpegRetryTimer) clearTimeout(this._mjpegRetryTimer);
+                                this._mjpegRetryTimer = setTimeout(() => {
+                                    this._mjpegRetryTimer = null;
+                                    if (this.isLive && this.activeVisionCamId === camId && mjpeg) {
+                                        mjpeg.src = `/api/ext/vision_core/cameras/${encodeURIComponent(camId)}/mjpeg?t=${Date.now()}`;
+                                    }
+                                }, 1800);
+                            } else {
                                 this._notify(`Stream unavailable for camera "${camId}"`, 'warning');
                             }
                         };
@@ -374,7 +391,12 @@
                     label.textContent = attempt > 1 ? `Retrying (${attempt})...` : 'Starting...';
                 }
 
-                if (this.shareVision) this._signalBrowserClaim(true);
+                if (this.shareVision) {
+                    await Promise.race([
+                        this._signalBrowserClaim(true),
+                        new Promise(r => setTimeout(r, 400)),
+                    ]);
+                }
 
                 const prefs = this._capturePrefs || this._getCachedCapturePrefs();
                 this._capturePrefs = prefs;
@@ -425,8 +447,9 @@
 
             _stopMediaOnly () {
                 this._stopVisionRelay();
+                if (this._mjpegRetryTimer) { clearTimeout(this._mjpegRetryTimer); this._mjpegRetryTimer = null; }
                 const mjpeg = this.$('webcam-feed-mjpeg');
-                if (mjpeg) { mjpeg.removeAttribute('src'); mjpeg.style.display = 'none'; }
+                if (mjpeg) { mjpeg.onload = null; mjpeg.onerror = null; mjpeg.removeAttribute('src'); mjpeg.style.display = 'none'; }
                 if (this.stream) {
                     this.stream.getTracks().forEach(t => t.stop());
                     this.stream = null;
@@ -517,6 +540,22 @@
             if (probe && probe.parentNode) probe.parentNode.removeChild(probe);
         }
     };
+
+    const _releaseStreamsOnUnload = () => {
+        try {
+            const mjpeg = document.getElementById('webcam-feed-mjpeg');
+            if (mjpeg) { mjpeg.onload = null; mjpeg.onerror = null; mjpeg.removeAttribute('src'); }
+            if (webcamFeed && webcamFeed._mjpegRetryTimer) {
+                clearTimeout(webcamFeed._mjpegRetryTimer);
+                webcamFeed._mjpegRetryTimer = null;
+            }
+            if (window.webcamFeedHud && typeof window.webcamFeedHud._disconnectStream === 'function') {
+                window.webcamFeedHud._disconnectStream();
+            }
+        } catch (_) {}
+    };
+    window.addEventListener('pagehide', _releaseStreamsOnUnload);
+    window.addEventListener('beforeunload', _releaseStreamsOnUnload);
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', () => webcamFeed.init());
