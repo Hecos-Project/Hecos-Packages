@@ -241,11 +241,44 @@
                 this._stageHeightPx = (Number.isFinite(savedStageH) && savedStageH >= 56) ? savedStageH : 0;
                 this._videoCollapsed = localStorage.getItem(this.KEY_STAGE_COLLAPSED) === 'true';
 
-                const autostart = localStorage.getItem(this.KEY_AUTOSTART) === 'true';
+                let localAutostart = null;
+                try { localAutostart = localStorage.getItem(this.KEY_AUTOSTART); } catch (_) {}
+                let autostart = localAutostart === 'true';
                 if (this.$('webcam-feed-autostart')) this.$('webcam-feed-autostart').checked = autostart;
                 if (this.$('webcam-feed-mirror')) this.$('webcam-feed-mirror').checked = this.mirror;
                 if (this.$('webcam-feed-relay')) this.$('webcam-feed-relay').checked = this.shareVision;
                 if (this.$('webcam-feed-fit-select')) this.$('webcam-feed-fit-select').value = this.fitMode;
+
+                // Load durable server-side preferences (survives browser/WebView restarts & origin changes)
+                const serverPrefs = await this._loadServerPrefs();
+                if (serverPrefs && typeof serverPrefs === 'object') {
+                    if (typeof serverPrefs.autostart === 'boolean') {
+                        autostart = serverPrefs.autostart;
+                        try { localStorage.setItem(this.KEY_AUTOSTART, autostart ? 'true' : 'false'); } catch (_) {}
+                        if (this.$('webcam-feed-autostart')) this.$('webcam-feed-autostart').checked = autostart;
+                    } else if (autostart) {
+                        // One-time migration of existing localStorage autostart=true to backend
+                        this._persistServerPrefs({ autostart: true });
+                    }
+                    if (typeof serverPrefs.mirror === 'boolean') {
+                        this.mirror = serverPrefs.mirror;
+                        try { localStorage.setItem(this.KEY_MIRROR, this.mirror ? 'true' : 'false'); } catch (_) {}
+                        if (this.$('webcam-feed-mirror')) this.$('webcam-feed-mirror').checked = this.mirror;
+                    }
+                    if (typeof serverPrefs.share_vision === 'boolean') {
+                        this.shareVision = serverPrefs.share_vision;
+                        try { localStorage.setItem(this.KEY_SHARE_VISION, this.shareVision ? 'true' : 'false'); } catch (_) {}
+                        if (this.$('webcam-feed-relay')) this.$('webcam-feed-relay').checked = this.shareVision;
+                    }
+                    if (serverPrefs.fit_mode === 'cover' || serverPrefs.fit_mode === 'contain') {
+                        this.fitMode = serverPrefs.fit_mode;
+                        try { localStorage.setItem(this.KEY_FIT_MODE, this.fitMode); } catch (_) {}
+                        if (this.$('webcam-feed-fit-select')) this.$('webcam-feed-fit-select').value = this.fitMode;
+                    }
+                    if (typeof serverPrefs.device_id === 'string' && serverPrefs.device_id) {
+                        try { localStorage.setItem(this.KEY_DEVICE, serverPrefs.device_id); } catch (_) {}
+                    }
+                }
                 if (this.$('webcam-feed-rec-audio')) {
                     const savedAud = localStorage.getItem(this.KEY_REC_AUDIO);
                     if (savedAud !== null) {
@@ -312,13 +345,44 @@
                 panel.style.display = (panel.style.display === 'flex') ? 'none' : 'flex';
             },
 
+            async _loadServerPrefs () {
+                try {
+                    const inst = this.camInstanceId || 'webcam_feed_pro';
+                    const res = await fetch(`/api/ext/webcam_feed_pro/prefs?instance=${encodeURIComponent(inst)}`, {
+                        cache: 'no-store',
+                    });
+                    if (!res.ok) return null;
+                    const data = await res.json();
+                    return (data && data.ok && data.prefs && typeof data.prefs === 'object') ? data.prefs : null;
+                } catch (_) {
+                    return null;
+                }
+            },
+
+            _persistServerPrefs (patch) {
+                try {
+                    const inst = this.camInstanceId || 'webcam_feed_pro';
+                    return fetch('/api/ext/webcam_feed_pro/prefs', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ instance: inst, prefs: patch || {} }),
+                        keepalive: true,
+                    }).catch(() => {});
+                } catch (_) {
+                    return Promise.resolve();
+                }
+            },
+
             saveAutostart () {
-                localStorage.setItem(this.KEY_AUTOSTART, this.$('webcam-feed-autostart')?.checked ? 'true' : 'false');
+                const enabled = Boolean(this.$('webcam-feed-autostart')?.checked);
+                try { localStorage.setItem(this.KEY_AUTOSTART, enabled ? 'true' : 'false'); } catch (_) {}
+                this._persistServerPrefs({ autostart: enabled });
             },
 
             saveRelayPref () {
                 this.shareVision = Boolean(this.$('webcam-feed-relay')?.checked);
-                localStorage.setItem(this.KEY_SHARE_VISION, this.shareVision ? 'true' : 'false');
+                try { localStorage.setItem(this.KEY_SHARE_VISION, this.shareVision ? 'true' : 'false'); } catch (_) {}
+                this._persistServerPrefs({ share_vision: this.shareVision });
                 if (this.isLive && !this.activeVisionCamId) {
                     if (this.shareVision) this._startVisionRelay();
                     else this._stopVisionRelay();

@@ -280,13 +280,15 @@
             this.fitMode = (mode === 'cover') ? 'cover' : 'contain';
             this.panX = 0;
             this.panY = 0;
-            localStorage.setItem(this.KEY_FIT_MODE, this.fitMode);
+            try { localStorage.setItem(this.KEY_FIT_MODE, this.fitMode); } catch (_) {}
+            if (typeof this._persistServerPrefs === 'function') this._persistServerPrefs({ fit_mode: this.fitMode });
             this._applyTransform();
         },
 
         toggleMirror (enabled) {
             this.mirror = Boolean(enabled);
-            localStorage.setItem(this.KEY_MIRROR, this.mirror ? 'true' : 'false');
+            try { localStorage.setItem(this.KEY_MIRROR, this.mirror ? 'true' : 'false'); } catch (_) {}
+            if (typeof this._persistServerPrefs === 'function') this._persistServerPrefs({ mirror: this.mirror });
             this._applyTransform();
         },
 
@@ -355,7 +357,8 @@
 
         onDeviceChange () {
             const deviceId = this.$('webcam-feed-device-select')?.value || '';
-            localStorage.setItem(this.KEY_DEVICE, deviceId);
+            try { localStorage.setItem(this.KEY_DEVICE, deviceId); } catch (_) {}
+            if (typeof this._persistServerPrefs === 'function') this._persistServerPrefs({ device_id: deviceId });
             if (typeof this._updateRelayVisibility === 'function') this._updateRelayVisibility();
             if (this.isLive) this.start();
         },

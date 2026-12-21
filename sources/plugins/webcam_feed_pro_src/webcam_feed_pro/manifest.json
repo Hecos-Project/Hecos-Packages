@@ -1,7 +1,7 @@
 {
     "tag": "WEBCAM_PRO",
     "name": "Webcam Feed Pro",
-    "version": "1.5.2",
+    "version": "1.5.3",
     "description": "Pro multi-camera WebRTC & NVR widget + autonomous AI/voice tool suite (`WEBCAM_PRO__*`) and HDCS direct commands (`/cam`, `/camzoom`, `/camphoto`, `/scatta`, `/rec`, `/playback`, `/clips`, `/hud`).",
     "lazy_load": true,
     "is_class_based": true,
