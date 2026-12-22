@@ -1,6 +1,6 @@
-<!-- Media Player — Sidebar Widget -->
-<!-- Injected by chat_sidebar.html via sidebar_widgets context -->
-<div class="sidebar-card" id="mp-widget-card" style="user-select:none; padding:10px 12px;">
+<!-- Media Player — Sidebar & Control Room Widget -->
+<!-- Injected by chat_sidebar.html or Control Room iframe -->
+<div class="sidebar-card" id="mp-widget-card" style="user-select:none; padding:10px 12px; position:relative;">
   <style>
     .mp-icon-btn {
       background: none;
@@ -13,7 +13,7 @@
       justify-content: center;
       transition: all 0.2s;
       border-radius: 6px;
-      font-size: 14px;
+      font-size: 13px;
     }
     .mp-icon-btn:hover {
       background: var(--glass-b);
@@ -25,7 +25,39 @@
       background: rgba(var(--accent-rgb), 0.1);
       border-color: rgba(var(--accent-rgb), 0.3);
     }
+    #mp-widget-card.mp-dragover {
+      outline: 2px dashed var(--accent);
+      outline-offset: -3px;
+    }
+    #mp-w-drop-overlay {
+      display: none;
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      background: rgba(10, 14, 24, 0.88);
+      border: 2px dashed var(--accent);
+      border-radius: inherit;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 12px;
+      text-align: center;
+      pointer-events: none;
+      color: var(--text);
+      font-size: 11px;
+    }
+    #mp-widget-card.mp-dragover #mp-w-drop-overlay,
+    #mp-w-drop-overlay.is-busy {
+      display: flex;
+    }
   </style>
+
+  <!-- Drag & Drop Overlay -->
+  <div id="mp-w-drop-overlay">
+    <i id="mp-w-drop-icon" class="fas fa-cloud-upload-alt" style="font-size:20px; color:var(--accent);"></i>
+    <span id="mp-w-drop-text">Drop audio/video or folder</span>
+  </div>
 
   <!-- ── Header (collapsible) ─────────────────────────────────── -->
   <div class="sidebar-card-title"
@@ -35,7 +67,7 @@
     {% if not in_control_room %}
     <span class="ql-title">{{ t('ext_media_player_title') }}</span>
     {% endif %}
-    <span onclick="event.stopPropagation(); window.hecosOpenConfig('#media')"
+    <span onclick="event.stopPropagation(); window.hecosOpenConfig('#media_player')"
           style="margin-left:auto; cursor:pointer; font-size:12px; opacity:0.6; padding-right:4px;"
           title="Configure Media Player"><i class="fas fa-cog"></i></span>
     {% if not in_control_room %}
@@ -46,13 +78,21 @@
   <!-- ── Body ───────────────────────────────────────────────────── -->
   <div id="mp-widget-body" style="margin-top:{{ '4px' if in_control_room else '10px' }};{{ ' display:block !important;' if in_control_room else '' }}">
 
-    <!-- Playlist Selector -->
-    <div style="margin-bottom:8px;">
-      <select id="mp-widget-pl-selector" 
-              style="width:100%; height:24px; font-size:10px; background:rgba(255,255,255,0.05); color:var(--text); border:1px solid var(--border); border-radius:4px; padding:0 4px; cursor:pointer; outline:none;"
+    <!-- Playlist Selector + Quick Open File / Folder -->
+    <div style="display:flex; align-items:center; gap:4px; margin-bottom:8px;">
+      <select id="mp-widget-pl-selector"
+              style="flex:1; min-width:0; height:24px; font-size:10px; background:rgba(255,255,255,0.05); color:var(--text); border:1px solid var(--border); border-radius:4px; padding:0 4px; cursor:pointer; outline:none;"
               onchange="mpWLoadPlaylist(this.value)">
         <option value="" style="background:var(--bg2); color:var(--text);">-- {{ t('webui_mp_select_playlist') }} --</option>
       </select>
+      <button type="button" class="mp-icon-btn" style="height:24px; width:24px; padding:0; font-size:11px; border:1px solid var(--border);"
+              onclick="mpWOpenFile()" title="Open audio/video file">
+        <i class="fas fa-file-audio"></i>
+      </button>
+      <button type="button" class="mp-icon-btn" style="height:24px; width:24px; padding:0; font-size:11px; border:1px solid var(--border);"
+              onclick="mpWOpenFolder()" title="Open folder (creates playlist & plays)">
+        <i class="fas fa-folder-open"></i>
+      </button>
     </div>
 
     <!-- Playlist name -->
@@ -66,11 +106,12 @@
                 overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
                 margin-bottom:5px; min-height:16px;">—</div>
 
-    <!-- Progress bar -->
+    <!-- Progress bar (clickable seek) -->
     <div id="mp-widget-prog-bar"
-         style="height:3px; background:var(--border); border-radius:2px; margin-bottom:8px; overflow:hidden;">
+         onclick="mpWSeek(event)" title="Click to seek"
+         style="height:5px; background:var(--border); border-radius:3px; margin-bottom:8px; overflow:hidden; cursor:pointer;">
       <div id="mp-widget-progress"
-           style="height:100%; background:var(--accent); width:0%; transition:width 1s linear;">
+           style="height:100%; background:var(--accent); width:0%; transition:width 0.4s linear;">
       </div>
     </div>
 
@@ -127,18 +168,24 @@
 </div><!-- /card -->
 
 <script>
-/* ══ Media Player Sidebar Widget ══════════════════════════════════════════════ */
+/* ══ Media Player Sidebar & Control Room Widget ═══════════════════════════════ */
 (function() {
   'use strict';
 
   /* ── State ─────────────────────────────────────────────────────────────────── */
   const COLLAPSED_KEY = 'hecos-mp-collapsed';
+  const MEDIA_EXTS = new Set([
+    '.mp3', '.wav', '.ogg', '.oga', '.flac', '.aac', '.m4a', '.opus', '.wma',
+    '.mp4', '.webm', '.ogv', '.mov', '.m4v', '.mkv', '.avi'
+  ]);
   let _playing    = false;
   let _shuffle    = false;
   let _repeat     = false;
+  let _duration   = 0;
   let _queueOpen  = true;
-  let _pollTick   = 0;           // counts 5s ticks; refresh queue every 4 ticks = 20s
+  let _pollTick   = 0;
   let _pollTimer  = null;
+  let _dragDepth  = 0;
   let _collapsed  = localStorage.getItem(COLLAPSED_KEY) === '1';
 
   /* ── Helpers ───────────────────────────────────────────────────────────────── */
@@ -149,7 +196,33 @@
     return `${m}:${s.toString().padStart(2, '0')}`;
   }
 
+  function _esc(s) {
+    return String(s ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
   function _el(id) { return document.getElementById(id); }
+
+  function _getPicker() {
+    if (typeof window.HecosFilePicker !== 'undefined') return window.HecosFilePicker;
+    try {
+      if (window.parent && window.parent.HecosFilePicker) return window.parent.HecosFilePicker;
+    } catch (_) {}
+    return null;
+  }
+
+  function _setDropOverlay(busy, text) {
+    const ov   = _el('mp-w-drop-overlay');
+    const icon = _el('mp-w-drop-icon');
+    const lbl  = _el('mp-w-drop-text');
+    if (!ov) return;
+    ov.classList.toggle('is-busy', !!busy);
+    if (icon) icon.className = busy ? 'fas fa-spinner fa-spin' : 'fas fa-cloud-upload-alt';
+    if (lbl)  lbl.textContent = text || 'Drop audio/video or folder';
+  }
 
   /* ── Toggle widget body ────────────────────────────────────────────────────── */
   function _applyCollapsed(yes) {
@@ -185,17 +258,25 @@
         body:    JSON.stringify({ action, ...(extra || {}) })
       });
       if (!resp.ok) console.warn('[MPWidget] control error', await resp.text());
-      setTimeout(_refreshStatus, 350);
-    } catch(e) { console.warn('[MPWidget] fetch error:', e); }
+      setTimeout(() => { _refreshStatus(); _refreshQueue(); }, 350);
+      return resp.ok ? await resp.json() : null;
+    } catch(e) { console.warn('[MPWidget] fetch error:', e); return null; }
   }
 
-  window.mpWCtrl       = (action) => _send(action);
-  window.mpWPlayPause  = ()       => _send(_playing ? 'pause' : 'play');
-  window.mpWPlayAt     = (idx)    => { _send('play_at', { index: idx }); setTimeout(_refreshQueue, 500); };
-  window.mpWVolume     = (vol)    => {
+  window.mpWCtrl      = (action) => _send(action);
+  window.mpWPlayPause = ()       => _send(_playing ? 'pause' : 'play');
+  window.mpWPlayAt    = (idx)    => { _send('play_at', { index: idx }); };
+  window.mpWVolume    = (vol)    => {
     const vv = _el('mp-widget-vol-val');
     if (vv) vv.textContent = vol;
-    _send('volume', { volume: parseInt(vol) });
+    _send('volume', { volume: parseInt(vol, 10) });
+  };
+  window.mpWSeek = function(ev) {
+    if (!_duration || _duration <= 0) return;
+    const bar = ev.currentTarget;
+    const rect = bar.getBoundingClientRect();
+    const pct = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
+    _send('seek', { seconds: pct * _duration });
   };
   window.mpWToggle = function(what) {
     if (what === 'shuffle') _send('shuffle', { shuffle: !_shuffle });
@@ -206,6 +287,149 @@
     if (!name) return;
     _send('play_playlist', { name });
   };
+
+  /* ── Quick Open File / Folder (via HecosFilePicker) ────────────────────────── */
+  window.mpWOpenFile = function() {
+    const picker = _getPicker();
+    if (!picker) {
+      if (window.hecosOpenConfig) window.hecosOpenConfig('#media_player');
+      return;
+    }
+    picker.open({
+      title: 'Select Audio or Video File',
+      initialPath: 'C:\\',
+      mode: 'file',
+      onSelect: async (path) => {
+        if (!path) return;
+        await _send('play', { path });
+        setTimeout(() => { _refreshStatus(); _refreshQueue(); }, 400);
+      }
+    });
+  };
+
+  window.mpWOpenFolder = function() {
+    const picker = _getPicker();
+    if (!picker) {
+      if (window.hecosOpenConfig) window.hecosOpenConfig('#media_player');
+      return;
+    }
+    picker.open({
+      title: 'Select Media Folder',
+      initialPath: 'C:\\',
+      mode: 'dir',
+      onSelect: async (folderPath) => {
+        if (!folderPath) return;
+        await _send('scan_folder', { path: folderPath, save_as: '', recursive: true });
+        setTimeout(() => { _refreshPlaylists(); _refreshStatus(); _refreshQueue(); }, 450);
+      }
+    });
+  };
+
+  /* ── Drag & Drop (Files or Recursive Folders) ──────────────────────────────── */
+  function _isPlayable(name) {
+    const i = name.lastIndexOf('.');
+    return i >= 0 && MEDIA_EXTS.has(name.slice(i).toLowerCase());
+  }
+
+  async function _readAllEntries(reader) {
+    const all = [];
+    while (true) {
+      const batch = await new Promise(res => reader.readEntries(r => res(r || []), () => res([])));
+      if (!batch.length) break;
+      all.push(...batch);
+    }
+    return all;
+  }
+
+  async function _collectEntry(entry, out) {
+    if (!entry) return;
+    if (entry.isFile) {
+      const file = await new Promise(res => entry.file(f => res(f), () => res(null)));
+      if (file && _isPlayable(file.name)) out.push(file);
+    } else if (entry.isDirectory) {
+      const children = await _readAllEntries(entry.createReader());
+      for (const ch of children) await _collectEntry(ch, out);
+    }
+  }
+
+  async function _handleWidgetDrop(dt) {
+    _setDropOverlay(true, 'Scanning dropped media...');
+    try {
+      const files = [];
+      let folderName = '';
+      const items = dt && dt.items ? Array.from(dt.items) : [];
+      if (items.length && typeof items[0].webkitGetAsEntry === 'function') {
+        const entries = items.map(it => it.webkitGetAsEntry()).filter(Boolean);
+        for (const en of entries) {
+          if (en.isDirectory && !folderName) folderName = en.name;
+          await _collectEntry(en, files);
+        }
+      } else if (dt && dt.files) {
+        for (const f of Array.from(dt.files)) {
+          if (_isPlayable(f.name)) files.push(f);
+        }
+      }
+      if (!files.length) {
+        _setDropOverlay(true, 'No audio/video found');
+        setTimeout(() => _setDropOverlay(false), 1400);
+        return;
+      }
+      _setDropOverlay(true, `Loading ${files.length} file(s)...`);
+      const fd = new FormData();
+      if (folderName) fd.append('playlist_name', folderName);
+      fd.append('auto_play', 'true');
+      files.forEach(f => fd.append('files', f, f.name));
+
+      const r = await fetch('/api/media_player/drop_upload', { method: 'POST', body: fd });
+      const d = await r.json();
+      if (d.ok) {
+        _setDropOverlay(true, `Playing "${d.playlist}" (${d.added})`);
+        await _refreshPlaylists();
+        const sel = _el('mp-widget-pl-selector');
+        if (sel) sel.value = d.playlist;
+        _refreshStatus();
+        _refreshQueue();
+        setTimeout(() => _setDropOverlay(false), 1100);
+      } else {
+        _setDropOverlay(true, d.error || 'Drop error');
+        setTimeout(() => _setDropOverlay(false), 1600);
+      }
+    } catch (e) {
+      console.warn('[MPWidget] drop error:', e);
+      _setDropOverlay(false);
+    }
+  }
+
+  function _bindDrop() {
+    const card = _el('mp-widget-card');
+    if (!card || card.dataset.dropBound === '1') return;
+    card.dataset.dropBound = '1';
+
+    card.addEventListener('dragenter', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      _dragDepth++;
+      card.classList.add('mp-dragover');
+    });
+    card.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+    });
+    card.addEventListener('dragleave', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      _dragDepth = Math.max(0, _dragDepth - 1);
+      if (_dragDepth === 0) card.classList.remove('mp-dragover');
+    });
+    card.addEventListener('drop', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      _dragDepth = 0;
+      card.classList.remove('mp-dragover');
+      _handleWidgetDrop(e.dataTransfer);
+    });
+  }
 
   async function _refreshPlaylists() {
     try {
@@ -218,7 +442,8 @@
       const current = sel.value;
       let html = `<option value="">-- {{ t('webui_mp_select_playlist') }} --</option>`;
       (d.playlists || []).forEach(pl => {
-        html += `<option value="${pl.name}" ${pl.name === current ? 'selected' : ''}>${pl.name} (${pl.count || 0})</option>`;
+        const val = _esc(pl.name);
+        html += `<option value="${val}" ${pl.name === current ? 'selected' : ''}>${val} (${pl.count || 0})</option>`;
       });
       sel.innerHTML = html;
     } catch(e) { console.warn('[MPWidget] playlist error:', e); }
@@ -232,47 +457,40 @@
       const d = await r.json();
       if (!d.ok) return;
 
-      _playing = !!d.playing;
-      _shuffle = !!d.shuffle;
-      _repeat  = !!d.repeat;
+      _playing  = !!d.playing;
+      _shuffle  = !!d.shuffle;
+      _repeat   = !!d.repeat;
+      _duration = d.length || 0;
 
-      /* Track name */
       const trackEl = _el('mp-widget-track');
       if (trackEl) trackEl.textContent = d.track ? d.track.split(/[\\/]/).pop() : '—';
 
-      /* Progress */
       const prog = _el('mp-widget-progress');
       const pct  = (d.length > 0) ? ((d.position / d.length) * 100).toFixed(1) : 0;
       if (prog) prog.style.width = pct + '%';
 
-      /* Time label */
       const timeEl = _el('mp-widget-time');
       if (timeEl && d.length > 0)
         timeEl.textContent = `${_fmt(d.position)} / ${_fmt(d.length)}`;
       else if (timeEl)
         timeEl.textContent = '';
 
-      /* Play button */
       const btn = _el('mp-widget-play-btn');
       if (btn) btn.innerHTML = _playing ? '<i class="fas fa-pause"></i>' : '<i class="fas fa-play"></i>';
 
-      /* LED indicator */
       const led = _el('mp-widget-led');
       if (led) led.style.color = _playing ? 'var(--green)' : 'var(--muted)';
 
-      /* Volume */
       const volEl = _el('mp-widget-vol');
       const volVl = _el('mp-widget-vol-val');
-      if (volEl && d.volume >= 0) volEl.value = d.volume;
+      if (volEl && d.volume >= 0 && !volEl.matches(':active')) volEl.value = d.volume;
       if (volVl && d.volume >= 0) volVl.textContent = d.volume;
 
-      /* Shuffle / repeat buttons */
       const sb = _el('mp-w-shuffle');
       const rb = _el('mp-w-repeat');
       if (sb) sb.classList.toggle('active', _shuffle);
       if (rb) rb.classList.toggle('active', _repeat);
 
-      /* Highlight current queue item */
       _highlightItem(d.queue_idx);
 
     } catch(e) { console.warn('[MPWidget] status error:', e); }
@@ -286,25 +504,22 @@
       const d = await r.json();
       if (!d.ok) return;
 
-      /* Playlist name */
       const plEl = _el('mp-widget-pl-name');
-      if (plEl) plEl.innerHTML = d.playlist ? `<i class="fas fa-play" style="font-size:8px; margin-right:4px;"></i> ${d.playlist}` : '';
+      if (plEl) plEl.innerHTML = d.playlist ? `<i class="fas fa-play" style="font-size:8px; margin-right:4px;"></i> ${_esc(d.playlist)}` : '';
 
-      /* Queue count */
       const count = _el('mp-w-queue-count');
       if (count) count.textContent = d.queue.length > 0 ? `(${d.queue.length})` : '';
 
-      /* Queue items */
       const list = _el('mp-w-queue-list');
       if (!list) return;
 
       if (d.queue.length === 0) {
-        list.innerHTML = `<div style="font-size:11px; color:var(--muted); padding:5px 4px;">{{ t('webui_mp_no_tracks_in_queue') }}</div>`;
+        list.innerHTML = `<div style="font-size:11px; color:var(--muted); padding:5px 4px;">Drop audio/video or folder here</div>`;
         return;
       }
 
       list.innerHTML = d.queue.map((item, i) => {
-        const name = item.name || (item.path ? item.path.split(/[\\/]/).pop() : '?');
+        const name = _esc(item.name || (item.path ? item.path.split(/[\\/]/).pop() : '?'));
         const icon = item.type === 'video' ? '<i class="fas fa-film"></i>' : '<i class="fas fa-music"></i>';
         const active = (i === d.current);
         return `<div class="mp-queue-item"
@@ -321,7 +536,6 @@
                 </div>`;
       }).join('');
 
-      /* Scroll active item into view cleanly without shifting parent layout */
       const activeEl = list.querySelector(`[data-idx="${d.current}"]`);
       if (activeEl) {
         const queueBody = _el('mp-w-queue-body');
@@ -335,7 +549,7 @@
 
   function _highlightItem(idx) {
     document.querySelectorAll('#mp-w-queue-list .mp-queue-item').forEach(el => {
-      const i = parseInt(el.dataset.idx);
+      const i = parseInt(el.dataset.idx, 10);
       const active = (i === idx);
       el.style.background   = active ? 'rgba(var(--accent-rgb),.12)' : '';
       el.style.color        = active ? 'var(--accent)' : '';
@@ -346,6 +560,7 @@
   /* ── Polling loop ──────────────────────────────────────────────────────────── */
   function _startPolling() {
     if (_pollTimer) return;
+    _bindDrop();
     _applyCollapsed(_collapsed);
     _refreshStatus();
     _refreshQueue();
@@ -353,11 +568,10 @@
     _pollTimer = setInterval(() => {
       _pollTick++;
       _refreshStatus();
-      if (_pollTick % 4 === 0) { _refreshQueue(); _refreshPlaylists(); } // refresh every ~20s
+      if (_pollTick % 4 === 0) { _refreshQueue(); _refreshPlaylists(); }
     }, 5000);
   }
 
-  /* ── Initialize immediately or on DOMContentLoaded ─────────────────────────── */
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', _startPolling);
   } else {

@@ -113,8 +113,19 @@ def register_endpoint_routes(app, logger=None):
                         if request.content_type:
                             post_kwargs["headers"] = {"Content-Type": request.content_type}
 
+            # Auto-start managed Tor daemon on demand if no SOCKS proxy is active yet
+            if http_client.get_tor_proxy_url() is None:
+                try:
+                    from ..search.components.catalog import get_component
+                    tor_comp = get_component("tor_daemon")
+                    if tor_comp and hasattr(tor_comp, "ensure_running"):
+                        ok_start, start_msg = tor_comp.ensure_running(wait_bootstrap=True, bootstrap_timeout=18.0)
+                        log.info(f"[ONION_PROXY] On-demand Tor startup: ok={ok_start} ({start_msg})")
+                except Exception as start_ex:
+                    log.warning(f"[ONION_PROXY] On-demand Tor startup failed: {start_ex}")
+
             # Hidden services require onion descriptor lookup & rendezvous circuit setup.
-            # If the first attempt times out, a second attempt usually succeeds as the circuit completes.
+            # If the first attempt times out or hits a transient SOCKS warmup error, retry once.
             for attempt in (1, 2):
                 try:
                     timeout_val = 35.0 if attempt == 1 else 45.0
@@ -126,10 +137,13 @@ def register_endpoint_routes(app, logger=None):
                 except Exception as ex:
                     last_err = ex
                     err_str = str(ex).lower()
-                    is_timeout = "timeout" in err_str or "timed out" in err_str
-                    if is_timeout and attempt == 1:
-                        log.info(f"[ONION_PROXY] Circuit creation timed out on attempt 1 for {target_url}. Retrying with 45s...")
-                        time.sleep(1.0)
+                    is_retryable = any(k in err_str for k in (
+                        "timeout", "timed out", "socks", "ttl expired",
+                        "host unreachable", "connection reset", "connection refused"
+                    ))
+                    if is_retryable and attempt == 1:
+                        log.info(f"[ONION_PROXY] Circuit attempt 1 failed ({ex}) for {target_url}. Retrying with 45s...")
+                        time.sleep(1.5)
                         continue
                     break
 

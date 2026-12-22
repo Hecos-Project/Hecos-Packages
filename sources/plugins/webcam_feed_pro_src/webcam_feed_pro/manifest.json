@@ -1,531 +1,531 @@
 {
-    "tag": "WEBCAM_PRO",
-    "name": "Webcam Feed Pro",
-    "version": "1.5.5",
-    "description": "Pro multi-camera WebRTC & NVR widget + autonomous AI/voice tool suite (`WEBCAM_PRO__*`) and HDCS direct commands (`/cam`, `/camzoom`, `/camphoto`, `/scatta`, `/rec`, `/vlog`, `/playback`, `/clips`, `/hud`).",
-    "lazy_load": true,
-    "is_class_based": true,
-    "icon": "📹",
-    "category": "PLUGINS",
-    "routing_instructions": "WEBCAM_PRO CONTROL RULE: When the user asks to control the Webcam Feed widget, turn cameras on/off, switch camera sources, rename cameras (e.g. CAM-01 / Camera Ufficio), zoom, mirror, collapse video/logs, start/stop MP4 video recording or record a VLOG / video diary / video note (use `WEBCAM_PRO__recording_control(action='start', vlog=True, audio=True, title=...)` so mic audio is enabled automatically), switch to Playback mode, find or replay VLOGs/clips by date (e.g. 'today', 'yesterday', 'YYYY-MM-DD') or topic (`WEBCAM_PRO__playback_control` / `WEBCAM_PRO__recordings_library`), or toggle Optical HUD reticles/YOLO objects/motion/privacy shutter, ALWAYS use `WEBCAM_PRO__*` tools. Use `WEBCAM__desktop_screenshot` only when asked to look at the computer screen.",
-    "commands": {
-        "camera_power": "Turn Webcam Feed Pro camera on/off, check status, or switch video device.",
-        "view_control": "Adjust zoom, fit, horizontal mirror, framing, video/log height or collapse, and monitor layout.",
-        "capture_photo": "Take a snapshot photo from the live Webcam Feed Pro widget and optionally send it to Chat.",
-        "recording_control": "Start, stop, or inspect NVR/WebRTC MP4 video recording and configure microphone audio or burned-in OSD.",
-        "playback_control": "Switch Live/Playback mode, play/pause/skip clips, set speed, toggle recordings drawer, or open recordings folder.",
-        "recordings_library": "List saved NVR clips, inspect forensic technical specs & SHA-256, export JSON report, or delete a clip.",
-        "hud_and_vision": "Toggle Optical Telemetry HUD features (reticles, YOLO objects, motion bar, logs), speed profile, or Privacy Shutter.",
-        "manage_cameras": "List cameras & CAM-XX IDs, rename a camera slot, or add a new multi-camera tile to Control Room."
+  "tag": "WEBCAM_PRO",
+  "name": "Webcam Feed Pro",
+  "version": "1.5.10",
+  "description": "Pro multi-camera WebRTC & NVR widget + autonomous AI/voice tool suite (`WEBCAM_PRO__*`) and HDCS direct commands (`/cam`, `/camzoom`, `/camphoto`, `/scatta`, `/rec`, `/vlog`, `/playback`, `/clips`, `/hud`).",
+  "lazy_load": true,
+  "is_class_based": true,
+  "icon": "📹",
+  "category": "PLUGINS",
+  "routing_instructions": "WEBCAM_PRO CONTROL RULE: When the user asks to control the Webcam Feed widget, turn cameras on/off, switch camera sources, rename cameras (e.g. CAM-01 / Camera Ufficio), zoom, mirror, collapse video/logs, start/stop MP4 video recording or record a VLOG / video diary / video note (use `WEBCAM_PRO__recording_control(action='start', vlog=True, audio=True, title=...)` so mic audio is enabled automatically), switch to Playback mode, find or replay VLOGs/clips by date (e.g. 'today', 'yesterday', 'YYYY-MM-DD') or topic (`WEBCAM_PRO__playback_control` / `WEBCAM_PRO__recordings_library`), or toggle Optical HUD reticles/YOLO objects/motion/privacy shutter, ALWAYS use `WEBCAM_PRO__*` tools. Use `WEBCAM__desktop_screenshot` only when asked to look at the computer screen.",
+  "commands": {
+    "camera_power": "Turn Webcam Feed Pro camera on/off, check status, or switch video device.",
+    "view_control": "Adjust zoom, fit, horizontal mirror, framing, video/log height or collapse, and monitor layout.",
+    "capture_photo": "Take a snapshot photo from the live Webcam Feed Pro widget and optionally send it to Chat.",
+    "recording_control": "Start, stop, or inspect NVR/WebRTC MP4 video recording and configure microphone audio or burned-in OSD.",
+    "playback_control": "Switch Live/Playback mode, play/pause/skip clips, set speed, toggle recordings drawer, or open recordings folder.",
+    "recordings_library": "List saved NVR clips, inspect forensic technical specs & SHA-256, export JSON report, or delete a clip.",
+    "hud_and_vision": "Toggle Optical Telemetry HUD features (reticles, YOLO objects, motion bar, logs), speed profile, or Privacy Shutter.",
+    "manage_cameras": "List cameras & CAM-XX IDs, rename a camera slot, or add a new multi-camera tile to Control Room."
+  },
+  "tool_schema": [
+    {
+      "type": "function",
+      "function": {
+        "name": "WEBCAM_PRO__camera_power",
+        "description": "Turn Webcam Feed Pro camera on/off, check live status of all cameras, or switch to another video device / RTSP camera.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "description": "Operation: 'start', 'stop', 'toggle', 'status', or 'switch_device'.",
+              "enum": [
+                "start",
+                "stop",
+                "toggle",
+                "status",
+                "switch_device"
+              ]
+            },
+            "target": {
+              "type": "string",
+              "description": "Optional camera target: 'CAM-01', 'CAM-02', custom camera name (e.g. 'Ufficio'), or 'all'."
+            },
+            "device": {
+              "type": "string",
+              "description": "Target camera device name or ID when action='switch_device'."
+            }
+          }
+        }
+      }
     },
-    "tool_schema": [
-        {
-            "type": "function",
-            "function": {
-                "name": "WEBCAM_PRO__camera_power",
-                "description": "Turn Webcam Feed Pro camera on/off, check live status of all cameras, or switch to another video device / RTSP camera.",
-                "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "action": {
-                            "type": "string",
-                            "description": "Operation: 'start', 'stop', 'toggle', 'status', or 'switch_device'.",
-                            "enum": [
-                                "start",
-                                "stop",
-                                "toggle",
-                                "status",
-                                "switch_device"
-                            ]
-                        },
-                        "target": {
-                            "type": "string",
-                            "description": "Optional camera target: 'CAM-01', 'CAM-02', custom camera name (e.g. 'Ufficio'), or 'all'."
-                        },
-                        "device": {
-                            "type": "string",
-                            "description": "Target camera device name or ID when action='switch_device'."
-                        }
-                    }
-                }
+    {
+      "type": "function",
+      "function": {
+        "name": "WEBCAM_PRO__view_control",
+        "description": "Control Webcam Feed Pro zoom, fit/reset, horizontal mirror, contain/cover framing, video & log height/collapse, and 1-col/2-col monitor layout.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "zoom": {
+              "type": "number",
+              "description": "Absolute zoom factor (minimum 1.0, e.g. 2.0)."
+            },
+            "zoom_delta": {
+              "type": "number",
+              "description": "Relative zoom delta (e.g. +0.5 or -0.5)."
+            },
+            "fit": {
+              "type": "boolean",
+              "description": "Set true to reset zoom to 1.0x and center full frame."
+            },
+            "mirror": {
+              "type": "boolean",
+              "description": "Enable/disable horizontal mirror."
+            },
+            "framing": {
+              "type": "string",
+              "enum": [
+                "contain",
+                "cover"
+              ],
+              "description": "'contain' (Fit) or 'cover' (Fill)."
+            },
+            "video_collapse": {
+              "type": "boolean",
+              "description": "Collapse (true) or restore (false) the video stage."
+            },
+            "video_height": {
+              "type": "integer",
+              "description": "Custom video stage height in pixels (>= 56)."
+            },
+            "log_collapse": {
+              "type": "boolean",
+              "description": "Collapse (true) or restore (false) the telemetry log area."
+            },
+            "log_height": {
+              "type": "integer",
+              "description": "Custom log height in pixels (>= 36)."
+            },
+            "layout": {
+              "type": "string",
+              "enum": [
+                "auto",
+                "side",
+                "stack_top",
+                "stack_bottom"
+              ],
+              "description": "HUD Monitor layout."
+            },
+            "target": {
+              "type": "string",
+              "description": "Optional camera target ('CAM-01', camera name, or 'all')."
             }
-        },
-        {
-            "type": "function",
-            "function": {
-                "name": "WEBCAM_PRO__view_control",
-                "description": "Control Webcam Feed Pro zoom, fit/reset, horizontal mirror, contain/cover framing, video & log height/collapse, and 1-col/2-col monitor layout.",
-                "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "zoom": {
-                            "type": "number",
-                            "description": "Absolute zoom factor (minimum 1.0, e.g. 2.0)."
-                        },
-                        "zoom_delta": {
-                            "type": "number",
-                            "description": "Relative zoom delta (e.g. +0.5 or -0.5)."
-                        },
-                        "fit": {
-                            "type": "boolean",
-                            "description": "Set true to reset zoom to 1.0x and center full frame."
-                        },
-                        "mirror": {
-                            "type": "boolean",
-                            "description": "Enable/disable horizontal mirror."
-                        },
-                        "framing": {
-                            "type": "string",
-                            "enum": [
-                                "contain",
-                                "cover"
-                            ],
-                            "description": "'contain' (Fit) or 'cover' (Fill)."
-                        },
-                        "video_collapse": {
-                            "type": "boolean",
-                            "description": "Collapse (true) or restore (false) the video stage."
-                        },
-                        "video_height": {
-                            "type": "integer",
-                            "description": "Custom video stage height in pixels (>= 56)."
-                        },
-                        "log_collapse": {
-                            "type": "boolean",
-                            "description": "Collapse (true) or restore (false) the telemetry log area."
-                        },
-                        "log_height": {
-                            "type": "integer",
-                            "description": "Custom log height in pixels (>= 36)."
-                        },
-                        "layout": {
-                            "type": "string",
-                            "enum": [
-                                "auto",
-                                "side",
-                                "stack_top",
-                                "stack_bottom"
-                            ],
-                            "description": "HUD Monitor layout."
-                        },
-                        "target": {
-                            "type": "string",
-                            "description": "Optional camera target ('CAM-01', camera name, or 'all')."
-                        }
-                    }
-                }
-            }
-        },
-        {
-            "type": "function",
-            "function": {
-                "name": "WEBCAM_PRO__capture_photo",
-                "description": "Take a photo directly from the Webcam Feed Pro widget (starts camera if needed) and attach it to Chat.",
-                "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "send_to_chat": {
-                            "type": "boolean",
-                            "description": "Attach captured photo to chat input (default true)."
-                        },
-                        "target": {
-                            "type": "string",
-                            "description": "Optional camera target ('CAM-01', camera name, etc.)."
-                        }
-                    }
-                }
-            }
-        },
-        {
-            "type": "function",
-            "function": {
-                "name": "WEBCAM_PRO__recording_control",
-                "description": "Start, stop, or check status of MP4 video recording (WebRTC browser or server NVR), microphone audio, and burned-in OSD date/time.",
-                "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "action": {
-                            "type": "string",
-                            "enum": [
-                                "start",
-                                "stop",
-                                "toggle",
-                                "status"
-                            ],
-                            "description": "Recording action."
-                        },
-                        "target": {
-                            "type": "string",
-                            "description": "Camera target ('CAM-01', camera name, or server camera_id)."
-                        },
-                        "audio": {
-                            "type": "boolean",
-                            "description": "Enable/disable microphone audio recording (WebRTC)."
-                        },
-                        "audio_device": {
-                            "type": "string",
-                            "description": "Optional microphone device name/ID."
-                        },
-                        "osd": {
-                            "type": "boolean",
-                            "description": "Enable/disable burned-in date/time HECOS OSD watermark."
-                        },
-                        "duration_sec": {
-                            "type": "integer",
-                            "description": "Optional max auto-stop duration in seconds for server NVR."
-                        },
-                        "vlog": {
-                            "type": "boolean",
-                            "description": "Set true when recording a personal VLOG / video diary / video note (auto-enables microphone audio and tags clip as 'vlog')."
-                        },
-                        "title": {
-                            "type": "string",
-                            "description": "Optional short title/topic for the recording or VLOG (saved in filename and metadata)."
-                        },
-                        "tags": {
-                            "type": "array",
-                            "items": {
-                                "type": "string"
-                            },
-                            "description": "Optional list of tags for the recording (e.g. ['vlog', 'ideas'])."
-                        }
-                    }
-                }
-            }
-        },
-        {
-            "type": "function",
-            "function": {
-                "name": "WEBCAM_PRO__playback_control",
-                "description": "Switch between Live and Playback mode, play latest/specific clip or replay a VLOG filtered by date ('today', 'yesterday', 'YYYY-MM-DD') or topic, pause/resume/skip, change speed, toggle recordings drawer, or open clips folder.",
-                "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "action": {
-                            "type": "string",
-                            "enum": [
-                                "on",
-                                "live",
-                                "latest",
-                                "play",
-                                "play_vlog",
-                                "pause",
-                                "resume",
-                                "next",
-                                "prev",
-                                "speed",
-                                "clips_open",
-                                "clips_close",
-                                "info",
-                                "open_folder"
-                            ],
-                            "description": "Playback or drawer command."
-                        },
-                        "filename": {
-                            "type": "string",
-                            "description": "Specific recording filename when action='play'."
-                        },
-                        "date_filter": {
-                            "type": "string",
-                            "description": "Optional date filter to pick & play a matching clip/VLOG: 'today', 'yesterday', '7d', '30d', or 'YYYY-MM-DD'."
-                        },
-                        "query": {
-                            "type": "string",
-                            "description": "Optional title/tag/keyword filter to find & play a matching clip or VLOG."
-                        },
-                        "only_vlogs": {
-                            "type": "boolean",
-                            "description": "Restrict lookup to clips tagged as VLOG."
-                        },
-                        "speed": {
-                            "type": "number",
-                            "description": "Playback speed (0.5, 1, 1.5, 2, 4)."
-                        },
-                        "clips_view": {
-                            "type": "string",
-                            "enum": [
-                                "list",
-                                "cards"
-                            ],
-                            "description": "Optional clips drawer view mode."
-                        },
-                        "target": {
-                            "type": "string",
-                            "description": "Optional camera target ('CAM-01', camera name)."
-                        }
-                    }
-                }
-            }
-        },
-        {
-            "type": "function",
-            "function": {
-                "name": "WEBCAM_PRO__recordings_library",
-                "description": "List saved HECOS NVR MP4 recordings or VLOGs (optionally filtered by date or keyword), inspect full forensic metadata (date/time, resolution, FPS, codec, bitrate, audio, SHA-256), export technical JSON report, or delete a clip.",
-                "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "action": {
-                            "type": "string",
-                            "enum": [
-                                "list",
-                                "info",
-                                "export_report",
-                                "delete"
-                            ],
-                            "description": "Library operation."
-                        },
-                        "filename": {
-                            "type": "string",
-                            "description": "Clip filename (optional for info/export_report -> defaults to latest)."
-                        },
-                        "limit": {
-                            "type": "integer",
-                            "description": "Max clips returned when action='list' (default 15)."
-                        },
-                        "date_filter": {
-                            "type": "string",
-                            "description": "Optional date filter: 'today', 'yesterday', '7d', '30d', or 'YYYY-MM-DD'."
-                        },
-                        "query": {
-                            "type": "string",
-                            "description": "Optional keyword matching title, tags, camera, or filename."
-                        },
-                        "only_vlogs": {
-                            "type": "boolean",
-                            "description": "Set true to list/inspect only VLOG recordings."
-                        }
-                    }
-                }
-            }
-        },
-        {
-            "type": "function",
-            "function": {
-                "name": "WEBCAM_PRO__hud_and_vision",
-                "description": "Control Optical Telemetry HUD overlays (face reticles, YOLOv8 objects, motion meter, logs), clear logs, change Live Vision speed profile, or open/close Optical Privacy Shutter.",
-                "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "hud_enabled": {
-                            "type": "boolean",
-                            "description": "Turn Optical Telemetry HUD on/off."
-                        },
-                        "reticles": {
-                            "type": "boolean",
-                            "description": "Show face tracking reticles."
-                        },
-                        "objects": {
-                            "type": "boolean",
-                            "description": "Track objects via local YOLOv8n."
-                        },
-                        "motion": {
-                            "type": "boolean",
-                            "description": "Show CPU motion gate meter."
-                        },
-                        "motion_regions": {
-                            "type": "boolean",
-                            "description": "Show CPU motion bounding boxes."
-                        },
-                        "phantoms": {
-                            "type": "boolean",
-                            "description": "Show filtered false-positive ghost reticles."
-                        },
-                        "log_visible": {
-                            "type": "boolean",
-                            "description": "Show live optical event log."
-                        },
-                        "clear_log": {
-                            "type": "boolean",
-                            "description": "Clear optical event telemetry log."
-                        },
-                        "profile": {
-                            "type": "string",
-                            "enum": [
-                                "quiet",
-                                "balanced",
-                                "live"
-                            ],
-                            "description": "Live Vision speed profile."
-                        },
-                        "shutter_open": {
-                            "type": "boolean",
-                            "description": "Open (true) or close (false) Master Optical Privacy Shutter."
-                        },
-                        "target": {
-                            "type": "string",
-                            "description": "Optional camera target ('all', 'CAM-01', etc.)."
-                        }
-                    }
-                }
-            }
-        },
-        {
-            "type": "function",
-            "function": {
-                "name": "WEBCAM_PRO__manage_cameras",
-                "description": "List all Control Room cameras and auto-assigned IDs (CAM-01, CAM-02...), rename a camera slot, or add a new independent multi-camera tile.",
-                "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "action": {
-                            "type": "string",
-                            "enum": [
-                                "list",
-                                "rename",
-                                "add_tile"
-                            ],
-                            "description": "Camera slot management action."
-                        },
-                        "target": {
-                            "type": "string",
-                            "description": "Camera ID or current name to rename (e.g. 'CAM-01', '1', 'Camera 1')."
-                        },
-                        "new_name": {
-                            "type": "string",
-                            "description": "New display name for the camera (e.g. 'Camera Ufficio')."
-                        }
-                    }
-                }
-            }
+          }
         }
-    ],
-    "slash_commands": [
-        {
-            "id": "cam",
-            "manifest_version": "1",
-            "aliases": [
-                "/cam",
-                "/camera"
-            ],
-            "description": "Control Webcam Feed Pro camera power, devices, list & rename",
-            "usage": "/cam [start|stop|status|list|add|switch <name>|rename <id> <name>]",
-            "example": "/cam start",
-            "icon": "📹",
-            "method": "_slash_cam",
-            "requires_args": false,
-            "args_schema": {
-                "args": "str?"
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "WEBCAM_PRO__capture_photo",
+        "description": "Take a photo directly from the Webcam Feed Pro widget (starts camera if needed) and attach it to Chat.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "send_to_chat": {
+              "type": "boolean",
+              "description": "Attach captured photo to chat input (default true)."
+            },
+            "target": {
+              "type": "string",
+              "description": "Optional camera target ('CAM-01', camera name, etc.)."
             }
-        },
-        {
-            "id": "camzoom",
-            "manifest_version": "1",
-            "aliases": [
-                "/camzoom",
-                "/zoomcam"
-            ],
-            "description": "Adjust zoom, fit, mirror, framing, or collapse video/logs",
-            "usage": "/camzoom [<zoom>|in|out|fit|mirror|fill|collapse|logs]",
-            "example": "/camzoom 2.0",
-            "icon": "🔍",
-            "method": "_slash_camzoom",
-            "requires_args": false,
-            "args_schema": {
-                "args": "str?"
-            }
-        },
-        {
-            "id": "camphoto",
-            "manifest_version": "1",
-            "aliases": [
-                "/camphoto",
-                "/scatta"
-            ],
-            "description": "Take snapshot from Webcam Feed Pro and attach to Chat",
-            "usage": "/camphoto [CAM-01|nosend]",
-            "example": "/scatta",
-            "icon": "📸",
-            "method": "_slash_camphoto",
-            "requires_args": false,
-            "args_schema": {
-                "args": "str?"
-            }
-        },
-        {
-            "id": "camrec",
-            "manifest_version": "1",
-            "aliases": [
-                "/camrec",
-                "/rec"
-            ],
-            "description": "Start/stop MP4 video recording or toggle mic audio & OSD",
-            "usage": "/rec [start|stop|status|audio on|off|osd on|off]",
-            "example": "/rec start",
-            "icon": "⏺️",
-            "method": "_slash_camrec",
-            "requires_args": false,
-            "args_schema": {
-                "args": "str?"
-            }
-        },
-        {
-            "id": "camplay",
-            "manifest_version": "1",
-            "aliases": [
-                "/camplay",
-                "/playback"
-            ],
-            "description": "Switch Live/Playback mode, play clips, speed, drawer & folder",
-            "usage": "/playback [on|live|latest|next|prev|pause|play|speed <x>|clips|cards|list|folder]",
-            "example": "/playback latest",
-            "icon": "🎬",
-            "method": "_slash_camplay",
-            "requires_args": false,
-            "args_schema": {
-                "args": "str?"
-            }
-        },
-        {
-            "id": "camclips",
-            "manifest_version": "1",
-            "aliases": [
-                "/camclips",
-                "/clips"
-            ],
-            "description": "List, inspect forensic technical info, or delete NVR clips",
-            "usage": "/clips [list|info [filename]|delete <filename>]",
-            "example": "/clips info",
-            "icon": "🗂️",
-            "method": "_slash_camclips",
-            "requires_args": false,
-            "args_schema": {
-                "args": "str?"
-            }
-        },
-        {
-            "id": "camhud",
-            "manifest_version": "1",
-            "aliases": [
-                "/camhud",
-                "/hud"
-            ],
-            "description": "Control Optical HUD overlays, YOLO objects, speed & shutter",
-            "usage": "/hud [on|off|reticles|objects|clear|quiet|balanced|live|shutter open|close]",
-            "example": "/hud objects on",
-            "icon": "🎯",
-            "method": "_slash_camhud",
-            "requires_args": false,
-            "args_schema": {
-                "args": "str?"
-            }
-        },
-        {
-            "id": "camvlog",
-            "manifest_version": "1",
-            "aliases": [
-                "/vlog",
-                "/videolog"
-            ],
-            "description": "Record or replay personal VLOGs (auto-enables mic audio, supports title & date filter)",
-            "usage": "/vlog [start [title]|stop|list [today|yesterday|YYYY-MM-DD]|play [today|yesterday|latest|<query>]]",
-            "example": "/vlog start Morning ideas",
-            "icon": "🎥",
-            "method": "_slash_vlog",
-            "requires_args": false,
-            "args_schema": {
-                "args": "str?"
-            }
+          }
         }
-    ]
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "WEBCAM_PRO__recording_control",
+        "description": "Start, stop, or check status of MP4 video recording (WebRTC browser or server NVR), microphone audio, and burned-in OSD date/time.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "start",
+                "stop",
+                "toggle",
+                "status"
+              ],
+              "description": "Recording action."
+            },
+            "target": {
+              "type": "string",
+              "description": "Camera target ('CAM-01', camera name, or server camera_id)."
+            },
+            "audio": {
+              "type": "boolean",
+              "description": "Enable/disable microphone audio recording (WebRTC)."
+            },
+            "audio_device": {
+              "type": "string",
+              "description": "Optional microphone device name/ID."
+            },
+            "osd": {
+              "type": "boolean",
+              "description": "Enable/disable burned-in date/time HECOS OSD watermark."
+            },
+            "duration_sec": {
+              "type": "integer",
+              "description": "Optional max auto-stop duration in seconds for server NVR."
+            },
+            "vlog": {
+              "type": "boolean",
+              "description": "Set true when recording a personal VLOG / video diary / video note (auto-enables microphone audio and tags clip as 'vlog')."
+            },
+            "title": {
+              "type": "string",
+              "description": "Optional short title/topic for the recording or VLOG (saved in filename and metadata)."
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Optional list of tags for the recording (e.g. ['vlog', 'ideas'])."
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "WEBCAM_PRO__playback_control",
+        "description": "Switch between Live and Playback mode, play latest/specific clip or replay a VLOG filtered by date ('today', 'yesterday', 'YYYY-MM-DD') or topic, pause/resume/skip, change speed, toggle recordings drawer, or open clips folder.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "on",
+                "live",
+                "latest",
+                "play",
+                "play_vlog",
+                "pause",
+                "resume",
+                "next",
+                "prev",
+                "speed",
+                "clips_open",
+                "clips_close",
+                "info",
+                "open_folder"
+              ],
+              "description": "Playback or drawer command."
+            },
+            "filename": {
+              "type": "string",
+              "description": "Specific recording filename when action='play'."
+            },
+            "date_filter": {
+              "type": "string",
+              "description": "Optional date filter to pick & play a matching clip/VLOG: 'today', 'yesterday', '7d', '30d', or 'YYYY-MM-DD'."
+            },
+            "query": {
+              "type": "string",
+              "description": "Optional title/tag/keyword filter to find & play a matching clip or VLOG."
+            },
+            "only_vlogs": {
+              "type": "boolean",
+              "description": "Restrict lookup to clips tagged as VLOG."
+            },
+            "speed": {
+              "type": "number",
+              "description": "Playback speed (0.5, 1, 1.5, 2, 4)."
+            },
+            "clips_view": {
+              "type": "string",
+              "enum": [
+                "list",
+                "cards"
+              ],
+              "description": "Optional clips drawer view mode."
+            },
+            "target": {
+              "type": "string",
+              "description": "Optional camera target ('CAM-01', camera name)."
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "WEBCAM_PRO__recordings_library",
+        "description": "List saved HECOS NVR MP4 recordings or VLOGs (optionally filtered by date or keyword), inspect full forensic metadata (date/time, resolution, FPS, codec, bitrate, audio, SHA-256), export technical JSON report, or delete a clip.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "list",
+                "info",
+                "export_report",
+                "delete"
+              ],
+              "description": "Library operation."
+            },
+            "filename": {
+              "type": "string",
+              "description": "Clip filename (optional for info/export_report -> defaults to latest)."
+            },
+            "limit": {
+              "type": "integer",
+              "description": "Max clips returned when action='list' (default 15)."
+            },
+            "date_filter": {
+              "type": "string",
+              "description": "Optional date filter: 'today', 'yesterday', '7d', '30d', or 'YYYY-MM-DD'."
+            },
+            "query": {
+              "type": "string",
+              "description": "Optional keyword matching title, tags, camera, or filename."
+            },
+            "only_vlogs": {
+              "type": "boolean",
+              "description": "Set true to list/inspect only VLOG recordings."
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "WEBCAM_PRO__hud_and_vision",
+        "description": "Control Optical Telemetry HUD overlays (face reticles, YOLOv8 objects, motion meter, logs), clear logs, change Live Vision speed profile, or open/close Optical Privacy Shutter.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "hud_enabled": {
+              "type": "boolean",
+              "description": "Turn Optical Telemetry HUD on/off."
+            },
+            "reticles": {
+              "type": "boolean",
+              "description": "Show face tracking reticles."
+            },
+            "objects": {
+              "type": "boolean",
+              "description": "Track objects via local YOLOv8n."
+            },
+            "motion": {
+              "type": "boolean",
+              "description": "Show CPU motion gate meter."
+            },
+            "motion_regions": {
+              "type": "boolean",
+              "description": "Show CPU motion bounding boxes."
+            },
+            "phantoms": {
+              "type": "boolean",
+              "description": "Show filtered false-positive ghost reticles."
+            },
+            "log_visible": {
+              "type": "boolean",
+              "description": "Show live optical event log."
+            },
+            "clear_log": {
+              "type": "boolean",
+              "description": "Clear optical event telemetry log."
+            },
+            "profile": {
+              "type": "string",
+              "enum": [
+                "quiet",
+                "balanced",
+                "live"
+              ],
+              "description": "Live Vision speed profile."
+            },
+            "shutter_open": {
+              "type": "boolean",
+              "description": "Open (true) or close (false) Master Optical Privacy Shutter."
+            },
+            "target": {
+              "type": "string",
+              "description": "Optional camera target ('all', 'CAM-01', etc.)."
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "WEBCAM_PRO__manage_cameras",
+        "description": "List all Control Room cameras and auto-assigned IDs (CAM-01, CAM-02...), rename a camera slot, or add a new independent multi-camera tile.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "list",
+                "rename",
+                "add_tile"
+              ],
+              "description": "Camera slot management action."
+            },
+            "target": {
+              "type": "string",
+              "description": "Camera ID or current name to rename (e.g. 'CAM-01', '1', 'Camera 1')."
+            },
+            "new_name": {
+              "type": "string",
+              "description": "New display name for the camera (e.g. 'Camera Ufficio')."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "slash_commands": [
+    {
+      "id": "cam",
+      "manifest_version": "1",
+      "aliases": [
+        "/cam",
+        "/camera"
+      ],
+      "description": "Control Webcam Feed Pro camera power, devices, list & rename",
+      "usage": "/cam [start|stop|status|list|add|switch <name>|rename <id> <name>]",
+      "example": "/cam start",
+      "icon": "📹",
+      "method": "_slash_cam",
+      "requires_args": false,
+      "args_schema": {
+        "args": "str?"
+      }
+    },
+    {
+      "id": "camzoom",
+      "manifest_version": "1",
+      "aliases": [
+        "/camzoom",
+        "/zoomcam"
+      ],
+      "description": "Adjust zoom, fit, mirror, framing, or collapse video/logs",
+      "usage": "/camzoom [<zoom>|in|out|fit|mirror|fill|collapse|logs]",
+      "example": "/camzoom 2.0",
+      "icon": "🔍",
+      "method": "_slash_camzoom",
+      "requires_args": false,
+      "args_schema": {
+        "args": "str?"
+      }
+    },
+    {
+      "id": "camphoto",
+      "manifest_version": "1",
+      "aliases": [
+        "/camphoto",
+        "/scatta"
+      ],
+      "description": "Take snapshot from Webcam Feed Pro and attach to Chat",
+      "usage": "/camphoto [CAM-01|nosend]",
+      "example": "/scatta",
+      "icon": "📸",
+      "method": "_slash_camphoto",
+      "requires_args": false,
+      "args_schema": {
+        "args": "str?"
+      }
+    },
+    {
+      "id": "camrec",
+      "manifest_version": "1",
+      "aliases": [
+        "/camrec",
+        "/rec"
+      ],
+      "description": "Start/stop MP4 video recording or toggle mic audio & OSD",
+      "usage": "/rec [start|stop|status|audio on|off|osd on|off]",
+      "example": "/rec start",
+      "icon": "⏺️",
+      "method": "_slash_camrec",
+      "requires_args": false,
+      "args_schema": {
+        "args": "str?"
+      }
+    },
+    {
+      "id": "camplay",
+      "manifest_version": "1",
+      "aliases": [
+        "/camplay",
+        "/playback"
+      ],
+      "description": "Switch Live/Playback mode, play clips, speed, drawer & folder",
+      "usage": "/playback [on|live|latest|next|prev|pause|play|speed <x>|clips|cards|list|folder]",
+      "example": "/playback latest",
+      "icon": "🎬",
+      "method": "_slash_camplay",
+      "requires_args": false,
+      "args_schema": {
+        "args": "str?"
+      }
+    },
+    {
+      "id": "camclips",
+      "manifest_version": "1",
+      "aliases": [
+        "/camclips",
+        "/clips"
+      ],
+      "description": "List, inspect forensic technical info, or delete NVR clips",
+      "usage": "/clips [list|info [filename]|delete <filename>]",
+      "example": "/clips info",
+      "icon": "🗂️",
+      "method": "_slash_camclips",
+      "requires_args": false,
+      "args_schema": {
+        "args": "str?"
+      }
+    },
+    {
+      "id": "camhud",
+      "manifest_version": "1",
+      "aliases": [
+        "/camhud",
+        "/hud"
+      ],
+      "description": "Control Optical HUD overlays, YOLO objects, speed & shutter",
+      "usage": "/hud [on|off|reticles|objects|clear|quiet|balanced|live|shutter open|close]",
+      "example": "/hud objects on",
+      "icon": "🎯",
+      "method": "_slash_camhud",
+      "requires_args": false,
+      "args_schema": {
+        "args": "str?"
+      }
+    },
+    {
+      "id": "camvlog",
+      "manifest_version": "1",
+      "aliases": [
+        "/vlog",
+        "/videolog"
+      ],
+      "description": "Record or replay personal VLOGs (auto-enables mic audio, supports title & date filter)",
+      "usage": "/vlog [start [title]|stop|list [today|yesterday|YYYY-MM-DD]|play [today|yesterday|latest|<query>]]",
+      "example": "/vlog start Morning ideas",
+      "icon": "🎥",
+      "method": "_slash_vlog",
+      "requires_args": false,
+      "args_schema": {
+        "args": "str?"
+      }
+    }
+  ]
 }

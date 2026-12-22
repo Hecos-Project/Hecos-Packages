@@ -145,8 +145,11 @@
                 return { ok: true, message: `Switched camera to ${match.text}`, data: { device: match.value, label: match.text } };
             }
             if (mode === 'start') {
+                if (wf._viewMode === 'playback' && typeof wf.setViewMode === 'function') {
+                    wf.setViewMode('live');
+                }
                 if (!wf.isLive) await wf.start({ isAutostart: false });
-                return { ok: Boolean(wf.isLive), message: wf.isLive ? `${wf.camCode} started` : 'Could not start camera' };
+                return { ok: Boolean(wf.isLive), message: wf.isLive ? `${wf.camCode} live started` : 'Could not start camera' };
             }
             if (mode === 'stop') {
                 wf.stop(true);
@@ -288,10 +291,15 @@
                 return { ok: Boolean(wf._recActive), message: wf._recActive ? `${kindLbl} started on ${wf.camCode}` : 'Failed to start recording' };
             }
             if (mode === 'stop') {
-                if (wf._recActive && typeof wf.stopRecording === 'function') {
+                const wasActive = Boolean(wf._recActive);
+                if (wasActive && typeof wf.stopRecording === 'function') {
                     await wf.stopRecording();
                 }
-                return { ok: true, message: `Recording stopped on ${wf.camCode}` };
+                return {
+                    ok: true,
+                    message: wasActive ? `Recording stopped on ${wf.camCode}` : `No active recording on ${wf.camCode}`,
+                    data: { was_active: wasActive },
+                };
             }
             if (mode === 'toggle') {
                 if (wf._recActive && typeof wf.stopRecording === 'function') await wf.stopRecording();
@@ -304,25 +312,32 @@
         if (action === 'playback') {
             const sub = String(p.action || '').toLowerCase();
             const mode = String(p.mode || '').toLowerCase();
-            if ((mode === 'live' || sub === 'live') && typeof wf.setViewMode === 'function') {
+            if ((mode === 'live' || sub === 'live' || sub === 'off') && typeof wf.setViewMode === 'function') {
                 wf.setViewMode('live');
+                if (!wf.isLive && typeof wf.start === 'function') {
+                    await wf.start({ isAutostart: false });
+                }
                 return { ok: true, message: `${wf.camCode} switched to LIVE mode` };
             }
             if ((mode === 'playback' || sub === 'on' || sub === 'latest' || p.filename || sub === 'next' || sub === 'prev' || sub === 'pause' || sub === 'play' || sub === 'resume' || typeof p.speed === 'number' || sub === 'info') && typeof wf.setViewMode === 'function') {
                 if (wf._viewMode !== 'playback') {
                     wf.setViewMode('playback');
-                    await new Promise(r => setTimeout(r, 250));
+                    await new Promise(r => setTimeout(r, 200));
                 }
-                if (typeof wf.loadRecentClips === 'function' && (!wf._pbClips || !wf._pbClips.length)) {
-                    await wf.loadRecentClips();
+                if (typeof wf.loadPlaybackClips === 'function') {
+                    await wf.loadPlaybackClips(false);
                 }
             }
-            if (p.filename && typeof wf.playClipByFilename === 'function') {
-                wf.playClipByFilename(String(p.filename), true);
+            if (p.filename && typeof wf.playClip === 'function') {
+                await wf.playClip(String(p.filename));
                 return { ok: true, message: `Playing ${p.filename}` };
             }
-            if (sub === 'latest' && wf._pbClips && wf._pbClips.length && typeof wf.playClipAtIndex === 'function') {
-                wf.playClipAtIndex(0, true);
+            if ((sub === 'latest' || sub === 'on' || mode === 'playback') && wf._pbClips && wf._pbClips.length) {
+                if (typeof wf._loadClipAtIndex === 'function') {
+                    wf._loadClipAtIndex(0, true);
+                } else if (typeof wf.playClip === 'function') {
+                    await wf.playClip(wf._pbClips[0]);
+                }
                 return { ok: true, message: `Playing latest clip: ${wf._pbClips[0].filename}` };
             }
             if (sub === 'next' && typeof wf.playNextClip === 'function') {
@@ -338,7 +353,17 @@
                 return { ok: true, message: 'Playback paused' };
             }
             if (sub === 'play' || sub === 'resume') {
-                wf.$('webcam-feed-playback-video')?.play?.().catch?.(() => {});
+                const pbVid = wf.$('webcam-feed-playback-video');
+                if (pbVid && (!pbVid.getAttribute('src') || wf._pbIndex < 0) && wf._pbClips && wf._pbClips.length) {
+                    wf._loadClipAtIndex(0, true);
+                    return { ok: true, message: `Playing ${wf._pbClips[0].filename}` };
+                }
+                if (pbVid) {
+                    pbVid.play().catch(() => {
+                        pbVid.muted = true;
+                        pbVid.play().catch(() => {});
+                    });
+                }
                 return { ok: true, message: 'Playback playing' };
             }
             if (typeof p.speed === 'number' && typeof wf.setPlaybackSpeed === 'function') {
@@ -399,7 +424,17 @@
                     const first = _seenCmdIds.values().next().value;
                     _seenCmdIds.delete(first);
                 }
-                if (!_matchesTarget(cmd.target)) continue;
+                const isGlobalRecStop =
+                    String(cmd.action || '').toLowerCase() === 'recording' &&
+                    String(cmd.params?.mode || '').toLowerCase() === 'stop' &&
+                    !String(cmd.target || '').trim() &&
+                    Boolean(_wf()?._recActive);
+                const isGlobalReturnLive =
+                    String(cmd.action || '').toLowerCase() === 'playback' &&
+                    (String(cmd.params?.mode || '').toLowerCase() === 'live' || String(cmd.params?.action || '').toLowerCase() === 'live') &&
+                    !String(cmd.target || '').trim() &&
+                    _wf()?._viewMode === 'playback';
+                if (!isGlobalRecStop && !isGlobalReturnLive && !_matchesTarget(cmd.target)) continue;
                 try {
                     const res = await _executeOne(cmd);
                     await _ack(cmd.cmd_id, res.ok !== false, res.message, res.data);

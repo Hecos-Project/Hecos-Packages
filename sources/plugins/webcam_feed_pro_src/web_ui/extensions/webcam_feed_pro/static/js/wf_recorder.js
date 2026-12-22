@@ -69,6 +69,12 @@
             try { localStorage.setItem(this.KEY_REC_OSD || 'hecos_wf_rec_osd', val ? 'true' : 'false'); } catch (_) {}
         },
 
+        onRecOsdPosChange () {
+            const sel = this.$('webcam-feed-rec-osd-pos');
+            const pos = (sel && sel.value) ? sel.value : 'top_left';
+            try { localStorage.setItem(this.KEY_REC_OSD_POS || 'hecos_wf_rec_osd_pos', pos); } catch (_) {}
+        },
+
         toggleRecAudioPref () {
             const chk = this.$('webcam-feed-rec-audio');
             const val = Boolean(chk && chk.checked);
@@ -167,8 +173,14 @@
                         const tw = Math.min(cw - 32, ctx.measureText(barText).width);
                         const bw = Math.min(cw - 14, tw + 18);
                         const bh = fontSize + 10;
-                        const bx = 8;
-                        const by = ch - bh - 8;
+                        const osdPosSel = this.$('webcam-feed-rec-osd-pos');
+                        const osdPos = (osdPosSel && osdPosSel.value)
+                            || localStorage.getItem(this.KEY_REC_OSD_POS || 'hecos_wf_rec_osd_pos')
+                            || 'top_left';
+                        const isRight = (osdPos === 'top_right' || osdPos === 'bottom_right');
+                        const isBottom = (osdPos === 'bottom_left' || osdPos === 'bottom_right');
+                        const bx = isRight ? Math.max(8, cw - bw - 8) : 8;
+                        const by = isBottom ? Math.max(8, ch - bh - 8) : 8;
                         ctx.fillStyle = 'rgba(10, 14, 24, 0.72)';
                         ctx.fillRect(bx, by, bw, bh);
                         ctx.fillStyle = '#ebf5ff';

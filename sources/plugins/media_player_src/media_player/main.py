@@ -72,7 +72,7 @@ class MediaPlayerTools:
         self._playlist_name: str = ""  # name of the currently loaded playlist
         self._shuffle: bool = False
         self._repeat: bool = False
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()
         self._watchdog: threading.Thread | None = None
 
     # ── Engine (lazy) ──────────────────────────────────────────────────────────────
@@ -103,6 +103,12 @@ class MediaPlayerTools:
                     continue
                 engine = self._get_engine()
                 if engine.is_finished():
+                    if getattr(engine, "was_closed_by_user", None) and engine.was_closed_by_user():
+                        logger.info("[MediaPlayer] Video window closed by user — stopping playback.")
+                        engine.stop()
+                        self._queue = []
+                        self._queue_index = 0
+                        continue
                     self._advance()
 
     def _advance(self):
@@ -118,6 +124,9 @@ class MediaPlayerTools:
                     self._queue_index = 0
                 else:
                     logger.info("[MediaPlayer] Playlist finished.")
+                    self._get_engine().stop()
+                    self._queue = []
+                    self._queue_index = 0
                     return
         item = self._queue[self._queue_index]
         self._get_engine().play(item["path"])
@@ -146,9 +155,18 @@ class MediaPlayerTools:
                     return "Resumed"
                 return "Nothing to play."
 
-            # Resolve path
+            # Resolve path (or smart fallback to a saved playlist if name matches)
             if not path_or_url.startswith("http"):
-                path_or_url = os.path.abspath(path_or_url)
+                raw_arg = path_or_url.strip()
+                if not os.path.isfile(raw_arg):
+                    # Check if caller passed a saved playlist name (exact or case-insensitive)
+                    for pl_info in playlist_store.list_playlists():
+                        if pl_info["name"].lower() == raw_arg.lower():
+                            return self.play_playlist(pl_info["name"])
+                    # Check if caller passed a directory path
+                    if os.path.isdir(raw_arg):
+                        return self.scan_folder(raw_arg, auto_play=True)
+                path_or_url = os.path.abspath(raw_arg)
                 if not os.path.isfile(path_or_url):
                     return f"File not found: {path_or_url}"
 

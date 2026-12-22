@@ -133,6 +133,44 @@ def add_to_playlist(name: str, path: str) -> bool:
     return _save(data)
 
 
+def add_many_to_playlist(name: str, paths: list[str], deduplicate: bool = True) -> int:
+    """Appends multiple files to a playlist (creates playlist if missing). Returns count added."""
+    if not paths:
+        return 0
+    data = _load()
+    if name not in data:
+        data[name] = {
+            "name":    name,
+            "created": datetime.utcnow().isoformat(timespec="seconds") + "Z",
+            "items":   [],
+        }
+    existing = {os.path.normcase(it.get("path", "")) for it in data[name]["items"]} if deduplicate else set()
+    added = 0
+    for p in paths:
+        if not p:
+            continue
+        abs_path = os.path.abspath(p) if not p.startswith("http") else p
+        key = os.path.normcase(abs_path)
+        if deduplicate and key in existing:
+            continue
+        data[name]["items"].append({
+            "path": abs_path,
+            "name": os.path.basename(abs_path),
+            "type": _media_type(abs_path),
+        })
+        existing.add(key)
+        added += 1
+    if added > 0 or name not in data:
+        _save(data)
+    return added
+
+
+def add_folder_to_playlist(name: str, folder: str, recursive: bool = True) -> int:
+    """Scans a folder for playable audio/video and appends them to a playlist."""
+    paths = build_playlist_from_folder(folder, recursive=recursive)
+    return add_many_to_playlist(name, paths, deduplicate=True)
+
+
 def remove_from_playlist(name: str, index: int) -> bool:
     """Removes item at index from a playlist."""
     data = _load()

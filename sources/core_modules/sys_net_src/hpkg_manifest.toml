@@ -14,6 +14,7 @@ tag = "SYS_NET"
 icon_url = "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/Hecos_module_Image_preview_square.png"
 readme = "README.md"
 on_load = true
+signature = "Ligsm+VCE+3dUpjUo5oErCUeI1vle4aCKpp8B5PhrgVEWDCxWZqEazr/Qb5khH0uQOea640b7Ji/h8WrcrkbAw=="
 
 [ui]
 main_panel = "sys_net_panel"
@@ -35,11 +36,7 @@ llm_tools = [
     "scan_local_network",
     "traceroute",
     "check_internet_speed",
-    "set_dns_servers",
-    "reset_dns",
     "get_watchdog_status",
-    "list_lan_known_devices",
-    "trust_lan_device",
 ]
 slash_commands = [
     "/ip",
@@ -65,7 +62,11 @@ notes = "Includes isolated watchdog/ sentinel for connectivity outage/restoratio
 
 [[slash_commands]]
 id = "ip"
-aliases = ["/ip", "/public_ip", "/mio_ip"]
+aliases = [
+    "/ip",
+    "/public_ip",
+    "/mio_ip",
+]
 description = "Check current public outbound IP address."
 usage = "/ip"
 example = "/ip"
@@ -79,7 +80,11 @@ output_target = "chat"
 
 [[slash_commands]]
 id = "net_info"
-aliases = ["/net_info", "/rete", "/ipconfig"]
+aliases = [
+    "/net_info",
+    "/rete",
+    "/ipconfig",
+]
 description = "Show local IPv4, Subnet, Gateway, DNS, and Hecos proxy configuration."
 usage = "/net_info"
 example = "/net_info"
@@ -93,7 +98,10 @@ output_target = "chat"
 
 [[slash_commands]]
 id = "proxy_status"
-aliases = ["/proxy_status", "/stato_proxy"]
+aliases = [
+    "/proxy_status",
+    "/stato_proxy",
+]
 description = "Check Hecos proxy status and verify outgoing IP."
 usage = "/proxy_status"
 example = "/proxy_status"
@@ -107,7 +115,9 @@ output_target = "chat"
 
 [[slash_commands]]
 id = "ping"
-aliases = ["/ping"]
+aliases = [
+    "/ping",
+]
 description = "Run a network ping test to a domain or IP address."
 usage = "/ping <host>"
 example = "/ping google.com"
@@ -121,7 +131,10 @@ output_target = "chat"
 
 [[slash_commands]]
 id = "lan_scan"
-aliases = ["/lan_scan", "/arp_scan"]
+aliases = [
+    "/lan_scan",
+    "/arp_scan",
+]
 description = "Scan the local LAN via ARP to list connected devices."
 usage = "/lan_scan"
 example = "/lan_scan"
@@ -135,7 +148,10 @@ output_target = "chat"
 
 [[slash_commands]]
 id = "speedtest"
-aliases = ["/speedtest", "/internet_speed"]
+aliases = [
+    "/speedtest",
+    "/internet_speed",
+]
 description = "Measure current internet download/upload speed."
 usage = "/speedtest"
 example = "/speedtest"
@@ -150,6 +166,7 @@ output_target = "chat"
 [[tool_schema]]
 name = "SYS_NET__get_public_ip"
 description = "Queries an external service to return the current public outbound IP address."
+
 [tool_schema.parameters]
 type = "object"
 required = []
@@ -157,6 +174,7 @@ required = []
 [[tool_schema]]
 name = "SYS_NET__get_network_info"
 description = "Returns local network adapter IPv4, Subnet, Default Gateway, DNS servers, and active Hecos proxy."
+
 [tool_schema.parameters]
 type = "object"
 required = []
@@ -164,6 +182,7 @@ required = []
 [[tool_schema]]
 name = "SYS_NET__get_proxy_status"
 description = "Checks Hecos proxy configuration status and tests outgoing IP through the proxy."
+
 [tool_schema.parameters]
 type = "object"
 required = []
@@ -171,9 +190,13 @@ required = []
 [[tool_schema]]
 name = "SYS_NET__ping_test"
 description = "Executes a network ping test to a target domain or IP address."
+
 [tool_schema.parameters]
 type = "object"
-required = ["target"]
+required = [
+    "target",
+]
+
 [tool_schema.parameters.properties.target]
 type = "string"
 description = "Domain name (e.g. 'google.com') or IP address to ping."
@@ -181,6 +204,7 @@ description = "Domain name (e.g. 'google.com') or IP address to ping."
 [[tool_schema]]
 name = "SYS_NET__scan_local_network"
 description = "Runs an ARP scan to discover active devices connected to the same local LAN."
+
 [tool_schema.parameters]
 type = "object"
 required = []
@@ -188,9 +212,13 @@ required = []
 [[tool_schema]]
 name = "SYS_NET__traceroute"
 description = "Performs a traceroute to show network hops and latency to a host."
+
 [tool_schema.parameters]
 type = "object"
-required = ["host"]
+required = [
+    "host",
+]
+
 [tool_schema.parameters.properties.host]
 type = "string"
 description = "Domain or IP address to trace."
@@ -198,6 +226,7 @@ description = "Domain or IP address to trace."
 [[tool_schema]]
 name = "SYS_NET__check_internet_speed"
 description = "Tests current internet download and upload speed."
+
 [tool_schema.parameters]
 type = "object"
 required = []
@@ -205,6 +234,22 @@ required = []
 [[tool_schema]]
 name = "SYS_NET__get_watchdog_status"
 description = "Returns the live status of the Sys Net proactive network watchdog and LAN ARP guard."
+
 [tool_schema.parameters]
 type = "object"
 required = []
+
+[file_hashes]
+"main.py" = "05f8f9b8f29709e5050ed04aefe172223028d908f23d75ff54bef59fdb4114be"
+"manifest.json" = "f5f6f066e9e8dc7d869933948f188c0cd27419bf86f98716e75c82c2e3812141"
+"README.md" = "76e06e43c1013f22415012017425e5f9c52409096ba1920280d5df8e4067e605"
+"__init__.py" = "c4e67dbe696c4477f0e0369d731cdb7121c574e7a52343bd3a2784bf5bd9ee83"
+"core_logic/main.py" = "30130c8d7595da6bd95f110e10fcf7a1811ac93f9bdc094a3b51d270c01a4337"
+"locales/en.json" = "91c265ef945646dec0f9517a255ad5c8947bf00536226b5ce0c56dc3037f9877"
+"locales/es.json" = "431a967b0e812821fcfb00ffbd6c2250cac571a521e58ef8210e4e818748e934"
+"locales/it.json" = "ec35b7d39dae93c3d0dfec125a2326dae5d38143a2d2fbee0e4b6dd14bea56b0"
+"watchdog/lan_arp_guard.py" = "10dbd094f8ab1d369fb49b17d12cec41b015db3f98e037e157fbfa366b7c98ad"
+"watchdog/net_watchdog.py" = "197ba4d268ee9cc578b9a21a6027db439933e637195484b2d0e135d2c024d77f"
+"watchdog/__init__.py" = "6d70bb8c53eaf29a4ad222d60995219e5d5d4c5af1511b342a814ed5e9962f6d"
+"web_ui/assets/js/panel.js" = "cfb558e15ff3ce72e71463a294a2476d34b0d6aa89ea690e864d11821ca6fb58"
+"web_ui/templates/panel.html" = "53d49f3b9a97d04589e91f159b2a8174d1b28be349db297ba9116e53f4bc1d64"

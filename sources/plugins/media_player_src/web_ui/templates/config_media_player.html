@@ -34,8 +34,11 @@ window.mpT = {
      Media: Scoped CSS Styles
      ══════════════════════════════════════════════════════════════════════════ -->
 <style>
+  #tab-media_player input[type="text"],
   #tab-media input[type="text"],
+  #tab-media_player input[type="number"],
   #tab-media input[type="number"],
+  #tab-media_player select,
   #tab-media select {
     background: var(--bg3) !important;
     color: var(--text) !important;
@@ -46,6 +49,7 @@ window.mpT = {
     outline: none;
   }
 
+  #tab-media_player .card,
   #tab-media .card {
     background: var(--bg2);
   }
@@ -105,34 +109,62 @@ window.mpT = {
     text-overflow: ellipsis;
     cursor: pointer;
   }
+  .mp-dropzone {
+    border: 1.5px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    background: rgba(255, 255, 255, 0.02);
+    transition: border-color 0.18s ease, background 0.18s ease;
+  }
+  .mp-dropzone.is-dragover,
+  .playlist-row.is-dragover {
+    border-color: var(--accent) !important;
+    background: rgba(var(--accent-rgb), 0.10) !important;
+  }
+  .mp-dropzone-hint {
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .mp-dropzone-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
 </style>
 
 
 {# 3. Panel content #}
 <div id="tab-media_player" class="panel">
     <!-- ═══════════════════════════════════════════════════════════════════════════
-     Media: Vault Card — open folder and clear all media actions
-     ══════════════════════════════════════════════════════════════════════════ -->
-<div class="card" id="card-media-vault">
-  <div class="card-title"><i class="fas fa-music"></i> {{ t('webui_media_vault_title') }}</div>
-  <p style="font-size:13px; color:var(--muted); margin-bottom:16px;">
-    {{ t('webui_media_vault_desc') }}
-  </p>
-  <div style="display:flex; gap:10px; flex-wrap:wrap;">
-    <button class="btn btn-secondary" onclick="openMediaVault()">
-      <i class="fas fa-folder-open"></i> {{ t('webui_media_open_folder') }}
-    </button>
-    <button class="btn btn-danger" onclick="clearMediaVault()">
-      <i class="fas fa-trash-alt"></i> {{ t('webui_media_clear_all') }}
-    </button>
-  </div>
-</div>
-
-    <!-- ═══════════════════════════════════════════════════════════════════════════
-     Media: Now Playing Card — player controls, progress bar, volume, queue
+     Media: Now Playing Card — quick open/drop, player controls, progress, volume, queue
      ══════════════════════════════════════════════════════════════════════════ -->
 <div class="card" id="card-now-playing" style="position:relative; overflow:hidden;">
   <div class="card-title"><i class="fas fa-music"></i> {{ t('webui_mp_nowplaying') }}</div>
+
+  <!-- Quick Open / Drag & Drop bar -->
+  <div id="mp-panel-dropzone" class="mp-dropzone">
+    <div class="mp-dropzone-hint" id="mp-dropzone-status">
+      <i class="fas fa-cloud-upload-alt" style="color:var(--accent);"></i>
+      <span>Drop audio/video files or a folder here to create a playlist &amp; play</span>
+    </div>
+    <div class="mp-dropzone-actions">
+      <button type="button" class="btn btn-secondary btn-sm" onclick="mpOpenFileAndPlay()" title="Select an audio or video file to play">
+        <i class="fas fa-file-audio"></i> Open File
+      </button>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="mpOpenFolderAndPlay()" title="Select a folder to create a playlist and play">
+        <i class="fas fa-folder-open"></i> Open Folder
+      </button>
+    </div>
+  </div>
 
   <div class="mp-dashboard-player" style="background:rgba(0,0,0,0.15); border:1px solid var(--border); border-radius:var(--radius); padding:16px; position:relative;">
 
@@ -289,26 +321,36 @@ window.mpT = {
     <div class="toggle-info">{{ t('webui_mp_filmstrip') }}</div>
     <label class="switch"><input type="checkbox" id="mp-cfg-filmstrip" checked><span class="slider"></span></label>
   </div>
+
+  <div style="margin-top:16px; display:flex; justify-content:flex-end;">
+    <button type="button" class="btn btn-primary btn-sm" onclick="saveStandaloneMPConfig()">
+      <i class="fas fa-save"></i> Save Settings
+    </button>
+  </div>
 </div>
 
 </div>
 
 {# 4. JS logic (static file; reads translations from window.mpT) #}
-<script src="/static/js/media_panel.js"></script>
+<script src="/static/js/media_panel.js?t=20261222_mp3"></script>
 
 <script>
-// Standalone HPM Config Loader/Saver
-document.addEventListener('DOMContentLoaded', () => {
-    // We must wait for the panel to be visible to initialize some things
-    const observer = new MutationObserver((mutations) => {
-        mutations.forEach((mutation) => {
-            if (mutation.attributeName === 'style' && document.getElementById('tab-media_player').style.display !== 'none') {
-                loadStandaloneMPConfig();
+// Standalone HPM Config Loader/Saver (lazy-load compatible)
+(function initStandaloneMPPanel() {
+    const tabEl = document.getElementById('tab-media_player');
+    if (tabEl) {
+        const observer = new MutationObserver((mutations) => {
+            for (const m of mutations) {
+                if (m.attributeName === 'class' && tabEl.classList.contains('active')) {
+                    loadStandaloneMPConfig();
+                    break;
+                }
             }
         });
-    });
-    observer.observe(document.getElementById('tab-media_player'), { attributes: true });
-});
+        observer.observe(tabEl, { attributes: true, attributeFilter: ['class'] });
+    }
+    loadStandaloneMPConfig();
+})();
 
 async function loadStandaloneMPConfig() {
     try {

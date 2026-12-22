@@ -239,6 +239,101 @@ def playlist_add(name: str):
     return jsonify({"ok": ok})
 
 
+@media_player_bp.route("/api/media_player/playlists/<name>/add_folder", methods=["POST"])
+@login_required
+def playlist_add_folder(name: str):
+    """Body: { "path": str, "recursive": bool? } — Scans folder and adds media to playlist."""
+    playlist_store = _get_store()
+    data = request.get_json(force=True) or {}
+    folder = data.get("path", "").strip()
+    recursive = bool(data.get("recursive", True))
+    if not folder or not os.path.isdir(folder):
+        return jsonify({"ok": False, "error": "Valid folder path required."}), 400
+    added = playlist_store.add_folder_to_playlist(name, folder, recursive=recursive)
+    return jsonify({"ok": True, "added": added, "playlist": name})
+
+
+@media_player_bp.route("/api/media_player/drop_upload", methods=["POST"])
+@login_required
+def media_drop_upload():
+    """
+    POST /api/media_player/drop_upload (multipart/form-data)
+    Handles drag & drop of audio/video files or entire folders from browser UI.
+    Streams files to data/media_drops/<playlist_name>/, auto-creates/updates the playlist,
+    and optionally starts playback immediately.
+    """
+    import re
+    from datetime import datetime
+    from werkzeug.utils import secure_filename
+
+    playlist_store = _get_store()
+    files = request.files.getlist("files")
+    if not files:
+        return jsonify({"ok": False, "error": "No files received."}), 400
+
+    raw_pl = (request.form.get("playlist_name") or "").strip()
+    auto_play = str(request.form.get("auto_play", "true")).lower() not in ("0", "false", "no")
+
+    if not raw_pl:
+        raw_pl = f"Dropped_{datetime.now().strftime('%Y%m%d_%H%M')}"
+
+    safe_dir_name = re.sub(r'[^A-Za-z0-9._ -]+', '_', raw_pl).strip(' .') or "Dropped"
+    drops_root = os.path.join(playlist_store._DATA_DIR, "media_drops", safe_dir_name)
+    os.makedirs(drops_root, exist_ok=True)
+
+    playable_exts = AUDIO_EXTS | VIDEO_EXTS
+    saved_paths = []
+    skipped = 0
+
+    for f in files:
+        orig_name = (f.filename or "").replace("\\", "/")
+        base = os.path.basename(orig_name)
+        ext = os.path.splitext(base)[1].lower()
+        if not base or ext not in playable_exts:
+            skipped += 1
+            continue
+        safe_name = secure_filename(base)
+        if not safe_name or not os.path.splitext(safe_name)[1]:
+            safe_name = f"media_{len(saved_paths)+1}{ext}"
+        dest = os.path.join(drops_root, safe_name)
+        # Avoid silent overwrite if two subfolders share a filename
+        if os.path.exists(dest):
+            stem, fext = os.path.splitext(safe_name)
+            idx = 2
+            while os.path.exists(os.path.join(drops_root, f"{stem}_{idx}{fext}")):
+                idx += 1
+            dest = os.path.join(drops_root, f"{stem}_{idx}{fext}")
+        f.save(dest)
+        saved_paths.append(dest)
+
+    if not saved_paths:
+        return jsonify({
+            "ok": False,
+            "error": "No supported audio or video files found in drop.",
+            "skipped": skipped,
+        }), 400
+
+    added = playlist_store.add_many_to_playlist(raw_pl, saved_paths, deduplicate=True)
+    play_msg = ""
+    if auto_play:
+        t = _get_tools()
+        if t:
+            try:
+                play_msg = t.play_playlist(raw_pl, shuffle=False, index=0)
+            except Exception as e:
+                logger.warning(f"[MediaPlayer] drop_upload auto_play warning: {e}")
+
+    logger.info(f"[MediaPlayer] Drop upload: {len(saved_paths)} files -> playlist '{raw_pl}' (added={added}, skipped={skipped})")
+    return jsonify({
+        "ok": True,
+        "playlist": raw_pl,
+        "saved": len(saved_paths),
+        "added": added,
+        "skipped": skipped,
+        "message": play_msg or f"Added {added} tracks to '{raw_pl}'",
+    })
+
+
 @media_player_bp.route("/api/media_player/playlists/<name>", methods=["DELETE"])
 @login_required
 def playlist_delete(name: str):
@@ -307,9 +402,12 @@ def player_control():
                 t._repeat = bool(data.get("repeat", not t._repeat))
             result = f"🔁 Repeat {'on' if t._repeat else 'off'}"
         elif action == "seek":
-            # Only supported on VLC backend
+            # Only supported on VLC backend (accept both 'seconds' and legacy 'position')
             try:
-                t._get_engine().seek(float(data.get("seconds", 0)))
+                secs = data.get("seconds")
+                if secs is None:
+                    secs = data.get("position", 0)
+                t._get_engine().seek(float(secs))
                 result = "Seeked"
             except Exception:
                 result = "Seek not supported on this backend."
@@ -339,6 +437,7 @@ def player_status():
             "ok":        True,
             "playing":   engine.is_playing(),
             "track":     track["path"] if track else None,
+            "playlist":  getattr(t, "_playlist_name", ""),
             "position":  engine.get_position(),
             "length":    engine.get_length(),
             "volume":    engine.get_volume(),
@@ -421,12 +520,26 @@ def media_vault_clear():
 
 # ─── Plugin config endpoints ───────────────────────────────────────────────────
 
+def _get_config_manager():
+    """Returns the media_player_config.config_manager module regardless of sys.path."""
+    try:
+        from media_player_config import config_manager as _cm
+        return _cm
+    except ImportError:
+        import sys
+        _pkg_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        if _pkg_root not in sys.path:
+            sys.path.insert(0, _pkg_root)
+        from media_player_config import config_manager as _cm
+        return _cm
+
+
 @media_player_bp.route("/hecos/api/plugins/media_player/config", methods=["GET"])
 @login_required
 def get_media_player_config():
     try:
-        from media_player_config.config_manager import get_config
-        return jsonify(get_config())
+        cm = _get_config_manager()
+        return jsonify(cm.get_config())
     except Exception as e:
         logger.error(f"[MediaPlayer] Error reading config: {e}")
         return jsonify({}), 500
@@ -435,15 +548,16 @@ def get_media_player_config():
 @login_required
 def save_media_player_config():
     try:
-        from media_player_config.config_manager import save_config
+        cm = _get_config_manager()
         data = request.json
-        if save_config(data):
+        if cm.save_config(data):
             # Try to push default volume to active player
             vol = data.get("default_volume")
             if vol is not None:
                 try:
-                    from media_player.main import tools
-                    tools._get_engine().set_volume(int(vol))
+                    t = _get_tools()
+                    if t:
+                        t._get_engine().set_volume(int(vol))
                 except Exception:
                     pass
             return jsonify({"ok": True})

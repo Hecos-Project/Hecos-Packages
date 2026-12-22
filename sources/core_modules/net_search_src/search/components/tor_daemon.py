@@ -7,12 +7,16 @@ from __future__ import annotations
 
 import os
 import sys
+import time
 import tarfile
 import socket
 import logging
+import threading
 import subprocess
 import requests
 from typing import Tuple, Dict, Any, Optional, Callable
+
+_TOR_START_LOCK = threading.Lock()
 
 from .base import BaseComponent
 from ..config import get_search_config
@@ -52,6 +56,22 @@ def _get_tor_exe() -> Optional[str]:
     sys_tor = shutil.which("tor")
     if sys_tor and os.path.isfile(sys_tor):
         return sys_tor
+
+    # Fallback: Tor Browser bundled tor.exe (if Tor Browser is installed)
+    try:
+        from ..tor_browser import get_tor_browser_path
+        tb_exe = get_tor_browser_path()
+        if tb_exe:
+            tb_dir = os.path.dirname(tb_exe)
+            for rel in (
+                os.path.join("TorBrowser", "Tor", "tor.exe"),
+                os.path.join("TorBrowser", "Tor", "tor"),
+            ):
+                cand = os.path.join(tb_dir, rel)
+                if os.path.isfile(cand):
+                    return cand
+    except Exception:
+        pass
 
     return None
 
@@ -236,7 +256,6 @@ Log notice stdout
             )
 
             # Wait for socket to become active (up to 8 seconds)
-            import time
             start_t = time.time()
             while time.time() - start_t < 8.0:
                 if is_port_open(socks_port):
@@ -250,6 +269,59 @@ Log notice stdout
         except Exception as e:
             hecos_logger.error(f"[TOR] Failed to launch Tor: {e}")
             return False, str(e)
+
+    def _wait_for_bootstrap(self, timeout: float = 18.0) -> bool:
+        """Waits until Tor ControlPort reports PROGRESS=100 (circuit ready)."""
+        cfg = get_search_config().get("tor", {})
+        ctrl_port = int(cfg.get("control_port", 9056))
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            if self._proc is not None and self._proc.poll() is not None:
+                return False
+            try:
+                with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+                    s.settimeout(2.0)
+                    s.connect(("127.0.0.1", ctrl_port))
+                    s.sendall(b'AUTHENTICATE ""\r\n')
+                    auth = s.recv(512).decode(errors="ignore")
+                    if auth.startswith("250"):
+                        s.sendall(b"GETINFO status/bootstrap-phase\r\n")
+                        info = s.recv(1024).decode(errors="ignore")
+                        if "PROGRESS=100" in info:
+                            hecos_logger.info("[TOR] Bootstrap reached 100% (circuit ready).")
+                            return True
+            except Exception:
+                pass
+            time.sleep(0.6)
+        return False
+
+    def ensure_running(self, wait_bootstrap: bool = True, bootstrap_timeout: float = 18.0) -> Tuple[bool, str]:
+        """
+        Thread-safe on-demand Tor starter.
+        If Tor is not currently listening on any SOCKS port (9055/9050/9150),
+        starts the managed Tor daemon and optionally waits for 100% bootstrap
+        so the very first Tor Live Viewer request succeeds cleanly.
+        """
+        if get_tor_socks_port() is not None:
+            return True, f"Tor already active on port {get_tor_socks_port()}."
+
+        with _TOR_START_LOCK:
+            if get_tor_socks_port() is not None:
+                return True, f"Tor already active on port {get_tor_socks_port()}."
+
+            if not self.is_installed():
+                return False, "Tor executable not found. Install the Tor component in NetSearch settings."
+
+            hecos_logger.info("[TOR] On-demand startup requested by Tor Live Viewer / proxy...")
+            ok, msg = self.start()
+            if not ok:
+                return False, msg
+
+            if wait_bootstrap:
+                ready = self._wait_for_bootstrap(timeout=bootstrap_timeout)
+                if ready:
+                    return True, f"{msg} (bootstrap 100%)"
+            return True, msg
 
     def stop(self) -> Tuple[bool, str]:
         if self._proc and self._proc.poll() is None:
@@ -267,6 +339,12 @@ Log notice stdout
 
     def new_circuit(self) -> Tuple[bool, str]:
         """Requests a new Tor circuit (IP rotation) via ControlPort."""
+        if get_tor_socks_port() is None:
+            ok, msg = self.ensure_running(wait_bootstrap=True)
+            if ok:
+                return True, f"Tor started with fresh circuit: {msg}"
+            return False, msg
+
         cfg = get_search_config().get("tor", {})
         ctrl_port = int(cfg.get("control_port", 9056))
 

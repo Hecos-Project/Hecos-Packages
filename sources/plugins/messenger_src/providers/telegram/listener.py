@@ -333,10 +333,35 @@ def _run_bot_worker(bcfg: TelegramBotConfig, inbound_callback: Optional[InboundC
                 _active_bots[bot_name]["app"] = app
 
         async def _runner() -> None:
+            import logging as _py_logging
+            _offline_state = {"last_log_ts": 0.0, "suppressed": 0}
+
+            def _on_polling_error(err: Exception) -> None:
+                now_ts = time.time()
+                if (now_ts - _offline_state["last_log_ts"]) >= 300.0:
+                    sup = _offline_state["suppressed"]
+                    extra = f" ({sup} repeated offline errors suppressed)" if sup else ""
+                    logger.warning(
+                        "MESSENGER/Telegram",
+                        f"[{bot_name}] Network/polling unreachable (offline?): {err}{extra}",
+                    )
+                    _offline_state["last_log_ts"] = now_ts
+                    _offline_state["suppressed"] = 0
+                else:
+                    _offline_state["suppressed"] += 1
+
+            # Silence repetitive python-telegram-bot Updater stacktraces during offline outages
+            _updater_log = _py_logging.getLogger("telegram.ext.Updater")
+            if _updater_log.level == _py_logging.NOTSET or _updater_log.level < _py_logging.CRITICAL:
+                _updater_log.setLevel(_py_logging.CRITICAL)
+
             async with app:
                 await _fetch_identity()
                 await app.start()
-                await app.updater.start_polling(drop_pending_updates=True)
+                await app.updater.start_polling(
+                    drop_pending_updates=True,
+                    error_callback=_on_polling_error,
+                )
                 logger.info(
                     "MESSENGER/Telegram",
                     f"[{bot_name}] Polling active (@{bot_username_holder[0] or '?'}).",

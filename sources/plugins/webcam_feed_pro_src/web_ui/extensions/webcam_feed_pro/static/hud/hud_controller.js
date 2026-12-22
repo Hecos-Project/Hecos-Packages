@@ -26,7 +26,7 @@
         _pollTimer: null,
         _resizeObs: null,
         _lastSeq: 0,
-        _lastCmdSeq: 0,
+        _lastCmdSeq: null,
         _lastSnapshot: null,
         _serverHudCfg: null,
         _wfHost: null,
@@ -169,7 +169,7 @@
             if (data.seq && data.seq > this._lastSeq) {
                 this._lastSeq = Number(data.seq);
             }
-            if (typeof data.cmd_seq === 'number' && data.cmd_seq > this._lastCmdSeq) {
+            if (typeof data.cmd_seq === 'number' && (this._lastCmdSeq === null || data.cmd_seq > this._lastCmdSeq)) {
                 this._lastCmdSeq = Number(data.cmd_seq);
             }
             this._lastSnapshot = data;
@@ -183,7 +183,7 @@
 
         async fetchSnapshot() {
             try {
-                const cmdQs = this._lastCmdSeq ? `&since_cmd_seq=${this._lastCmdSeq}` : '';
+                const cmdQs = (this._lastCmdSeq !== null) ? `&since_cmd_seq=${this._lastCmdSeq}` : '';
                 const res = await fetch(`/api/ext/vision_core/monitor/snapshot?since_seq=${this._lastSeq}${cmdQs}`, { cache: 'no-store' });
                 if (!res.ok) return;
                 const data = await res.json();
@@ -208,14 +208,14 @@
                     timer: null,
                     inFlight: false,
                     lastSeq: 0,
-                    lastCmdSeq: 0,
+                    lastCmdSeq: null,
                     lastSnapshot: null,
                     eventsRing: [],
                     async tick() {
                         if (hub.inFlight || !hub.subs.size) return;
                         hub.inFlight = true;
                         try {
-                            const cmdQs = hub.lastCmdSeq ? `&since_cmd_seq=${hub.lastCmdSeq}` : '';
+                            const cmdQs = (hub.lastCmdSeq !== null) ? `&since_cmd_seq=${hub.lastCmdSeq}` : '';
                             const res = await hostWin.fetch(
                                 `/api/ext/vision_core/monitor/snapshot?since_seq=${hub.lastSeq}${cmdQs}`,
                                 { cache: 'no-store' }
@@ -224,7 +224,7 @@
                                 const data = await res.json();
                                 if (data && data.ok) {
                                     if (data.seq && data.seq > hub.lastSeq) hub.lastSeq = Number(data.seq);
-                                    if (typeof data.cmd_seq === 'number' && data.cmd_seq > hub.lastCmdSeq) {
+                                    if (typeof data.cmd_seq === 'number' && (hub.lastCmdSeq === null || data.cmd_seq > hub.lastCmdSeq)) {
                                         hub.lastCmdSeq = Number(data.cmd_seq);
                                     }
                                     if (Array.isArray(data.events) && data.events.length) {
@@ -255,7 +255,7 @@
                         hub.timer = hostWin.setTimeout(() => {
                             hub.timer = null;
                             hub.tick();
-                        }, hidden ? 4000 : 1200);
+                        }, hidden ? 3500 : 800);
                     },
                     subscribe(cb) {
                         hub.subs.add(cb);

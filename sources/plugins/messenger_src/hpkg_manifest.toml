@@ -23,11 +23,11 @@ readme_url = "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/mai
 tag = "MESSENGER"
 target_dir = "hpm"
 type = "plugin"
-version = "2.4.3"
+version = "2.4.4"
 screenshots = [
     "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/sources/plugins/messenger_src/preview_1.png",
 ]
-signature = "Yw8juHrYxTgiv0Yyq8x9W/s6x6zdWJ8PHaSZu9+kg53ZPTe1ZmmD+Bm0g4lmRM+509hvzHt3Aau97IrBX8rPBQ=="
+signature = "UyoRI7nqqzIsJ7/vsC5iYCz2TW+Xig5dOAv3rnz6tcpOHuwWBAhAah/LuNS0sP16tmF1HjsJBW+4dJVugZvqDg=="
 
 [capabilities]
 llm_tools = [
@@ -226,7 +226,7 @@ description = "Optional platform to check ('whatsapp' or 'telegram'). Omit to ch
 
 [file_hashes]
 "main.py" = "d27939c0683f08541ba5efd1f76b30053e091324bd32dc030b4a8a5992828707"
-"manifest.json" = "29e01ac09cf5ad8488431106e14065dc1e2eba29f8e546a2eb8679209b77d7a5"
+"manifest.json" = "d9ed55260424c7bf7ef334e97192e61929abb7aa76afa3fa54a13fd69f8105e6"
 "manifest_runtime_patch.json" = "9f88e6e9e2fc6b45396c7a8becc2503c89d88a689a74f4d85453370bf4af4868"
 "preview_1.png" = "60d7e4d177c96c0d7febe004419a8860570b765c0105e76389047e0a425eaf8c"
 "README.md" = "2f5920d4947547cd231fafeeb1d2083dbf40371fc09e82d61df230fdb3e761cf"
@@ -248,7 +248,7 @@ description = "Optional platform to check ('whatsapp' or 'telegram'). Omit to ch
 "messenger_config/__init__.py" = "6bc3916cdcd1f082b3bd10e9feef7bf338023fdcf2335ff6fbf09c379988dde0"
 "providers/__init__.py" = "de0dcae58ad5a2ab7bc8906438c3453895e74ea55e0f4acfcdc3bc9f8b981f94"
 "providers/telegram/config.py" = "10768a8498321f78f042b086bd8240ffa7534d88ae3b5681b08b0a615c030729"
-"providers/telegram/listener.py" = "d6160f54666d90cfb4e02377235fc6f025a3e4a2c422a0f2e75f549175fd44e7"
+"providers/telegram/listener.py" = "0b2ce08c6ae7954248853538004dab26ba4c14942cc99859eb925c1b696fb449"
 "providers/telegram/provider.py" = "da00d1ed95672f82b701070d06ba56cd28133d3ca3834755d8358b7d8ef15940"
 "providers/telegram/voice_stt.py" = "895115bc7d66b49981eae59da8b23aa165c5eede92cca8fb78c331cba6f790a5"
 "providers/telegram/__init__.py" = "790722aeea9debaac689f212bf77efb0a520ea3e129cfca379c7c6bc3d81bcbd"

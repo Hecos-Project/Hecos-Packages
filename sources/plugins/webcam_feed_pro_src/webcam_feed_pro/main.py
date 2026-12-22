@@ -61,12 +61,18 @@ class WebcamFeedProPlugin:
         self.routing_instructions = (
             "WEBCAM_PRO CONTROL RULE: When the user asks to control the Webcam Feed widget, "
             "switch cameras, rename cameras (e.g. CAM-01 / Camera Ufficio), zoom, mirror, "
-            "collapse video/logs, start/stop video recording or record a VLOG / video diary / video note "
-            "(use `WEBCAM_PRO__recording_control(action='start', vlog=True, audio=True, title=...)` so mic audio is enabled automatically), "
-            "switch to Playback mode, find or replay VLOGs/clips by date (e.g. 'yesterday', 'today', 'YYYY-MM-DD') or topic "
-            "(use `WEBCAM_PRO__playback_control` or `WEBCAM_PRO__recordings_library` with `date_filter`/`query`/`only_vlogs`), "
-            "or toggle HUD reticles/YOLO objects/motion/privacy shutter, "
-            "ALWAYS use `WEBCAM_PRO__*` tools (they directly control the live widget & NVR). "
+            "collapse video/logs, start/stop video recording or record a VLOG / video diary / video note: "
+            "- To START a VLOG/recording: call `WEBCAM_PRO__recording_control(action='start', vlog=True, audio=True, title=...)` (mic audio enabled automatically). "
+            "- To STOP/END/BLOCK an active recording or VLOG (e.g. 'stoppa il vlog', 'ferma la registrazione', 'blocca la registrazione', 'stop recording'): "
+            "ALWAYS call `WEBCAM_PRO__recording_control(action='stop')` (exact prefix `WEBCAM_PRO__`, never misspell it). "
+            "- To switch to Playback mode, find or replay VLOGs/clips by date (e.g. 'yesterday', 'today', 'YYYY-MM-DD') or topic: "
+            "call `WEBCAM_PRO__playback_control` or `WEBCAM_PRO__recordings_library` with `date_filter`/`query`/`only_vlogs`. "
+            "- To EXIT Playback and return the camera to LIVE mode (e.g. 'rimetti la camera in live', 'torna in live', 'modalità live', 'esci dal playback', 'back to live'): "
+            "ALWAYS call `WEBCAM_PRO__playback_control(action='live')`. "
+            "- To toggle HUD reticles/YOLO objects/motion/privacy shutter: ALWAYS use `WEBCAM_PRO__*` tools. "
+            "STRICT ANTI-HALLUCINATION RULE: NEVER claim you started, stopped, played a recording/VLOG, or returned the camera to live mode "
+            "(or emit fake text like '[🎥 Riproduzione Vlog in corso...]', 'Ho fermato la registrazione', or 'La telecamera è tornata in modalità live') "
+            "without ACTUALLY calling `WEBCAM_PRO__recording_control` or `WEBCAM_PRO__playback_control` first and receiving its tool output. "
             "Use `WEBCAM__desktop_screenshot` only when asked to look at the computer screen."
         )
         self.slash_commands = [
@@ -247,6 +253,8 @@ class WebcamFeedProPlugin:
     def camera_power(self, action: str = "status", target: str = "", device: str = "") -> str:
         """Turn Webcam Feed Pro camera on/off, check status, or switch video device."""
         act = str(action or "status").strip().lower()
+        if act in ("live", "live_mode", "exit_playback", "return_live"):
+            return self.playback_control(action="live", target=target)
         if act in ("on", "open"):
             act = "start"
         elif act in ("off", "close"):
@@ -347,11 +355,32 @@ class WebcamFeedProPlugin:
             except Exception:
                 pass
 
-        # If target explicitly matches a server-side Vision Core camera (not browser/CAM-XX), route via NVR manager
+        # Normalize generic/non-camera target hints (e.g. target="vlog" or "recording") to browser default
         t_low = str(target or "").strip().lower()
+        _generic_targets = {
+            "", "browser", "all", "*", "vlog", "video", "recording",
+            "registrazione", "camera", "webcam", "local", "primary", "default",
+        }
+        if t_low in _generic_targets:
+            target = "all" if (act == "stop" and t_low != "browser") else ""
+            t_low = target
+
+        # Route to server-side Vision Core NVR ONLY if target explicitly matches a server camera ID
         server_cam = ""
         if t_low and not t_low.startswith(("cam", "webcam_feed")) and t_low not in ("browser", "all", "*"):
-            server_cam = target.strip()
+            cand = target.strip()
+            if cand.lower().startswith("vcam:"):
+                server_cam = cand.split(":", 1)[1].strip()
+            else:
+                try:
+                    get_vc, _ = _get_vision_core_helpers()
+                    svc = get_vc()
+                    srv_cams = set((svc.get_config().get("cameras") or {}).keys())
+                    srv_cams |= set((svc.recorder.get_status() or {}).keys())
+                    if cand in srv_cams:
+                        server_cam = cand
+                except Exception:
+                    pass
 
         if server_cam:
             get_vc, _ = _get_vision_core_helpers()
@@ -389,7 +418,7 @@ class WebcamFeedProPlugin:
             params["audio_device"] = audio_device
         if osd is not None:
             params["osd"] = bool(osd)
-        res = self._dispatch_widget("recording", params, target=target, timeout=2.5)
+        res = self._dispatch_widget("recording", params, target=target, timeout=5.0)
         return self._format_dispatch_result(res, f"recording({act})")
 
     def playback_control(
@@ -405,6 +434,8 @@ class WebcamFeedProPlugin:
     ) -> str:
         """Switch Live/Playback mode, play/pause/skip clips or VLOGs (optionally filtered by date/topic), set speed, or open folder."""
         act = str(action or "on").strip().lower()
+        if act in ("live", "off", "exit", "exit_playback", "return_live", "stop_playback", "live_mode"):
+            act = "live"
         if act in ("open_folder", "folder", "dir"):
             from hecos.core.vision_core.recording import resolve_recording_dir
             get_vc, _ = _get_vision_core_helpers()
@@ -448,6 +479,9 @@ class WebcamFeedProPlugin:
         params: Dict[str, Any] = {"action": act}
         if act in ("live", "off"):
             params["mode"] = "live"
+            t_low = str(target or "").strip().lower()
+            if t_low in ("", "camera", "webcam", "live", "playback", "browser", "all", "*"):
+                target = "all"
         elif act in ("on", "playback", "latest", "play", "pause", "resume", "next", "prev", "info") or resolved_filename or speed is not None:
             params["mode"] = "playback"
         if resolved_filename:

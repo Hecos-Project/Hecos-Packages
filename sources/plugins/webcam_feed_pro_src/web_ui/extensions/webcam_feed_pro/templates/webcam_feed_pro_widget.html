@@ -138,6 +138,15 @@
                 <input type="checkbox" id="webcam-feed-rec-osd" checked onchange="webcamFeed.toggleRecOsdPref?.()">
                 Burn-in Date/Time OSD on recorded video
             </label>
+            <div class="wf-set-row">
+                <label for="webcam-feed-rec-osd-pos">OSD Watermark Position</label>
+                <select id="webcam-feed-rec-osd-pos" onchange="webcamFeed.onRecOsdPosChange?.()">
+                    <option value="top_left">Top-Left (Recommended)</option>
+                    <option value="top_right">Top-Right</option>
+                    <option value="bottom_left">Bottom-Left</option>
+                    <option value="bottom_right">Bottom-Right</option>
+                </select>
+            </div>
             <label class="wf-check">
                 <input type="checkbox" id="webcam-feed-rec-audio" onchange="webcamFeed.toggleRecAudioPref()">
                 Record microphone audio (WebRTC)
@@ -360,14 +369,14 @@
     </div>
 </div>
 
-<link rel="stylesheet" href="/ext/webcam_feed_pro/webcam_feed.css?v={{ version or '1.5.5' }}&wf=1.5.5">
-<link rel="stylesheet" href="/ext/webcam_feed_pro/hud/hud_styles.css?v={{ version or '1.5.5' }}&wf=1.5.5">
-<script src="/ext/webcam_feed_pro/hud/hud_overlay.js?v={{ version or '1.5.5' }}&wf=1.5.5"></script>
-<script src="/ext/webcam_feed_pro/hud/hud_ticker.js?v={{ version or '1.5.5' }}&wf=1.5.5"></script>
-<script src="/ext/webcam_feed_pro/hud/hud_controller.js?v={{ version or '1.5.5' }}&wf=1.5.5"></script>
-<script src="/ext/webcam_feed_pro/js/wf_camera.js?v={{ version or '1.5.5' }}&wf=1.5.5"></script>
-<script src="/ext/webcam_feed_pro/js/wf_capture.js?v={{ version or '1.5.5' }}&wf=1.5.5"></script>
-<script src="/ext/webcam_feed_pro/js/wf_recorder.js?v={{ version or '1.5.5' }}&wf=1.5.5"></script>
-<script src="/ext/webcam_feed_pro/js/wf_playback.js?v={{ version or '1.5.5' }}&wf=1.5.5"></script>
-<script src="/ext/webcam_feed_pro/js/wf_core.js?v={{ version or '1.5.5' }}&wf=1.5.5"></script>
-<script src="/ext/webcam_feed_pro/js/wf_remote.js?v={{ version or '1.5.5' }}&wf=1.5.5"></script>
+<link rel="stylesheet" href="/ext/webcam_feed_pro/webcam_feed.css?v={{ version or '1.5.10' }}&wf=1.5.10">
+<link rel="stylesheet" href="/ext/webcam_feed_pro/hud/hud_styles.css?v={{ version or '1.5.10' }}&wf=1.5.10">
+<script src="/ext/webcam_feed_pro/hud/hud_overlay.js?v={{ version or '1.5.10' }}&wf=1.5.10"></script>
+<script src="/ext/webcam_feed_pro/hud/hud_ticker.js?v={{ version or '1.5.10' }}&wf=1.5.10"></script>
+<script src="/ext/webcam_feed_pro/hud/hud_controller.js?v={{ version or '1.5.10' }}&wf=1.5.10"></script>
+<script src="/ext/webcam_feed_pro/js/wf_camera.js?v={{ version or '1.5.10' }}&wf=1.5.10"></script>
+<script src="/ext/webcam_feed_pro/js/wf_capture.js?v={{ version or '1.5.10' }}&wf=1.5.10"></script>
+<script src="/ext/webcam_feed_pro/js/wf_recorder.js?v={{ version or '1.5.10' }}&wf=1.5.10"></script>
+<script src="/ext/webcam_feed_pro/js/wf_playback.js?v={{ version or '1.5.10' }}&wf=1.5.10"></script>
+<script src="/ext/webcam_feed_pro/js/wf_core.js?v={{ version or '1.5.10' }}&wf=1.5.10"></script>
+<script src="/ext/webcam_feed_pro/js/wf_remote.js?v={{ version or '1.5.10' }}&wf=1.5.10"></script>

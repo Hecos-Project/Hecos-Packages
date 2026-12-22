@@ -1,7 +1,7 @@
 {
     "tag": "MESSENGER",
     "name": "Messenger",
-    "version": "2.4.3",
+    "version": "2.4.4",
     "description": "Modular messaging hub for WhatsApp and Telegram with smart Contacts resolution, Persona-aware multi-bot Telegram selection, photo & document delivery, deterministic WhatsApp Web 2026 stanza verification, and 15-minute follow-up channel continuity.\n\n**Quick Commands:**\n- `/msg <platform>:<contact_or_address> <text>`: Direct send bypassing AI (e.g. `/msg whatsapp:Rowena Hello!`).\n- `/send`: Alias of `/msg`.\n",
     "lazy_load": false,
     "is_class_based": true,

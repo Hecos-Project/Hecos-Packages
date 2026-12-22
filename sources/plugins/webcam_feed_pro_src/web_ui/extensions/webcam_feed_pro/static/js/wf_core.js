@@ -60,6 +60,7 @@
             KEY_SHARE_VISION: 'hecos_wf_share_vision' + INST_SUFFIX,
             KEY_REC_AUDIO:       'hecos_wf_rec_audio' + INST_SUFFIX,
             KEY_REC_OSD:         'hecos_wf_rec_osd' + INST_SUFFIX,
+            KEY_REC_OSD_POS:     'hecos_wf_rec_osd_pos' + INST_SUFFIX,
             KEY_AUDIO_DEVICE:    'hecos_wf_audio_device' + INST_SUFFIX,
             KEY_STAGE_H:         'hecos_wf_stage_h' + INST_SUFFIX,
             KEY_STAGE_COLLAPSED: 'hecos_wf_stage_collapsed' + INST_SUFFIX,
@@ -294,6 +295,11 @@
                     } else {
                         this.$('webcam-feed-rec-osd').checked = Boolean(window.cfg?.vision?.recording?.burn_in_timestamp ?? true);
                     }
+                }
+                if (this.$('webcam-feed-rec-osd-pos')) {
+                    const savedPos = localStorage.getItem(this.KEY_REC_OSD_POS) || 'top_left';
+                    const validPos = ['top_left', 'top_right', 'bottom_left', 'bottom_right'].includes(savedPos) ? savedPos : 'top_left';
+                    this.$('webcam-feed-rec-osd-pos').value = validPos;
                 }
 
                 this._bindStageInteractions();

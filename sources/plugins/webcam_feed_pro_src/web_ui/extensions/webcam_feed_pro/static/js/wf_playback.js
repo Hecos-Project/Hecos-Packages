@@ -40,6 +40,11 @@
                 if (pbVideo) {
                     try { pbVideo.pause(); } catch (_) {}
                 }
+                if (drawer && this._clipsOpen) {
+                    this._clipsOpen = false;
+                    drawer.style.display = 'none';
+                    this.$('webcam-feed-clips-btn')?.classList.remove('is-active');
+                }
                 this._applyTransform();
             }
         },
@@ -115,6 +120,14 @@
             }
         },
 
+        playClipByFilename (filename, autoplay = true) {
+            return this.playClip(filename);
+        },
+
+        playClipAtIndex (idx, autoplay = true) {
+            return this._loadClipAtIndex(idx, autoplay);
+        },
+
         _loadClipAtIndex (idx, autoplay = true) {
             if (!this._pbClips.length || idx < 0 || idx >= this._pbClips.length) {
                 this._updatePlaybackUI(null);
@@ -124,13 +137,36 @@
             const clip = this._pbClips[idx];
             const pbVideo = this.$('webcam-feed-playback-video');
             if (pbVideo) {
+                pbVideo.muted = false;
                 pbVideo.src = clip.url;
                 pbVideo.playbackRate = Number(this._pbSpeed || 1.0);
                 pbVideo.onended = () => {
                     // Auto-advance sequentially if there's an older/next clip or loop gracefully
                 };
                 if (autoplay) {
-                    pbVideo.play?.().catch(() => {});
+                    const tryPlay = () => {
+                        const pr = pbVideo.play?.();
+                        if (pr && typeof pr.catch === 'function') {
+                            pr.catch((err) => {
+                                // Chromium/Edge autoplay policy blocks unmuted play in an untouched iframe:
+                                // fall back to muted autoplay so the video always starts rolling immediately.
+                                if (err && (err.name === 'NotAllowedError' || String(err).includes('interact'))) {
+                                    pbVideo.muted = true;
+                                    pbVideo.play?.().catch(() => {});
+                                    this._notify?.('Playing muted (browser autoplay policy) — click unmute on the player for audio.', 'info');
+                                }
+                            });
+                        }
+                    };
+                    if (pbVideo.readyState >= 2) {
+                        tryPlay();
+                    } else {
+                        pbVideo.onloadeddata = () => {
+                            pbVideo.onloadeddata = null;
+                            tryPlay();
+                        };
+                        tryPlay();
+                    }
                 }
             }
             this._updatePlaybackUI(clip);
