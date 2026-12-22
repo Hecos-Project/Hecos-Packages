@@ -183,10 +183,13 @@
             return;
         }
 
+        const striped = !(opts && opts.stripedRows === false);
+        logBox.classList.toggle('striped-rows', striped);
+
         logBox.innerHTML = _history.map((ev) => {
             const sev = _esc(ev.severity || 'info');
-            const detail = ev.detail ? ` <span style="opacity:0.78;">— ${_esc(ev.detail)}</span>` : '';
-            return `<div class="wf-mon-log-item sev-${sev}"><span class="wf-mon-ts">${_esc(ev.time_str || '')}</span><span class="wf-mon-tag">${_esc(ev.kind || 'SYS')}</span><span>${_esc(ev.title || '')}${detail}</span></div>`;
+            const detail = ev.detail ? ` <span class="wf-mon-detail">— ${_esc(ev.detail)}</span>` : '';
+            return `<div class="wf-mon-log-item sev-${sev}"><span class="wf-mon-ts">${_esc(ev.time_str || '')}</span><span class="wf-mon-tag">${_esc(ev.kind || 'SYS')}</span><span class="wf-mon-msg">${_esc(ev.title || '')}${detail}</span></div>`;
         }).join('');
         logBox.scrollTop = logBox.scrollHeight;
     }

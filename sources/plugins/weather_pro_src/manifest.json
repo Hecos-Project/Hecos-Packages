@@ -1,7 +1,7 @@
 {
     "tag": "WEATHER_PRO",
     "name": "Weather Pro",
-    "version": "1.0.10",,
+    "version": "1.0.11",
     "description": "Hybrid weather module: AI plugin (current weather + 10/14-day & hourly forecasts via Open-Meteo & Nominatim) + interactive multi-day sidebar/Control Room widget. Supports user profile street addresses and live refresh.",
     "lazy_load": false,
     "is_class_based": true,

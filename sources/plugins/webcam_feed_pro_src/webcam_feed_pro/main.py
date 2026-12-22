@@ -61,8 +61,11 @@ class WebcamFeedProPlugin:
         self.routing_instructions = (
             "WEBCAM_PRO CONTROL RULE: When the user asks to control the Webcam Feed widget, "
             "switch cameras, rename cameras (e.g. CAM-01 / Camera Ufficio), zoom, mirror, "
-            "collapse video/logs, start/stop video recording, switch to Playback mode, inspect "
-            "or play recorded clips, toggle HUD reticles/YOLO objects/motion/privacy shutter, "
+            "collapse video/logs, start/stop video recording or record a VLOG / video diary / video note "
+            "(use `WEBCAM_PRO__recording_control(action='start', vlog=True, audio=True, title=...)` so mic audio is enabled automatically), "
+            "switch to Playback mode, find or replay VLOGs/clips by date (e.g. 'yesterday', 'today', 'YYYY-MM-DD') or topic "
+            "(use `WEBCAM_PRO__playback_control` or `WEBCAM_PRO__recordings_library` with `date_filter`/`query`/`only_vlogs`), "
+            "or toggle HUD reticles/YOLO objects/motion/privacy shutter, "
             "ALWAYS use `WEBCAM_PRO__*` tools (they directly control the live widget & NVR). "
             "Use `WEBCAM__desktop_screenshot` only when asked to look at the computer screen."
         )
@@ -141,6 +144,17 @@ class WebcamFeedProPlugin:
                 "example": "/hud objects on",
                 "icon": "🎯",
                 "method": "_slash_camhud",
+                "args_schema": {"args": "str?"},
+                "requires_args": False,
+            },
+            {
+                "id": "camvlog",
+                "aliases": ["/vlog", "/videolog"],
+                "description": "Record or replay personal VLOGs (auto-enables mic audio, supports title & date filter like today/yesterday)",
+                "usage": "/vlog [start [title]|stop|list [today|yesterday|YYYY-MM-DD]|play [today|yesterday|latest|<query>]]",
+                "example": "/vlog start Morning ideas",
+                "icon": "🎥",
+                "method": "_slash_vlog",
                 "args_schema": {"args": "str?"},
                 "requires_args": False,
             },
@@ -318,9 +332,13 @@ class WebcamFeedProPlugin:
         audio_device: str = "",
         osd: Optional[bool] = None,
         duration_sec: int = 0,
+        vlog: bool = False,
+        title: str = "",
+        tags: Optional[List[str]] = None,
     ) -> str:
-        """Start, stop, or inspect NVR/WebRTC MP4 video recording and configure microphone audio or burned-in OSD."""
+        """Start, stop, or inspect NVR/WebRTC MP4 video/VLOG recording and configure microphone audio or burned-in OSD."""
         act = str(action or "status").strip().lower()
+        is_vlog = bool(vlog) or (isinstance(tags, list) and any(str(t).strip().lower() == "vlog" for t in tags))
         if osd is not None:
             try:
                 get_vc, update_vc = _get_vision_core_helpers()
@@ -339,7 +357,11 @@ class WebcamFeedProPlugin:
             get_vc, _ = _get_vision_core_helpers()
             svc = get_vc()
             if act == "start":
-                out = svc.recorder.start_recording(camera_id=server_cam, trigger="manual", duration_sec=float(duration_sec or 0.0))
+                out = svc.recorder.start_recording(
+                    camera_id=server_cam,
+                    trigger="vlog" if is_vlog else "manual",
+                    duration_sec=float(duration_sec or 0.0),
+                )
                 return f"🔴 Server NVR started on `{server_cam}`" if out.get("ok") else f"❌ {out.get('error', 'Failed')}"
             if act == "stop":
                 out = svc.recorder.stop_recording(camera_id=server_cam)
@@ -352,8 +374,17 @@ class WebcamFeedProPlugin:
             return f"{self._format_dispatch_result(w_res, 'recording status')}\n- Server NVR: {json.dumps(srv_status)}"
 
         params: Dict[str, Any] = {"mode": act}
-        if audio is not None:
-            params["audio"] = bool(audio)
+        if is_vlog:
+            params["vlog"] = True
+            params["trigger"] = "vlog"
+        if title:
+            params["title"] = str(title).strip()[:120]
+        if tags:
+            params["tags"] = [str(t).strip().lower() for t in tags if str(t).strip()]
+        # For VLOGs, enable mic audio automatically unless the caller explicitly passed audio=False
+        eff_audio = audio if audio is not None else (True if is_vlog else None)
+        if eff_audio is not None:
+            params["audio"] = bool(eff_audio)
         if audio_device:
             params["audio_device"] = audio_device
         if osd is not None:
@@ -368,8 +399,11 @@ class WebcamFeedProPlugin:
         speed: Optional[float] = None,
         clips_view: str = "",
         target: str = "",
+        date_filter: str = "",
+        query: str = "",
+        only_vlogs: bool = False,
     ) -> str:
-        """Switch Live/Playback mode, play/pause/skip clips, set speed, open drawer, or open recordings folder."""
+        """Switch Live/Playback mode, play/pause/skip clips or VLOGs (optionally filtered by date/topic), set speed, or open folder."""
         act = str(action or "on").strip().lower()
         if act in ("open_folder", "folder", "dir"):
             from hecos.core.vision_core.recording import resolve_recording_dir
@@ -386,13 +420,38 @@ class WebcamFeedProPlugin:
                 return f"📁 Recordings folder: `{rec_dir}` (could not launch explorer: {exc})"
             return f"📁 Opened recordings folder: `{rec_dir}`"
 
+        want_vlog = bool(only_vlogs) or act == "play_vlog"
+        if act == "play_vlog":
+            act = "play"
+
+        resolved_filename = str(filename or "").strip()
+        if not resolved_filename and (date_filter or query or want_vlog):
+            from hecos.core.vision_core.recording import list_recordings
+            get_vc, _ = _get_vision_core_helpers()
+            cfg = get_vc().get_config()
+            matches = list_recordings(
+                cfg,
+                limit=50,
+                date_filter=date_filter or None,
+                query=query or None,
+                only_vlogs=want_vlog,
+            )
+            # If user asked for a VLOG on a date and only standard clips exist on that date, fall back gracefully
+            if not matches and want_vlog and (date_filter or query):
+                matches = list_recordings(cfg, limit=50, date_filter=date_filter or None, query=query or None, only_vlogs=False)
+            if not matches:
+                scope = "VLOGs" if want_vlog else "recordings"
+                filt_desc = " / ".join(x for x in (date_filter, query) if x) or "the requested filter"
+                return f"📼 No {scope} found matching `{filt_desc}`."
+            resolved_filename = matches[0]["filename"]
+
         params: Dict[str, Any] = {"action": act}
         if act in ("live", "off"):
             params["mode"] = "live"
-        elif act in ("on", "playback", "latest", "play", "pause", "resume", "next", "prev", "info") or filename or speed is not None:
+        elif act in ("on", "playback", "latest", "play", "pause", "resume", "next", "prev", "info") or resolved_filename or speed is not None:
             params["mode"] = "playback"
-        if filename:
-            params["filename"] = filename
+        if resolved_filename:
+            params["filename"] = resolved_filename
         if speed is not None:
             params["speed"] = float(speed)
         if clips_view in ("list", "cards"):
@@ -401,28 +460,52 @@ class WebcamFeedProPlugin:
         res = self._dispatch_widget("playback", params, target=target, timeout=2.0)
         return self._format_dispatch_result(res, f"playback({act})")
 
-    def recordings_library(self, action: str = "list", filename: str = "", limit: int = 15) -> str:
-        """List saved NVR clips, inspect full forensic metadata & SHA-256, export JSON report, or delete a clip."""
+    def recordings_library(
+        self,
+        action: str = "list",
+        filename: str = "",
+        limit: int = 15,
+        date_filter: str = "",
+        query: str = "",
+        only_vlogs: bool = False,
+    ) -> str:
+        """List saved NVR clips/VLOGs (with optional date/topic filter), inspect forensic metadata & SHA-256, export report, or delete."""
         from hecos.core.vision_core.recording import delete_recording, list_recordings, resolve_recording_dir, resolve_safe_clip_path
         get_vc, _ = _get_vision_core_helpers()
         cfg = get_vc().get_config()
         act = str(action or "list").strip().lower()
 
         if act == "list":
-            clips = list_recordings(cfg, limit=max(1, min(50, int(limit or 15))))
+            clips = list_recordings(
+                cfg,
+                limit=max(1, min(50, int(limit or 15))),
+                date_filter=date_filter or None,
+                query=query or None,
+                only_vlogs=bool(only_vlogs),
+            )
             if not clips:
-                return "📼 No video recordings found yet."
-            lines = [f"**NVR Recordings ({len(clips)}):**"]
+                return "📼 No matching video recordings found."
+            hdr = "VLOG Library" if only_vlogs else "NVR Recordings"
+            lines = [f"**{hdr} ({len(clips)}):**"]
             for i, c in enumerate(clips, 1):
+                vtag = " [VLOG]" if c.get("is_vlog") else ""
+                title_part = f" · *{c['title']}*" if c.get("title") else ""
+                aud_part = " · 🎤" if c.get("has_audio") else ""
                 lines.append(
-                    f"{i}. `{c['filename']}` — {c.get('date_str', '')} {c.get('time_str', '')} "
-                    f"| {c.get('resolution', '?')} {c.get('codec', '')} {c.get('duration_sec', 0)}s "
+                    f"{i}.{vtag} `{c['filename']}`{title_part} — {c.get('date_str', '')} {c.get('time_str', '')} "
+                    f"| {c.get('resolution', '?')} {c.get('codec', '')} {c.get('duration_sec', 0)}s{aud_part} "
                     f"| CAM: `{c.get('camera_id', '')}` | SHA256: `{c.get('sha256_short', '')}`"
                 )
             return "\n".join(lines)
 
         if act in ("info", "inspect", "report", "export_report"):
-            clips = list_recordings(cfg, limit=50)
+            clips = list_recordings(
+                cfg,
+                limit=50,
+                date_filter=date_filter or None,
+                query=query or None,
+                only_vlogs=bool(only_vlogs),
+            )
             target_clip = None
             fn = str(filename or "").strip()
             if fn:
@@ -440,8 +523,12 @@ class WebcamFeedProPlugin:
                     rep_path.write_text(json.dumps({"recorded_by": "HECOS - Helping Companion System", "clip": target_clip}, indent=2), encoding="utf-8")
                     return f"📄 Forensic report exported: `{rep_path}`\nSHA-256: `{target_clip.get('sha256', '')}`"
 
+            title_row = f"- **Title:** {target_clip['title']}\n" if target_clip.get("title") else ""
+            tags_row = f"- **Tags:** {', '.join(target_clip['tags'])}\n" if target_clip.get("tags") else ""
             return (
                 f"**Forensic Clip Sheet — `{target_clip['filename']}`**\n"
+                f"{title_row}"
+                f"{tags_row}"
                 f"- **Recorded By:** {target_clip.get('recorded_by', 'HECOS - Helping Companion System')}\n"
                 f"- **Date / Time:** {target_clip.get('date_str', '')} {target_clip.get('time_str', '')} ({target_clip.get('timezone', '')})\n"
                 f"- **Camera / Trigger:** `{target_clip.get('camera_id', '')}` · `{target_clip.get('trigger', '')}`\n"
@@ -726,6 +813,32 @@ class WebcamFeedProPlugin:
             mode = raw.replace("layout", "", 1).strip() or "auto"
             return self.view_control(layout=mode)
         return self.hud_and_vision(hud_enabled=True)
+
+    def _slash_vlog(self, args: str = "") -> str:
+        raw = str(args or "").strip()
+        if not raw:
+            return self.recordings_library(action="list", only_vlogs=True)
+        parts = raw.split(None, 1)
+        sub = parts[0].lower()
+        rest = parts[1].strip() if len(parts) > 1 else ""
+        if sub in ("start", "rec", "new"):
+            return self.recording_control(action="start", vlog=True, audio=True, title=rest)
+        if sub in ("stop", "end"):
+            return self.recording_control(action="stop", vlog=True)
+        if sub == "list":
+            date_toks = {"today", "oggi", "hoy", "yesterday", "ieri", "ayer", "7d", "30d", "week", "month"}
+            if rest.lower() in date_toks or re.match(r"^\d{4}-\d{2}(?:-\d{2})?$", rest):
+                return self.recordings_library(action="list", only_vlogs=True, date_filter=rest)
+            return self.recordings_library(action="list", only_vlogs=True, query=rest)
+        if sub in ("play", "watch", "show", "latest"):
+            target_arg = "" if sub == "latest" else rest
+            if not target_arg or target_arg.lower() == "latest":
+                return self.playback_control(action="play_vlog", only_vlogs=True)
+            date_toks = {"today", "oggi", "hoy", "yesterday", "ieri", "ayer", "7d", "30d", "week", "month"}
+            if target_arg.lower() in date_toks or re.match(r"^\d{4}-\d{2}(?:-\d{2})?$", target_arg):
+                return self.playback_control(action="play_vlog", only_vlogs=True, date_filter=target_arg)
+            return self.playback_control(action="play_vlog", only_vlogs=True, query=target_arg)
+        return self.recording_control(action="start", vlog=True, audio=True, title=raw)
 
 
 tools = WebcamFeedProPlugin()

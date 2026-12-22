@@ -254,13 +254,21 @@
 
 #webcam-feed-monitor-log {
     min-height: 32px;
-    max-height: 98px;
+    max-height: 112px;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 0;
+    background: var(--bg, rgba(7, 10, 18, 0.9));
+    border: 1px solid var(--border, rgba(148, 163, 184, 0.16));
+    border-radius: 5px;
     scrollbar-width: thin;
 }
+
+#webcam-feed-monitor-log::-webkit-scrollbar { width: 8px; }
+#webcam-feed-monitor-log::-webkit-scrollbar-track { background: var(--bg2, rgba(15, 23, 42, 0.7)); }
+#webcam-feed-monitor-log::-webkit-scrollbar-thumb { background: var(--glass-c, rgba(148, 163, 184, 0.25)); border-radius: 4px; }
+#webcam-feed-monitor-log::-webkit-scrollbar-thumb:hover { background: rgba(56, 189, 248, 0.45); }
 
 #webcam-feed-monitor-log.is-log-collapsed {
     display: none !important;
@@ -293,50 +301,141 @@
 }
 
 .wf-mon-log-empty {
-    color: #64748b;
+    color: var(--muted, #64748b);
     font-style: italic;
     font-size: 9.5px;
-    padding: 2px 0;
+    padding: 8px 10px;
 }
 
+/* Log Command Center inspired rows: horizontal separator bars, left severity bar, zebra striping */
 .wf-mon-log-item {
     display: flex;
-    align-items: baseline;
-    gap: 5px;
-    line-height: 1.35;
-    font-size: 9.5px;
-    color: #cbd5e1;
+    align-items: flex-start;
+    gap: 7px;
+    padding: 4px 8px 4px 7px;
+    line-height: 1.48;
+    font-size: 10px;
+    color: var(--text, #e2e8f0);
+    border-bottom: 1px solid var(--glass-border, rgba(148, 163, 184, 0.14));
+    border-left: 3px solid rgba(56, 189, 248, 0.55);
     word-break: break-word;
+    transition: background 0.12s ease;
+}
+
+.wf-mon-log-item:last-child {
+    border-bottom: none;
+}
+
+#webcam-feed-monitor-log.striped-rows .wf-mon-log-item:nth-child(even) {
+    background: var(--glass-c, rgba(148, 163, 184, 0.085));
+}
+
+.wf-mon-log-item:hover {
+    background: rgba(56, 189, 248, 0.11) !important;
+}
+
+.wf-mon-log-item.sev-ok {
+    border-left-color: var(--green, #34d399);
+}
+
+.wf-mon-log-item.sev-warn {
+    border-left-color: var(--yellow, #fbbf24);
+}
+
+.wf-mon-log-item.sev-alert {
+    border-left-color: var(--red, #f87171);
+    background: rgba(239, 68, 68, 0.06);
 }
 
 .wf-mon-ts {
-    color: #64748b;
+    color: var(--accent, #38bdf8);
+    font-weight: 700;
+    opacity: 0.85;
     flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
 }
 
 .wf-mon-tag {
-    padding: 0 4px;
-    border-radius: 3px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    padding: 0 6px;
+    height: 15px;
+    border-radius: 999px;
     font-size: 8.5px;
-    font-weight: 700;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
     flex-shrink: 0;
-    background: rgba(56, 189, 248, 0.15);
+    margin-top: 1px;
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.32);
     color: #7dd3fc;
 }
 
+.wf-mon-msg {
+    flex: 1 1 auto;
+    min-width: 0;
+    color: inherit;
+}
+
+.wf-mon-detail {
+    color: var(--muted, #94a3b8);
+    opacity: 0.92;
+}
+
 .wf-mon-log-item.sev-ok .wf-mon-tag {
-    background: rgba(16, 185, 129, 0.2);
-    color: #34d399;
+    background: rgba(16, 185, 129, 0.16);
+    border-color: rgba(16, 185, 129, 0.42);
+    color: var(--green, #34d399);
+}
+
+.wf-mon-log-item.sev-ok .wf-mon-msg {
+    color: #d1fae5;
 }
 
 .wf-mon-log-item.sev-warn .wf-mon-tag {
-    background: rgba(245, 158, 11, 0.2);
-    color: #fbbf24;
+    background: rgba(245, 158, 11, 0.18);
+    border-color: rgba(245, 158, 11, 0.45);
+    color: var(--yellow, #fbbf24);
+}
+
+.wf-mon-log-item.sev-warn .wf-mon-msg {
+    color: var(--yellow, #fde68a);
 }
 
 .wf-mon-log-item.sev-alert .wf-mon-tag {
-    background: rgba(239, 68, 68, 0.22);
-    color: #f87171;
+    background: rgba(239, 68, 68, 0.2);
+    border-color: rgba(239, 68, 68, 0.5);
+    color: var(--red, #f87171);
+}
+
+.wf-mon-log-item.sev-alert .wf-mon-msg {
+    color: var(--red, #fca5a5);
+}
+
+.wf-mon-striped-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 9px;
+    color: #94a3b8;
+    cursor: pointer;
+    user-select: none;
+    padding: 0 3px;
+}
+
+.wf-mon-striped-toggle:hover {
+    color: #e2e8f0;
+}
+
+.wf-mon-striped-toggle input {
+    margin: 0;
+    width: 11px;
+    height: 11px;
+    accent-color: var(--accent, #38bdf8);
+    cursor: pointer;
 }
 
 /* Control Room wide-split ergonomics when card >= 520px wide */

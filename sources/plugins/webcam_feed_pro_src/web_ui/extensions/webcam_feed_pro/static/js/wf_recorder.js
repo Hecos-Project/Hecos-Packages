@@ -20,6 +20,9 @@
         _recOsdCanvas: null,
         _recMicLabel: '',
         _recOsdStamped: false,
+        _recTrigger: 'manual',
+        _recTitle: '',
+        _recTags: [],
         _clipsOpen: false,
         _clipsViewMode: 'list',
 
@@ -55,7 +58,8 @@
             if (badge) badge.classList.toggle('is-visible', this._recActive);
             if (timerEl && this._recActive) {
                 const elapsed = (Date.now() - this._recStartTs) / 1000;
-                timerEl.textContent = `REC ${this._formatDur(elapsed)}${this._recHasAudio ? ' · MIC' : ''}`;
+                const prefix = (this._recTrigger === 'vlog') ? 'VLOG' : 'REC';
+                timerEl.textContent = `${prefix} ${this._formatDur(elapsed)}${this._recHasAudio ? ' · MIC' : ''}`;
             }
         },
 
@@ -82,8 +86,18 @@
             }
         },
 
-        async startRecording () {
+        async startRecording (opts = null) {
             if (!this.isLive || this._recActive) return;
+
+            const o = (opts && typeof opts === 'object') ? opts : {};
+            this._recTrigger = String(o.trigger || 'manual').trim().toLowerCase() || 'manual';
+            this._recTitle = String(o.title || '').trim().slice(0, 120);
+            this._recTags = Array.isArray(o.tags)
+                ? o.tags.map((t) => String(t || '').trim().toLowerCase()).filter(Boolean)
+                : [];
+            if (this._recTrigger === 'vlog' && !this._recTags.includes('vlog')) {
+                this._recTags.unshift('vlog');
+            }
 
             // Server camera branch (USB / RTSP / HTTP MJPEG)
             if (this.activeVisionCamId) {
@@ -91,7 +105,7 @@
                     const res = await fetch('/api/ext/vision_core/recordings/start', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ camera_id: this.activeVisionCamId, trigger: 'manual' }),
+                        body: JSON.stringify({ camera_id: this.activeVisionCamId, trigger: this._recTrigger || 'manual' }),
                     });
                     const data = await res.json();
                     if (!res.ok || !data.ok) {
@@ -144,7 +158,10 @@
                         const now = new Date();
                         const pad = (n) => String(n).padStart(2, '0');
                         const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
-                        const barText = `HECOS Helping Companion System | ${camName} | ${stamp} | REC`;
+                        const modeTag = (this._recTrigger === 'vlog')
+                            ? (this._recTitle ? `VLOG · ${this._recTitle.slice(0, 26)}` : 'VLOG')
+                            : 'REC';
+                        const barText = `HECOS Helping Companion System | ${camName} | ${stamp} | ${modeTag}`;
                         const fontSize = Math.max(10, Math.min(18, Math.round(cw / 74)));
                         ctx.font = `700 ${fontSize}px "JetBrains Mono", monospace`;
                         const tw = Math.min(cw - 32, ctx.measureText(barText).width);
@@ -305,7 +322,9 @@
                 : 'browser';
             fd.append('video', blob, 'recording.webm');
             fd.append('camera_id', recCamId);
-            fd.append('trigger', 'manual');
+            fd.append('trigger', this._recTrigger || 'manual');
+            if (this._recTitle) fd.append('title', this._recTitle);
+            if (this._recTags && this._recTags.length) fd.append('tags', this._recTags.join(','));
             fd.append('has_audio', this._recHasAudio ? 'true' : 'false');
             fd.append('audio_device', this._recMicLabel || '');
             fd.append('osd_stamped', this._recOsdStamped ? 'true' : 'false');
@@ -313,6 +332,9 @@
             fd.append('duration_sec', durSec.toFixed(1));
             fd.append('width', String((video && video.videoWidth) || 0));
             fd.append('height', String((video && video.videoHeight) || 0));
+            this._recTrigger = 'manual';
+            this._recTitle = '';
+            this._recTags = [];
 
             this._notify('Saving & optimizing MP4 clip...', 'info');
             try {

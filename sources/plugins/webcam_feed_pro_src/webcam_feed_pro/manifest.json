@@ -1,13 +1,13 @@
 {
     "tag": "WEBCAM_PRO",
     "name": "Webcam Feed Pro",
-    "version": "1.5.3",
-    "description": "Pro multi-camera WebRTC & NVR widget + autonomous AI/voice tool suite (`WEBCAM_PRO__*`) and HDCS direct commands (`/cam`, `/camzoom`, `/camphoto`, `/scatta`, `/rec`, `/playback`, `/clips`, `/hud`).",
+    "version": "1.5.5",
+    "description": "Pro multi-camera WebRTC & NVR widget + autonomous AI/voice tool suite (`WEBCAM_PRO__*`) and HDCS direct commands (`/cam`, `/camzoom`, `/camphoto`, `/scatta`, `/rec`, `/vlog`, `/playback`, `/clips`, `/hud`).",
     "lazy_load": true,
     "is_class_based": true,
     "icon": "📹",
     "category": "PLUGINS",
-    "routing_instructions": "WEBCAM_PRO CONTROL RULE: When the user asks to control the Webcam Feed widget, turn cameras on/off, switch camera sources, rename cameras (e.g. CAM-01 / Camera Ufficio), zoom, mirror, collapse video/logs, start/stop MP4 video recording, switch to Playback mode, inspect or play recorded clips, toggle Optical HUD reticles/YOLO objects/motion/privacy shutter, ALWAYS use `WEBCAM_PRO__*` tools. Use `WEBCAM__desktop_screenshot` only when asked to look at the computer screen.",
+    "routing_instructions": "WEBCAM_PRO CONTROL RULE: When the user asks to control the Webcam Feed widget, turn cameras on/off, switch camera sources, rename cameras (e.g. CAM-01 / Camera Ufficio), zoom, mirror, collapse video/logs, start/stop MP4 video recording or record a VLOG / video diary / video note (use `WEBCAM_PRO__recording_control(action='start', vlog=True, audio=True, title=...)` so mic audio is enabled automatically), switch to Playback mode, find or replay VLOGs/clips by date (e.g. 'today', 'yesterday', 'YYYY-MM-DD') or topic (`WEBCAM_PRO__playback_control` / `WEBCAM_PRO__recordings_library`), or toggle Optical HUD reticles/YOLO objects/motion/privacy shutter, ALWAYS use `WEBCAM_PRO__*` tools. Use `WEBCAM__desktop_screenshot` only when asked to look at the computer screen.",
     "commands": {
         "camera_power": "Turn Webcam Feed Pro camera on/off, check status, or switch video device.",
         "view_control": "Adjust zoom, fit, horizontal mirror, framing, video/log height or collapse, and monitor layout.",
@@ -173,6 +173,21 @@
                         "duration_sec": {
                             "type": "integer",
                             "description": "Optional max auto-stop duration in seconds for server NVR."
+                        },
+                        "vlog": {
+                            "type": "boolean",
+                            "description": "Set true when recording a personal VLOG / video diary / video note (auto-enables microphone audio and tags clip as 'vlog')."
+                        },
+                        "title": {
+                            "type": "string",
+                            "description": "Optional short title/topic for the recording or VLOG (saved in filename and metadata)."
+                        },
+                        "tags": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            },
+                            "description": "Optional list of tags for the recording (e.g. ['vlog', 'ideas'])."
                         }
                     }
                 }
@@ -182,7 +197,7 @@
             "type": "function",
             "function": {
                 "name": "WEBCAM_PRO__playback_control",
-                "description": "Switch between Live and Playback mode, play latest or specific clip, pause/resume/skip, change speed, toggle recordings drawer (list/cards), or open clips folder.",
+                "description": "Switch between Live and Playback mode, play latest/specific clip or replay a VLOG filtered by date ('today', 'yesterday', 'YYYY-MM-DD') or topic, pause/resume/skip, change speed, toggle recordings drawer, or open clips folder.",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -193,6 +208,7 @@
                                 "live",
                                 "latest",
                                 "play",
+                                "play_vlog",
                                 "pause",
                                 "resume",
                                 "next",
@@ -208,6 +224,18 @@
                         "filename": {
                             "type": "string",
                             "description": "Specific recording filename when action='play'."
+                        },
+                        "date_filter": {
+                            "type": "string",
+                            "description": "Optional date filter to pick & play a matching clip/VLOG: 'today', 'yesterday', '7d', '30d', or 'YYYY-MM-DD'."
+                        },
+                        "query": {
+                            "type": "string",
+                            "description": "Optional title/tag/keyword filter to find & play a matching clip or VLOG."
+                        },
+                        "only_vlogs": {
+                            "type": "boolean",
+                            "description": "Restrict lookup to clips tagged as VLOG."
                         },
                         "speed": {
                             "type": "number",
@@ -233,7 +261,7 @@
             "type": "function",
             "function": {
                 "name": "WEBCAM_PRO__recordings_library",
-                "description": "List saved HECOS NVR MP4 recordings, inspect full forensic metadata (date/time, resolution, FPS, codec, bitrate, audio, SHA-256), export technical JSON report, or delete a clip.",
+                "description": "List saved HECOS NVR MP4 recordings or VLOGs (optionally filtered by date or keyword), inspect full forensic metadata (date/time, resolution, FPS, codec, bitrate, audio, SHA-256), export technical JSON report, or delete a clip.",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -254,6 +282,18 @@
                         "limit": {
                             "type": "integer",
                             "description": "Max clips returned when action='list' (default 15)."
+                        },
+                        "date_filter": {
+                            "type": "string",
+                            "description": "Optional date filter: 'today', 'yesterday', '7d', '30d', or 'YYYY-MM-DD'."
+                        },
+                        "query": {
+                            "type": "string",
+                            "description": "Optional keyword matching title, tags, camera, or filename."
+                        },
+                        "only_vlogs": {
+                            "type": "boolean",
+                            "description": "Set true to list/inspect only VLOG recordings."
                         }
                     }
                 }
@@ -465,6 +505,23 @@
             "example": "/hud objects on",
             "icon": "🎯",
             "method": "_slash_camhud",
+            "requires_args": false,
+            "args_schema": {
+                "args": "str?"
+            }
+        },
+        {
+            "id": "camvlog",
+            "manifest_version": "1",
+            "aliases": [
+                "/vlog",
+                "/videolog"
+            ],
+            "description": "Record or replay personal VLOGs (auto-enables mic audio, supports title & date filter)",
+            "usage": "/vlog [start [title]|stop|list [today|yesterday|YYYY-MM-DD]|play [today|yesterday|latest|<query>]]",
+            "example": "/vlog start Morning ideas",
+            "icon": "🎥",
+            "method": "_slash_vlog",
             "requires_args": false,
             "args_schema": {
                 "args": "str?"

@@ -1,7 +1,7 @@
 id = "webcam_feed_pro"
 manifest_version = "1"
 name = "Webcam Feed Pro"
-version = "1.5.3"
+version = "1.5.5"
 hecos_min_version = "0.35.0"
 type = "plugin"
 category = "PLUGINS"
@@ -12,9 +12,9 @@ lazy_load = true
 is_class_based = true
 pip_isolation = "shared"
 author = "Antonio Meloni"
-description = "Pro multi-camera WebRTC & NVR widget + autonomous AI/voice tool suite (`WEBCAM_PRO__*`) and HDCS direct commands (`/cam`, `/camzoom`, `/camphoto`, `/scatta`, `/rec`, `/playback`, `/clips`, `/hud`)."
+description = "Pro multi-camera WebRTC & NVR widget + autonomous AI/voice tool suite (`WEBCAM_PRO__*`) and HDCS direct commands (`/cam`, `/camzoom`, `/camphoto`, `/scatta`, `/rec`, `/vlog`, `/playback`, `/clips`, `/hud`)."
 readme = "README.md"
-changelog = "v1.5.0: Promoted to hybrid AI Plugin + Widget; added 8 autonomous WEBCAM_PRO__* LLM tools for voice/chat control, 7 direct HDCS slash commands (/cam, /camzoom, /scatta, /rec, /playback, /clips, /hud), real-time SSE widget command bridge (wf_remote.js), and HECOS_Helping_Companion_System_REC naming."
+changelog = "v1.5.5: Added native VLOG / Video Diary support — automatic mic audio on VLOG recordings, custom titles & tags in clip metadata, date/topic filtering (today/yesterday/YYYY-MM-DD) in recordings_library and playback_control, and /vlog slash command."
 license = "GPL-3.0"
 keywords = [
     "webcam",
@@ -29,10 +29,10 @@ keywords = [
 widgets = [
     { id = "webcam_feed_pro", extension_path = "web_ui/extensions/webcam_feed_pro" },
 ]
-signature = "4mLuWjOgn7/yrbIb80id1Pz3kMY29QPbwzJSgTALuQW7s3jtLtmMvweRL+DAL3tRmCO7ZHX18PEUVcw2E/IWCQ=="
+signature = "nFwCN9XLslpxBJjKfdl/Qj/z/4lBr1oymEcAH+zQgE/doB6O3d9b2Uy2W123+NeClqbHnVkM7yGLP/dye0cuCQ=="
 
 [routing]
-instructions = "WEBCAM_PRO CONTROL RULE: When the user asks to control the Webcam Feed widget, turn cameras on/off, switch camera sources, rename cameras (e.g. CAM-01 / Camera Ufficio), zoom, mirror, collapse video/logs, start/stop MP4 video recording, switch to Playback mode, inspect or play recorded clips, toggle Optical HUD reticles/YOLO objects/motion/privacy shutter, ALWAYS use `WEBCAM_PRO__*` tools. Use `WEBCAM__desktop_screenshot` only when asked to look at the computer screen."
+instructions = "WEBCAM_PRO CONTROL RULE: When the user asks to control the Webcam Feed widget, turn cameras on/off, switch camera sources, rename cameras (e.g. CAM-01 / Camera Ufficio), zoom, mirror, collapse video/logs, start/stop MP4 video recording or record a VLOG / video diary / video note (use `WEBCAM_PRO__recording_control(action='start', vlog=True, audio=True, title=...)` so mic audio is enabled automatically), switch to Playback mode, find or replay VLOGs/clips by date (e.g. 'today', 'yesterday', 'YYYY-MM-DD') or topic (`WEBCAM_PRO__playback_control` / `WEBCAM_PRO__recordings_library`), or toggle Optical HUD reticles/YOLO objects/motion/privacy shutter, ALWAYS use `WEBCAM_PRO__*` tools. Use `WEBCAM__desktop_screenshot` only when asked to look at the computer screen."
 
 [commands]
 camera_power = "Turn Webcam Feed Pro camera on/off, check status, or switch video device."
@@ -195,12 +195,27 @@ description = "Enable/disable burned-in date/time HECOS OSD watermark."
 type = "integer"
 description = "Optional max auto-stop duration in seconds for server NVR."
 
+[tool_schema.function.parameters.properties.vlog]
+type = "boolean"
+description = "Set true when recording a personal VLOG / video diary / video note (auto-enables microphone audio and tags clip as 'vlog')."
+
+[tool_schema.function.parameters.properties.title]
+type = "string"
+description = "Optional short title/topic for the recording or VLOG (saved in filename and metadata)."
+
+[tool_schema.function.parameters.properties.tags]
+type = "array"
+description = "Optional list of tags for the recording (e.g. ['vlog', 'ideas'])."
+
+[tool_schema.function.parameters.properties.tags.items]
+type = "string"
+
 [[tool_schema]]
 type = "function"
 
 [tool_schema.function]
 name = "WEBCAM_PRO__playback_control"
-description = "Switch between Live and Playback mode, play latest or specific clip, pause/resume/skip, change speed, toggle recordings drawer (list/cards), or open clips folder."
+description = "Switch between Live and Playback mode, play latest/specific clip or replay a VLOG filtered by date ('today', 'yesterday', 'YYYY-MM-DD') or topic, pause/resume/skip, change speed, toggle recordings drawer, or open clips folder."
 
 [tool_schema.function.parameters]
 type = "object"
@@ -212,6 +227,7 @@ enum = [
     "live",
     "latest",
     "play",
+    "play_vlog",
     "pause",
     "resume",
     "next",
@@ -227,6 +243,18 @@ description = "Playback or drawer command."
 [tool_schema.function.parameters.properties.filename]
 type = "string"
 description = "Specific recording filename when action='play'."
+
+[tool_schema.function.parameters.properties.date_filter]
+type = "string"
+description = "Optional date filter to pick & play a matching clip/VLOG: 'today', 'yesterday', '7d', '30d', or 'YYYY-MM-DD'."
+
+[tool_schema.function.parameters.properties.query]
+type = "string"
+description = "Optional title/tag/keyword filter to find & play a matching clip or VLOG."
+
+[tool_schema.function.parameters.properties.only_vlogs]
+type = "boolean"
+description = "Restrict lookup to clips tagged as VLOG."
 
 [tool_schema.function.parameters.properties.speed]
 type = "number"
@@ -249,7 +277,7 @@ type = "function"
 
 [tool_schema.function]
 name = "WEBCAM_PRO__recordings_library"
-description = "List saved HECOS NVR MP4 recordings, inspect full forensic metadata (date/time, resolution, FPS, codec, bitrate, audio, SHA-256), export technical JSON report, or delete a clip."
+description = "List saved HECOS NVR MP4 recordings or VLOGs (optionally filtered by date or keyword), inspect full forensic metadata (date/time, resolution, FPS, codec, bitrate, audio, SHA-256), export technical JSON report, or delete a clip."
 
 [tool_schema.function.parameters]
 type = "object"
@@ -271,6 +299,18 @@ description = "Clip filename (optional for info/export_report -> defaults to lat
 [tool_schema.function.parameters.properties.limit]
 type = "integer"
 description = "Max clips returned when action='list' (default 15)."
+
+[tool_schema.function.parameters.properties.date_filter]
+type = "string"
+description = "Optional date filter: 'today', 'yesterday', '7d', '30d', or 'YYYY-MM-DD'."
+
+[tool_schema.function.parameters.properties.query]
+type = "string"
+description = "Optional keyword matching title, tags, camera, or filename."
+
+[tool_schema.function.parameters.properties.only_vlogs]
+type = "boolean"
+description = "Set true to list/inspect only VLOG recordings."
 
 [[tool_schema]]
 type = "function"
@@ -477,6 +517,23 @@ requires_args = false
 [slash_commands.args_schema]
 args = "str?"
 
+[[slash_commands]]
+id = "camvlog"
+manifest_version = "1"
+aliases = [
+    "/vlog",
+    "/videolog",
+]
+description = "Record or replay personal VLOGs (auto-enables mic audio, supports title & date filter)"
+usage = "/vlog [start [title]|stop|list [today|yesterday|YYYY-MM-DD]|play [today|yesterday|latest|<query>]]"
+example = "/vlog start Morning ideas"
+icon = "🎥"
+method = "_slash_vlog"
+requires_args = false
+
+[slash_commands.args_schema]
+args = "str?"
+
 [capabilities]
 llm_tools = [
     "camera_power",
@@ -503,6 +560,8 @@ slash_commands = [
     "/clips",
     "/camhud",
     "/hud",
+    "/vlog",
+    "/videolog",
 ]
 has_widget = true
 has_config_panel = false
@@ -518,28 +577,28 @@ notes = "Hybrid AI Plugin + Pro Multi-Cam NVR Widget with full voice/LLM tool & 
 "locales/en.json" = "08b708651dce28500110090d89c1f5c22d05b339805877204190a72cfaa26cb6"
 "locales/es.json" = "4ca7b78c2d284c4f28c7d66d0d2d7ffaff2404d263284568ad9934bcf68cb3b0"
 "locales/it.json" = "2dde5082e67ac85054cce258321fef298b51724fb3eba81e31e16ab8b333c594"
-"webcam_feed_pro/main.py" = "588b9fe9c53cdcbcace4704e6426dba2580b66f6cdfb14cdb413d1f0ba3a178e"
-"webcam_feed_pro/manifest.json" = "76be098cc597857f6386b5b13ed16f9b7c475113883cfc795ffc83cf5ebb72c6"
+"webcam_feed_pro/main.py" = "8e66da51df5fbfae47b8a963957468b3f001adbab90d759937e3e0f1930eee25"
+"webcam_feed_pro/manifest.json" = "119afec5007a4241f2d62f00be9921b43bc1756e5ac4641a20f312eb276fe4e6"
 "webcam_feed_pro/__init__.py" = "5391953706c61a5e5f487c94506e3c685c22b24330ab70c54e07492f8c152cc3"
 "webcam_feed_pro/locales/en.json" = "08b708651dce28500110090d89c1f5c22d05b339805877204190a72cfaa26cb6"
 "webcam_feed_pro/locales/es.json" = "4ca7b78c2d284c4f28c7d66d0d2d7ffaff2404d263284568ad9934bcf68cb3b0"
 "webcam_feed_pro/locales/it.json" = "2dde5082e67ac85054cce258321fef298b51724fb3eba81e31e16ab8b333c594"
 "web_ui/extensions/webcam_feed_pro/main.py" = "c6e717e965c2304566f1c3dfbc2df5f6db318cce6a70008a0e77991359693932"
-"web_ui/extensions/webcam_feed_pro/manifest.json" = "8f98f70688f528d24f261cb1e7f5bf93ba359385c16963b2fdd6b1aa50943a09"
+"web_ui/extensions/webcam_feed_pro/manifest.json" = "02befeda382ac301d421d78d84fb351d251d166664857fc47a8abd3affc43272"
 "web_ui/extensions/webcam_feed_pro/README.md" = "e31b634d1922df8e65c0968c8cec339788de39b9010cef1dcd841d983956513c"
 "web_ui/extensions/webcam_feed_pro/__init__.py" = "6fee0723882fb1f765dd87f9ac270421170cbb643a600ae078f87601306fb5bd"
 "web_ui/extensions/webcam_feed_pro/locales/en.json" = "08b708651dce28500110090d89c1f5c22d05b339805877204190a72cfaa26cb6"
 "web_ui/extensions/webcam_feed_pro/locales/es.json" = "4ca7b78c2d284c4f28c7d66d0d2d7ffaff2404d263284568ad9934bcf68cb3b0"
 "web_ui/extensions/webcam_feed_pro/locales/it.json" = "2dde5082e67ac85054cce258321fef298b51724fb3eba81e31e16ab8b333c594"
 "web_ui/extensions/webcam_feed_pro/static/webcam_feed.css" = "8315117b87a0bec87fb95bde6c3d7ab575dfdc21aacc019b7890ae3576e9a7b7"
-"web_ui/extensions/webcam_feed_pro/static/hud/hud_controller.js" = "e7c7da6e1c5566f3cfaef3e1f37ffb94b838d62bae88230f3429587ef0a6e8ee"
+"web_ui/extensions/webcam_feed_pro/static/hud/hud_controller.js" = "16fd5d61ea616b41ec75c50ba3778360d3b1b8715b4966d300140839b7a860be"
 "web_ui/extensions/webcam_feed_pro/static/hud/hud_overlay.js" = "dc87aa948b2cc86fbcdd83ced78367afb93849b352c8118312bd54027efa5d01"
-"web_ui/extensions/webcam_feed_pro/static/hud/hud_styles.css" = "ce69a865b8090ac019b4ee5f54f08ca55a3621f4b4c90c7f245375fdeecc0969"
-"web_ui/extensions/webcam_feed_pro/static/hud/hud_ticker.js" = "beeeffc7523febc5ce3363e41b05d768c906851a83179bdca9d60dad9e9594ac"
+"web_ui/extensions/webcam_feed_pro/static/hud/hud_styles.css" = "775232bb076c0417bced9eaf09e60a8a9794f2eb5346e94698c1933bc1929d92"
+"web_ui/extensions/webcam_feed_pro/static/hud/hud_ticker.js" = "69532f32dc0df0a7ab3b7e8df2614e49d19806d59164bf07d72fddeffcdb548e"
 "web_ui/extensions/webcam_feed_pro/static/js/wf_camera.js" = "bdab463c84d0c7eef10d015eef639e2084c8e6e02113dc4111abf88359aca992"
 "web_ui/extensions/webcam_feed_pro/static/js/wf_capture.js" = "d70923c4efeadf18358825e6a736518735f3ee77a7d0fbab4eaa3cd41bb1c7b5"
 "web_ui/extensions/webcam_feed_pro/static/js/wf_core.js" = "30d15622925b6493e5aa8bf6ad53daf3183e691ecb74adae08d1f5aac6fbc461"
 "web_ui/extensions/webcam_feed_pro/static/js/wf_playback.js" = "64a248fea1a1f02a5f3993057052e0a3595e77fabf12a130504745a35f7bdf93"
-"web_ui/extensions/webcam_feed_pro/static/js/wf_recorder.js" = "992c86fdd55e66002d674c91cffb120c4c73919ce1e0399fb37746c565d4ec79"
-"web_ui/extensions/webcam_feed_pro/static/js/wf_remote.js" = "ad5e55bc201dedd4565d0ac7772ff5e6a7263378aac4702afad7c8065a18fa42"
-"web_ui/extensions/webcam_feed_pro/templates/webcam_feed_pro_widget.html" = "dbf8b9df5bca64e116dec7d04248d99d2a02d14cfaf06faf3d78260551e55c70"
+"web_ui/extensions/webcam_feed_pro/static/js/wf_recorder.js" = "20df7fcc5276e6d01f1c81238445d0b01a56cf8740237298682dbc768b461ab5"
+"web_ui/extensions/webcam_feed_pro/static/js/wf_remote.js" = "e22f23de658bb7c3e02fa281c1c7a2fab1364bfafde0adccc7c5a3a0fe0dc5cd"
+"web_ui/extensions/webcam_feed_pro/templates/webcam_feed_pro_widget.html" = "73fc282d3dc6f974b8928d8404af1408353ef67c0200f504da3a1fbf4abd61a3"

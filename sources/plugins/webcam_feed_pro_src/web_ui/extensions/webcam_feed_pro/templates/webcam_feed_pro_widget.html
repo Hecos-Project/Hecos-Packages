@@ -327,13 +327,17 @@
                 <div class="wf-mon-log-head">
                     <span>OPTICAL EVENT STREAM</span>
                     <div class="wf-mon-head-actions">
+                        <label class="wf-mon-striped-toggle" title="Toggle alternating striped rows (Log Command Center style)">
+                            <input type="checkbox" id="webcam-feed-log-striped" checked onchange="window.webcamFeedHud && window.webcamFeedHud.toggleLogStriped(this.checked)">
+                            <span>Striped</span>
+                        </label>
                         <button type="button" class="wf-mon-clear-btn wf-mon-layout-btn" id="webcam-feed-hud-layout-btn" onclick="window.webcamFeedHud && window.webcamFeedHud.cycleLayout()" title="Switch 2-column / 1-column (top or bottom) layout">
                             <i class="fas fa-columns"></i> <span>Auto</span>
                         </button>
                         <button type="button" class="wf-mon-clear-btn" onclick="window.webcamFeedHud && window.webcamFeedHud.clearLog()" title="Clear monitor log">Clear</button>
                     </div>
                 </div>
-                <div id="webcam-feed-monitor-log">
+                <div id="webcam-feed-monitor-log" class="striped-rows">
                     <div class="wf-mon-log-empty">Awaiting optical detection or motion telemetry...</div>
                 </div>
                 <div id="webcam-feed-log-resizer" class="wf-resizer-bar" title="Drag up/down to shrink or expand log height · Double-click to collapse/restore">
@@ -356,14 +360,14 @@
     </div>
 </div>
 
-<link rel="stylesheet" href="/ext/webcam_feed_pro/webcam_feed.css?v={{ version or '1.5.3' }}&wf=1.5.3">
-<link rel="stylesheet" href="/ext/webcam_feed_pro/hud/hud_styles.css?v={{ version or '1.5.3' }}&wf=1.5.3">
-<script src="/ext/webcam_feed_pro/hud/hud_overlay.js?v={{ version or '1.5.3' }}&wf=1.5.3"></script>
-<script src="/ext/webcam_feed_pro/hud/hud_ticker.js?v={{ version or '1.5.3' }}&wf=1.5.3"></script>
-<script src="/ext/webcam_feed_pro/hud/hud_controller.js?v={{ version or '1.5.3' }}&wf=20261221_crhub1"></script>
-<script src="/ext/webcam_feed_pro/js/wf_camera.js?v={{ version or '1.5.3' }}&wf=20261221_autostart1"></script>
-<script src="/ext/webcam_feed_pro/js/wf_capture.js?v={{ version or '1.5.3' }}&wf=1.5.3"></script>
-<script src="/ext/webcam_feed_pro/js/wf_recorder.js?v={{ version or '1.5.3' }}&wf=1.5.3"></script>
-<script src="/ext/webcam_feed_pro/js/wf_playback.js?v={{ version or '1.5.3' }}&wf=1.5.3"></script>
-<script src="/ext/webcam_feed_pro/js/wf_core.js?v={{ version or '1.5.3' }}&wf=20261221_autostart1"></script>
-<script src="/ext/webcam_feed_pro/js/wf_remote.js?v={{ version or '1.5.3' }}&wf=1.5.3"></script>
+<link rel="stylesheet" href="/ext/webcam_feed_pro/webcam_feed.css?v={{ version or '1.5.5' }}&wf=1.5.5">
+<link rel="stylesheet" href="/ext/webcam_feed_pro/hud/hud_styles.css?v={{ version or '1.5.5' }}&wf=1.5.5">
+<script src="/ext/webcam_feed_pro/hud/hud_overlay.js?v={{ version or '1.5.5' }}&wf=1.5.5"></script>
+<script src="/ext/webcam_feed_pro/hud/hud_ticker.js?v={{ version or '1.5.5' }}&wf=1.5.5"></script>
+<script src="/ext/webcam_feed_pro/hud/hud_controller.js?v={{ version or '1.5.5' }}&wf=1.5.5"></script>
+<script src="/ext/webcam_feed_pro/js/wf_camera.js?v={{ version or '1.5.5' }}&wf=1.5.5"></script>
+<script src="/ext/webcam_feed_pro/js/wf_capture.js?v={{ version or '1.5.5' }}&wf=1.5.5"></script>
+<script src="/ext/webcam_feed_pro/js/wf_recorder.js?v={{ version or '1.5.5' }}&wf=1.5.5"></script>
+<script src="/ext/webcam_feed_pro/js/wf_playback.js?v={{ version or '1.5.5' }}&wf=1.5.5"></script>
+<script src="/ext/webcam_feed_pro/js/wf_core.js?v={{ version or '1.5.5' }}&wf=1.5.5"></script>
+<script src="/ext/webcam_feed_pro/js/wf_remote.js?v={{ version or '1.5.5' }}&wf=1.5.5"></script>

@@ -18,6 +18,7 @@
         LAYOUT: 'hecos_wf_hud_layout',
         LOG_H: 'hecos_wf_log_h',
         LOG_COLLAPSED: 'hecos_wf_log_collapsed',
+        LOG_STRIPED: 'hecos_wf_log_striped',
     };
 
     const controller = {
@@ -55,6 +56,7 @@
                 showObjectReticles: this._getBoolPref(LS_KEYS.OBJECTS, 'show_object_reticles', false),
                 showMotion: this._getBoolPref(LS_KEYS.MOTION, 'show_motion_bar', true),
                 showLog: this._getBoolPref(LS_KEYS.LOG, 'show_event_log', true),
+                stripedRows: localStorage.getItem(LS_KEYS.LOG_STRIPED) !== 'false',
                 showVlmSync: this._serverHudCfg ? (this._serverHudCfg.show_vlm_sync_banner !== false) : true,
                 maxLines: Number((this._serverHudCfg && this._serverHudCfg.max_log_lines) || 80),
                 wfState: this._wfHost ? {
@@ -77,6 +79,7 @@
             setChk('webcam-feed-hud-objects', opts.showObjectReticles);
             setChk('webcam-feed-hud-motion', opts.showMotion);
             setChk('webcam-feed-hud-log', opts.showLog);
+            setChk('webcam-feed-log-striped', opts.stripedRows);
             const btn = document.getElementById('webcam-feed-hud-btn');
             if (btn) btn.classList.toggle('is-active', opts.hudEnabled);
 
@@ -387,6 +390,14 @@
             if (window.webcamFeedHudTicker) {
                 window.webcamFeedHudTicker.clear();
             }
+        },
+
+        toggleLogStriped(checked) {
+            const on = Boolean(checked);
+            try { localStorage.setItem(LS_KEYS.LOG_STRIPED, on ? 'true' : 'false'); } catch (_) {}
+            const logBox = document.getElementById('webcam-feed-monitor-log');
+            if (logBox) logBox.classList.toggle('striped-rows', on);
+            this.renderFrame();
         },
 
         _bindLogHeightResizer() {

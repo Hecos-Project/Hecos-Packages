@@ -1,7 +1,7 @@
 id = "weather_pro"
 manifest_version = "1"
 name = "Weather Pro"
-version = "1.0.10"
+version = "1.0.11"
 readme = "README.md"
 hecos_min_version = "0.34.0"
 type = "plugin"
@@ -19,7 +19,8 @@ widgets = [
     { id = "weather_pro_widget", extension_path = "web_ui/extensions/weather_pro_widget/" },
 ]
 update_date = "2026-12-06T08:42:23Z"
-signature = "6X4SQuz+m6XGMqYcxn0FRvqOBpHmtSaYH5dn2sa3hlv7l0Fo8SOD5sVOBuU25BCxFxXnmCBAulUc/nWiaShwDw=="
+signature = "4nqG0w53eLl75KpGKAty35diu8IUUilvOPcRyZAGTkBK3uUbtlEjvX5GYzud73PVhxW9BGRMBCtVLQLqEn+NCg=="
+changelog = "v1.0.11: Fixed invalid double-comma JSON syntax in weather_pro and weather_pro_widget manifest.json files that prevented Control Room widget registration."
 
 [commands]
 get_current_weather = "Get current weather for a city, street address, or user's profile location."
@@ -124,7 +125,7 @@ notes = "Hybrid plugin+widget. Uses Open-Meteo & Nominatim (free, no key needed)
 [file_hashes]
 "defaults.py" = "af049e9dfdc3677c52d42019062d956b3e2bf2526bf9b1261bcb972dee0cfbc9"
 "main.py" = "0916ace81a65e529287942117cc9693d6d66b8ebb3ce03dbe0ddc0f280c4e72a"
-"manifest.json" = "c6f4445c20889b71e87d5668fbac2b32924da5e0a67f833a0069001edf026089"
+"manifest.json" = "34272732005b9963b8df0b6c3bd504bc08d2338959c9d180e960605ecc8925d0"
 "README.md" = "6ec91b079738fc3d856389a9f43eab61d3040f421bda52a6f526e0d4a4175772"
 "routing_override.yaml" = "eecbd3f32c671b6f7397aeeb6bcbd22e3c9e28bb4d779a202caf05d00b6c91b2"
 "__init__.py" = "b96a9851a81f8bc97b55fc7dc8df339d0273c3feab0950a4ba21fecbbdf142f2"
@@ -150,7 +151,7 @@ notes = "Hybrid plugin+widget. Uses Open-Meteo & Nominatim (free, no key needed)
 "web/__init__.py" = "68ecfb4dd359e9b38135712d40fa233370f2251dc25fd8f3ca204413b393e3ac"
 "web/templates/config_weather_pro.html" = "71c5360f81882e88d4294f806c56236f9fb5086ce5cb640265d61ffde287cc3a"
 "web_ui/extensions/weather_pro_widget/main.py" = "1c78cb4e286969fa1fedf1046562f3c63e05a80deed690011c0ded4d3ed81b43"
-"web_ui/extensions/weather_pro_widget/manifest.json" = "c05b6fdc64b0859cccdcc37f22a318442b06d98eaa5397cd666a7f79fef79140"
+"web_ui/extensions/weather_pro_widget/manifest.json" = "b8f0048b5eeb00745edc1c85886e609a29105a8a188fc592179574866b82cb03"
 "web_ui/extensions/weather_pro_widget/locales/ar.json" = "307075f43373536d9db63e54160c7650bddfd59e776a00b508d00bad15a3b912"
 "web_ui/extensions/weather_pro_widget/locales/de.json" = "b465465f8f91bcd5967b4d776d311c583ff2c47ccb6819f270c51596727aad56"
 "web_ui/extensions/weather_pro_widget/locales/en.json" = "b517896ef6d17db67e3740bbb9f608b095edaffafac80fc4df7c52c153e25cc2"

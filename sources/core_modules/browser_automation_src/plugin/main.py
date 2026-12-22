@@ -41,15 +41,6 @@ def _bt(fn, timeout=None):
 class BrowserTools:
     """Hecos AI Browser — Playwright-powered web interaction tools."""
 
-    def __init__(self):
-        self.tag = "BROWSER"
-        self.desc = "Playwright Browser Automation: Navigate web pages, click elements, fill forms, extract reader DOM and capture screenshots."
-        self.icon = "globe"
-        self.status = "ONLINE"
-        self.category = "PLUGINS"
-        self.routing_instructions = "Use BROWSER to interact with a live browser session: open URLs, click buttons, fill forms, scroll pages, capture screenshots and automate UI interactions."
-        self.slash_commands = ["/browser_open", "/browser_close"]
-
     # ── Navigation ────────────────────────────────────────────────────────────
 
     def open_url(self, url: str) -> str:
@@ -134,10 +125,25 @@ class BrowserTools:
         try:
             title, current_url = _bt(_do_open)
             logger.info(f"[BROWSER] ✅ Browser opened: {title}")
+            cur_low = str(current_url or "").lower()
+            is_search_results = any(
+                tok in cur_low
+                for tok in ("search_query=", "/search?q=", "&q=", "?query=", "/results?")
+            )
+            if is_search_results:
+                next_hint = (
+                    "Search results page is ALREADY loaded with your query. "
+                    "Do NOT call type_in_field to re-type the same search query — "
+                    "proceed directly to get_links / get_page_text or click_element."
+                )
+            else:
+                next_hint = (
+                    "Page is ready. Now proceed with the NEXT step of the task immediately "
+                    "(e.g. type_in_field to search, click_element, etc.). Do NOT wait for user confirmation."
+                )
             return (
                 f"✅ Browser opened: {title} — {current_url}\n"
-                f"Page is ready. Now proceed with the NEXT step of the task immediately "
-                f"(e.g. type_in_field to search, click_element, etc.). Do NOT wait for user confirmation."
+                f"{next_hint}"
             )
         except Exception as e:
             logger.error(f"[BROWSER] Navigation error: {e}")
@@ -260,15 +266,39 @@ class BrowserTools:
             if loc is None:
                 loc = p.locator("input[type='text'], input[type='search'], textarea").first
             loc.click(timeout=t_action)
-            loc.press_sequentially(text, delay=50)
+
+            # Prevent double-typing when the field already has text (e.g. YouTube /results?search_query=...)
+            existing_val = ""
+            try:
+                existing_val = str(loc.input_value(timeout=1500) or "")
+            except Exception:
+                existing_val = ""
+
+            norm_existing = " ".join(existing_val.split()).strip().lower()
+            norm_target = " ".join(str(text or "").split()).strip().lower()
+            already_matches = bool(norm_target and norm_existing == norm_target)
+
+            if not already_matches:
+                if existing_val:
+                    try:
+                        loc.fill("", timeout=t_action)
+                    except Exception:
+                        try:
+                            loc.press("Control+A")
+                            loc.press("Backspace")
+                        except Exception:
+                            pass
+                loc.press_sequentially(text, delay=50)
+
             if press_enter:
-                time.sleep(0.5)
+                time.sleep(0.35 if already_matches else 0.5)
                 loc.press("Enter")
                 try:
                     p.wait_for_load_state("domcontentloaded", timeout=t_wait)
                 except Exception:
                     pass
-            result = f"✅ Typed '{text}' in '{label_or_selector}'" + (" + Enter" if press_enter else "")
+            action_verb = "Confirmed existing" if already_matches else "Typed"
+            result = f"✅ {action_verb} '{text}' in '{label_or_selector}'" + (" + Enter" if press_enter else "")
             if press_enter:
                 result += (
                     "\nSearch submitted. The page is now loading results. "
@@ -446,9 +476,8 @@ class BrowserTools:
 
     def slash_b_switch(self, args: str) -> str:
         if not args or not args.strip().isdigit():
-            return "Please specify tab ID. Use /b_tabs to list tabs."
+            return "Devi specificare l'ID della scheda. Usa /b_tabs per vedere gli ID."
         return self.switch_tab(int(args.strip()))
-
 
 
 # Module-level export expected by Hecos hpm loader

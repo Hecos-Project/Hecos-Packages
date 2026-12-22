@@ -247,14 +247,16 @@
         }
 
         if (action === 'recording') {
+            const isVlog = Boolean(p.vlog) || String(p.trigger || '').toLowerCase() === 'vlog';
             if (typeof p.osd === 'boolean') {
                 const osdChk = wf.$('webcam-feed-rec-osd');
                 if (osdChk) osdChk.checked = p.osd;
                 if (typeof wf.toggleRecOsdPref === 'function') wf.toggleRecOsdPref();
             }
-            if (typeof p.audio === 'boolean') {
+            const effAudio = (typeof p.audio === 'boolean') ? p.audio : (isVlog ? true : null);
+            if (typeof effAudio === 'boolean') {
                 const audChk = wf.$('webcam-feed-rec-audio');
-                if (audChk) audChk.checked = p.audio;
+                if (audChk) audChk.checked = effAudio;
                 if (typeof wf.toggleRecAudioPref === 'function') wf.toggleRecAudioPref();
             }
             if (p.audio_device) {
@@ -268,6 +270,11 @@
                     }
                 }
             }
+            const recOpts = {
+                trigger: isVlog ? 'vlog' : (String(p.trigger || 'manual').trim().toLowerCase() || 'manual'),
+                title: String(p.title || '').trim(),
+                tags: Array.isArray(p.tags) ? p.tags : (isVlog ? ['vlog'] : []),
+            };
             const mode = String(p.mode || 'status').toLowerCase();
             if (mode === 'start') {
                 if (!wf.isLive) {
@@ -275,9 +282,10 @@
                     await new Promise(r => setTimeout(r, 450));
                 }
                 if (!wf._recActive && typeof wf.startRecording === 'function') {
-                    await wf.startRecording();
+                    await wf.startRecording(recOpts);
                 }
-                return { ok: Boolean(wf._recActive), message: wf._recActive ? `Recording started on ${wf.camCode}` : 'Failed to start recording' };
+                const kindLbl = isVlog ? (recOpts.title ? `VLOG "${recOpts.title}"` : 'VLOG') : 'Recording';
+                return { ok: Boolean(wf._recActive), message: wf._recActive ? `${kindLbl} started on ${wf.camCode}` : 'Failed to start recording' };
             }
             if (mode === 'stop') {
                 if (wf._recActive && typeof wf.stopRecording === 'function') {
@@ -286,7 +294,8 @@
                 return { ok: true, message: `Recording stopped on ${wf.camCode}` };
             }
             if (mode === 'toggle') {
-                if (typeof wf.toggleRecording === 'function') await wf.toggleRecording();
+                if (wf._recActive && typeof wf.stopRecording === 'function') await wf.stopRecording();
+                else if (typeof wf.startRecording === 'function') await wf.startRecording(recOpts);
                 return { ok: true, message: wf._recActive ? `Recording started on ${wf.camCode}` : `Recording stopped on ${wf.camCode}` };
             }
             return { ok: true, message: wf._recActive ? `Recording active on ${wf.camCode}` : `Recorder idle on ${wf.camCode}`, data: _collectState() };
