@@ -26,7 +26,7 @@ api_routes_file = "calendar/main.py"
 widgets = [
     { id = "calendar", extension_path = "calendar/" },
 ]
-signature = "hdJOIfUED1iiwrTfl16NlzTggkvksmJdC9rUoj2e74dYon+znzqkRAeVpIPldZukJIIc30Vw07QhHvA/ObwNBQ=="
+signature = "BbeOgI+AKUE46IuJ4rSBO2S1aMP7/R29Mrqjsi3DgbWVX+JODz2qeU6OKLf4H4zMIpyuPtn6NdSsUXrvmP9KCw=="
 
 [backup]
 enabled = true
@@ -161,7 +161,7 @@ notes = "Stores events in local SQLite DB. Includes shared datetime-picker UI co
 "main.py" = "e3d9d963c8d5397788f3b95c51073b609b26419070137fdcee7fd95d8cac52b4"
 "manifest.json" = "06aa5f9bea16a9bd2b996fe5caa931bed72d03e5bb09a162e1cc11dcc78f0fe8"
 "preview.png" = "1aed99e03ca938590513e93fd7a9a71615c619857fdcdfd5adec9b05f393a4da"
-"README.md" = "84f7cbd4eb014a9536a48404930c3e901c6b47a902d7dbc37e79b0cd47ab127d"
+"README.md" = "5323a734d4b8622b7850e4236d9e927613c9963a90d921ceb261116a0708ff82"
 "store.py" = "eb58ead65132a00868f00126e0df3fa6f3c283ab3161787d228e1ee577c11895"
 "sync_manager.py" = "659549e7fcd3a4e01b4bf77a8f02cef21a89afee62ec543a8f9cef4735a05f55"
 "__init__.py" = "c7ddbbe9a141fc9c62c6b2f65a1ca3a30f8e4bd97f8ae06c367f6b1efdb643db"
@@ -194,3 +194,17 @@ notes = "Stores events in local SQLite DB. Includes shared datetime-picker UI co
 "web_ui/templates/calendar/_calendar_main_card.html" = "245c6499a39d3ffd843c2cda0c59e98d835e9332f6629a81dc4be530847e1194"
 "web_ui/templates/calendar/_calendar_styles.html" = "f2ce22f57ac1e3a297916360b28aa2486fb179a5bdd99deac963340e45d4e0cd"
 "web_ui/templates/calendar/_calendar_translations.html" = "c93ca0d4ee0a1ed1e5994bf799638f069e3213188cf6f9068d297dcfcf532a98"
+
+[guide]
+guide_html = ""
+shortcuts = [
+    "/calendar — Show upcoming scheduled events",
+]
+voice_examples = [
+    "Add a dentist appointment tomorrow at 15:00",
+    "What is on my calendar this week?",
+    "Delete tomorrow's 15:00 event",
+]
+tips = [
+    "Calendar links with Reminder so scheduled events can trigger spoken TTS alerts automatically ahead of time.",
+]

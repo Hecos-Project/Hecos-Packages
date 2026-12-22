@@ -20,7 +20,7 @@ pip_requirements = [
     "pyautogui==0.9.54",
 ]
 python_requires = ">=3.11"
-signature = "w5TiJ0mTp/RuFJb1h8fknNAHOLzVFBwuXOm7bVUZoFkfGvf9MZLAazVnBWPfcm/8TfHi2Non3YiJturZts8DCw=="
+signature = "OApahTZByWvRCznyd9dsz4n7C6H/LgUXA6JJkQNksEObg4Tb/pY6L2jwigT3Nzv9vysMvgkbn7bCwXu35VdwBw=="
 
 [routing]
 instructions = "WEBCAM ROUTING RULE: When the user says 'phone', 'smartphone', 'mobile', 'il telefono', 'browser', or any remote device, you MUST call WEBCAM take_snapshot with target='client'. NEVER use target='server' when the user is asking from a phone."
@@ -68,8 +68,21 @@ syscall_notes = "Uses OpenCV (cv2) to access local camera hardware. Uses pyautog
 notes = "Backend snapshot plugin (distinct from Webcam Feed widget). Saves JPG/PNG to hecos/media/snapshots. Can trigger browser-side capture on client devices via [CAMERA_SNAPSHOT_REQUEST] signal. Also captures full desktop screenshots."
 
 [file_hashes]
-"config_manager.py" = "096cd8960aa58659b4917286a95ff49478e9a11c742c41fbe83c8ca426e8d08e"
-"main.py" = "d706719e71b8a052fdfe1b1d2ad7d6a00d58c895ebb2c83af6b4a03598a68ef5"
-"README.md" = "b15be93c79b0816b793db8de2a5db846e00c54bce246e0c916912963ad073146"
+"config_manager.py" = "b1857330d0dc4178605d08a21754821c3ff04455a37c27a0c7be7df69d899d60"
+"main.py" = "6541e638e1adc4d60148fb7d76d425b380baba928c7d3e5005b160877a239c29"
+"README.md" = "4952c8431ec4078262b4cf33c5372b0395c025005dd7f00b76736a600c7d9f5f"
 "__init__.py" = "531f46de623775ac2f50ae28313ded3f9398457196afa8d02061d4c8b5f756b9"
-"webcam_config/defaults.toml" = "b38d5b61b048199f2821c35cafef99ac416aa175c6a502aa5067465b1b0f4dcf"
+"locales/en.json" = "6bac9b1157d26af12e8d3cacaa5b6388d885e2258bbbdcf8b5fda941e8a7f780"
+"locales/es.json" = "10b37b9cc6f3d3545b0a82b88b71740e204aeec24eeb50d76ea8345187eb9f5d"
+"locales/it.json" = "89bbcaf5dd3b475c0b7f79e1a0429c645169be91df9f5fb16f82965f87e79327"
+
+[guide]
+guide_html = ""
+shortcuts = []
+voice_examples = [
+    "Take a snapshot from the webcam",
+    "Take a screenshot of my desktop and tell me what you see",
+]
+tips = [
+    "Use Webcam when you want Hecos to inspect your computer screen (`desktop_screenshot`) or grab a quick single snapshot (`take_snapshot`).",
+]

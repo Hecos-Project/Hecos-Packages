@@ -23,7 +23,7 @@ api_routes_file = "media_player/routes.py"
 widgets = [
     { id = "media_player_widget", extension_path = "media_player_widget/" },
 ]
-signature = "vWaZ2c3MtN19p/Kc5jhGbpPCZgpb+HGiFK6gzEgQbxLbY3bAhLJB2QcxSfrrg+m7CxFoRP4b/9pOb4uJIu2NAA=="
+signature = "91PsuKUxxsOddMLy0/6n2HuIcuSqf7aMhdL88ZZsb5wiSQGfM6m1uZjY3fD6Hh12ciGDv6jryZkoE0F598yvBA=="
 
 [commands]
 play = "Play a media file or URL"
@@ -389,7 +389,7 @@ notes = ""
 [file_hashes]
 "main.py" = "208683a93c0e1f441eb33c924cc18ef6bc92a23652db1e9d5bd66c5a72c12add"
 "preview.png" = "c4f3ed48aedc54c2e2bdb839b69eda6d570e11abb1a24f5bc717cee30249a851"
-"README.md" = "a88d60924708333cfc0de13244f4f3f87a105552d5a70cf702f489874da27983"
+"README.md" = "dd49ad85b1a085a3a0b307bafb343d585a255bee39a03cbbc1020a2e27f337e4"
 "__init__.py" = "63dec1a794569e0f59108bd599a2a44bd80f00935534c484db2c1a134245e27c"
 "locales/en.json" = "5c78f432b7f837b959431f93857be1d35702891f2073bb21d6b61de9d2e8e5ce"
 "locales/es.json" = "71080972274b636a51da512f2d3349962bceee151a48080a4fdc365222fdad72"
@@ -417,3 +417,20 @@ notes = ""
 "media_player_widget/locales/it.json" = "0336d35492abeac1cffb5ad9f52c165dd465b56b3c9c3dc41f72d4074fa7dbd5"
 "media_player_widget/templates/media_player_widget_widget.html" = "faa555e225d60273f47620dd9dd22788740655b4fa86c8bb613723d22dd3aa7d"
 "web_ui/templates/config_media_player.html" = "478ac9625ad5d5d8f7b0e5aeb03b0faa2330ce875497feb760ed4358080c8265"
+
+[guide]
+guide_html = ""
+shortcuts = [
+    "/play <query or path> — Play music or video",
+    "/pause / /stop — Pause or stop active playback",
+    "/playlist — Inspect or play saved playlists",
+]
+voice_examples = [
+    "Play my rock playlist",
+    "Pause the music",
+    "Next track and set volume to 70 percent",
+]
+tips = [
+    "Drag and drop any audio/video files or entire folders directly onto the Media Player panel or Control Room widget to build and play a playlist automatically.",
+    "Videos open in a native closable VLC window synced with the player controls, while audio streams seamlessly via libVLC.",
+]

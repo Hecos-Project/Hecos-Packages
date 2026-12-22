@@ -14,7 +14,7 @@ tag = "SYS_NET"
 icon_url = "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/Hecos_module_Image_preview_square.png"
 readme = "README.md"
 on_load = true
-signature = "Ligsm+VCE+3dUpjUo5oErCUeI1vle4aCKpp8B5PhrgVEWDCxWZqEazr/Qb5khH0uQOea640b7Ji/h8WrcrkbAw=="
+signature = "1V680c99LQltdzgLKqt8h1JVxyzkiQueLqseCsSkanocMwEGfc7sl6z+4Oxc4utw/L5jBI1+WGwJiA309sgbDw=="
 
 [ui]
 main_panel = "sys_net_panel"
@@ -242,7 +242,7 @@ required = []
 [file_hashes]
 "main.py" = "05f8f9b8f29709e5050ed04aefe172223028d908f23d75ff54bef59fdb4114be"
 "manifest.json" = "f5f6f066e9e8dc7d869933948f188c0cd27419bf86f98716e75c82c2e3812141"
-"README.md" = "76e06e43c1013f22415012017425e5f9c52409096ba1920280d5df8e4067e605"
+"README.md" = "dbfa4f75b1cc89dc85afee30385c3791134517ff94cc65974bc20684a673e09f"
 "__init__.py" = "c4e67dbe696c4477f0e0369d731cdb7121c574e7a52343bd3a2784bf5bd9ee83"
 "core_logic/main.py" = "30130c8d7595da6bd95f110e10fcf7a1811ac93f9bdc094a3b51d270c01a4337"
 "locales/en.json" = "91c265ef945646dec0f9517a255ad5c8947bf00536226b5ce0c56dc3037f9877"
@@ -253,3 +253,19 @@ required = []
 "watchdog/__init__.py" = "6d70bb8c53eaf29a4ad222d60995219e5d5d4c5af1511b342a814ed5e9962f6d"
 "web_ui/assets/js/panel.js" = "cfb558e15ff3ce72e71463a294a2476d34b0d6aa89ea690e864d11821ca6fb58"
 "web_ui/templates/panel.html" = "53d49f3b9a97d04589e91f159b2a8174d1b28be349db297ba9116e53f4bc1d64"
+
+[guide]
+guide_html = ""
+shortcuts = [
+    "/ip — Show public IP address",
+    "/net_info — Local interfaces and gateway diagnostics",
+]
+voice_examples = [
+    "What is my public IP address?",
+    "Scan my local network for connected devices",
+    "Run a ping test to 1.1.1.1",
+]
+tips = [
+    "Sys Net powers the Proactive Companion's Network Watchdog & LAN ARP Guard (offline/online alerts and known-device presence detection).",
+    "Use `/ip`, `/net_info`, or ask Hecos to scan your local LAN to discover device MAC addresses for presence triggers.",
+]

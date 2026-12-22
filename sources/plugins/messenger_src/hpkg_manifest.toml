@@ -27,7 +27,7 @@ version = "2.4.4"
 screenshots = [
     "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/sources/plugins/messenger_src/preview_1.png",
 ]
-signature = "UyoRI7nqqzIsJ7/vsC5iYCz2TW+Xig5dOAv3rnz6tcpOHuwWBAhAah/LuNS0sP16tmF1HjsJBW+4dJVugZvqDg=="
+signature = "02SMA6o6DUnG1ABUv5QyWmbpq3/DvZt6QShaDB1aARRu5Em1Ef7RHdRWcfhPbwq6zH6S4I80v4n0QOVDKMTsBA=="
 
 [capabilities]
 llm_tools = [
@@ -265,3 +265,18 @@ description = "Optional platform to check ('whatsapp' or 'telegram'). Omit to ch
 "providers/whatsapp/dom/__init__.py" = "74db50f835f8bd9ed81d632776bfdc6b55cb54fd8fe6b749de3c3a4ffead229c"
 "web/routes.py" = "2ec94cec6909a0e1453aa6ff042ccd4a25008887e3586b0748176f445c9a0e36"
 "web/templates/config_messenger.html" = "3d55a04814dc6220847d41a134b6225f11d22dfa7f89105c2e8c7fedd3629701"
+
+[guide]
+guide_html = ""
+shortcuts = [
+    "/msg <contact> <text> — Send a message directly via WhatsApp or Telegram",
+]
+voice_examples = [
+    "Send a WhatsApp message to Marco saying I will be there in 10 minutes",
+    "Send this photo on Telegram",
+    "Check my Messenger connection status",
+]
+tips = [
+    "Messenger resolves contact names automatically from the Contacts plugin and supports text, photos, and documents over WhatsApp and Telegram.",
+    "When offline, Telegram polling throttles cleanly without flooding logs and resumes automatically once the connection returns.",
+]

@@ -19,7 +19,7 @@ pip_isolation = "shared"
 pip_requirements = []
 plugin_dir = "."
 readme = "README.md"
-signature = "v9ra7Qt1Ykcjx2OiHxkSWMyqgSwKtEXPpqSCg1Bm2zySSFhXfgBVpO255WwguYAwIMWC0X1tfYH+bZ/QWiYJAg=="
+signature = "HcxYEOZF5eoFP2Oxj+y1gHq+umnhPVRHCdRjFoybUY8PyiVWX/ocb+LoF7Zn2ZLi5VdDB89tSaYcK+380L2eAg=="
 tag = "NOTIFICATIONS"
 target_dir = "hpm"
 type = "plugin"
@@ -67,20 +67,20 @@ tab_label = "Notifications"
 template_file = "web/templates/hpm_notifications.html"
 
 [file_hashes]
-"README.md" = "32bdbebe56969379d74cd4e103fcf68e728cc6ac45286d6b57c220ca38710d42"
-"__init__.py" = "f52b7c83d50bf8a2503dea726788a002ff49bbf2a168ed3e153395b735a7927d"
 "config.py" = "7a9303b95598bf84d05f562cfa502f16180bf0772ffd694218b6c8a88c4863db"
 "dispatcher.py" = "4525e527ee0ff8eb427d8ae913111d35b1c3699b48a9304c13b89002a2fb493d"
 "event_types.py" = "15a7ea60937150ae99c0f6ac0bf20eb694e79f52c588ab04626197390b13439d"
 "history.py" = "33291cc5f7678513e73ed1b3986584af3e3aec7dac336867086a9e040861fb0f"
-"main.py" = "c2d02c2288b57663c30cf08a7d1d0c6bef2a902483feb4afa8296b6eee6a6a77"
-"manifest.json" = "6ba56b6bf09399bdaaa610440c1761e1187629265b2f1d516483eff6e13c3c49"
+"main.py" = "e0baa5ff1c8e36b502156cc51e923bc69ba375c8bcfce98119fa0c1dc9389e47"
+"manifest.json" = "060a2eb83c7ff252473251bb45969418c951b20176334e9abd81a2f21279b5ba"
 "notifications.toml" = "756ed352c226fc6cc9ba6db1401827b61c20c608fffb609dd6ad879c70a2693d"
+"README.md" = "32bdbebe56969379d74cd4e103fcf68e728cc6ac45286d6b57c220ca38710d42"
+"__init__.py" = "f52b7c83d50bf8a2503dea726788a002ff49bbf2a168ed3e153395b735a7927d"
+"web/routes.py" = "6a9fb0b8bc1663e7617b62bab70f712331a929662cc87269d81d026d129cdbb1"
 "web/assets/js/notifications.js" = "2daf5ae774a4df3944cc796d930992b9e4d81fd1aac7beecdee3c39deb2b79a6"
 "web/assets/js/ntf_history.js" = "8ed538ec1cef7f1296477cd3c242b2bb5228b8a773aaf9035b4acd9e74d4d949"
 "web/assets/js/ntf_modals.js" = "e94b490a3ed9443a5f0cc2d79ce30a961eb64cdc4a85b0c68eee82c6478c547c"
 "web/assets/js/ntf_ui.js" = "7b90b4d155f7241b9161cd21f28e079d7d9698f694045b8967bf73a4e83e7518"
-"web/routes.py" = "6a9fb0b8bc1663e7617b62bab70f712331a929662cc87269d81d026d129cdbb1"
 "web/templates/hpm_notifications.html" = "e4f15792242e2af60c3e029e4604381aa76f3519279a30862d233612394ad015"
 
 [[slash_command]]
@@ -252,3 +252,14 @@ type = "string"
 [tool_schema.function.parameters.properties.template_id]
 description = "Optional template UUID to render the message with."
 type = "string"
+
+[guide]
+guide_html = ""
+shortcuts = []
+voice_examples = [
+    "List my notification destinations and rules",
+    "Send system warnings to my Telegram",
+]
+tips = [
+    "Bind any Hecos internal event to Telegram, WhatsApp, or Email destinations so Hecos alerts you even when you are away from your desk.",
+]

@@ -147,6 +147,15 @@ js_file = "web_ui/static/js/my_plugin_panel.js"
 # Dashboard Widget (optional)
 [[widgets]]
 extension_path = "web_ui/extensions/my_widget"
+
+# Official Guide & Presenter Tips (mandatory for operational modules)
+[guide]
+guide_html = ""                 # Optional: e.g. "docs/guide.html" for complex modules only
+shortcuts = ["Ctrl+Alt+Space — Read selected text"]
+voice_examples = ["Open the latest document"]
+tips = [
+  "Concise usage highlight shown on install and rotated in the Presenter Tip of the Day."
+]
 ```
 
 ---

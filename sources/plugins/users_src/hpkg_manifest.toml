@@ -13,6 +13,7 @@ is_class_based = true
 tag = "USERS"
 icon_url = "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/Hecos_module_Image_preview_square.png"
 readme = "README.md"
+signature = "HYRdWeLbb59EiGi4uGjApK69R88lIbm2mg3JY8RIm4kpbIOw2mm/B0vxn20SAF9M7wgGuJTqIOYn3xdWPo6cDQ=="
 
 [capabilities]
 llm_tools = [
@@ -70,3 +71,18 @@ description = "Short biography or personal notes."
 [tool_schema.function.parameters.properties.preferred_language]
 type = "string"
 description = "User's preferred language (e.g. 'it', 'en', 'es')."
+
+[guide]
+guide_html = ""
+shortcuts = []
+voice_examples = [
+    "Show my user profile",
+    "Update my preferred name in my profile",
+]
+tips = [
+    "Keep your profile preferences updated in Users so Hecos and Proactive Companion personalize greetings, units, and context automatically.",
+]
+
+[file_hashes]
+"main.py" = "13fea74682cbd0787d28412937f2a067cdddf0e81e92b6d204ad8338a5b2c22c"
+"README.md" = "a00035f87be959f0a5e1cb58f626f70bf49cf41e27f23a212a26960415a99bc2"

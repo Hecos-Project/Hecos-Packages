@@ -29,7 +29,7 @@ python_requires = ">=3.11"
 readme = "README.md"
 readme_url = ""
 screenshots = []
-signature = "UIYzTaK1SyzKZy3OvVYZ6ctkFeLGYd5CtpdPSv1lLCfXSCBThlCMYTYxTn4V1H10xanIHhOBW+g2nvqUamHxDQ=="
+signature = "Ssx2hAnB7ha7tPZMbvF2nZ9h6P34/kMGp2O/UTnQR0gIzOhgRNqN9zQTx1fHR+aysrXsk6v1+aWgSdqw4RSCBA=="
 tag = "AUTOMATION"
 target_dir = "modules"
 type = "core_module"
@@ -89,6 +89,7 @@ template_file = "web/templates/config_automation.html"
 "main.py" = "31d978c1cd92bc83c7683199f7f57353d20d97f7741d345194a588b8c931db10"
 "README.md" = "4138df1410d4ff398f75af53f1dbfc26fde05f244f981ec425a4288321e559ad"
 "__init__.py" = "92d69fe0187d92cd82af3f6ec7708894839ebc337d890cf17975716e4e7dbd24"
+"docs/guide.html" = "513285da03ddb34fcd6215422df43e7cba4ae35ced9903f14022b0751a4a9642"
 "plugin/keyboard.py" = "db03c6aaac09e35c036032c7f1e6968fdd5d1dd3f3224e794387628073447ef2"
 "plugin/mouse.py" = "52eb6111895a090f15d5a1224c2035a1586f0dbcfe23e8f5716267955a7c6d53"
 "plugin/ocr.py" = "6d7c0c47b5bc47cf8af48049435b8e0dcb77f685449083bb6ea144126ac2c941"
@@ -455,3 +456,19 @@ type = "object"
 [tool_schema.parameters.properties.title_fragment]
 description = "Part of the window title to target, e.g. 'Notepad' or 'Chrome'."
 type = "string"
+
+[guide]
+guide_html = "docs/guide.html"
+shortcuts = [
+    "/hotkey <combo> — Send OS keyboard shortcut (e.g. /hotkey ctrl+c)",
+    "/click_text <word> — Locate text on screen via OCR and click it",
+]
+voice_examples = [
+    "Click the Save button on screen",
+    "Press Ctrl+S in the active window",
+    "Type hello world into the current input field",
+]
+tips = [
+    "PC Automation combines mouse/keyboard control with OCR click-by-text (`/click_text`) so Hecos can interact with native Windows desktop apps.",
+    "Use `/hotkey` and `/type` directly from chat for instant zero-LLM desktop commands.",
+]

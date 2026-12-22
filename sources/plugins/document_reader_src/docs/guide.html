@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hecos Document Reader &amp; Anywhere TTS — Official Guide</title>
+<style>
+  :root {
+    --bg: #0c0f17;
+    --card: #141926;
+    --card2: #1a2133;
+    --border: rgba(255,255,255,0.09);
+    --text: #e6edf7;
+    --muted: #9aa7bd;
+    --accent: #8b5cf6;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 22px 24px 36px;
+    background: var(--bg); color: var(--text);
+    font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    line-height: 1.6; font-size: 14px;
+  }
+  .hero {
+    background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 18%, var(--card)), var(--card));
+    border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
+    border-left: 4px solid var(--accent);
+    border-radius: 14px; padding: 18px 20px; margin-bottom: 18px;
+  }
+  .badge {
+    display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .7px;
+    text-transform: uppercase; padding: 3px 9px; border-radius: 999px;
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
+    color: var(--accent); margin-bottom: 8px;
+  }
+  .hero h1 { margin: 0 0 6px; font-size: 1.45em; }
+  .hero p { margin: 0; color: var(--muted); font-size: 0.94em; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-bottom: 16px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px 18px; margin-bottom: 14px;
+  }
+  .card h2 {
+    margin: 0 0 10px; font-size: 1.05em; color: #fff;
+    border-bottom: 1px solid var(--border); padding-bottom: 7px;
+  }
+  ul { margin: 0; padding-left: 19px; }
+  li { margin-bottom: 6px; }
+  .kbd-line { font-family: 'JetBrains Mono', Consolas, monospace; font-size: 12.5px; color: #dbeafe; }
+  .voices { display: flex; flex-wrap: wrap; gap: 7px; }
+  .voice-pill {
+    background: rgba(59,130,246,0.14); border: 1px solid rgba(59,130,246,0.32);
+    color: #93c5fd; padding: 4px 10px; border-radius: 999px; font-size: 12.5px;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: .5px; }
+  code {
+    background: var(--card2); padding: 2px 6px; border-radius: 5px;
+    font-family: 'JetBrains Mono', Consolas, monospace; font-size: 12.5px; color: #c4b5fd;
+  }
+  .note {
+    margin-top: 10px; padding: 10px 13px; border-radius: 8px;
+    background: rgba(16,185,129,0.09); border: 1px solid rgba(16,185,129,0.28);
+    color: #d1fae5; font-size: 12.5px;
+  }
+</style>
+</head>
+<body>
+  <div class="hero">
+    <span class="badge">Official Specialist Guide</span>
+    <h1>Hecos Document Reader &amp; Anywhere TTS</h1>
+    <p>Universal Markdown, PDF, DOCX, and Source Code reader with system-wide Windows selection reading and Always-on-Top Mini-Player.</p>
+  </div>
+
+  <div class="grid">
+    <section class="card" style="margin-bottom:0;">
+      <h2>⌨️ Shortcuts &amp; Quick Triggers</h2>
+      <ul><li><span class="kbd-line">Ctrl+Alt+Space (or Ctrl+Alt+R) — Read highlighted text in ANY Windows app (press again to stop)</span></li><li><span class="kbd-line">Ctrl+Alt+S — Dedicated global Stop reading hotkey</span></li><li><span class="kbd-line">Space / Left / Right / Esc — Play-Pause, Prev/Next sentence, Stop inside Reader</span></li><li><span class="kbd-line">Ctrl+O / Ctrl+E — Open file / Edit current source file in Monaco Editor</span></li></ul>
+    </section>
+    <section class="card" style="margin-bottom:0;">
+      <h2>🎙️ Voice &amp; Chat Examples</h2>
+      <div class="voices"><span class="voice-pill">&ldquo;Read my latest document&rdquo;</span><span class="voice-pill">&ldquo;Stop reading&rdquo;</span><span class="voice-pill">&ldquo;List readable documents in my library&rdquo;</span></div>
+    </section>
+  </div>
+
+  <section class="card"><h2>🌍 Read Selected Text in Any Windows App</h2>
+                <p>Highlight text in any desktop application (Chrome, Facebook, Edge, Word, PDF viewers, VS Code) and press <code>Ctrl + Alt + Space</code>:</p>
+                <ul>
+                  <li>Hecos captures the selection cleanly via Win32 <code>SendInput</code> without losing your previous clipboard contents.</li>
+                  <li>Speaks immediately with your active Hecos neural voice (e.g. Piper Serena), <strong>even if Chat Voice Output is muted</strong>.</li>
+                  <li>Press <code>Ctrl + Alt + Space</code> again (or <code>Ctrl + Alt + S</code>) to stop immediately.</li>
+                  <li>The full captured text and sentence-by-sentence progress sync live into both the Document Reader window and the Floating Mini-Player.</li>
+                </ul>
+                <div class="note">Tip: Customize the global shortcut anytime in <strong>Central Hub → Document Reader</strong>.</div>
+            </section><section class="card"><h2>📑 Supported Document Formats &amp; Workflows</h2>
+                <table>
+                  <thead><tr><th>Format</th><th>Capabilities</th></tr></thead>
+                  <tbody>
+                    <tr><td><code>.md</code> / <code>.markdown</code></td><td>GFM tables, alerts, code-block TTS modes (Announce / Skip / Read), live word karaoke.</td></tr>
+                    <tr><td><code>.pdf</code></td><td>High-DPI PDF.js canvas with Visual, Split, and Text modes plus page thumbnails.</td></tr>
+                    <tr><td><code>.docx</code></td><td>Native structural extraction preserving headings, lists, bold/italic, and tables.</td></tr>
+                    <tr><td>Source Code (<code>.py</code>, <code>.js</code>, ...)</td><td>Syntax highlighting, symbol outline, All-Lines vs Comments-Only reading, and 1-click <strong>Edit in Monaco</strong> (<code>Ctrl+E</code>).</td></tr>
+                  </tbody>
+                </table>
+            </section><section class="card"><h2>⚡ Direct Slash Commands</h2>
+                <table>
+                  <thead><tr><th>Command</th><th>Aliases</th><th>Action</th></tr></thead>
+                  <tbody>
+                    <tr><td><code>/read [file]</code></td><td><code>/leggi</code>, <code>/reader</code></td><td>Open and read a document (or open Reader Hub if omitted).</td></tr>
+                    <tr><td><code>/read_text &lt;text&gt;</code></td><td><code>/leggi_testo</code></td><td>Speak arbitrary text directly via the Reader engine.</td></tr>
+                    <tr><td><code>/stop_reading</code></td><td><code>/ferma_lettura</code></td><td>Stop active reading immediately.</td></tr>
+                    <tr><td><code>/read_list</code></td><td><code>/doc_list</code></td><td>List documents available in the library.</td></tr>
+                  </tbody>
+                </table>
+            </section>
+
+  <section class="card">
+    <h2>💡 Official Usage Highlights</h2>
+    <ul><li>Highlight text in any Windows app (browser, Facebook, PDF, IDE) and press Ctrl+Alt+Space to hear it immediately with your active Hecos voice — even when chat TTS is muted.</li><li>Press Ctrl+Alt+Space a second time while speaking to stop immediately, and open the Reader to follow live sentence highlighting.</li><li>Click Float inside Document Reader to keep an Always-on-Top Mini-Player above other desktop windows.</li></ul>
+  </section>
+</body>
+</html>

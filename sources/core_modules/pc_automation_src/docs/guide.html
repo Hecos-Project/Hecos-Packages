@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hecos PC Automation — Official Guide</title>
+<style>
+  :root {
+    --bg: #0c0f17;
+    --card: #141926;
+    --card2: #1a2133;
+    --border: rgba(255,255,255,0.09);
+    --text: #e6edf7;
+    --muted: #9aa7bd;
+    --accent: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 22px 24px 36px;
+    background: var(--bg); color: var(--text);
+    font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    line-height: 1.6; font-size: 14px;
+  }
+  .hero {
+    background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 18%, var(--card)), var(--card));
+    border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
+    border-left: 4px solid var(--accent);
+    border-radius: 14px; padding: 18px 20px; margin-bottom: 18px;
+  }
+  .badge {
+    display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .7px;
+    text-transform: uppercase; padding: 3px 9px; border-radius: 999px;
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
+    color: var(--accent); margin-bottom: 8px;
+  }
+  .hero h1 { margin: 0 0 6px; font-size: 1.45em; }
+  .hero p { margin: 0; color: var(--muted); font-size: 0.94em; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-bottom: 16px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px 18px; margin-bottom: 14px;
+  }
+  .card h2 {
+    margin: 0 0 10px; font-size: 1.05em; color: #fff;
+    border-bottom: 1px solid var(--border); padding-bottom: 7px;
+  }
+  ul { margin: 0; padding-left: 19px; }
+  li { margin-bottom: 6px; }
+  .kbd-line { font-family: 'JetBrains Mono', Consolas, monospace; font-size: 12.5px; color: #dbeafe; }
+  .voices { display: flex; flex-wrap: wrap; gap: 7px; }
+  .voice-pill {
+    background: rgba(59,130,246,0.14); border: 1px solid rgba(59,130,246,0.32);
+    color: #93c5fd; padding: 4px 10px; border-radius: 999px; font-size: 12.5px;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: .5px; }
+  code {
+    background: var(--card2); padding: 2px 6px; border-radius: 5px;
+    font-family: 'JetBrains Mono', Consolas, monospace; font-size: 12.5px; color: #c4b5fd;
+  }
+  .note {
+    margin-top: 10px; padding: 10px 13px; border-radius: 8px;
+    background: rgba(16,185,129,0.09); border: 1px solid rgba(16,185,129,0.28);
+    color: #d1fae5; font-size: 12.5px;
+  }
+</style>
+</head>
+<body>
+  <div class="hero">
+    <span class="badge">Official Specialist Guide</span>
+    <h1>Hecos PC Automation</h1>
+    <p>Native Windows desktop control: mouse movement, OCR click-by-text, keyboard typing, hotkeys, and window management.</p>
+  </div>
+
+  <div class="grid">
+    <section class="card" style="margin-bottom:0;">
+      <h2>⌨️ Shortcuts &amp; Quick Triggers</h2>
+      <ul><li><span class="kbd-line">/hotkey &lt;combo&gt; — Send OS keyboard shortcut (e.g. /hotkey ctrl+c)</span></li><li><span class="kbd-line">/click_text &lt;word&gt; — Locate text on screen via OCR and click it</span></li></ul>
+    </section>
+    <section class="card" style="margin-bottom:0;">
+      <h2>🎙️ Voice &amp; Chat Examples</h2>
+      <div class="voices"><span class="voice-pill">&ldquo;Click the Save button on screen&rdquo;</span><span class="voice-pill">&ldquo;Press Ctrl+S in the active window&rdquo;</span><span class="voice-pill">&ldquo;Type hello world into the current input field&rdquo;</span></div>
+    </section>
+  </div>
+
+  <section class="card"><h2>🖥️ Direct Desktop Slash Commands</h2>
+                <table>
+                  <thead><tr><th>Command</th><th>Example</th><th>Action</th></tr></thead>
+                  <tbody>
+                    <tr><td><code>/click_text</code></td><td><code>/click_text Save</code></td><td>Locate visible text on screen via OCR and click it.</td></tr>
+                    <tr><td><code>/type</code> / <code>/write</code></td><td><code>/type Hello world</code></td><td>Type text into the currently focused desktop input.</td></tr>
+                    <tr><td><code>/hotkey</code></td><td><code>/hotkey ctrl+s</code></td><td>Send an OS keyboard combination to the active window.</td></tr>
+                  </tbody>
+                </table>
+            </section><section class="card"><h2>⚠️ Safety Guidelines</h2>
+                <p>PC Automation interacts directly with your live mouse and keyboard. Keep the target window visible and unobstructed when using <code>/click_text</code>, and verify destructive shortcuts before triggering them via voice.</p>
+            </section>
+
+  <section class="card">
+    <h2>💡 Official Usage Highlights</h2>
+    <ul><li>PC Automation combines mouse/keyboard control with OCR click-by-text (`/click_text`) so Hecos can interact with native Windows desktop apps.</li><li>Use `/hotkey` and `/type` directly from chat for instant zero-LLM desktop commands.</li></ul>
+  </section>
+</body>
+</html>

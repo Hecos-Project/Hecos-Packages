@@ -31,7 +31,7 @@ widgets = [
     { extension_path = "reminder/", id = "reminder" },
 ]
 update_date = "2026-12-05T09:48:26Z"
-signature = "yGHsOoFrm+RcL8HxTnxBqf6dM4P2grff5VJKc29pQWPAu3zRDr50OtsTrFa3cKCInohQ6wNHdCU2oWqQ4LnZDw=="
+signature = "oEdExMtOAdLA5Rru4RbI1LdYS6tShZ0xYKl9ofYMWEQ2cdRXvGqHJwlnMUlXzRDo75WuwZHk8gcM3iuRh/FuAg=="
 
 [backup]
 backup_endpoint = "/api/reminders/backup"
@@ -278,7 +278,7 @@ instructions = "REMINDER RULES: When the user asks to set, list, snooze, or canc
 "notifier.py" = "762fcb69b9604e86e141d4697f5a095e898adf3f9814f57f37a22156eccbade1"
 "parser.py" = "0462f0182d1cdeb0d3e43863742efa4846cc63f3671e60267cb8956970095fb2"
 "preview.png" = "0ba1f2baf424dfacd966ecaeaba1bed722427ec931ec0ab7bda5830f6b5e0568"
-"README.md" = "e4c68ddfbd9cb31e080ce9d38feaf7f5b33f301a9d1350db779da1118cecf1a5"
+"README.md" = "ed2063112636016a3dc4137aa79151fb075dd24fdad272b133a2c3df6b14fa42"
 "scheduler.py" = "7d181ee49a035e33bfd99ea61a151d4de38000d5d67f5bca6dfe795cf144dcbd"
 "store.py" = "d66ac74dc7215f989d175bfcda3afdfd928145f4909895e5fe64f54b2a4da091"
 "__init__.py" = "2644546d768e5b75ae3a7166c3b9abf87bff64190cc4eb9ddc7229aea831ab93"
@@ -299,3 +299,17 @@ instructions = "REMINDER RULES: When the user asks to set, list, snooze, or canc
 "web/backup_api.py" = "64c856a5365335ed35d13e6a5911521cd5635b6e6b1eb60a119f06fbcbe5608b"
 "web/routes.py" = "de78e4c8ee5188dc1b42f29806e52770aca086682a4e370cb2fa82d49c5e4a5f"
 "web/__init__.py" = "c23df3bfd789c920af4fad429a5758056cdf21e5634e5fb6f59b2bded98ec6b3"
+
+[guide]
+guide_html = ""
+shortcuts = [
+    "/reminder <time> <message> — Schedule a reminder directly",
+]
+voice_examples = [
+    "Remind me in 20 minutes to check the oven",
+    "List my active reminders",
+    "Snooze the last reminder by 10 minutes",
+]
+tips = [
+    "Reminders fire with spoken TTS alerts and WebUI toasts, and support both Simple and Interactive (snooze/confirm) modes.",
+]

@@ -1,9 +1,18 @@
 # Hecos MCP Bridge
 
-Bridge for Model Context Protocol (MCP) servers. Allows Hecos to use external tools from the MCP ecosystem. Supports both local stdio and remote HTTP servers via mcp-remote.
+Bridge for **Model Context Protocol (MCP)** servers, allowing Hecos to discover and call external tools seamlessly.
 
-## Features
-- Discover and install MCP tools.
-- Manage tool configuration and secrets.
-- Run local stdio subprocess servers.
-- Connect to remote HTTP MCP servers seamlessly.
+## Key Features
+
+- **Multi-Server Management**: Configure and run multiple local (`stdio`) or remote (`SSE`/`HTTP`) MCP servers side by side.
+- **Dynamic Tool Discovery**: Automatically maps exposed MCP tools into `MCP_*` functions usable by Hecos's agent loop.
+- **Per-Server Control**: Enable, disable, or test connectivity for each server independently.
+
+## Usage & Voice Examples
+
+- Open **Central Hub → MCP Bridge** to add a server command, arguments, and environment variables.
+- **Voice / Chat**: *"List active MCP servers"* or invoke any connected server's capability naturally in chat.
+
+## Configuration & Dependencies
+
+- Requires Node.js (`npx`) or Python (`uvx`/`python`) depending on the external MCP server you attach.

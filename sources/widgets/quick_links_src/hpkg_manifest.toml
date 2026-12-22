@@ -13,7 +13,7 @@ description = "A user-managed sidebar widget to store and quickly access your fa
 widgets = [
     { id = "quick_links", extension_path = "web_ui/extensions/quick_links" },
 ]
-signature = "WIPSTx2KbGmInulr9ki/1qQYIFequScmr1DNaKbCqocAOmv/+olmTX4TLUeS5gZOGXtshXxA0y9Fcta8SAfbDg=="
+signature = "bqEo7A+M6/7tfTnfQBKdgRn1aNnqEktPzQaldourGtcRcbELrl0Mca+jgbR+cx+JgyaBJf3yOjNplXJWh11HBA=="
 
 [capabilities]
 llm_tools = []
@@ -26,7 +26,7 @@ syscall_notes = ""
 notes = "Pure frontend widget. User manages bookmarks/links directly in the sidebar. Data persisted via the widget's own API routes. No LLM interaction."
 
 [file_hashes]
-"README.md" = "2371497902ae3728d326e7c54d6b31e7eede76e3338696dee0b84074ae149268"
+"README.md" = "4b3a2725d3446891b84b1679f865b016cbc281f66609cf0a372668f226146dcb"
 "locales/en.json" = "6d5c73e24c8034b26706f54aadf1c172a9483c67dfbe92a4ec75d4b09dabb736"
 "locales/es.json" = "1563dadd6dc653b98887e90851685c0d2b5a9287fa6b7dada10013b98c6612d9"
 "locales/it.json" = "daf8f5931ca7a6e8f73f0c94d899dedb077f6c20d8a54925478ee55400f354f4"
@@ -40,3 +40,11 @@ notes = "Pure frontend widget. User manages bookmarks/links directly in the side
 "web_ui/extensions/quick_links/static/css/quick_links.css" = "d8b4400228e62e1f9ba7d09f5df7032fd6d951b19c2555d0bfa18e2aa05a58b8"
 "web_ui/extensions/quick_links/static/js/quick_links.js" = "38956c616975904fa0ac358fa4a2ea25aa0a13dee74971b5f404147d92ecf1d1"
 "web_ui/extensions/quick_links/templates/quick_links_widget.html" = "0274721e9ab18769aa402a45bf396fcef344781b1cb40154147648263ad2cdae"
+
+[guide]
+guide_html = ""
+shortcuts = []
+voice_examples = []
+tips = [
+    "Pin your most-used websites, local dashboards, or intranet URLs in the Quick Links widget for 1-click access from the sidebar or Control Room.",
+]

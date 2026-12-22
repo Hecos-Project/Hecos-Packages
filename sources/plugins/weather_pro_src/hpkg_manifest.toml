@@ -19,7 +19,7 @@ widgets = [
     { id = "weather_pro_widget", extension_path = "web_ui/extensions/weather_pro_widget/" },
 ]
 update_date = "2026-12-06T08:42:23Z"
-signature = "4nqG0w53eLl75KpGKAty35diu8IUUilvOPcRyZAGTkBK3uUbtlEjvX5GYzud73PVhxW9BGRMBCtVLQLqEn+NCg=="
+signature = "FvXmaCz/l25HQDiioiAELrE2B/vkIZQabRT4KvwV8dYy/atAEzvrNCB1tGTo+AAGt72CPvirX548O4bhNMnfBA=="
 changelog = "v1.0.11: Fixed invalid double-comma JSON syntax in weather_pro and weather_pro_widget manifest.json files that prevented Control Room widget registration."
 
 [commands]
@@ -126,7 +126,7 @@ notes = "Hybrid plugin+widget. Uses Open-Meteo & Nominatim (free, no key needed)
 "defaults.py" = "af049e9dfdc3677c52d42019062d956b3e2bf2526bf9b1261bcb972dee0cfbc9"
 "main.py" = "0916ace81a65e529287942117cc9693d6d66b8ebb3ce03dbe0ddc0f280c4e72a"
 "manifest.json" = "34272732005b9963b8df0b6c3bd504bc08d2338959c9d180e960605ecc8925d0"
-"README.md" = "6ec91b079738fc3d856389a9f43eab61d3040f421bda52a6f526e0d4a4175772"
+"README.md" = "a95a9d1cc883027fb4af18accb64d60d58ab8fdfceb9aa9ae2eb4b4b38015493"
 "routing_override.yaml" = "eecbd3f32c671b6f7397aeeb6bcbd22e3c9e28bb4d779a202caf05d00b6c91b2"
 "__init__.py" = "b96a9851a81f8bc97b55fc7dc8df339d0273c3feab0950a4ba21fecbbdf142f2"
 "locales/ar.json" = "a074c93c923a7075ed8d75b1463e0c53c751b250a73230b036d2998b6ff66c71"
@@ -170,3 +170,18 @@ notes = "Hybrid plugin+widget. Uses Open-Meteo & Nominatim (free, no key needed)
 "web_ui/extensions/weather_pro_widget/static/css/weather_pro.css" = "4d880ca58a5372195660e78885e51214b1f99bfa99c749d1df22402f46a718aa"
 "web_ui/extensions/weather_pro_widget/static/js/weather_pro_widget.js" = "25307990ca325965d9f03a9d533feb6fecf87548f48e0f1a6611a54873f2fc47"
 "web_ui/extensions/weather_pro_widget/templates/weather_pro_widget_widget.html" = "88e3233ae2c81ff9b75fdc60ed487235bae473e811a616a0326271ea7cca7fe0"
+
+[guide]
+guide_html = ""
+shortcuts = [
+    "/weather [city] — Instant current weather",
+    "/forecast [city] — Multi-day & hourly weather forecast",
+]
+voice_examples = [
+    "What is the weather today?",
+    "Give me the 7-day forecast for Cagliari",
+]
+tips = [
+    "Weather Pro provides clean structured forecasts (hourly & up to 14 days) and a Control Room widget — no raw web scraping needed.",
+    "Set your default city in Central Hub → Weather Pro so `/meteo` and 'What is the weather today?' work without naming a city.",
+]

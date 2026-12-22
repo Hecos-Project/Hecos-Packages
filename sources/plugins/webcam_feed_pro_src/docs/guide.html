@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hecos Webcam Feed Pro &amp; Multi-Cam NVR — Official Guide</title>
+<style>
+  :root {
+    --bg: #0c0f17;
+    --card: #141926;
+    --card2: #1a2133;
+    --border: rgba(255,255,255,0.09);
+    --text: #e6edf7;
+    --muted: #9aa7bd;
+    --accent: #10b981;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 22px 24px 36px;
+    background: var(--bg); color: var(--text);
+    font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    line-height: 1.6; font-size: 14px;
+  }
+  .hero {
+    background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 18%, var(--card)), var(--card));
+    border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
+    border-left: 4px solid var(--accent);
+    border-radius: 14px; padding: 18px 20px; margin-bottom: 18px;
+  }
+  .badge {
+    display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .7px;
+    text-transform: uppercase; padding: 3px 9px; border-radius: 999px;
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
+    color: var(--accent); margin-bottom: 8px;
+  }
+  .hero h1 { margin: 0 0 6px; font-size: 1.45em; }
+  .hero p { margin: 0; color: var(--muted); font-size: 0.94em; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-bottom: 16px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px 18px; margin-bottom: 14px;
+  }
+  .card h2 {
+    margin: 0 0 10px; font-size: 1.05em; color: #fff;
+    border-bottom: 1px solid var(--border); padding-bottom: 7px;
+  }
+  ul { margin: 0; padding-left: 19px; }
+  li { margin-bottom: 6px; }
+  .kbd-line { font-family: 'JetBrains Mono', Consolas, monospace; font-size: 12.5px; color: #dbeafe; }
+  .voices { display: flex; flex-wrap: wrap; gap: 7px; }
+  .voice-pill {
+    background: rgba(59,130,246,0.14); border: 1px solid rgba(59,130,246,0.32);
+    color: #93c5fd; padding: 4px 10px; border-radius: 999px; font-size: 12.5px;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: .5px; }
+  code {
+    background: var(--card2); padding: 2px 6px; border-radius: 5px;
+    font-family: 'JetBrains Mono', Consolas, monospace; font-size: 12.5px; color: #c4b5fd;
+  }
+  .note {
+    margin-top: 10px; padding: 10px 13px; border-radius: 8px;
+    background: rgba(16,185,129,0.09); border: 1px solid rgba(16,185,129,0.28);
+    color: #d1fae5; font-size: 12.5px;
+  }
+</style>
+</head>
+<body>
+  <div class="hero">
+    <span class="badge">Official Specialist Guide</span>
+    <h1>Hecos Webcam Feed Pro &amp; Multi-Cam NVR</h1>
+    <p>Autonomous multi-camera live monitoring, Optical Telemetry HUD, VLOG/MP4 NVR recording, instant Playback, and Control Room Privacy Shutter.</p>
+  </div>
+
+  <div class="grid">
+    <section class="card" style="margin-bottom:0;">
+      <h2>⌨️ Shortcuts &amp; Quick Triggers</h2>
+      <ul><li><span class="kbd-line">/vlog start [title] — Start a VLOG with mic audio enabled automatically</span></li><li><span class="kbd-line">/vlog stop — Stop active VLOG / recording and save MP4</span></li><li><span class="kbd-line">/vlog play [today|yesterday|latest] — Switch to Playback and replay a VLOG</span></li><li><span class="kbd-line">/playback live — Return camera from Playback back to LIVE mode</span></li><li><span class="kbd-line">Click anywhere on the dark Control Room header bar — Toggle Privacy Rolling Shutter</span></li></ul>
+    </section>
+    <section class="card" style="margin-bottom:0;">
+      <h2>🎙️ Voice &amp; Chat Examples</h2>
+      <div class="voices"><span class="voice-pill">&ldquo;Start a new vlog called Morning Notes&rdquo;</span><span class="voice-pill">&ldquo;Stop the recording&rdquo;</span><span class="voice-pill">&ldquo;Play the vlog we just recorded&rdquo;</span><span class="voice-pill">&ldquo;Switch the camera back to live&rdquo;</span><span class="voice-pill">&ldquo;Take a photo and zoom to 2x&rdquo;</span></div>
+    </section>
+  </div>
+
+  <section class="card"><h2>🎥 Autonomous VLOG &amp; NVR Recording Workflow</h2>
+                <table>
+                  <thead><tr><th>Goal</th><th>Voice / Chat Request</th><th>Slash Command</th></tr></thead>
+                  <tbody>
+                    <tr><td>Start VLOG (with Mic Audio)</td><td>&ldquo;Start a new vlog called Morning Ideas&rdquo;</td><td><code>/vlog start Morning Ideas</code></td></tr>
+                    <tr><td>Stop &amp; Save MP4</td><td>&ldquo;Stop the recording&rdquo; / &ldquo;Blocca il vlog&rdquo;</td><td><code>/vlog stop</code></td></tr>
+                    <tr><td>Replay Latest / By Date</td><td>&ldquo;Play the vlog from yesterday&rdquo;</td><td><code>/vlog play yesterday</code></td></tr>
+                    <tr><td>Return to LIVE View</td><td>&ldquo;Switch the camera back to live&rdquo;</td><td><code>/playback live</code></td></tr>
+                  </tbody>
+                </table>
+                <div class="note">Recordings capture at your camera's native resolution (1280×720 / 1920×1080). Configure the burned-in OSD watermark corner (Top-Left default, Top-Right, Bottom-Left, Bottom-Right) inside the widget's Recording Settings.</div>
+            </section><section class="card"><h2>🛡️ Control Room Privacy Rolling Shutter &amp; HUD</h2>
+                <ul>
+                  <li><strong>Privacy Rolling Shutter</strong>: Click anywhere on the dark top header bar of the widget (outside the action buttons) to smoothly close the shutter and hide the feed immediately while background monitoring continues.</li>
+                  <li><strong>Optical Telemetry HUD</strong>: Toggle face reticles, YOLO object detection, motion regions, and speed profiles (<code>Quiet</code>, <code>Balanced</code>, <code>Live</code>) via <code>/hud</code> or voice.</li>
+                  <li><strong>Multi-Camera Slots</strong>: Manage multiple camera tiles (<code>CAM-01</code>, <code>CAM-02</code>, ...) with custom room names via <code>/cam list</code>, <code>/cam add</code>, and <code>/cam rename</code>.</li>
+                </ul>
+            </section>
+
+  <section class="card">
+    <h2>💡 Official Usage Highlights</h2>
+    <ul><li>Say &#x27;Start a vlog called ...&#x27; to record at native camera resolution with mic audio auto-enabled, &#x27;Stop recording&#x27; to save, &#x27;Play the latest vlog&#x27; to watch, and &#x27;Back to live&#x27; to return to live view.</li><li>You can choose the burned-in OSD watermark corner (Top-Left default, Top-Right, Bottom-Left, Bottom-Right) directly inside the widget&#x27;s Recording Settings.</li><li>Click the dark top bar of any Control Room widget (outside the buttons) to drop the Privacy Rolling Shutter while keeping monitoring active underneath.</li></ul>
+  </section>
+</body>
+</html>

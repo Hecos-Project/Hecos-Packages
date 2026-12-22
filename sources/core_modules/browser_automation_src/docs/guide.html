@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hecos Browser Automation (Playwright) — Official Guide</title>
+<style>
+  :root {
+    --bg: #0c0f17;
+    --card: #141926;
+    --card2: #1a2133;
+    --border: rgba(255,255,255,0.09);
+    --text: #e6edf7;
+    --muted: #9aa7bd;
+    --accent: #f59e0b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 22px 24px 36px;
+    background: var(--bg); color: var(--text);
+    font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    line-height: 1.6; font-size: 14px;
+  }
+  .hero {
+    background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 18%, var(--card)), var(--card));
+    border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
+    border-left: 4px solid var(--accent);
+    border-radius: 14px; padding: 18px 20px; margin-bottom: 18px;
+  }
+  .badge {
+    display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .7px;
+    text-transform: uppercase; padding: 3px 9px; border-radius: 999px;
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
+    color: var(--accent); margin-bottom: 8px;
+  }
+  .hero h1 { margin: 0 0 6px; font-size: 1.45em; }
+  .hero p { margin: 0; color: var(--muted); font-size: 0.94em; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-bottom: 16px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px 18px; margin-bottom: 14px;
+  }
+  .card h2 {
+    margin: 0 0 10px; font-size: 1.05em; color: #fff;
+    border-bottom: 1px solid var(--border); padding-bottom: 7px;
+  }
+  ul { margin: 0; padding-left: 19px; }
+  li { margin-bottom: 6px; }
+  .kbd-line { font-family: 'JetBrains Mono', Consolas, monospace; font-size: 12.5px; color: #dbeafe; }
+  .voices { display: flex; flex-wrap: wrap; gap: 7px; }
+  .voice-pill {
+    background: rgba(59,130,246,0.14); border: 1px solid rgba(59,130,246,0.32);
+    color: #93c5fd; padding: 4px 10px; border-radius: 999px; font-size: 12.5px;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: .5px; }
+  code {
+    background: var(--card2); padding: 2px 6px; border-radius: 5px;
+    font-family: 'JetBrains Mono', Consolas, monospace; font-size: 12.5px; color: #c4b5fd;
+  }
+  .note {
+    margin-top: 10px; padding: 10px 13px; border-radius: 8px;
+    background: rgba(16,185,129,0.09); border: 1px solid rgba(16,185,129,0.28);
+    color: #d1fae5; font-size: 12.5px;
+  }
+</style>
+</head>
+<body>
+  <div class="hero">
+    <span class="badge">Official Specialist Guide</span>
+    <h1>Hecos Browser Automation (Playwright)</h1>
+    <p>Autonomous live browser agent capable of navigating websites, filling forms, searching YouTube, and inspecting dynamic web apps.</p>
+  </div>
+
+  <div class="grid">
+    <section class="card" style="margin-bottom:0;">
+      <h2>⌨️ Shortcuts &amp; Quick Triggers</h2>
+      <ul><li><span class="kbd-line">Visible / Headless mode toggle in Central Hub → Browser Automation</span></li></ul>
+    </section>
+    <section class="card" style="margin-bottom:0;">
+      <h2>🎙️ Voice &amp; Chat Examples</h2>
+      <div class="voices"><span class="voice-pill">&ldquo;Open YouTube and search for synthwave compilation&rdquo;</span><span class="voice-pill">&ldquo;Go to example.com and summarize the page&rdquo;</span><span class="voice-pill">&ldquo;Click the login button on the current page&rdquo;</span></div>
+    </section>
+  </div>
+
+  <section class="card"><h2>🌐 What Browser Automation Handles</h2>
+                <ul>
+                  <li><strong>Interactive Web Apps</strong>: Navigate SPAs, click buttons, scroll feeds, fill search inputs cleanly (without duplicate text), and extract live DOM content.</li>
+                  <li><strong>Media &amp; YouTube</strong>: Open YouTube, search for a track/playlist, and start playback automatically.</li>
+                  <li><strong>Visible vs Headless</strong>: Switch between visible Chromium (watch Hecos operate in real time) and headless background execution in Central Hub → Browser Automation.</li>
+                </ul>
+            </section><section class="card"><h2>🔒 Best Practices</h2>
+                <ul>
+                  <li>For static factual lookups, Hecos prefers <strong>NetSearch</strong> (faster and lighter); Browser Automation activates automatically when real page interaction is needed.</li>
+                  <li>If a website presents a CAPTCHA or login prompt, interact directly in the visible browser window and let Hecos continue afterward.</li>
+                </ul>
+            </section>
+
+  <section class="card">
+    <h2>💡 Official Usage Highlights</h2>
+    <ul><li>Browser Automation drives a real Playwright Chromium instance — ideal for JS-heavy sites, YouTube search/playback, and multi-step web workflows.</li><li>Keep persistent browser profiles enabled if you want sessions and cookies preserved across runs.</li></ul>
+  </section>
+</body>
+</html>

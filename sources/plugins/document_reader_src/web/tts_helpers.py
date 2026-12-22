@@ -141,6 +141,13 @@ def build_voice_cfg_and_overrides(cfg_mgr, cfg: dict, overrides_req: dict = None
             session_overrides["onnx_model"] = model_val
             session_overrides["piper_model"] = model_val
             session_overrides["tts_voice"] = model_val
+    elif "piper" in active_eng and session_overrides.get("tts_voice"):
+        # Ensure Piper soul/preset voice (e.g. 'it_IT-serena-high') maps to onnx_model/piper_model too
+        pv = str(session_overrides["tts_voice"]).strip()
+        if pv:
+            model_val = pv if pv.endswith(".onnx") else f"{pv}.onnx"
+            session_overrides.setdefault("onnx_model", model_val)
+            session_overrides.setdefault("piper_model", model_val)
 
     if speed and speed != 1.0:
         for eng_tok, speed_key in (("kokoro", "kokoro_speed"), ("xtts", "xtts_speed"), ("piper", "piper_speed")):
@@ -241,29 +248,79 @@ class DocReaderBackgroundController:
         if sm is not None:
             sm.add_event("docreader_stop", {"source": source})
 
-    def speak(self, text: str, source: str = "hotkey") -> None:
-        """Speak captured selection / clipboard directly via Hecos native audio in background."""
+    def speak(self, text: str, source: str = "hotkey", window_title: str = "") -> None:
+        """Speak captured selection / clipboard via Hecos native audio while syncing live state & sentences to Document Reader UI."""
         cfg = self._get_config()
-        clean_text = normalize_text_for_speech_py(text, cfg.get("code_block_mode", "announce"))
+        raw_text = str(text or "").strip()
+        clean_text = normalize_text_for_speech_py(raw_text, cfg.get("code_block_mode", "announce"))
         if not clean_text:
+            self._logger.info(f"[DocReader] Speak skipped ({source}): normalized text is empty.")
             return
 
         self.stop("preempt")
         my_gen = self._bg_state["gen"]
 
+        raw_sentences = re.split(r"(?<=[.!?…])\s+|(?<=[—\-]{2})\s*", clean_text)
+        sentences = [s.strip() for s in raw_sentences if s.strip()]
+        if not sentences:
+            sentences = [clean_text]
+
         def _bg_worker():
             self._bg_state["speaking"] = True
+            voice_cfg, session_overrides = build_voice_cfg_and_overrides(self._cfg_mgr, self._get_config())
+            session_overrides["force_speak"] = True
+            eng_name = str(session_overrides.get("tts_engine") or voice_cfg.get("active_engine") or "piper")
+            voice_name = str(
+                session_overrides.get("tts_voice")
+                or session_overrides.get("piper_model")
+                or session_overrides.get("kokoro_voice")
+                or session_overrides.get("xtts_speaker_wav")
+                or voice_cfg.get("onnx_model")
+                or "default"
+            )
+            voice_label = f"{eng_name} / {os.path.basename(voice_name)}"
+            app_lbl = (window_title or "").strip()
+
+            self._logger.info(
+                f"[DocReader] Background speak START | source={source} | app='{app_lbl[:60]}' | "
+                f"chars={len(clean_text)} | sentences={len(sentences)} | voice='{voice_label}'"
+            )
+
             sm = self._resolve_sm()
             if sm is not None:
                 sm.add_event("docreader_bg_status", {
                     "reading": True,
                     "source": source,
+                    "window_title": app_lbl,
+                    "voice_label": voice_label,
+                    "text": raw_text,
+                    "sentences": sentences,
+                    "index": 0,
+                    "total": len(sentences),
                     "preview": clean_text[:220],
                 })
             try:
-                _, session_overrides = build_voice_cfg_and_overrides(self._cfg_mgr, self._get_config())
                 from hecos.core.audio import voice
-                voice.speak(clean_text, session_overrides=session_overrides)
+                for idx, sentence in enumerate(sentences):
+                    if self._bg_state["gen"] != my_gen or not self._bg_state["speaking"]:
+                        self._logger.info(f"[DocReader] Background speak stopped at sentence {idx + 1}/{len(sentences)}.")
+                        break
+                    sm_p = self._resolve_sm()
+                    if sm_p is not None:
+                        sm_p.add_event("docreader_bg_progress", {
+                            "index": idx,
+                            "total": len(sentences),
+                            "sentence": sentence,
+                            "source": source,
+                            "window_title": app_lbl,
+                            "voice_label": voice_label,
+                        })
+                    self._logger.debug(
+                        f"[DocReader] Speaking sentence {idx + 1}/{len(sentences)}: '{sentence[:80]}'"
+                    )
+                    voice.speak(sentence, session_overrides=session_overrides)
+                if self._bg_state["gen"] == my_gen:
+                    self._logger.info(f"[DocReader] Background speak COMPLETED ({len(sentences)} sentences).")
             except Exception as exc:
                 self._logger.error(f"[DocReader] Native background speak error: {exc}")
             finally:
@@ -271,7 +328,7 @@ class DocReaderBackgroundController:
                     self._bg_state["speaking"] = False
                     sm2 = self._resolve_sm()
                     if sm2 is not None:
-                        sm2.add_event("docreader_bg_status", {"reading": False})
+                        sm2.add_event("docreader_bg_status", {"reading": False, "source": source})
 
         threading.Thread(target=_bg_worker, name="docreader-bg-speak", daemon=True).start()
 

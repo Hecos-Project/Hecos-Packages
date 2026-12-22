@@ -608,7 +608,8 @@
                 }).join('');
             } else {
                 karaokeEl.classList.add('idle');
-                karaokeEl.innerHTML = 'Select text in any app and press <strong>Ctrl+Alt+R</strong>, or click <strong>Clipboard</strong> below.';
+                const comboLbl = (STATE.hotkeyStatus && STATE.hotkeyStatus.read_combo) ? STATE.hotkeyStatus.read_combo.toUpperCase() : 'Ctrl+Alt+Space';
+                karaokeEl.innerHTML = `Select text in any app and press <strong>${_escHtml(comboLbl)}</strong>, or click <strong>Clipboard</strong> below.`;
             }
         }
     }

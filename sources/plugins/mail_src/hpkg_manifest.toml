@@ -20,7 +20,7 @@ tag = "MAIL"
 lazy_load = true
 is_class_based = true
 api_routes_file = "web/routes.py"
-signature = "mVr5y2LWLC1mzsI+HQlQh+I1HO3Ew5EY+zJG+SzktggPOosXkJh0LikyxR/8goSadPPko0MSMry8L+GEc69XDA=="
+signature = "o+qFeDNWCrNqQMNRB4ZpZ2hYJyrBXdcAnjtZUvLLp48CTn1mMqbTaVIRRPjbvT3xw6xS9zHxc/2/iKgFXBz/BA=="
 
 [commands]
 sync_emails = "Synchronizes the mailbox by fetching new messages via IMAP."
@@ -171,7 +171,7 @@ prompt_template = "I want to send an email. Please help me draft and send it usi
 "main.py" = "8f67963d5afef4951624cff632eeeb3af3652488c5c9f5eea1fc81646f77ac9c"
 "manifest.json" = "244f1208170f5c04a50367d75fee716e9980fdecabc7033c6f83ace94815b101"
 "models.py" = "5bcba5f1a4bfde5333b1f002da538a71a08b3985679eef749208603e4900e416"
-"README.md" = "dfd66dd9876b8bb8fb13fe75edb477350f11199ed0e5c2b1666f2b0ee954b4ce"
+"README.md" = "77e82e50f6e712dca0d16bcd86c0a664d33b49ca547828e717eceb1d1e8849f8"
 "smtp_client.py" = "bdd7afe673206fb58d889a92894bda99bd9f2f33aea1fc999ce1f75091e21d1e"
 "store.py" = "1f067306c4ec7056b02b0af6523f397b1de9631635914a96351ccbf230d2a836"
 "mail_config/config_manager.py" = "84469e4d8e5bc34f91f72e6b322aa555020c380f5f11de4edadb5ae65ac7543b"
@@ -188,3 +188,16 @@ prompt_template = "I want to send an email. Please help me draft and send it usi
 "web/templates/modules/mail/_mail_grid.html" = "ae3d949ecbabb0d1aa8454b136012b3495f5e2dbfc126f41e19e0c593370b30b"
 "web/templates/modules/mail/_mail_logic.html" = "ff12a7aaa0c7f18da382946f8eeb80dd372cf9714f77b2b26c0737aeef13bf31"
 "web/templates/modules/mail/_mail_styles.html" = "40d66551fa825d68deea13385db3a6528291df6118e4281e638f23e64f464423"
+
+[guide]
+guide_html = ""
+shortcuts = []
+voice_examples = [
+    "Check my latest emails",
+    "Send an email to Laura about tomorrow's meeting",
+    "Read the most recent email from support",
+]
+tips = [
+    "Configure multiple SMTP/IMAP accounts in Central Hub → Mail; Hecos can read, summarize, draft, and send HTML emails using templates.",
+    "Pair Mail with Notifications to receive automated email alerts on system or Proactive Companion events.",
+]

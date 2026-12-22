@@ -1,12 +1,17 @@
-# Builder Studio
+# Hecos Builder Studio
 
-Visual IDE for building, compiling, inspecting and managing Hecos packages (.hpkg).
+Visual IDE inside Hecos WebUI for creating, validating, inspecting, and compiling signed `.hpkg` packages.
 
-## Features
-- Package source scanner with category filters
-- Single & batch build
-- Key generation & catalog generation
-- Capabilities scanner & regenerator
-- Dev-sync (synchronize live installation to local sources)
-- Package inspector & unpacker
-- New package wizard
+## Key Features
+
+- **Visual Manifest Editor**: Edit package metadata, config panels, widgets, dependencies, and `[guide]` entries without manual TOML syntax errors.
+- **One-Click Build & Sign**: Compiles and cryptographically signs `.hpkg` packages using your trusted Hecos keys.
+- **Capability Inspector**: Preview auto-generated LLM tools, slash commands, and package file hashes before publishing.
+
+## Usage
+
+- Open **Central Hub → Builder Studio** (or Package Manager → Builder tab) to create or rebuild packages.
+
+## Configuration & Dependencies
+
+- Uses the signing key pair configured in `hecos/data/trusted_keys/`.

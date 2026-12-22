@@ -13,13 +13,13 @@ description = "Retro-80s voice animation. Shows KITT-style scanner or a pixelate
 widgets = [
     { id = "voice_visualizer", extension_path = "web_ui/extensions/voice_visualizer" },
 ]
-signature = "HZkpDeXFcmnOuXf1SUS/jJHt0JhZBKKw6naxQyPeejPxw0n8vGIeh8Uso120a69JuajyjNJeqJ/9RwIje8CPBg=="
+signature = "2AKMcWqLEtSBkXSVGuEU4pLH0PkwKFOA0iz/587F085B49RNraka8TXAzmj2ugfd7AFzN/D3mX2yd+DZ3YZOBw=="
 
 [file_hashes]
 "preview_1.png" = "ff846dcaa4d1e364620c4ebd459c2c738c90c2c53cc0afd5b2e415e0f5e29430"
 "preview_2.png" = "bd9dd9ff75333dade14d2070220a9fb94d5336f232acb0eedcde22fa4b5bb98b"
 "preview_3.png" = "55e217cda8b23c303046129adcace5f953832ac51a079111696cf12abd7ab160"
-"README.md" = "793f2f845f18c0702ea367792cb1e837a2fdbcb3abcd3a356790528a37785280"
+"README.md" = "4c789de6536847fdb70d50acbc4ec1a30f8c2458e2521abcb11ab59f820be445"
 "locales/en.json" = "d52300709b835b17e8873d2e00bb01bf096dc91d40c184fd65c40c9500e38e54"
 "locales/es.json" = "0612a6909dbdec1e90c46ca211529647bd6cb09cf4c9c0c40ee77c9ce96e625a"
 "locales/it.json" = "08b3cd84ec7a0d1bae18754a358e95eebbac9ef1940adf33ceb1b44e853a6ee5"
@@ -43,3 +43,11 @@ has_api_routes = false
 has_system_calls = true
 syscall_notes = "Uses Web Audio API (browser microphone) to animate in sync with Hecos TTS output."
 notes = "Pure visual widget. No LLM tools and no direct commands. Automatically activates when Hecos speaks. Offers multiple animation modes: KITT scanner, EQ bars, sine wave, pulsing orb, pixelated mouth."
+
+[guide]
+guide_html = ""
+shortcuts = []
+voice_examples = []
+tips = [
+    "Switch between retro KITT-style LED scanner and animated pixelated talking mouth directly in the Voice Visualizer widget settings.",
+]

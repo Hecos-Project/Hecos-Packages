@@ -43,7 +43,7 @@ pip_requirements = [
     "sherlock-project>=0.15.0",
 ]
 python_requires = ">=3.11"
-signature = "aSege/7rj4jy+xT7BoUDybcegURXIEmSK3v5GLh+z4lMdS0tje2/4F0xO8/PCoxFKfM5eXZcy/CMB5jkKfcbBQ=="
+signature = "7QMA1ylL90GCc0ghpycvElhWU9GHo4X9OLF4rn2/Alc2XqrwmLWulCrKR2pT74btZ9tKgMToXFnj/YqpfS1kCQ=="
 
 [ui]
 pill_label = "Net Search"
@@ -254,6 +254,7 @@ notes = ""
 "README.md" = "c2558256f3368e4aa921a853c1ce3053427e02da6e11a4cff7bc00e6bdf2b460"
 "__init__.py" = "0df0cc66bf575984ccbe427ca8bf14ba56acf76c63ced6fae43132cc42ddff27"
 "data/domain_lists.sqlite" = "1ef567d9dcf3e8ccbf77c198197f726595e6a6b375922f6fec9431ffbbf7f973"
+"docs/guide.html" = "46ab70f1b7c2cdb24d0f1a4c6707d1bb152b879f3b9879eda039840ddce3591b"
 "search/bookmarks.py" = "5af3c7c51fe33c778bd51c6705c1a96de61564da7a652c197525688315544dc1"
 "search/config.py" = "c958ab2a0b7e367e5e94c2292023d5ed7770b8e53159b462b9210215e1ab7a8d"
 "search/copilot_planner.py" = "e32b1bd7dff2ab542a044e7d15c757a0c960e0e8fa30414ae6196f4af5f8e6a7"
@@ -423,3 +424,18 @@ notes = ""
 "web/templates/search_partials/stream_hunter_toolbar.html" = "d0d9fe0c03cedf50787cf875152a1df6f83d4ce4608a4b1ec05817907297f8aa"
 "web/templates/search_partials/stream_remote_widget.html" = "e26c8edd688906c03371be0a3ea120ab5b71391b4cf05a14bcbce57fc687f7b3"
 "web/templates/stream_hunter/stream_remote_popout.html" = "064cba65310595172abd0b4f9b8d8b51393d09512b773cb370efe534e1ffc1a9"
+
+[guide]
+guide_html = "docs/guide.html"
+shortcuts = [
+    "ClearWeb / Deep Search / DarkWeb (Tor) mode selector inside the NetSearch app",
+]
+voice_examples = [
+    "Search the web for latest AI local models",
+    "Run a deep search report on quantum computing",
+    "Search for images of Mars rover",
+]
+tips = [
+    "NetSearch automatically boots Hecos's local Tor daemon on demand when you click 'Open with Tor' in the integrated Tor Live Viewer.",
+    "Use Deep Search for multi-source synthesis and ClearWeb for fast privacy-preserving lookups across multiple engines.",
+]

@@ -22,7 +22,7 @@ keywords = [
 widgets = [
     { id = "simple_webcam_feed", extension_path = "web_ui/extensions/simple_webcam_feed" },
 ]
-signature = "zwIK9qEm7FvTL28PcD+VUxEVIIIvNlIZHM/m4vYgSC9P+t8h2+o57ru0aTjJ7NvjD5P1xIwhv0jMdmb4UdlRCQ=="
+signature = "qbdgRmQtvoY9bjQpVxemIrV5ViuRGjdVHp4v7puiOMHtUeEUU84N0g/erxruxNtFadLQk73l8c+rA+pE4ieXCg=="
 
 [capabilities]
 llm_tools = []
@@ -49,3 +49,13 @@ notes = "Pure lightweight WebRTC mirror widget. No backend Vision Core loops, no
 "web_ui/extensions/simple_webcam_feed/static/simple_webcam_feed.css" = "5e4b552e28d8897847b766ed667355bf82fbb93c60ad2ee90454275f15003a4a"
 "web_ui/extensions/simple_webcam_feed/static/simple_webcam_feed.js" = "411aee981763d1e7bbc9966e4e785e16b6d0eb3b454fb4edee42019ee2bdc422"
 "web_ui/extensions/simple_webcam_feed/templates/simple_webcam_feed_widget.html" = "0e8b147a21aca931320edc26334b9b81cc4d96ebbfa7b35ca029ed3358b16366"
+
+[guide]
+guide_html = ""
+shortcuts = [
+    "Click the dark Control Room header bar — Toggle Privacy Rolling Shutter",
+]
+voice_examples = []
+tips = [
+    "Use Simple Webcam Feed when you want a minimal, low-CPU live mirror tile without the full NVR/HUD controls of Webcam Feed Pro.",
+]

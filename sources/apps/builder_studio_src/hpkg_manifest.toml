@@ -25,7 +25,7 @@ screenshots = []
 type = "system_app"
 version = "1.6.3"
 update_date = "2026-11-11T08:30:00Z"
-signature = "O1ZKPgLmPF7e8Uan17PyStcANl3tdKCzBwAy4IGbIfGLRVnYUsTIaO6zde12UwulhmEbe09CD2VZyhp9N7AVDw=="
+signature = "/MbMSkZhXLPJvEAGfTLpeeDwFhKfoyN+jQ3ZK8zw7TqPILiHmokBTptjWsqKjaVQW+Z00sV2eozRPi648zyFAw=="
 
 [capabilities]
 llm_tools = []
@@ -55,11 +55,11 @@ tab_label = "Builder Studio"
 template_file = "builder_studio/templates/config_builder.html"
 
 [file_hashes]
-"README.md" = "8bf6d35714f5a9ad79e1b2bc011cf99de4b83d014171d0cafd9acae98e0fbcf8"
+"README.md" = "a0f48bf70dfa4b54ba304ea4af124f1800a737ecbd734159a5df453130c1a1bc"
 "builder_studio/compiler.py" = "951428d9f870475f94a45f9c2ac529ba55783a402ebbd7cbab9d012f247e00f0"
 "builder_studio/logger.py" = "11104e22d2f0cae98795ec981d6897fc8206680209407c3fc56a67bbe0b4a099"
 "builder_studio/main.py" = "5fd2c97a1a3d195ea8eb6e175dc5eb315f70cd3a3b7bbe36ab2ff9588e487982"
-"builder_studio/manifest.json" = "064a92e01a5f982e57bd6e1f719b353d778f896342d059648628577c0bb26a9c"
+"builder_studio/manifest.json" = "7389ea023930436616815b488d225d1aa09ce7b9ebbbef21b9da0733039188a8"
 "builder_studio/manifest_io.py" = "fc7f68a6cc2e9be8890c49de2cd2fa8dcf84310d77ab1615642ec9424cef5ca7"
 "builder_studio/README.md" = "8bf6d35714f5a9ad79e1b2bc011cf99de4b83d014171d0cafd9acae98e0fbcf8"
 "builder_studio/routes.py" = "bd9e1f09dd4a0c596f7663e15ef2d7dbbb83d17119e4041ebbe6efe0589bf441"
@@ -78,3 +78,13 @@ template_file = "builder_studio/templates/config_builder.html"
 "builder_studio/static/js/builder_wizard.js" = "1033f70fa46a6690a27480d6bb6fbad09214fb1c89bc764af1ee88d4d8bcda56"
 "builder_studio/static/js/packages_panel_tabs.js" = "05f51bb407989056d6d8b32f87568597ab6c3b146578c65bcebb9616ad2b8402"
 "builder_studio/templates/config_builder.html" = "ffa46ffb1134ebf0b9c18c4725840e169ef8cfaa8b893ee0509478d5987e1ae3"
+
+[guide]
+guide_html = ""
+shortcuts = []
+voice_examples = [
+    "Open Builder Studio",
+]
+tips = [
+    "Use Builder Studio to scaffold, edit manifests, inspect capabilities, and compile signed `.hpkg` packages visually from the browser.",
+]

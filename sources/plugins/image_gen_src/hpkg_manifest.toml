@@ -27,7 +27,7 @@ readme_url = "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/mai
 screenshots = [
     "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/sources/plugins/image_gen_src/preview_1.png",
 ]
-signature = "LahjdvJWbeD6/BfDLtlPvd9+bYsBPsC08JKw2/LnwJkktnAhyaPW0mYHfAxrMmNEKbDylamkHthy6RTKnuK1Dg=="
+signature = "bvzcCQM/VGF9hWiOztH4yJ9zWNLOE+QOhjQ5TbydNLLtjjBHPrMYTRRH2nNBLvKJS5WsztOip6wLWFVs0xJ8Dw=="
 type = "plugin"
 version = "2.2.8"
 date = ""
@@ -79,7 +79,7 @@ template_file = "web/templates/config_panel.html"
 "manifest.json" = "b88fc5c7222973e2140c864206cb45f62f88ab031576401494d3b709235a3195"
 "preview.png" = "f6a55570c8c0298b9b655cd248e95e49f018fcc6b193a8ff179e88fa02a844fd"
 "preview_1.png" = "f6a55570c8c0298b9b655cd248e95e49f018fcc6b193a8ff179e88fa02a844fd"
-"README.md" = "48c6d0c6cf2744787e5518ad0284aab913f03b82f32a009322cca87d7f10274c"
+"README.md" = "b7d9e46e88f825428194982f1a6e9a9a62b8b2df3fa2cc627e6fee67a57ebc35"
 "routing_override.yaml" = "9865d756c731ab82297ce301c030b2cda66ea8cc7ddb230f6d2ff7a2aa5ab640"
 "igen_config/config_manager.py" = "3200a1e403848d62813c5de743c9863c1ac0f6b265c21e66ffe3ed17abb24b65"
 "igen_config/image_gen.toml" = "722489b0879c6bb827b73f4453f6205ff0ff8d434a7f128d1dc9e8296b574643"
@@ -187,3 +187,17 @@ name = "IMAGE_GEN__check_local_status"
 [tool_schema.parameters]
 required = []
 type = "object"
+
+[guide]
+guide_html = ""
+shortcuts = [
+    "/img <prompt> — Generate an image directly without LLM round-trip",
+]
+voice_examples = [
+    "Generate a cyberpunk cityscape at sunset",
+    "Check local image generation provider status",
+]
+tips = [
+    "Use `/img <description>` (or `/foto`, `/photo`) for fast direct image generation in chat.",
+    "Configure local (ComfyUI / Automatic1111 / Forge) and cloud fallback providers in Central Hub → Image Generation.",
+]

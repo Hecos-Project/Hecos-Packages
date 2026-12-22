@@ -23,7 +23,7 @@ widgets = [
     { id = "lists_widget", extension_path = "lists_widget/" },
 ]
 update_date = "2026-12-05T09:48:26Z"
-signature = "E8++Rb+dvpcdRw0PSo+KClg91FVPqH65r9V1WudJbicyIIqOfZVJXvHA4+d/UY5rYYIqsJ25hZy6prZtDq81Ag=="
+signature = "AtHv14VGiorBUSC8dh1/1xAJ5pOj7CviSsq8UyEclz/qliV6VrtYH8CPsTONwVM3jF2iUXlU2H90Hl9imWBJCw=="
 
 [backup]
 enabled = true
@@ -467,7 +467,7 @@ notes = "Universal list manager: shopping, to-do, blacklists, any type. Supports
 "main.py" = "9faf6c4a593d800883a3ecae3e0b1db4c39139e9384a43e7feed5c370a6091f2"
 "manifest.json" = "346a0992d2d82ef137064370a8595902b8da9cbbe6e969b8170a9e8d819269db"
 "preview.png" = "2944f17517a4f92344db59ff4962e4a8e970130d424203a9169bfe0c5b495606"
-"README.md" = "d8e8ffbcaadd91d37970cc4f8a1625198d44d456f8ff7799187a6af47eda438d"
+"README.md" = "3f7f5cdcc41321ae059cce8feffec6cd79df07ec08a05af2d0b8013c8fbc3ad2"
 "routing_override.yaml" = "14de0f6fc2a40e3911df49117b28e041a3719271ac050baa4cd27a77e2cdda6a"
 "store.py" = "3a923b388c1ecf495fb362ad343471c1c1ec1ffa234d6c11aece6aec43253023"
 "__init__.py" = "4a9287339ec05fa025eb687ec2b67d6638b0cca86d94c1f71a8f7ecad27d08f1"
@@ -486,3 +486,18 @@ notes = "Universal list manager: shopping, to-do, blacklists, any type. Supports
 "locales/es.json" = "28d8b273ae7ffb1ef7bdaef7348a83bb2a53aaf8f401527ca10e15107b6f0267"
 "locales/it.json" = "e869db085a79550092131e24319ef2c41d2f22859023e4158db0856b2a9d9f17"
 "templates/config/config_lists.html" = "b0ca32c4bd43b9db40c153d7065d6a352b33a64904f856c55337da13d2a7b33b"
+
+[guide]
+guide_html = ""
+shortcuts = [
+    "/lists — View all your lists",
+    "/list_show <name> — Display items in a specific list",
+]
+voice_examples = [
+    "Create a shopping list",
+    "Add milk and coffee to the shopping list",
+    "Check off coffee from my shopping list",
+]
+tips = [
+    "Keep separate lists (Groceries, To-Do, Packing, Ideas) and update or check off items hands-free by voice.",
+]

@@ -21,7 +21,7 @@ readme_url = ""
 dependencies = []
 pip_requirements = []
 python_requires = ">=3.11"
-signature = "2Ao6Cl7rG4zziabGNtB1OZSqdmZirHniznQpH5aOGg55HCJ7ARoj6Dydhj+jYZustjSMYpI0CpHg0QFEqFyNCw=="
+signature = "h4RGBxRPNPU8hjEwlhG07hDDr7Sh4WqalnlsXgy+gdHYsmqeFXnT0ZRmhmIgnXI1bxO5WJtjtGUGHzRUhC3tDg=="
 
 [config_panel]
 category = "RESOURCES"
@@ -43,7 +43,7 @@ syscall_notes = ""
 notes = ""
 
 [file_hashes]
-"README.md" = "954c2c0a1f0059140fa28d7fe52ad96402c8502537e069072b85b6fe701b3d0a"
+"README.md" = "ef1454ce5f359ec41f18bb22a1d0e7af1739f297f92682e745ce68bf62ee6efb"
 "__init__.py" = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 "drive/main.py" = "5a60395949ff94e106232e3f1efbdb41e7d2a54c94766c1fc284141ecca6498a"
 "drive/manifest.json" = "738fdf0a6b036e89a59c378540505f26dc546560bb6381902b7f2a795fac685d"
@@ -79,3 +79,15 @@ notes = ""
 "drive/static/js/drive_utils.js" = "759132514715bb12893754b61f12dffbc54dcdcf1118f3cbd7a95d9c1a87d3c8"
 "drive/templates/config_drive.html" = "5b58d334c5a6a6899624311bc8d414ced275c01f4ea31d2f9ffb4057af98a185"
 "drive/templates/drive.html" = "6e2828c7df92850248ac754ab0cd4f921dde78cc34556a6f81907f9f9ec2a859"
+
+[guide]
+guide_html = ""
+shortcuts = [
+    "Open any code/text file in Drive to edit it in the integrated Monaco Workspace IDE",
+]
+voice_examples = [
+    "Open Hecos Drive",
+]
+tips = [
+    "Hecos Drive includes a full Monaco Editor workspace with syntax highlighting, file browser, and instant preview — also linked from Document Reader's 'Edit in Monaco' button.",
+]

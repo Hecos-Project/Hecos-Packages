@@ -20,7 +20,7 @@ pip_requirements = [
     "tomli_w",
 ]
 python_requires = ">=3.11"
-signature = ""
+signature = "JiKx35YbhOHZ5Jjq7D6S+iE/cG6gIaZ3oz60F4nMGDRkuxfODTuH0SK4AovtkqtyOoA5Q39N55twx6INBJA8AA=="
 
 [config_panel]
 tab_id = "mcp"
@@ -42,3 +42,36 @@ has_api_routes = true
 has_system_calls = false
 syscall_notes = ""
 notes = "Provides the /api/mcp endpoints and the MCP Bridge UI tab."
+
+[guide]
+guide_html = ""
+shortcuts = []
+voice_examples = [
+    "List active MCP servers and tools",
+    "Check MCP bridge connection status",
+]
+tips = [
+    "Connect any external Model Context Protocol (MCP) server (stdio or HTTP/SSE) to expose its tools directly to Hecos AI.",
+    "Toggle individual MCP servers on/off from Central Hub → MCP Bridge without restarting the whole system.",
+]
+
+[file_hashes]
+"README.md" = "6394c64ee184ece8a900cc23b010692e2f52c68f2def63ab914fadb92ad95a44"
+"__init__.py" = "c13c17563f2ffb70afaf1a1bedaaea0a79a435b4006961ad953f28b6f82c3d08"
+"plugin/bridge.py" = "5f987666cb2d4285d8411df6a78a2ff06a7cab5d1e5197268d86f0f00fda2a27"
+"plugin/config_manager.py" = "764fcae5feb080109b6314bc9b5072ee54db7a2f55256c8db55e89dbe4f41c39"
+"plugin/constants.py" = "67cbcfdead647dcc77db7302047f23532d457dd2147019133aa4483708516d94"
+"plugin/main.py" = "6276ad45e6b5a85f749746b98c63a90dba59d125abb05c6ab69a17d12d2b2d48"
+"plugin/mcp_bridge.toml" = "8d43c4ea79dca796b4a03ed307679eda95b44dba00b42812627a7fa93fd5b3bd"
+"plugin/proxy.py" = "f6738378cf77cd1265cec04517d8836058077c4cd611153ca4904e57a9bc27f3"
+"plugin/routes.py" = "96fc563156c525e7294f3b1039284f59e840ca7cbfb05752b4a4ad5dd67ef646"
+"plugin/tools.py" = "8e441ca1db751424f29f60a0428c3b56738097d3797aff931884706e0e7452f1"
+"plugin/__init__.py" = "21a1776db2d8b82fefefe073aa3095f02dd484e9ea7bbce6399ecd0affc2ef30"
+"web/routes.py" = "5184e81e77f891043c91bc0622f9c6bda36bb231802e2c21f36a0156ee2800db"
+"web/static/js/mcp_panel.js" = "61bc7713da125a2d8d0a2c4ffcf3770f8d9788567876cf0fac28be3171d70b80"
+"web/templates/config_mcp.html" = "639f3cfdac19963b5778423bfd1d839401984b639de582f018d0355d9ed839ea"
+"web/templates/mcp/_mcp_explorer.html" = "33f7c7e5815077ee5a77846e8921b4a38191db6b74dcdb58b7d03ae376a85013"
+"web/templates/mcp/_mcp_header.html" = "0cee66008ebb227c042de97eb97aab33411188471703dfb6e1b65509b78e4611"
+"web/templates/mcp/_mcp_inventory.html" = "84efa820b68505d73b420dcd7b68beb532e9f457193ccd9dd8a14400327e7ff1"
+"web/templates/mcp/_mcp_servers.html" = "b503dd5b5e6a3ad3870f1c66e0ce9f3255ab7705a612a3941b938e8405b48f74"
+"web/templates/mcp/_mcp_styles.html" = "882f6f313b5a24be1890eec9c4294d658410eb20758d04d21b534536fe05b8a4"

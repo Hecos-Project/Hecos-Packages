@@ -29,7 +29,7 @@ keywords = [
 widgets = [
     { id = "webcam_feed_pro", extension_path = "web_ui/extensions/webcam_feed_pro" },
 ]
-signature = "6ibyNPCcwHnLj1/MXwHjWiFzHtVUGKLVIUQqMhFUZMS3yyQXucOs5Wk7W/wijTKGUhgHjXiDam7VeLs+9AkrBw=="
+signature = "kyEdRR68SWyY5CISivsxvIX9UwkV2RNo3NFSuC4BncSI6ThoAJqLjrbwqPNvJYy49Qts/ApH1KVh6MRoADHRBg=="
 
 [routing]
 instructions = "WEBCAM_PRO CONTROL RULE: When the user asks to control the Webcam Feed widget, turn cameras on/off, switch camera sources, rename cameras (e.g. CAM-01 / Camera Ufficio), zoom, mirror, collapse video/logs, start/stop MP4 video recording or record a VLOG / video diary / video note (use `WEBCAM_PRO__recording_control(action='start', vlog=True, audio=True, title=...)` so mic audio is enabled automatically), switch to Playback mode, find or replay VLOGs/clips by date (e.g. 'today', 'yesterday', 'YYYY-MM-DD') or topic (`WEBCAM_PRO__playback_control` / `WEBCAM_PRO__recordings_library`), or toggle Optical HUD reticles/YOLO objects/motion/privacy shutter, ALWAYS use `WEBCAM_PRO__*` tools. Use `WEBCAM__desktop_screenshot` only when asked to look at the computer screen."
@@ -574,6 +574,7 @@ notes = "Hybrid AI Plugin + Pro Multi-Cam NVR Widget with full voice/LLM tool & 
 "preview.png" = "f1e51c45fc3b21139231091729bf6c6805f5578b81f06972cdbe32f6c762f9b0"
 "preview_1.png" = "0abe8880a3706446d087491bc4c6cd5cc974fb50cccb179e1a17691796bc12c0"
 "README.md" = "6f35268c308e1e219d56f0a78bac86ce0ec8f6df3bc84c4c511256e61032a85c"
+"docs/guide.html" = "23165ddf70afb920352015f4b4fd3b379d01d295328404759a5aead17cc36892"
 "locales/en.json" = "08b708651dce28500110090d89c1f5c22d05b339805877204190a72cfaa26cb6"
 "locales/es.json" = "4ca7b78c2d284c4f28c7d66d0d2d7ffaff2404d263284568ad9934bcf68cb3b0"
 "locales/it.json" = "2dde5082e67ac85054cce258321fef298b51724fb3eba81e31e16ab8b333c594"
@@ -602,3 +603,25 @@ notes = "Hybrid AI Plugin + Pro Multi-Cam NVR Widget with full voice/LLM tool & 
 "web_ui/extensions/webcam_feed_pro/static/js/wf_recorder.js" = "55b8b03aaba966fedb5afd47467f6b113ff21d4b762f17c2f91db11ed0e1e85f"
 "web_ui/extensions/webcam_feed_pro/static/js/wf_remote.js" = "f85d42868a25a0accd5b0dd1ccaa40e2c5be8bc4879e20314b55bc4554c695cc"
 "web_ui/extensions/webcam_feed_pro/templates/webcam_feed_pro_widget.html" = "e26ef1b2ab31082e52b564857a5cf11b677afb03d988b46416bdbe649150ca79"
+
+[guide]
+guide_html = "docs/guide.html"
+shortcuts = [
+    "/vlog start [title] — Start a VLOG with mic audio enabled automatically",
+    "/vlog stop — Stop active VLOG / recording and save MP4",
+    "/vlog play [today|yesterday|latest] — Switch to Playback and replay a VLOG",
+    "/playback live — Return camera from Playback back to LIVE mode",
+    "Click anywhere on the dark Control Room header bar — Toggle Privacy Rolling Shutter",
+]
+voice_examples = [
+    "Start a new vlog called Morning Notes",
+    "Stop the recording",
+    "Play the vlog we just recorded",
+    "Switch the camera back to live",
+    "Take a photo and zoom to 2x",
+]
+tips = [
+    "Say 'Start a vlog called ...' to record at native camera resolution with mic audio auto-enabled, 'Stop recording' to save, 'Play the latest vlog' to watch, and 'Back to live' to return to live view.",
+    "You can choose the burned-in OSD watermark corner (Top-Left default, Top-Right, Bottom-Left, Bottom-Right) directly inside the widget's Recording Settings.",
+    "Click the dark top bar of any Control Room widget (outside the buttons) to drop the Privacy Rolling Shutter while keeping monitoring active underneath.",
+]

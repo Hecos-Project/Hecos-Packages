@@ -1,9 +1,12 @@
-# System Telemetry Widget for Hecos
+# Hecos Telemetry Widget
 
-System Telemetry widget for Hecos WebUI Control Room and Sidebar.
+Real-time hardware and system status dashboard widget for Hecos.
 
-## Features
-- Real-time backend status and active model overview.
-- Optional CPU, RAM, and VRAM hardware monitoring metrics.
-- Audio status indicators for Microphone, TTS, and Push-To-Talk (PTT).
-- Active personality and last tool execution feedback.
+## Key Features
+
+- **Live Resource Gauges**: Displays CPU load, system RAM, GPU utilization, VRAM residency, and disk status at a glance.
+- **Lightweight Polling**: Minimal overhead designed to stay open continuously in the Control Room or sidebar.
+
+## Usage
+
+- Add **System Telemetry** to any Control Room page or toggle it in the Chat Sidebar.

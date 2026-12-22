@@ -20,6 +20,7 @@ screenshots = [
 ]
 creation_date = "2026-10-15T05:07:20Z"
 build_date = "2026-10-15T05:07:20Z"
+signature = "7BrYzcBFTwbMK9anxW+jDRdyIDGJjZs5N2IPHbM7zo47Au03hnBGv6KjoR1HCjmVVggJK/kuug0uUYKsds8eDA=="
 
 [backup]
 backup_endpoint = "/api/flows/backup"
@@ -98,3 +99,94 @@ pill_icon = "fas fa-project-diagram"
 pill_label = "Flows"
 pill_order = 40
 pill_route = "/flows"
+
+[guide]
+guide_html = "docs/guide.html"
+shortcuts = [
+    "Drag nodes on the Visual Canvas to chain LLM, Tool, Condition, and Notification steps",
+]
+voice_examples = [
+    "List my saved automation flows",
+    "Run the morning briefing flow",
+    "Create a new flow that checks weather and sends a Telegram summary",
+]
+tips = [
+    "Build multi-step visual automations in Flows (combining tools, conditionals, schedules, and notifications) and trigger any saved flow by name via voice.",
+]
+
+[file_hashes]
+"api.py" = "71eba40cd4f11959e77ce12d7a490cf2f26267eae861295d5d812833f1389dfe"
+"commands.py" = "41f8a75559d8a7f05b8d63720160b0d4e0997cb8aa1cddfdc6809225953d4600"
+"preview.png" = "7c4384be682d7210b90448b3c3d9a71801b3a75e38659aaa214d803d42302cc5"
+"preview_1.png" = "b806745a1be99f1a375c32f106a1b0cb1d18ba8935e2948b74f7ccfe857ae28a"
+"README.md" = "3f361f14491b49c5341d215594a0612c626e5a29e0da6fb557c78c65aae5183c"
+"__init__.py" = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+"core_logic/compiler.py" = "af69680000440d7f32d7bb165da2109960b99f7f6b8c78e654d3cd2ec01bf222"
+"core_logic/engine.py" = "770da7540725c7751a69ea43ff9ac52190d5e3f2c6b075d52a47d7099a21efb3"
+"core_logic/main.py" = "ce6943050bcbf0459e1ab6a901d75360f585329cef1c7cd5553992b8161abee3"
+"core_logic/manifest.json" = "8440a815c60db6a16c57729abae0d292ff9ee96d6fac9396f842ff2efaf879b5"
+"core_logic/registry.py" = "66b52bef350287272804e01d6ab36a657cb45666ba0ae10aef90c2458f8fdbc5"
+"core_logic/storage.py" = "6c1342f3c05e5e8901ee95ba6a9728f7c7cf1ec70226fe5ec8061e29d678aca8"
+"core_logic/validator.py" = "a757ceba08ded0ca27e0e941098d5c52140bec9fc76418e1ba8c67b45345fd5d"
+"core_logic/__init__.py" = "451af67d57eb5619a09eec293ec594042d32d3f558ac618ff17cec7ac6b07e5e"
+"core_logic/builtins/ai_nodes.py" = "afd8cae955a1e790dfba8a5214bf2294386f176d946c76bd7c270be83a5ccd32"
+"core_logic/builtins/audio_nodes.py" = "9c33f220b27558351c76520dfb6608ed4d9f5ffd66fba29918a021e1d3f46418"
+"core_logic/builtins/auto_discovery.py" = "30d099c26053c84ec53b200ff0668d73242d69a8a658cbaf0b0074283520317b"
+"core_logic/builtins/core_nodes.py" = "fb037db9df75625cd5a441ce9119f5fac1731691868327198ea3d00c1bdaa49e"
+"core_logic/builtins/system_nodes.py" = "a612f79e6657a7b1c0b665f4be9ee2600deff031686a286af18a05125a14819f"
+"core_logic/builtins/__init__.py" = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+"core_logic/engine/evaluator.py" = "af261de708116cb5b9272590f9bbbfd97c6859daa827f25cb86f76ad144dcf2a"
+"core_logic/engine/event_bus.py" = "55c33e8b8fd20c02baa37eeaaf3816f49390af3a4886fa2a37a9c918f2c70034"
+"core_logic/engine/input_gate.py" = "69273238ce2b634f8f833f1ec6ecc3c09f7fb1c816dae046f51515becc67f483"
+"core_logic/engine/logic_handlers.py" = "affa8ad33aba9a1f711f48a4cee61147347546f8609a04ad4faa2d292ec2c01b"
+"core_logic/engine/runner.py" = "3b2bec2c2c3ef0396f412c6c5ef7f861e18fc79d90b35aa9718fcf021c792305"
+"core_logic/engine/scheduler.py" = "0bc2113be0cbe9ea98cc0b296d3bd688cbcfffda6a8c8ab2687539e657af4cd4"
+"core_logic/engine/__init__.py" = "14627fc4367d9ab22736962d60dece5d67baec36adf61e6ffd4e04ad3d21ec98"
+"data/samples/onboarding.yaml" = "0aa49f61e3df3e2892f3e19fe12ce8ed16a4555cb6bdc8eb63d3308a3c99e6cb"
+"docs/guide.html" = "3339ae759fee8d9451b2dbee0d4127cb610cfd8f800366bb3df493f8dc8d3929"
+"i18n/en/flows.json" = "95e7874a719cd40cf10880c803115f28599ebcf27cd365fcc545cef28667b192"
+"i18n/es/flows.json" = "9a629321e23e2b0750e6e40478283515cacd21ab1ae3951e6a0f5ca44c0d94b3"
+"i18n/it/flows.json" = "f62dfecea4af5425884da41bc68734251265c7ea923fdf6bc27504b46c013cd2"
+"web_ui/assets/css/core.css" = "7fb31e8d50a17a986ffdd6733899b04f1330e5df8321f2c5e8ea1c1560e425ee"
+"web_ui/assets/css/header.css" = "59e8577b145f533d53ecc57c9af1ce46efeadc291af6677834677d726d03a426"
+"web_ui/assets/css/logs.css" = "8cffc0832a49fad74233b775918b3c0e1b4180eac0bedca6b82cb10cfc43f411"
+"web_ui/assets/css/modals.css" = "61ab0dc8b8335003cc92ce934d6ac7d73f45418484a4a099f0a922429c7f6222"
+"web_ui/assets/css/sidebar.css" = "147cdec1137498b771d090fe7834407edaa2097c0052791d1bf37364499d8ceb"
+"web_ui/assets/css/timeline.css" = "3f65f8db3054d4dc15515bd990aad2c53c4cd7f1e127575fd42b88dff38b6e91"
+"web_ui/assets/js/flows_api.js" = "31fee2a9cb645e50001f83cb69d2d1d6fc26bcd28bfbc16f24860c74e80ed5e0"
+"web_ui/assets/js/flows_archive.js" = "e25070c700aafafaad64746641171487ef0be64072edeb24eedc99d37aa98970"
+"web_ui/assets/js/flows_canvas.js" = "9806f8ba3a96169f301a9803815b257cc5da61ed8b76b66e5e988a63976b479c"
+"web_ui/assets/js/flows_canvas_shim.js" = "fa95b62dfd9c0ab8e521da4b8c4d1c4672ea7d4b58b3456e2eed2a5a95573f8e"
+"web_ui/assets/js/flows_core.js" = "92297f278c7353ca399f7c006a10fb3e57de84513704a4c767459886413e57c4"
+"web_ui/assets/js/flows_editor.js" = "d3a1f742de73502fd131c6850f62a59d180d69ed81f5dd2d72f3ee2dc789e0ae"
+"web_ui/assets/js/flows_execution.js" = "d5531caef8f9c84bccb6b7719a6ad73a73daf54454a5738eabcfedaf04831d3c"
+"web_ui/assets/js/flows_logs.js" = "ed3d216af958756cebec046d0f5373594ad77191fe0efa1adeaa1f0a7de4559a"
+"web_ui/assets/js/flows_nlp.js" = "3b715a78b7c96d1d5ad735f949a36d10555c40cc10c3e8005a44ce032f2f1705"
+"web_ui/assets/js/flows_palette.js" = "4eb9276afd865c8c49fa58760378d64498e011b1161b23f4a2a786bbabcf66e5"
+"web_ui/assets/js/flows_sidebar.js" = "a248fa6393fcf796404b4a5a762038ce375fac0e6f3a8f79683029af1eaa35e8"
+"web_ui/assets/js/src/flows_canvas_react/package-lock.json" = "89838114d03f30029631bad09ece6f81b417f053038249a99aa98268d6f39d87"
+"web_ui/assets/js/src/flows_canvas_react/package.json" = "4fba35bfbdc00d5707538c1f6b92a2b0a58991a62d6e4c7247cfd348d88dafd9"
+"web_ui/assets/js/src/flows_canvas_react/vite.config.js" = "06a7b04e7341111161ad5cf82afe64836d3f9c131c65ee15cdb0b4b888786a9b"
+"web_ui/assets/js/src/flows_canvas_react/src/bridge.js" = "1b931140407f99956b3893565bfc1c2c95690fb7beeb1b94963e55a43dd74d37"
+"web_ui/assets/js/src/flows_canvas_react/src/FlowsApp.jsx" = "c8d1159333e74dd6c05e1a2b4d61dc281bc4097540fd7aadeceb508814018b29"
+"web_ui/assets/js/src/flows_canvas_react/src/main.jsx" = "0162a3b62fa4764456a9cd44f939c3126b45f7e36afb0d02a779be9ed6b7fcad"
+"web_ui/assets/js/src/flows_canvas_react/src/components/AreaEditPanel.jsx" = "f6accf61a55a369e8881848033dd21ebc9956e89c3d0730daf088b28d4000324"
+"web_ui/assets/js/src/flows_canvas_react/src/components/ContextMenu.jsx" = "db95fd042e5c6f59e9283eb98a56da1afe48f5d8953a97599791042cb9e07500"
+"web_ui/assets/js/src/flows_canvas_react/src/components/NodeEditPanel.jsx" = "2a750b3641dc32d3befef100b170f82f692ab3a3cad41781c9a41db9797882ed"
+"web_ui/assets/js/src/flows_canvas_react/src/components/NodePalette.jsx" = "dedbbd1aedaa26b950b474ac64118d6d458b89577707701c166de5747f8e0e20"
+"web_ui/assets/js/src/flows_canvas_react/src/nodes/AreaNode.jsx" = "7799f618d833d36254e2874b21e8964a86b4dc3c7fb879630f023400bde38b26"
+"web_ui/assets/js/src/flows_canvas_react/src/nodes/BaseNode.jsx" = "e63891424f744b8ed017ea963de840faca054b953bfd583ab8dc03f40108f598"
+"web_ui/assets/js/src/flows_canvas_react/src/nodes/GroupNode.jsx" = "aca6f920acfc00eb5e4380d5d404c2b03e3c6644a137fbc5822d866eae638e6f"
+"web_ui/assets/js/src/flows_canvas_react/src/nodes/index.jsx" = "a45978e2bdb96efaa911df5550deb9e26e31cb90733a19b1170fe3bdaecfc09f"
+"web_ui/assets/js/src/flows_canvas_react/src/nodes/NodeComponents.jsx" = "534559e998a12c1192f75929695e63b41ed3661b7fad5a3ac537685b1c3140f4"
+"web_ui/assets/js/src/flows_canvas_react/src/nodes/nodeTypeMap.js" = "eb2cebf9331d7f2bbd07b160525b904055cf27afd0491b1d59c9483c51f098a6"
+"web_ui/assets/js/src/flows_canvas_react/src/styles/audio_controls.css" = "b6ef43ea2c3d27a93dc7cc494beeb51e61d87757a5861f3b60ec2acdb12257c4"
+"web_ui/assets/js/src/flows_canvas_react/src/styles/canvas_core.css" = "54789b242766da89f68f37e58de57c225c2bf6189a8eabae2f0ff0c6aca54435"
+"web_ui/assets/js/src/flows_canvas_react/src/styles/edit_panel.css" = "ae583464b4765108d43b524c1bdd1cf65464ae44f3f1ca173bd78543970d0e18"
+"web_ui/assets/js/src/flows_canvas_react/src/styles/nodes.css" = "ad4695c18b42c2effeb2c2a0447589dfeada674fc068434d18d092cf543cbac7"
+"web_ui/assets/js/src/flows_canvas_react/src/styles/palette.css" = "777c55953f42349556bfa3dba95e3020251b3b5c3094503bb140dd0b56baf8d7"
+"web_ui/assets/js/src/flows_canvas_react/src/utils/conversion.js" = "49688794d49583d12f323da2a756aba99c9575d789eb603b3d0a89865d8535f1"
+"web_ui/assets/js/src/flows_canvas_react/src/utils/palettes.js" = "f1c2c328ce2b12fb9cc2572a7011d563d3b7953bd099c2ca4650e184d6e30618"
+"web_ui/assets/js/src/flows_canvas_react/src/utils/useUndoHistory.js" = "c71b9f46b634c6d42a671c50ca6bb5737937028e033555e316536da4ae225386"
+"web_ui/templates/flows.html" = "6bdb540eb76912e6635b901b1d2d70f70f2156b0b71c8d2c000179247b7d0f02"
+"web_ui/templates/modules/config_flows.html" = "7978efc1890426308e6faca22368b85d39043c2558227bf6f1a79bb20e0940ca"

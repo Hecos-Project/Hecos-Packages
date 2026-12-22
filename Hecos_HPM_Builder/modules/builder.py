@@ -87,10 +87,31 @@ def _build_single_package(target_dir, packages_dir):
 
     if "readme" in manifest:
         readme_file = manifest["readme"]
-        if not (target_dir / readme_file).exists():
+        readme_path = target_dir / readme_file
+        if not readme_path.exists():
             errors.append(f"Readme file '{readme_file}' not found")
+        else:
+            pkg_type = str(manifest.get("type", "plugin")).lower()
+            operational_types = {"plugin", "app", "core_module", "widget", "extension", "module"}
+            if pkg_type in operational_types:
+                try:
+                    rm_len = len(readme_path.read_text(encoding="utf-8", errors="ignore").strip())
+                    if rm_len < 180:
+                        log_warn(f"Official Guide warning: '{readme_file}' is very short ({rm_len} chars). Add a proper official guide.")
+                except Exception:
+                    pass
     else:
         errors.append("Missing required 'readme' field (insert at least a README.md file)")
+
+    # Validate optional [guide] block & specialist guide_html
+    guide_cfg = manifest.get("guide")
+    pkg_type = str(manifest.get("type", "plugin")).lower()
+    if isinstance(guide_cfg, dict):
+        g_html = str(guide_cfg.get("guide_html") or "").strip()
+        if g_html and not (target_dir / g_html).exists():
+            errors.append(f"Declared guide.guide_html not found: {g_html}")
+    elif pkg_type in {"plugin", "app", "core_module", "widget", "extension", "module"}:
+        log_warn("Official Guide warning: missing [guide] section in hpkg_manifest.toml (shortcuts, voice_examples, tips).")
 
     if errors:
         log_error("Validation failed. Fix the following errors:")

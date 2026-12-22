@@ -22,6 +22,7 @@ tag = "REMOTE_TRIGGERS"
 lazy_load = false
 is_class_based = true
 api_routes_file = "web/routes.py"
+signature = "rFBX4Iv2dMP4N6fHB+LouR+LRD86sHAQlE2Ga9iCkbm84t0rI6QH91tyTw+wMWYEaiJBBqe1WZTLPoe6fjTOAg=="
 
 [commands]
 status = "Returns the current status of the Remote Triggers module and PTT bus."
@@ -45,3 +46,25 @@ has_api_routes = true
 has_system_calls = false
 syscall_notes = ""
 notes = "Experimental module. Enables PTT activation via smartwatch hardware button (F24 HID), BT media keys, HTTP webhooks, or a custom hotkey. All PTT signals are forwarded to the core ptt_bus — the audio pipeline is not modified. Not fully functional — work in progress."
+
+[guide]
+guide_html = ""
+shortcuts = []
+voice_examples = [
+    "Show my remote Push-to-Talk trigger URL",
+]
+tips = [
+    "Trigger Hecos Push-to-Talk remotely from a smartwatch, smartphone shortcut, or Stream Deck via lightweight webhook endpoints.",
+]
+
+[file_hashes]
+"main.py" = "12ab15fcacb4ec74ac928413d91ada161ead5111f3a18102128e8bac58101af1"
+"README.md" = "30444d2469884c6b86a22c95e70fe90440dc9f63c053e1d10d929aa710b34b86"
+"smartwatch_bus.py" = "115bcb41fdbd1bf90c30bfc97a76dd3cfcce9c98beb456a1519adb801eacb852"
+"__init__.py" = "017d6f34a717d4703112f3b084f876c8df2c929dec3f9e7d4342b893ece1b765"
+"locales/en.json" = "e3566b3a06430868d71e9287dfd6c6c520a3da027aabea01951d407ee131dc2f"
+"remote_triggers_config/config_manager.py" = "03a8656df3f0369538b327b868b935af8eac77bf9dbf30acba6ec4eaf100b6ea"
+"remote_triggers_config/defaults.toml" = "24416073e133cd37a96c3f6996dc626db04cb1a2da43dabb1c27a13ab1043be2"
+"remote_triggers_config/__init__.py" = "dfee06514dafb05f2d7bb56a404dbe303ce7452ed657dd34e0ac9e7b6828c513"
+"web/routes.py" = "b23fa390af08909566555960bcee5daed438b5e5736b71ec5217471216ab16cd"
+"web/templates/config_remote_triggers.html" = "65b4ce007e1452349a6fe2544bb7a0ce03e04c846510d03d8a317d160804eca6"

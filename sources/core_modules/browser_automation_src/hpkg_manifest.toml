@@ -25,7 +25,7 @@ pip_requirements = [
     "playwright>=1.40.0",
 ]
 python_requires = ">=3.11"
-signature = ""
+signature = "+ogEmZLTNY/e9LK04uZQRRYKtUSnLvti5Ss12llV7R/ZKIzZ9hUjzJxrSz8IGY6RVFtWG37g9yN2Ho3SBoToCQ=="
 
 [config_panel]
 tab_id = "browser"
@@ -292,3 +292,65 @@ description = "Closes the ENTIRE Hecos AI browser window."
 type = "object"
 
 [tool_schema.function.parameters.properties]
+
+[guide]
+guide_html = "docs/guide.html"
+shortcuts = [
+    "Visible / Headless mode toggle in Central Hub → Browser Automation",
+]
+voice_examples = [
+    "Open YouTube and search for synthwave compilation",
+    "Go to example.com and summarize the page",
+    "Click the login button on the current page",
+]
+tips = [
+    "Browser Automation drives a real Playwright Chromium instance — ideal for JS-heavy sites, YouTube search/playback, and multi-step web workflows.",
+    "Keep persistent browser profiles enabled if you want sessions and cookies preserved across runs.",
+]
+
+[capabilities]
+llm_tools = [
+    "open_url",
+    "get_current_url",
+    "go_back",
+    "get_page_text",
+    "get_links",
+    "get_inputs",
+    "get_title",
+    "click_element",
+    "type_in_field",
+    "scroll",
+    "press_key",
+    "run_js",
+    "screenshot",
+    "list_tabs",
+    "switch_tab",
+    "new_tab",
+    "close_tab",
+    "close",
+]
+slash_commands = []
+has_widget = false
+has_config_panel = true
+has_api_routes = true
+has_system_calls = false
+syscall_notes = ""
+notes = ""
+
+[file_hashes]
+"main.py" = "a6385e52249b16a4e04936b4ee256b038d5bc0b36c136a9a887d77f8bf10b7ca"
+"README.md" = "ad6138f36f9441393c54b0785688b17975afe29e9205b56f01360df58faee976"
+"__init__.py" = "7030c0f8f36e670786353eda0d710e2639a702b726d99eab35676a8648353953"
+"docs/guide.html" = "708c8e5ec1d87e58f66ffe6d80b3d76d1c4aca649b0c92b886c7db4fd0913ff9"
+"locales/en.json" = "8fbd74e68f17cae8cf02fdc2a6e73363422858ca066928f8161e70138469501b"
+"locales/es.json" = "1502ac66cf263be2797d5dd6d377f646d2ae5881c42f3d97163afca76473df1f"
+"locales/it.json" = "4416a3f4a06420e8dab3edcbff7b6a8bbc20b3334b0f888114b86b0d922454b0"
+"plugin/engine.py" = "be7b65ac1ea3d1ef7ce0fae8e1988626ca624297e0bc7d858d7ba7f8835d8c89"
+"plugin/engine.py.bak" = "e9b2fa91c14f91337b24bed49948b32a6a26a25d88c517870655fbd5f27c5ec4"
+"plugin/main.py" = "f7556974a8bba33f439594a7acb6816328a03ca1a37106bfb19e76a961f6887e"
+"plugin/reader.py" = "5b1a8ba1049c79d212a200f29e4c9977eaee2a9faec6191482968fbb1a0e56dd"
+"plugin/__init__.py" = "fbc39a44f0ab286c08cebb863334976cdb4f882f4523c277b47ce0acb6f277e3"
+"web/routes.py" = "96f36a2386c71e11c228aa99427e340d2b243e183ba9b798c73b640d61b20d87"
+"web/static/css/browser_automation.css" = "33f0fc2a042b0d762c613b5ccd161d05be74e3d83d3cb0e0eb47de4cc46f43f6"
+"web/static/js/browser_panel.js" = "74f66f06c9b125c25f7bf8bb984e5024a2a3507fce9e04137eae02ae8da09ac4"
+"web/templates/config_browser.html" = "3abfa1597754abb2aa79fddd90ff32ba29d9aff0c1bd2200156172d2bad01437"

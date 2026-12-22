@@ -23,7 +23,7 @@ readme_url = ""
 dependencies = []
 pip_requirements = []
 python_requires = ">=3.11"
-signature = "/lRfkGTlEXd8NXGuvbMQrgtpLHUCWgrD7gdTkrxXZgMtQzZ+yoR0c7o1y0JLPoFxGfrIdFCys6OEiVuAE8KRBQ=="
+signature = "nDAbzWOkEVlo5ij0o6gdrmTupGYQJRWidzbBBxHGTlS9LqakFOe/n+LkFpF7cGbAtCwxhWby+KxmJ9yWdQKWBw=="
 
 [ui]
 pill_label = "Workspace"
@@ -451,3 +451,15 @@ description = "aider, shell, or trace."
 "coder/cli_bridge/__init__.py" = "792a7ded948e1768d24210694b57e7fec940a118f8737439c133d50def361115"
 "coder/web/static/js/coder_panel.js" = "e03e8377b1df251bec37ec3d68e6c03397d8f6199013efcd85cecde1ec5f0889"
 "coder/web/templates/config_coder.html" = "cfba0c08fd355025b1c764bb81a55b026b4697bcb876fdaaa51585b1044590fc"
+
+[guide]
+guide_html = ""
+shortcuts = []
+voice_examples = [
+    "Map the repository structure of my project",
+    "Run the project test suite",
+    "Search the codebase for authentication middleware",
+]
+tips = [
+    "Coder provides safe syntax checking, repo mapping, test execution, and multi-file Aider task delegation directly from Hecos.",
+]

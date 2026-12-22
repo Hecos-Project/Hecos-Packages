@@ -211,7 +211,16 @@
             STATE.isOpen = true;
             if (window.DocReaderUI) {
                 window.DocReaderUI.closePopovers();
-                await window.DocReaderUI.renderHomeView();
+                if (STATE._bgNativeReading && STATE._lastExternalSession) {
+                    const ext = STATE._lastExternalSession;
+                    this.loadExternalSession(ext.rawText, ext.sentences, ext.sourceLabel, STATE.currentIndex || 0);
+                } else {
+                    await window.DocReaderUI.renderHomeView();
+                    if (STATE._lastExternalSession && STATE._lastExternalSession.rawText) {
+                        const ta = document.getElementById('dr-home-paste');
+                        if (ta && !ta.value.trim()) ta.value = STATE._lastExternalSession.rawText;
+                    }
+                }
             }
         },
 
@@ -465,8 +474,103 @@
             document.querySelectorAll('.docreader-page-card.reading-page').forEach(c => c.classList.remove('reading-page'));
         },
 
+        loadExternalSession: function(rawText, sentences, sourceLabel = 'Hotkey Selection', activeIdx = 0) {
+            const STATE = _getState();
+            const cleanSentences = (Array.isArray(sentences) && sentences.length > 0)
+                ? sentences
+                : [String(rawText || '').trim()].filter(Boolean);
+            if (!cleanSentences.length) return;
+
+            STATE._lastExternalSession = {
+                rawText: String(rawText || cleanSentences.join(' ')),
+                sentences: cleanSentences,
+                sourceLabel: sourceLabel || 'Hotkey Selection',
+                activeIdx: activeIdx || 0
+            };
+
+            const queue = cleanSentences.map((s) => ({
+                text: s,
+                speechText: s,
+                el: null,
+                pageIdx: 0,
+                pageNum: 1
+            }));
+            STATE._adhocQueue = queue;
+            STATE._adhocIndex = Math.max(0, Math.min(queue.length - 1, activeIdx || 0));
+            STATE.sourceLabel = sourceLabel || 'Hotkey Selection';
+
+            const overlay = document.getElementById('docreader-overlay');
+            const isOverlayVisible = !!(STATE.isOpen || (overlay && overlay.classList.contains('active')));
+            const contentEl = document.getElementById('docreader-content');
+
+            if (isOverlayVisible && contentEl) {
+                STATE.isHomeView = false;
+                STATE.currentPath = null;
+                STATE.currentFilename = sourceLabel || 'Hotkey Selection';
+                STATE.docType = 'txt';
+                STATE.sentences = queue;
+                STATE.currentIndex = STATE._adhocIndex;
+
+                const esc = (str) => String(str || '')
+                    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+                contentEl.innerHTML = '';
+                const container = document.createElement('div');
+                container.className = 'docreader-pages-container docreader-view-text';
+                container.id = 'docreader-pages-container';
+
+                const card = document.createElement('div');
+                card.className = 'docreader-page-card docreader-rich-article docreader-type-txt';
+                card.id = 'docreader-page-1';
+
+                const headerBanner = document.createElement('div');
+                headerBanner.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid rgba(167,139,250,0.2);font-size:0.85em;color:#c4b5fd;';
+                headerBanner.innerHTML = `<span><i class="fas fa-bolt" style="margin-right:6px;"></i><strong>${esc(sourceLabel)}</strong></span><span style="opacity:0.75;">${cleanSentences.length} sentence${cleanSentences.length === 1 ? '' : 's'}</span>`;
+                card.appendChild(headerBanner);
+
+                const body = document.createElement('div');
+                body.className = 'docreader-markdown-body';
+                const p = document.createElement('p');
+                p.style.lineHeight = '1.8';
+
+                queue.forEach((unit, idx) => {
+                    const span = document.createElement('span');
+                    span.className = 'docreader-sentence';
+                    span.dataset.sentenceIdx = String(idx);
+                    span.textContent = unit.text + ' ';
+                    span.style.cursor = 'pointer';
+                    span.addEventListener('click', () => {
+                        if (window.DocReader) window.DocReader.readFromIndex(idx);
+                    });
+                    unit.el = span;
+                    p.appendChild(span);
+                });
+
+                body.appendChild(p);
+                card.appendChild(body);
+                container.appendChild(card);
+                contentEl.appendChild(container);
+
+                if (window.DocReaderUI) {
+                    window.DocReaderUI.updateHeaderMeta();
+                    window.DocReaderUI.highlightSentence(STATE.currentIndex);
+                    window.DocReaderUI.updateProgress();
+                    window.DocReaderUI.updateReadAlongHud({
+                        text: queue[STATE.currentIndex].text,
+                        pageNum: `${STATE.currentIndex + 1}/${queue.length}`,
+                        badgeLabel: sourceLabel
+                    }, -1);
+                }
+            }
+        },
+
         togglePlayPause: function() {
             const STATE = _getState();
+            if (STATE._bgNativeReading) {
+                this.stop();
+                return;
+            }
             if (STATE.isReading && !STATE.isPaused) {
                 if (STATE.voiceSource === 'browser') {
                     if (typeof speechSynthesis !== 'undefined') speechSynthesis.pause();
@@ -878,32 +982,88 @@
     function _registerSSEBridge() {
         window._hecosSSEHandlers = window._hecosSSEHandlers || {};
 
-        // Native background hotkey status (never pops open any window!)
+        // Native background hotkey status — syncs full captured text, player UI & Mini-Player
         window._hecosSSEHandlers.docreader_bg_status = (ev) => {
             const STATE = _getState();
             if (ev && ev.reading) {
                 // Pause any active browser playback so two voices never collide
-                if (STATE.isReading) {
+                if (STATE.isReading && !STATE._bgNativeReading) {
                     window.DocReader.stop(true);
                 }
+                const label = ev.window_title
+                    ? `${ev.source === 'hotkey_clipboard' ? 'Clipboard' : 'Selection'} · ${ev.window_title.slice(0, 36)}`
+                    : (ev.source === 'hotkey_clipboard' ? 'Clipboard' : 'Hotkey Selection');
                 STATE._bgNativeReading = true;
                 STATE.isReading = true;
                 STATE.isPaused = false;
-                STATE.sourceLabel = 'Hotkey Selection';
+                STATE.sourceLabel = label;
+
+                if (ev.text || (Array.isArray(ev.sentences) && ev.sentences.length > 0)) {
+                    window.DocReader.loadExternalSession(
+                        ev.text || ev.preview || '',
+                        ev.sentences || [],
+                        label,
+                        ev.index || 0
+                    );
+                }
+
+                const voiceTag = ev.voice_label ? ` (${ev.voice_label})` : '';
                 if (window.DocReaderUI) {
                     window.DocReaderUI.updatePlayBtn();
-                    window.DocReaderUI.updateStatus('reading', 'Reading selection...');
+                    window.DocReaderUI.updateStatus('reading', `Reading${voiceTag}...`);
                 }
-                if (window.DocReaderState) window.DocReaderState.notifySubscribers('bg_status', ev);
+                if (window.DocReaderState) {
+                    window.DocReaderState.notifySubscribers('bg_status', ev);
+                    window.DocReaderState.notifySubscribers('playstate', { isReading: true, isPaused: false, sourceLabel: label });
+                }
             } else {
                 STATE._bgNativeReading = false;
                 STATE.isReading = false;
                 STATE.isPaused = false;
                 if (window.DocReaderUI) {
+                    window.DocReaderUI.highlightSentence(-1, true);
                     window.DocReaderUI.updatePlayBtn();
+                    window.DocReaderUI.updateProgress();
                     window.DocReaderUI.updateStatus('ready', 'Ready');
                 }
-                if (window.DocReaderState) window.DocReaderState.notifySubscribers('bg_status', ev);
+                const hud = document.getElementById('docreader-readalong-hud');
+                if (hud) hud.classList.remove('visible');
+                if (window.DocReaderState) {
+                    window.DocReaderState.notifySubscribers('bg_status', ev);
+                    window.DocReaderState.notifySubscribers('playstate', { isReading: false, isPaused: false });
+                }
+            }
+        };
+
+        // Live sentence-by-sentence progress from native background hotkey playback
+        window._hecosSSEHandlers.docreader_bg_progress = (ev) => {
+            if (!ev) return;
+            const STATE = _getState();
+            if (!STATE._bgNativeReading) return;
+            const idx = Math.max(0, Number(ev.index || 0));
+            const total = Math.max(1, Number(ev.total || (STATE._adhocQueue ? STATE._adhocQueue.length : 1)));
+            STATE._adhocIndex = idx;
+            STATE.currentIndex = idx;
+
+            if (STATE._lastExternalSession) {
+                STATE._lastExternalSession.activeIdx = idx;
+            }
+            if (window.DocReaderUI) {
+                if (STATE.sentences && STATE.sentences[idx] && STATE.sentences[idx].el) {
+                    window.DocReaderUI.highlightSentence(idx);
+                }
+                window.DocReaderUI.updateProgress();
+                window.DocReaderUI.updateReadAlongHud({
+                    text: ev.sentence || '',
+                    pageNum: `${idx + 1}/${total}`,
+                    badgeLabel: STATE.sourceLabel || 'Hotkey Selection'
+                }, -1);
+                const voiceTag = ev.voice_label ? ` · ${ev.voice_label}` : '';
+                window.DocReaderUI.updateStatus('reading', `Reading ${idx + 1}/${total}${voiceTag}`);
+            }
+            if (window.DocReaderState) {
+                const unit = (STATE._adhocQueue && STATE._adhocQueue[idx]) || { text: ev.sentence || '' };
+                window.DocReaderState.notifySubscribers('sentence', { index: idx, total, sentenceData: unit, isAdhoc: true });
             }
         };
 

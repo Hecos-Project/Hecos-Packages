@@ -80,13 +80,46 @@ tab_icon = "fa-cube"
 category = "CONNETTIVITA"
 template_file = "web_ui/templates/config_{pkg_id}.html"
 js_file = "web_ui/static/js/{pkg_id}_panel.js"
+
+[guide]
+guide_html = ""
+shortcuts = []
+voice_examples = [
+  "Check {pkg_name} status"
+]
+tips = [
+  "{pkg_name} is ready — open its configuration panel or click Read Docs in Package Library for the official guide."
+]
 """
     with open(src_dir / "hpkg_manifest.toml", "w", encoding="utf-8") as f:
         f.write(manifest_content)
 
-    # Scrivi file vuoti di esempio
+    # Scrivi file ufficiali di documentazione di esempio
+    readme_template = f"""# {pkg_name}
+
+{pkg_desc}
+
+## Key Features
+
+- Feature 1: describe the primary capability of {pkg_name}.
+- Feature 2: describe integrations, widgets, or automation hooks.
+
+## Commands & Voice Examples
+
+- **Voice / Chat**: *"Check {pkg_name} status"*
+- **Slash Command**: `/{pkg_id}` *(if applicable)*
+
+## Shortcuts
+
+- *(List keyboard or global shortcuts here, or remove if none)*
+
+## Configuration & Dependencies
+
+- Open **Central Hub → {pkg_name}** to configure module options.
+- List any required Hecos dependencies or external tools here.
+"""
     with open(src_dir / "README.md", "w", encoding="utf-8") as f:
-        f.write(f"# {pkg_name}\\n\\n{pkg_desc}\\n")
+        f.write(readme_template)
         
     with open(src_dir / "CHANGELOG.md", "w", encoding="utf-8") as f:
         f.write(f"# Changelog - {pkg_name}\\n\\n## {pkg_version}\\n- Initial release\\n")

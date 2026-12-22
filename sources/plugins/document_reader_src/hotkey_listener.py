@@ -72,13 +72,64 @@ if IS_WINDOWS:
     user32.GetAsyncKeyState.restype = ctypes.c_short
     user32.MapVirtualKeyW.argtypes = [wintypes.UINT, wintypes.UINT]
     user32.MapVirtualKeyW.restype = wintypes.UINT
-    user32.keybd_event.argtypes = [wintypes.BYTE, wintypes.BYTE, wintypes.DWORD, ctypes.c_ulonglong]
-    user32.keybd_event.restype = None
+    user32.GetForegroundWindow.argtypes = []
+    user32.GetForegroundWindow.restype = wintypes.HWND
+    user32.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+    user32.GetWindowTextW.restype = ctypes.c_int
 
+    INPUT_KEYBOARD = 1
+    KEYEVENTF_EXTENDEDKEY = 0x0001
     KEYEVENTF_KEYUP = 0x0002
+
+    ULONG_PTR = ctypes.c_uint64 if ctypes.sizeof(ctypes.c_void_p) == 8 else ctypes.c_uint32
+
+    class _MOUSEINPUT(ctypes.Structure):
+        _fields_ = [
+            ("dx", wintypes.LONG),
+            ("dy", wintypes.LONG),
+            ("mouseData", wintypes.DWORD),
+            ("dwFlags", wintypes.DWORD),
+            ("time", wintypes.DWORD),
+            ("dwExtraInfo", ULONG_PTR),
+        ]
+
+    class _KEYBDINPUT(ctypes.Structure):
+        _fields_ = [
+            ("wVk", wintypes.WORD),
+            ("wScan", wintypes.WORD),
+            ("dwFlags", wintypes.DWORD),
+            ("time", wintypes.DWORD),
+            ("dwExtraInfo", ULONG_PTR),
+        ]
+
+    class _HARDWAREINPUT(ctypes.Structure):
+        _fields_ = [
+            ("uMsg", wintypes.DWORD),
+            ("wParamL", wintypes.WORD),
+            ("wParamH", wintypes.WORD),
+        ]
+
+    class _INPUT_UNION(ctypes.Union):
+        _fields_ = [
+            ("mi", _MOUSEINPUT),
+            ("ki", _KEYBDINPUT),
+            ("hi", _HARDWAREINPUT),
+        ]
+
+    class _INPUT(ctypes.Structure):
+        _fields_ = [
+            ("type", wintypes.DWORD),
+            ("u", _INPUT_UNION),
+        ]
+
+    user32.SendInput.argtypes = [wintypes.UINT, ctypes.POINTER(_INPUT), ctypes.c_int]
+    user32.SendInput.restype = wintypes.UINT
+
     VK_SHIFT = 0x10
     VK_CONTROL = 0x11
     VK_MENU = 0x12
+    VK_SPACE = 0x20
+    VK_INSERT = 0x2D
     VK_LSHIFT = 0xA0
     VK_RSHIFT = 0xA1
     VK_LCONTROL = 0xA2
@@ -87,6 +138,37 @@ if IS_WINDOWS:
     VK_RMENU = 0xA5
     VK_LWIN = 0x5B
     VK_RWIN = 0x5C
+
+    _EXTENDED_VKS = frozenset({VK_RCONTROL, VK_RMENU, VK_LWIN, VK_RWIN, VK_INSERT})
+
+    def _get_foreground_window_title() -> str:
+        try:
+            hwnd = user32.GetForegroundWindow()
+            if not hwnd:
+                return ""
+            buf = ctypes.create_unicode_buffer(256)
+            user32.GetWindowTextW(hwnd, buf, 256)
+            return buf.value.strip()
+        except Exception:
+            return ""
+
+    def _send_vk_events(events) -> int:
+        """Send a list of (vk, is_keyup) tuples via Win32 SendInput."""
+        arr_type = _INPUT * len(events)
+        arr = arr_type()
+        for i, (vk, is_up) in enumerate(events):
+            flags = 0
+            if vk in _EXTENDED_VKS:
+                flags |= KEYEVENTF_EXTENDEDKEY
+            if is_up:
+                flags |= KEYEVENTF_KEYUP
+            arr[i].type = INPUT_KEYBOARD
+            arr[i].u.ki.wVk = vk
+            arr[i].u.ki.wScan = user32.MapVirtualKeyW(vk, 0)
+            arr[i].u.ki.dwFlags = flags
+            arr[i].u.ki.time = 0
+            arr[i].u.ki.dwExtraInfo = 0
+        return int(user32.SendInput(len(events), arr, ctypes.sizeof(_INPUT)))
 
 
 _VK_SPECIAL_MAP: Dict[str, int] = {
@@ -263,6 +345,7 @@ class DocReaderHotkeyService:
 
         self._registered_read = False
         self._registered_stop = False
+        self._read_vk = 0x20
         self._last_error = ""
 
         self._suppress_watch_until = 0.0
@@ -370,6 +453,7 @@ class DocReaderHotkeyService:
         user32.UnregisterHotKey(None, self.HOTKEY_ID_READ_ALT)
         self._registered_read = False
         self._registered_stop = False
+        self._read_vk = 0x20
         self._last_error = ""
 
         with self._lock:
@@ -383,6 +467,7 @@ class DocReaderHotkeyService:
         parsed_read = parse_hotkey_combo(read_combo)
         if parsed_read:
             mods, vk = parsed_read
+            self._read_vk = vk
             if user32.RegisterHotKey(None, self.HOTKEY_ID_READ, mods, vk):
                 self._registered_read = True
             else:
@@ -430,6 +515,7 @@ class DocReaderHotkeyService:
                         except Exception:
                             speaking_now = False
                     if speaking_now:
+                        self._info("[DocReader] Hotkey pressed while speaking -> stopping playback (toggle).")
                         if self._on_stop:
                             try:
                                 self._on_stop("hotkey_toggle")
@@ -442,6 +528,7 @@ class DocReaderHotkeyService:
                             daemon=True,
                         ).start()
                 elif hk_id == self.HOTKEY_ID_STOP:
+                    self._info("[DocReader] Dedicated Stop hotkey pressed.")
                     cb = self._on_stop
                     if cb:
                         try:
@@ -455,54 +542,84 @@ class DocReaderHotkeyService:
         self._registered_read = False
         self._registered_stop = False
 
-    def _send_clean_ctrl_c(self):
+    def _wait_for_chord_release(self, timeout_sec: float = 0.65) -> int:
         """
-        Waits briefly for Alt/Shift/Win release so the target app sees a pure Ctrl+C,
-        masks Alt menu activation with Ctrl, and synthesizes Ctrl+C with hardware scan codes.
+        Wait until user releases the hotkey chord (Ctrl, Alt, Shift, Win, and the trigger key)
+        so browsers like Chrome/Edge/Facebook process synthetic Ctrl+C reliably.
+        Returns elapsed wait time in ms.
         """
-        deadline = time.monotonic() + 0.45
+        t0 = time.monotonic()
+        deadline = t0 + timeout_sec
+        trigger_vk = self._read_vk or VK_SPACE
+        watched_vks = (
+            VK_CONTROL, VK_LCONTROL, VK_RCONTROL,
+            VK_MENU, VK_LMENU, VK_RMENU,
+            VK_SHIFT, VK_LSHIFT, VK_RSHIFT,
+            VK_LWIN, VK_RWIN,
+            trigger_vk, VK_SPACE, ord("R"),
+        )
         while time.monotonic() < deadline:
-            alt_down = bool(user32.GetAsyncKeyState(VK_MENU) & 0x8000)
-            shift_down = bool(user32.GetAsyncKeyState(VK_SHIFT) & 0x8000)
-            win_down = bool((user32.GetAsyncKeyState(VK_LWIN) | user32.GetAsyncKeyState(VK_RWIN)) & 0x8000)
-            if not alt_down and not shift_down and not win_down:
+            if not any(bool(user32.GetAsyncKeyState(vk) & 0x8000) for vk in watched_vks):
                 break
             time.sleep(0.015)
+        return int((time.monotonic() - t0) * 1000)
 
-        sc_ctrl = user32.MapVirtualKeyW(VK_CONTROL, 0)
-        sc_c = user32.MapVirtualKeyW(ord("C"), 0)
+    def _release_lingering_modifiers(self):
+        """Force-release any still-held modifiers via SendInput (with EXTENDEDKEY where needed)."""
+        ups = []
+        for vk in (VK_LMENU, VK_RMENU, VK_MENU, VK_LSHIFT, VK_RSHIFT, VK_SHIFT, VK_LWIN, VK_RWIN, VK_RCONTROL, VK_LCONTROL, VK_CONTROL):
+            if user32.GetAsyncKeyState(vk) & 0x8000:
+                ups.append((vk, True))
+        if ups:
+            _send_vk_events(ups)
+            time.sleep(0.025)
 
-        # Press Ctrl BEFORE releasing any lingering Alt so Windows never activates the app's menu bar
-        user32.keybd_event(VK_CONTROL, sc_ctrl, 0, 0)
-        for vk_mod in (VK_MENU, VK_LMENU, VK_RMENU, VK_SHIFT, VK_LSHIFT, VK_RSHIFT):
-            if user32.GetAsyncKeyState(vk_mod) & 0x8000:
-                sc_m = user32.MapVirtualKeyW(vk_mod, 0)
-                user32.keybd_event(vk_mod, sc_m, KEYEVENTF_KEYUP, 0)
-
-        time.sleep(0.02)
-        user32.keybd_event(ord("C"), sc_c, 0, 0)
-        time.sleep(0.025)
-        user32.keybd_event(ord("C"), sc_c, KEYEVENTF_KEYUP, 0)
-        user32.keybd_event(VK_CONTROL, sc_ctrl, KEYEVENTF_KEYUP, 0)
+    def _send_copy_shortcut(self, use_insert: bool = False):
+        """Send a clean Ctrl+C (or Ctrl+Insert fallback) via Win32 SendInput."""
+        self._release_lingering_modifiers()
+        key_vk = VK_INSERT if use_insert else ord("C")
+        _send_vk_events([(VK_LCONTROL, False), (key_vk, False)])
+        time.sleep(0.03)
+        _send_vk_events([(key_vk, True), (VK_LCONTROL, True)])
 
     def _capture_selection_and_speak(self):
         self._capture_busy = True
-        self._suppress_watch_until = time.monotonic() + 1.2
+        self._suppress_watch_until = time.monotonic() + 1.5
         try:
+            win_title = _get_foreground_window_title() if IS_WINDOWS else ""
+            wait_ms = self._wait_for_chord_release(0.65)
+            time.sleep(0.03)
+
             seq_before = get_clipboard_seq()
             old_text = get_clipboard_text()
 
-            self._send_clean_ctrl_c()
-
             copied = False
-            deadline = time.monotonic() + 0.35
+            attempt_used = 0
+
+            # Attempt 1: Clean SendInput Ctrl+C
+            self._send_copy_shortcut(use_insert=False)
+            deadline = time.monotonic() + 0.45
             while time.monotonic() < deadline:
                 if get_clipboard_seq() != seq_before:
                     copied = True
+                    attempt_used = 1
                     break
                 time.sleep(0.015)
 
-            time.sleep(0.02)
+            # Attempt 2: Retry with Ctrl+Insert (works in browsers/Electron/terminals if Ctrl+C was eaten)
+            if not copied:
+                time.sleep(0.06)
+                self._send_copy_shortcut(use_insert=True)
+                deadline2 = time.monotonic() + 0.35
+                while time.monotonic() < deadline2:
+                    if get_clipboard_seq() != seq_before:
+                        copied = True
+                        attempt_used = 2
+                        break
+                    time.sleep(0.015)
+
+            time.sleep(0.025)
+            seq_after = get_clipboard_seq()
             new_text = get_clipboard_text() if copied else ""
 
             if copied and new_text.strip():
@@ -511,20 +628,35 @@ class DocReaderHotkeyService:
                 if self._restore_clipboard and old_text != new_text:
                     set_clipboard_text(old_text)
                     self._last_watched_seq = get_clipboard_seq()
+                self._info(
+                    f"[DocReader] Hotkey captured {len(target_text)} chars from selection "
+                    f"(app='{win_title[:60]}', wait={wait_ms}ms, attempt={attempt_used}, seq={seq_before}->{seq_after})."
+                )
             elif old_text.strip():
                 target_text = old_text.strip()
                 source = "hotkey_clipboard"
+                self._info(
+                    f"[DocReader] Hotkey copy produced no new selection (app='{win_title[:60]}', wait={wait_ms}ms, seq={seq_before}->{seq_after}) "
+                    f"— falling back to existing clipboard ({len(target_text)} chars)."
+                )
             else:
+                self._info(
+                    f"[DocReader] Hotkey pressed (app='{win_title[:60]}', wait={wait_ms}ms), "
+                    f"but no selected text or clipboard text found."
+                )
                 return
 
             self._last_watched_seq = get_clipboard_seq()
-            self._suppress_watch_until = time.monotonic() + 0.4
+            self._suppress_watch_until = time.monotonic() + 0.5
 
             cb = self._on_speak
             if cb:
-                cb(target_text, source)
+                try:
+                    cb(target_text, source, win_title)
+                except TypeError:
+                    cb(target_text, source)
         except Exception as exc:
-            self._debug(f"[DocReader] Selection capture error: {exc}")
+            self._info(f"[DocReader] Selection capture error: {exc}")
         finally:
             self._capture_busy = False
 

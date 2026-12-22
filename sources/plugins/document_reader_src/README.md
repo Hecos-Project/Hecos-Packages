@@ -1,4 +1,4 @@
-# 📖 Hecos Document Reader v1.3.2
+# 📖 Hecos Document Reader
 
 Universal document, Markdown, DOCX, source code, and system-wide text reader with neural TTS, direct Monaco Editor link, Always-on-Top Floating Mini-Player, and global OS selection hotkeys for Hecos.
 
@@ -17,7 +17,7 @@ Universal document, Markdown, DOCX, source code, and system-wide text reader wit
   - **In-Reader File Switching**: `📂 Open` (`Ctrl+O` — always remembers the last browsed folder), `🕘 Recents` popover, and `◀ [filename ▾] ▶` (`Alt+Left` / `Alt+Right`) to step instantly across sibling files in the current folder.
 - **Read Anywhere on Your PC (Antigravity, IDEs, Browsers)**:
   - **Floating Always-on-Top Mini-Player (`🎧 Float`)**: Uses Chromium's Document Picture-in-Picture API (with draggable widget fallback) to stay above any desktop window with live karaoke text, play/pause/seek, speed slider, instant Engine/Voice switcher, **📋 Read Clipboard**, **🔄 Auto-Copy Watch**, and **✍️ Paste**.
-  - **Global OS Hotkeys (Win32 `RegisterHotKey`)**: Select text in any Windows application and press **`Ctrl+Alt+R`** to read it immediately (preserving your original clipboard), or **`Ctrl+Alt+S`** to stop.
+  - **Global OS Hotkeys (Win32 `RegisterHotKey`)**: Select text in any Windows application and press **`Ctrl+Alt+Space`** (or **`Ctrl+Alt+R`**) to read it immediately (even when Chat Voice Output is muted; press again to stop) (preserving your original clipboard), or **`Ctrl+Alt+S`** to stop.
 
 ---
 
@@ -37,7 +37,7 @@ LLM System Calls: `DOCUMENT_READER__read_document`, `DOCUMENT_READER__read_text`
 ## ⌨️ Keyboard Shortcuts
 
 ### Global OS Shortcuts (Anywhere in Windows)
-- **`Ctrl + Alt + R`** *(configurable)*: Read currently selected text in the active application.
+- **`Ctrl + Alt + Space`** *(or `Ctrl + Alt + R`, configurable)*: Read currently selected text in any Windows application (press again to toggle Stop; syncs full text & live sentence progress into the Reader & Mini-Player).
 - **`Ctrl + Alt + S`** *(configurable)*: Stop TTS playback.
 
 ### Inside Document Reader

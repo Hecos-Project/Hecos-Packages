@@ -23,7 +23,7 @@ tag = "DOCS"
 lazy_load = true
 is_class_based = true
 api_routes_file = "web/routes.py"
-signature = "JIuXS+xFagApn6dRItGo5m9OgWw9zgHnUBbs3KaSnNYwkhYNMseCbi3zQBU7ykEhY6mQ6H3rKxkZO2sVArPnAg=="
+signature = "cefhAnJ6bvXiXH5xZXh2hyDg7buW1uxp9iwSOrYwnn+8Wd72ikJ8wiCro4ikSY3St2YrylMJdQQMeeQuznf+Bg=="
 
 [[slash_commands]]
 id = "pdf"
@@ -244,13 +244,32 @@ type = "boolean"
 description = "Optional: set true to pick random images instead of recent ones."
 
 [file_hashes]
-"docs_config.json" = "1a3970f94bd5bc2b1c75b9a526c6b6f181f0078a3a3a6ddb24ba61e810f0d5d0"
-"main.py" = "d82f0e13431ece2778e8bc9f7321315b7972bb255bfa7391ab621585ef501547"
-"manifest.json" = "3557625731aba6129782e38383668961a639499a8259107e0ade26422a9a5528"
+"docs_config.json" = "05e43f9ae4dd74fdb5c077422205464020bdfba06a9b5b6e493e74d7236017bb"
+"doc_explorer.py" = "1655cd17a9458cb8ca60dfb07e7f505f0a29a737223dcea26340128483214c14"
+"doc_modifier.py" = "c88d24923c1b5fc4724dd57a999ecfe3f09d25d2831e907c874ff66887ebafc7"
+"layout_engine.py" = "79c00ce5ec290b40b06cdb9864e7afb4c15c936505697d974c3a0c2b4f2f556c"
+"main.py" = "b922b8d36c58a037b7319911e72ea0354d972eddb983880d14d904de17718bc1"
+"manifest.json" = "724ea8d2cd478ef25695da0e23ca7660a47934bcec4394f45e91213c4fb665fe"
+"pdf_renderer.py" = "e725ce34ff6e2944ee46a2bbc749b6845a259a150c717aa48f83b1b5d705511a"
 "README.md" = "fd962b26def13eaa1c923cfa543be642195740de33c8f951a207c9e691f064b7"
 "web/routes.py" = "68350dad567020b0d2acd3c88b7431525da8c1b14b4349d446636bbcc9d91e99"
 "web/static/css/doc_preview.css" = "4fc4a898f3fd1631042e4b35db42129a6a36f00e796e28466f2dfea984761b6a"
-"web/static/js/document_maker_panel.js" = "fb730dcc397a4ca2ef467c93d85fc9a42b7108a8dd652bed8e76f8e2db778a20"
+"web/static/js/document_maker_panel.js" = "9d4b4279e579be3c80e05b793138e65d4ce5a9987781d85ee8386fd2151a4bff"
 "web/static/js/doc_preview.js" = "8a5fbb1f44d7bf6b8eefc127c188e96c34d84dca70ba7062f7adf5f455f5ab9b"
-"web/templates/config_document_maker.html" = "e82d67c423987796b2396c5f747caf86c63935d4b381459b5412f1dff85868f7"
+"web/templates/config_document_maker.html" = "d4598fece53244fd6320ed2c10d310a163e12df3e66a46f1db19881b8f77d90e"
 "web/templates/docs_editor.html" = "122f86557f1cfd0de778c80782a8bceeee1c23bf9da7a9d38a1ba55a1c096aff"
+
+[guide]
+guide_html = ""
+shortcuts = [
+    "/pdf <topic> — Generate a formatted PDF document directly",
+]
+voice_examples = [
+    "Create a PDF report summarizing today's notes",
+    "List my generated documents",
+    "Optimize the layout of my latest document",
+]
+tips = [
+    "Use `/pdf` or ask Hecos to generate a PDF/HTML document — Playwright renders print-grade typography, tables, and embedded images.",
+    "After generating a document, click it in chat to open it directly in Document Reader or edit the source.",
+]

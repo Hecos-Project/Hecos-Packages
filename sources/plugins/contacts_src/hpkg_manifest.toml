@@ -14,7 +14,7 @@ on_load = true
 tag = "CONTACTS"
 icon_url = "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/Hecos_module_Image_preview_square.png"
 readme = "README.md"
-signature = "FbOjc3ADOFvTUZqHZagPEBYiXluZxLDkeYDWlwZpby86iZsaJVAGh3srj3NVPxbHAOXpJHKlUO6O4Wp/Qgv0CA=="
+signature = "wGOizgkxv4+e8J6ZspbummEPlF88lqHqkD9ZdL+TOLnZMlni1vjtAUpfWH1SS61PtPy5tej7fkZvmyOCZLrNCw=="
 
 [[tool_schema]]
 type = "function"
@@ -243,7 +243,7 @@ instructions = "When the user asks about saved contacts, phone numbers, emergenc
 "importers.py" = "77910059a40d1fd84426ddc98225471e80f4382abd911efdf079db1cd27e0bb5"
 "main.py" = "00ba0719419a18ec9450d63ca53ed955577921e1323c1568ebd2781060b7674c"
 "manifest.json" = "f4202320a2a2f11d8ace8f04f36e7aaf3664e22c578fd416e4fd3d0603bf141c"
-"README.md" = "14d7374493eb2a29340746580a17dd7f2095f9175b742785b9f15f67c58b6ae4"
+"README.md" = "efa6c01cd2539b70bb2ac335632383ae905561e2d6404a0e4d0766a26ca52146"
 "store.py" = "58d6096334b3ec2e1573c2fb70281beaa02f9c911bf54fbc7df7784db1de73df"
 "__init__.py" = "670a63e9242f8ef023664a8fdd9f3785b2c0a374eeb2d727bec570d54993d111"
 "data/urania_9800_example.json" = "3e0830e6aed22dedfa650df2b382b485d62c431dae27d9c7fc19a65aad78e342"
@@ -296,3 +296,16 @@ instructions = "When the user asks about saved contacts, phone numbers, emergenc
 "web_ui/templates/modules/contacts/_contacts_logic.html" = "713f852b75667f9fc9b7d05c51e42e42b9238ac827c00c6c2372eaa9ba4f48ca"
 "web_ui/templates/modules/contacts/_contacts_modal.html" = "bfddc5dff4c07f81565d508ca01a3ee3fec4825d490718f8dcf01a7c92ea221b"
 "web_ui/templates/modules/contacts/_contacts_styles.html" = "4fc5d8de0e7b4910f3ea7cb5b68b4ed6dd9f847edbd8fd607a56f912cc43e7bc"
+
+[guide]
+guide_html = ""
+shortcuts = []
+voice_examples = [
+    "Find Marco's phone number",
+    "Add a new contact for Laura with email laura@example.com",
+    "Show my ICE emergency contacts",
+]
+tips = [
+    "Messenger and Mail automatically resolve contact names through Contacts — just say 'Send a WhatsApp to Marco' without spelling the number.",
+    "Tag critical people as Emergency (ICE) contacts so Hecos can retrieve them instantly when needed.",
+]

@@ -24,7 +24,7 @@ is_class_based = true
 widgets = [
     { id = "map_widget", extension_path = "map_widget/" },
 ]
-signature = "SQvmxrpZq9/kjOgsHiHhTJEKPOpq/gTbz5x2O7JoHEasJ2zJxrTitU43kDeT6WrLDGWiA7LTPibqsykMd3hYDQ=="
+signature = "A+39ZrAvIIBYM/gVgCGH63+JvUHrQIk9RHgJA7e01M7E1gpvcA1+mpqYLRerWlz2w7LOv2jr0N5SH+GHIhIIDw=="
 
 [commands]
 get_home_location = "Get the lat/lon coordinates of the user's home location"
@@ -347,3 +347,20 @@ notes = "Local-first by default: bundled MapLibre/Leaflet + offline vector world
 "map_widget/static/vendor/maplibre-gl.css" = "576b085fdd9487a65a19215328c1e086c07ce5bf6da09b666b3806d3d008dae9"
 "map_widget/static/vendor/maplibre-gl.js" = "be9633c4d870e26fb37f1cfe5c5a77181667114003ea16207ac7850d8da8add1"
 "map_widget/templates/map_widget_widget.html" = "b1b79ca91b3d1461918d98e02f3a3f7d0f371ad3d30f9510e04680ad2227cbf5"
+
+[guide]
+guide_html = ""
+shortcuts = [
+    "/map <place> — Focus the interactive map on a location",
+    "/pin <name> — Drop a saved pin on the map",
+    "/route <from> to <to> — Calculate a route",
+]
+voice_examples = [
+    "Show Cagliari on the map",
+    "Add a pin at my favorite restaurant",
+    "Calculate the route from home to the airport",
+]
+tips = [
+    "Map is local-first with bundled MapLibre GL — pin locations, geocode addresses, and compute routes right from the Control Room widget or chat.",
+    "Set your Home Location in Central Hub → Map so route requests like 'route from home to...' work automatically.",
+]

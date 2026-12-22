@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hecos NetSearch &amp; Tor Live Viewer — Official Guide</title>
+<style>
+  :root {
+    --bg: #0c0f17;
+    --card: #141926;
+    --card2: #1a2133;
+    --border: rgba(255,255,255,0.09);
+    --text: #e6edf7;
+    --muted: #9aa7bd;
+    --accent: #3b82f6;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 22px 24px 36px;
+    background: var(--bg); color: var(--text);
+    font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    line-height: 1.6; font-size: 14px;
+  }
+  .hero {
+    background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 18%, var(--card)), var(--card));
+    border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
+    border-left: 4px solid var(--accent);
+    border-radius: 14px; padding: 18px 20px; margin-bottom: 18px;
+  }
+  .badge {
+    display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .7px;
+    text-transform: uppercase; padding: 3px 9px; border-radius: 999px;
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
+    color: var(--accent); margin-bottom: 8px;
+  }
+  .hero h1 { margin: 0 0 6px; font-size: 1.45em; }
+  .hero p { margin: 0; color: var(--muted); font-size: 0.94em; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-bottom: 16px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px 18px; margin-bottom: 14px;
+  }
+  .card h2 {
+    margin: 0 0 10px; font-size: 1.05em; color: #fff;
+    border-bottom: 1px solid var(--border); padding-bottom: 7px;
+  }
+  ul { margin: 0; padding-left: 19px; }
+  li { margin-bottom: 6px; }
+  .kbd-line { font-family: 'JetBrains Mono', Consolas, monospace; font-size: 12.5px; color: #dbeafe; }
+  .voices { display: flex; flex-wrap: wrap; gap: 7px; }
+  .voice-pill {
+    background: rgba(59,130,246,0.14); border: 1px solid rgba(59,130,246,0.32);
+    color: #93c5fd; padding: 4px 10px; border-radius: 999px; font-size: 12.5px;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: .5px; }
+  code {
+    background: var(--card2); padding: 2px 6px; border-radius: 5px;
+    font-family: 'JetBrains Mono', Consolas, monospace; font-size: 12.5px; color: #c4b5fd;
+  }
+  .note {
+    margin-top: 10px; padding: 10px 13px; border-radius: 8px;
+    background: rgba(16,185,129,0.09); border: 1px solid rgba(16,185,129,0.28);
+    color: #d1fae5; font-size: 12.5px;
+  }
+</style>
+</head>
+<body>
+  <div class="hero">
+    <span class="badge">Official Specialist Guide</span>
+    <h1>Hecos NetSearch &amp; Tor Live Viewer</h1>
+    <p>Privacy-first ClearWeb multi-engine search, Deep Search AI synthesis, Media/File discovery, and integrated Tor Live Viewer.</p>
+  </div>
+
+  <div class="grid">
+    <section class="card" style="margin-bottom:0;">
+      <h2>⌨️ Shortcuts &amp; Quick Triggers</h2>
+      <ul><li><span class="kbd-line">ClearWeb / Deep Search / DarkWeb (Tor) mode selector inside the NetSearch app</span></li></ul>
+    </section>
+    <section class="card" style="margin-bottom:0;">
+      <h2>🎙️ Voice &amp; Chat Examples</h2>
+      <div class="voices"><span class="voice-pill">&ldquo;Search the web for latest AI local models&rdquo;</span><span class="voice-pill">&ldquo;Run a deep search report on quantum computing&rdquo;</span><span class="voice-pill">&ldquo;Search for images of Mars rover&rdquo;</span></div>
+    </section>
+  </div>
+
+  <section class="card"><h2>🔍 Search Modes</h2>
+                <table>
+                  <thead><tr><th>Mode</th><th>Best For</th></tr></thead>
+                  <tbody>
+                    <tr><td><strong>ClearWeb Search</strong></td><td>Fast multi-engine web results with source citations and snippet previews.</td></tr>
+                    <tr><td><strong>Deep Search</strong></td><td>Multi-step research that fetches pages, cross-checks sources, and builds a structured summary.</td></tr>
+                    <tr><td><strong>Media &amp; File Search</strong></td><td>Discover images, videos, and downloadable documents (PDF/DOCX/archives).</td></tr>
+                    <tr><td><strong>DarkWeb / Tor Live Viewer</strong></td><td>Browse <code>.onion</code> or privacy-routed pages directly inside Hecos.</td></tr>
+                  </tbody>
+                </table>
+            </section><section class="card"><h2>🧅 Automatic On-Demand Tor Daemon</h2>
+                <p>When you click <strong>Open with Tor</strong> on any result, Hecos automatically checks whether the local Tor SOCKS5 proxy is running. If offline, it starts the bundled Tor daemon on demand, waits for 100% circuit bootstrap, and loads the page inside the Tor Live Viewer cleanly — or click <strong>Open in Tor Browser</strong> for full external browsing.</p>
+            </section>
+
+  <section class="card">
+    <h2>💡 Official Usage Highlights</h2>
+    <ul><li>NetSearch automatically boots Hecos&#x27;s local Tor daemon on demand when you click &#x27;Open with Tor&#x27; in the integrated Tor Live Viewer.</li><li>Use Deep Search for multi-source synthesis and ClearWeb for fast privacy-preserving lookups across multiple engines.</li></ul>
+  </section>
+</body>
+</html>

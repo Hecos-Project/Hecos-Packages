@@ -32,7 +32,7 @@ keywords = [
     "drive",
     "markdown",
 ]
-signature = "8/6iH5Mh+tFslqUmCMsACISDN4kAEhWnfggF7t3yxMQwtygKiycAhhYGewU8SzWtzUwO9apeYbqPOs0dRAV/Bg=="
+signature = "kAFkmGdsCxUpweWV94J5A9pe6WgSftFWd3+Zh3dN/vdsb8Z5NJaTJ74v1HnzO8HfrLeCsjfTP6x4yn7o4YIKAw=="
 
 [commands]
 render_diagram = "Render an interactive Mermaid diagram in Chat from Mermaid DSL syntax."
@@ -148,3 +148,16 @@ notes = "Provides offline Mermaid v11.17.2 runtime, interactive renderer, autono
 "mermaid_diagrams/main.py" = "6943002095a5662148dbd392d3d47c74616be12d1222ee7db526cba4309dba5d"
 "mermaid_diagrams/manifest.json" = "80aa1c996fe288fbde8eea21a0bd03abd492e1ac2155e9a60f0b5d12ce040018"
 "mermaid_diagrams/__init__.py" = "9e39f02e6b8c123e8b8607ed013fc33c57d16b144f8872e82514fe388939c89a"
+
+[guide]
+guide_html = ""
+shortcuts = [
+    "/mermaid <description or code> — Render an interactive Mermaid diagram in chat",
+]
+voice_examples = [
+    "Draw a flowchart of our authentication pipeline",
+    "Create a sequence diagram for the order checkout process",
+]
+tips = [
+    "Use `/mermaid` or ask Hecos to draw flowcharts, sequence diagrams, ER diagrams, or architecture maps — bundled locally with Mermaid v11 (works 100% offline).",
+]
