@@ -1,0 +1,114 @@
+/* Hecos Webcam Feed Pro — Dual Mode (Live vs In-Window NVR Playback) & Forensic Specs Modal */
+
+#webcam-feed-playback-video {
+    display: none;
+    width: 100%; height: 100%;
+    max-width: 100%; max-height: 100%;
+    object-fit: contain;
+    background: #000;
+    transform-origin: center center;
+}
+#webcam-feed-playback-video.wf-mode-fill { object-fit: cover; }
+#webcam-feed-stage.wf-mode-playback #webcam-feed-playback-video { display: block; }
+#webcam-feed-stage.wf-mode-playback #webcam-feed-video,
+#webcam-feed-stage.wf-mode-playback #webcam-feed-mjpeg,
+#webcam-feed-stage.wf-mode-playback #webcam-feed-hud-canvas,
+#webcam-feed-stage.wf-mode-playback #webcam-feed-sync-banner,
+#webcam-feed-stage.wf-mode-playback #webcam-feed-placeholder {
+    display: none !important;
+}
+#webcam-feed-pb-pill {
+    position: absolute; top: 7px; left: 8px; z-index: 6;
+    display: none; align-items: center; gap: 5px; max-width: 65%;
+    padding: 2px 8px; border-radius: 5px;
+    background: rgba(15, 23, 42, 0.88);
+    border: 1px solid rgba(var(--accent-rgb, 108, 140, 255), 0.55);
+    font-family: var(--font-mono, 'JetBrains Mono', monospace);
+    font-size: 10px; font-weight: 700; color: var(--accent, #6c8cff);
+    pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#webcam-feed-stage.wf-mode-playback #webcam-feed-pb-pill { display: inline-flex; }
+
+#webcam-feed-widget .wf-mode-switch {
+    display: inline-flex !important; align-items: center; gap: 2px;
+    padding: 2px; border-radius: 7px;
+    background: var(--bg2, #141726);
+    border: 1px solid var(--border, #252b46);
+    flex-shrink: 0;
+}
+#webcam-feed-widget button.wf-mode-btn {
+    height: 22px !important; min-height: 22px !important;
+    padding: 0 7px !important; border: 1px solid transparent !important;
+    background: transparent !important; border-radius: 5px !important;
+    font-size: 10.5px !important;
+}
+#webcam-feed-widget button.wf-mode-btn.is-active {
+    background: var(--glass-b, rgba(108, 140, 255, 0.16)) !important;
+    border-color: rgba(var(--accent-rgb, 108, 140, 255), 0.55) !important;
+    color: var(--accent, #6c8cff) !important;
+}
+
+#webcam-feed-playback-bar {
+    position: relative;
+    z-index: 2;
+    display: none !important; align-items: center; gap: 6px;
+    width: 100%; flex-shrink: 0; flex-wrap: wrap;
+}
+#webcam-feed-widget.wf-mode-playback #webcam-feed-capture-bar { display: none !important; }
+#webcam-feed-widget.wf-mode-playback #webcam-feed-playback-bar { display: flex !important; }
+#webcam-feed-pb-counter {
+    font-family: var(--font-mono, 'JetBrains Mono', monospace);
+    font-size: 10.5px; font-weight: 700; color: var(--muted, #8b95a8);
+    min-width: 28px; text-align: center;
+}
+#webcam-feed-pb-speed {
+    height: 26px !important; padding: 0 6px !important;
+    font-size: 10.5px !important; font-weight: 600;
+    background: var(--bg3, #1c2033) !important;
+    border: 1px solid var(--border, #252b46) !important;
+    border-radius: 6px !important; color: var(--text, #e2e8f0) !important;
+}
+.wf-clip-row.is-playing {
+    border: 1px solid rgba(var(--accent-rgb, 108, 140, 255), 0.65);
+    background: rgba(var(--accent-rgb, 108, 140, 255), 0.12) !important;
+}
+#webcam-feed-pb-specs {
+    width: 100%; flex-basis: 100%;
+    padding: 3px 7px; border-radius: 5px;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    font-family: var(--font-mono, 'JetBrains Mono', monospace);
+    font-size: 9.5px; color: #cbd5e1;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.wf-specs-backdrop {
+    position: fixed; inset: 0; z-index: 9999;
+    background: rgba(5, 8, 16, 0.78); backdrop-filter: blur(4px);
+    display: flex; align-items: center; justify-content: center; padding: 14px;
+}
+.wf-specs-card {
+    width: 100%; max-width: 480px; max-height: 88vh;
+    display: flex; flex-direction: column; gap: 10px;
+    background: var(--bg2, #141726); border: 1px solid var(--border, #252b46);
+    border-radius: 10px; padding: 12px 14px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+    overflow-y: auto;
+}
+.wf-specs-head {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 12px; font-weight: 700; color: var(--text, #e2e8f0);
+}
+.wf-specs-grid {
+    display: grid; grid-template-columns: auto 1fr; gap: 5px 10px;
+    font-size: 10.5px; align-items: baseline;
+}
+.wf-specs-k {
+    color: var(--muted, #8b95a8); font-weight: 600; white-space: nowrap;
+}
+.wf-specs-v {
+    color: var(--text, #e2e8f0); font-family: var(--font-mono, 'JetBrains Mono', monospace);
+    word-break: break-all; font-size: 10px;
+}
+.wf-specs-foot {
+    display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap;
+    padding-top: 6px; border-top: 1px solid var(--border, #252b46);
+}

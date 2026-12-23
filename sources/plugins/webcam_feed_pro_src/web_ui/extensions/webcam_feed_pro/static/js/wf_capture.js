@@ -207,6 +207,7 @@
             const filename = `webcam_${stamp}.jpg`;
 
             this._triggerShutterFlash();
+            if (window.webcamFeedSfx) window.webcamFeedSfx.play('snapshot');
             this._snapshot = { dataUrl, blob, filename, width: canvas.width, height: canvas.height };
             this._setSendButtonFeedback('idle');
             this._updateCaptureUI();

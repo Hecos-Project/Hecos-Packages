@@ -124,6 +124,7 @@
                     this._recStartTs = Date.now();
                     this._recTimer = setInterval(() => this._updateRecUI(), 500);
                     this._updateRecUI();
+                    if (window.webcamFeedSfx) window.webcamFeedSfx.play('rec_start');
                     this._notify(`Recording started for ${this.activeVisionCamId}.`, 'info');
                 } catch (err) {
                     this._notify('Recording start error: ' + err.message, 'error');
@@ -143,8 +144,13 @@
             const videoEl = this.$('webcam-feed-video');
             const osdChk = this.$('webcam-feed-rec-osd');
             const wantOsd = osdChk ? Boolean(osdChk.checked) : Boolean(window.cfg?.vision?.recording?.burn_in_timestamp ?? true);
+            const hudOptsRec = window.webcamFeedHud && typeof window.webcamFeedHud.getOptions === 'function' ? window.webcamFeedHud.getOptions() : {};
+            const snapZonesRec = (window.webcamFeedHud && window.webcamFeedHud._lastSnapshot && Array.isArray(window.webcamFeedHud._lastSnapshot.ignored_zones))
+                ? window.webcamFeedHud._lastSnapshot.ignored_zones
+                : [];
+            const hasPrivacyZones = snapZonesRec.some((z) => z && (z.privacy_blur || hudOptsRec.maskPrivacyBlur));
 
-            if (wantOsd && videoEl && videoEl.videoWidth > 0 && typeof document.createElement('canvas').captureStream === 'function') {
+            if ((wantOsd || hasPrivacyZones) && videoEl && videoEl.videoWidth > 0 && typeof document.createElement('canvas').captureStream === 'function') {
                 try {
                     const cw = videoEl.videoWidth || 1280;
                     const ch = videoEl.videoHeight || 720;
@@ -161,6 +167,33 @@
                     const drawOsdFrame = () => {
                         if (!ctx || !videoEl || videoEl.readyState < 2) return;
                         ctx.drawImage(videoEl, 0, 0, cw, ch);
+                        // Privacy Blackout for masked zones (polygons or rects)
+                        const liveHud = window.webcamFeedHud;
+                        const liveOpts = liveHud && typeof liveHud.getOptions === 'function' ? liveHud.getOptions() : {};
+                        const liveZones = (liveHud && liveHud._lastSnapshot && Array.isArray(liveHud._lastSnapshot.ignored_zones))
+                            ? liveHud._lastSnapshot.ignored_zones
+                            : [];
+                        for (const z of liveZones) {
+                            if (!z || !(z.privacy_blur || liveOpts.maskPrivacyBlur)) continue;
+                            ctx.save();
+                            ctx.fillStyle = '#060a12';
+                            if (Array.isArray(z.polygon) && z.polygon.length >= 3) {
+                                ctx.beginPath();
+                                z.polygon.forEach((pt, idx) => {
+                                    const px = Math.max(0, Math.min(cw, pt[0] * cw));
+                                    const py = Math.max(0, Math.min(ch, pt[1] * ch));
+                                    if (idx === 0) ctx.moveTo(px, py);
+                                    else ctx.lineTo(px, py);
+                                });
+                                ctx.closePath();
+                                ctx.fill();
+                            } else if (Array.isArray(z.norm_bbox) && z.norm_bbox.length === 4) {
+                                const [zx, zy, zw, zh] = z.norm_bbox;
+                                ctx.fillRect(zx * cw, zy * ch, zw * cw, zh * ch);
+                            }
+                            ctx.restore();
+                        }
+                        if (!wantOsd) return;
                         const now = new Date();
                         const pad = (n) => String(n).padStart(2, '0');
                         const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
@@ -193,7 +226,7 @@
                     const cvsTrack = cvsStream.getVideoTracks()[0];
                     if (cvsTrack) {
                         videoTrackForRec = cvsTrack;
-                        this._recOsdStamped = true;
+                        this._recOsdStamped = Boolean(wantOsd);
                     }
                 } catch (_) {
                     if (this._recOsdTimer) { clearInterval(this._recOsdTimer); this._recOsdTimer = null; }
@@ -258,6 +291,7 @@
                 this._recStartTs = Date.now();
                 this._recTimer = setInterval(() => this._updateRecUI(), 500);
                 this._updateRecUI();
+                if (window.webcamFeedSfx) window.webcamFeedSfx.play('rec_start');
                 this._notify(
                     `Recording started${this._recHasAudio ? ` (Video + Audio: ${micLabel || 'Mic'})` : ' (Video only)'}.`,
                     'info'
@@ -270,6 +304,7 @@
 
         async stopRecording () {
             if (!this._recActive) return;
+            if (window.webcamFeedSfx) window.webcamFeedSfx.play('rec_stop');
             if (this._recTimer) { clearInterval(this._recTimer); this._recTimer = null; }
 
             if (this._recMode === 'server') {

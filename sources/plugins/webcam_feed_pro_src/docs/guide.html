@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hecos Webcam Feed Pro &amp; Multi-Cam NVR — Official Guide</title>
+<title>Hecos Webcam Feed Pro &amp; Optical HUD — Specialist Guide</title>
 <style>
   :root {
     --bg: #0c0f17;
@@ -13,6 +13,8 @@
     --text: #e6edf7;
     --muted: #9aa7bd;
     --accent: #10b981;
+    --cyan: #38bdf8;
+    --amber: #f59e0b;
   }
   * { box-sizing: border-box; }
   body {
@@ -35,7 +37,7 @@
   }
   .hero h1 { margin: 0 0 6px; font-size: 1.45em; }
   .hero p { margin: 0; color: var(--muted); font-size: 0.94em; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-bottom: 16px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; margin-bottom: 16px; }
   .card {
     background: var(--card); border: 1px solid var(--border);
     border-radius: 12px; padding: 16px 18px; margin-bottom: 14px;
@@ -46,66 +48,125 @@
   }
   ul { margin: 0; padding-left: 19px; }
   li { margin-bottom: 6px; }
-  .kbd-line { font-family: 'JetBrains Mono', Consolas, monospace; font-size: 12.5px; color: #dbeafe; }
+  .kbd-line { font-family: 'JetBrains Mono', Consolas, monospace; font-size: 12.2px; color: #dbeafe; }
   .voices { display: flex; flex-wrap: wrap; gap: 7px; }
   .voice-pill {
     background: rgba(59,130,246,0.14); border: 1px solid rgba(59,130,246,0.32);
     color: #93c5fd; padding: 4px 10px; border-radius: 999px; font-size: 12.5px;
   }
   table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
-  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
   th { color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: .5px; }
-  code {
+  code, kbd {
     background: var(--card2); padding: 2px 6px; border-radius: 5px;
-    font-family: 'JetBrains Mono', Consolas, monospace; font-size: 12.5px; color: #c4b5fd;
+    font-family: 'JetBrains Mono', Consolas, monospace; font-size: 12.2px; color: #c4b5fd;
   }
+  kbd { color: #7dd3fc; border: 1px solid rgba(56,189,248,0.28); }
   .note {
     margin-top: 10px; padding: 10px 13px; border-radius: 8px;
     background: rgba(16,185,129,0.09); border: 1px solid rgba(16,185,129,0.28);
     color: #d1fae5; font-size: 12.5px;
   }
+  .note-amber {
+    margin-top: 10px; padding: 10px 13px; border-radius: 8px;
+    background: rgba(245,158,11,0.10); border: 1px solid rgba(245,158,11,0.32);
+    color: #fde68a; font-size: 12.5px;
+  }
+  .mode-chip {
+    display: inline-block; padding: 2px 8px; border-radius: 6px; font-weight: 700; font-size: 11.5px;
+  }
+  .m-red { background: rgba(239,68,68,0.2); color: #f87171; border: 1px solid rgba(239,68,68,0.4); }
+  .m-therm { background: rgba(249,115,22,0.2); color: #fb923c; border: 1px solid rgba(249,115,22,0.4); }
+  .m-nvg { background: rgba(34,197,94,0.2); color: #4ade80; border: 1px solid rgba(34,197,94,0.4); }
+  .m-noir { background: rgba(226,232,240,0.14); color: #e2e8f0; border: 1px solid rgba(226,232,240,0.3); }
 </style>
 </head>
 <body>
   <div class="hero">
-    <span class="badge">Official Specialist Guide</span>
-    <h1>Hecos Webcam Feed Pro &amp; Multi-Cam NVR</h1>
-    <p>Autonomous multi-camera live monitoring, Optical Telemetry HUD, VLOG/MP4 NVR recording, instant Playback, and Control Room Privacy Shutter.</p>
+    <span class="badge">Specialist Guide · v1.6.0</span>
+    <h1>Hecos Webcam Feed Pro &amp; Tactical Optical HUD</h1>
+    <p>Multi-camera WebRTC &amp; NVR console with Interactive Tracker Reticles, Smart Masking 2.0 (OpenCV Auto-Contour), GPU Sci-Fi Optical Vision Modes, Target Trails, Laser Tripwire, Tactical SFX, and Autonomous VLOG Recording.</p>
   </div>
 
   <div class="grid">
     <section class="card" style="margin-bottom:0;">
-      <h2>⌨️ Shortcuts &amp; Quick Triggers</h2>
-      <ul><li><span class="kbd-line">/vlog start [title] — Start a VLOG with mic audio enabled automatically</span></li><li><span class="kbd-line">/vlog stop — Stop active VLOG / recording and save MP4</span></li><li><span class="kbd-line">/vlog play [today|yesterday|latest] — Switch to Playback and replay a VLOG</span></li><li><span class="kbd-line">/playback live — Return camera from Playback back to LIVE mode</span></li><li><span class="kbd-line">Click anywhere on the dark Control Room header bar — Toggle Privacy Rolling Shutter</span></li></ul>
+      <h2>🖱️ Stage Mouse Controls &amp; Shortcuts</h2>
+      <ul>
+        <li><kbd>Middle-Click</kbd> or <kbd>Alt+Click</kbd> (or <strong>🪄 Auto-Mask</strong>) — Auto-trace a mirror, TV, monitor, or window with OpenCV contour detection.</li>
+        <li><kbd>Ctrl+Drag</kbd> / <kbd>Ctrl+Click</kbd> — Draw a rectangular mask or exclude a hovered false-positive reticle.</li>
+        <li><strong>Drag Mask / Corners / Vertices</strong> — Reposition or resize any mask in place; click <code>×</code> to delete.</li>
+        <li><kbd>Shift+Drag</kbd> (or <strong>⚡ Tripwire</strong>) — Draw a virtual Laser Tripwire perimeter line.</li>
+        <li><strong>Click dark widget header bar</strong> — Drop the Control Room Privacy Rolling Shutter.</li>
+      </ul>
     </section>
     <section class="card" style="margin-bottom:0;">
       <h2>🎙️ Voice &amp; Chat Examples</h2>
-      <div class="voices"><span class="voice-pill">&ldquo;Start a new vlog called Morning Notes&rdquo;</span><span class="voice-pill">&ldquo;Stop the recording&rdquo;</span><span class="voice-pill">&ldquo;Play the vlog we just recorded&rdquo;</span><span class="voice-pill">&ldquo;Switch the camera back to live&rdquo;</span><span class="voice-pill">&ldquo;Take a photo and zoom to 2x&rdquo;</span></div>
+      <div class="voices">
+        <span class="voice-pill">&ldquo;Switch the camera to tactical red mode&rdquo;</span>
+        <span class="voice-pill">&ldquo;Enable thermal vision and target trails&rdquo;</span>
+        <span class="voice-pill">&ldquo;Start a new vlog called Morning Notes&rdquo;</span>
+        <span class="voice-pill">&ldquo;Stop the recording&rdquo;</span>
+        <span class="voice-pill">&ldquo;Play the vlog from yesterday&rdquo;</span>
+        <span class="voice-pill">&ldquo;Switch the camera back to live&rdquo;</span>
+        <span class="voice-pill">&ldquo;Take a photo and zoom to 2x&rdquo;</span>
+      </div>
     </section>
   </div>
 
-  <section class="card"><h2>🎥 Autonomous VLOG &amp; NVR Recording Workflow</h2>
-                <table>
-                  <thead><tr><th>Goal</th><th>Voice / Chat Request</th><th>Slash Command</th></tr></thead>
-                  <tbody>
-                    <tr><td>Start VLOG (with Mic Audio)</td><td>&ldquo;Start a new vlog called Morning Ideas&rdquo;</td><td><code>/vlog start Morning Ideas</code></td></tr>
-                    <tr><td>Stop &amp; Save MP4</td><td>&ldquo;Stop the recording&rdquo; / &ldquo;Blocca il vlog&rdquo;</td><td><code>/vlog stop</code></td></tr>
-                    <tr><td>Replay Latest / By Date</td><td>&ldquo;Play the vlog from yesterday&rdquo;</td><td><code>/vlog play yesterday</code></td></tr>
-                    <tr><td>Return to LIVE View</td><td>&ldquo;Switch the camera back to live&rdquo;</td><td><code>/playback live</code></td></tr>
-                  </tbody>
-                </table>
-                <div class="note">Recordings capture at your camera's native resolution (1280×720 / 1920×1080). Configure the burned-in OSD watermark corner (Top-Left default, Top-Right, Bottom-Left, Bottom-Right) inside the widget's Recording Settings.</div>
-            </section><section class="card"><h2>🛡️ Control Room Privacy Rolling Shutter &amp; HUD</h2>
-                <ul>
-                  <li><strong>Privacy Rolling Shutter</strong>: Click anywhere on the dark top header bar of the widget (outside the action buttons) to smoothly close the shutter and hide the feed immediately while background monitoring continues.</li>
-                  <li><strong>Optical Telemetry HUD</strong>: Toggle face reticles, YOLO object detection, motion regions, and speed profiles (<code>Quiet</code>, <code>Balanced</code>, <code>Live</code>) via <code>/hud</code> or voice.</li>
-                  <li><strong>Multi-Camera Slots</strong>: Manage multiple camera tiles (<code>CAM-01</code>, <code>CAM-02</code>, ...) with custom room names via <code>/cam list</code>, <code>/cam add</code>, and <code>/cam rename</code>.</li>
-                </ul>
-            </section>
+  <section class="card">
+    <h2>🎯 Optical Telemetry HUD &amp; Smart Masking 2.0</h2>
+    <p style="margin-top:0; color:var(--muted);">Toggle the HUD via the <code>🎯</code> toolbar button or <code>/hud on</code>. All overlays automatically adapt to zoom, pan, mirror, and framing.</p>
+    <table>
+      <thead><tr><th>Feature</th><th>How to Use</th><th>Effect</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Face &amp; Object Trackers</strong></td><td>Settings Drawer or <code>/hud reticles</code>, <code>/hud objects on</code></td><td>Draws tactical corner brackets around recognized faces, unknown targets, and local YOLOv8 objects.</td></tr>
+        <tr><td><strong>Auto-Contour Masking (OpenCV)</strong></td><td><kbd>Middle-Click</kbd>, <kbd>Alt+Click</kbd>, or <code>🪄</code> toolbar button</td><td>Analyzes the live frame with Canny edge + LAB FloodFill to trace the exact polygon of a mirror, TV, window, or poster and exclude it from vision detection.</td></tr>
+        <tr><td><strong>Move, Resize &amp; Delete Masks</strong></td><td>Hover any masked zone on the video stage</td><td>Drag the body to move it, drag rectangle corners or polygon vertices to reshape, or click <code>×</code> to delete. Changes sync live to Vision Core.</td></tr>
+        <tr><td><strong>Privacy Mask Blackout</strong></td><td>Settings Drawer or <code>/hud blur on</code></td><td>Fills masked zones with solid privacy blackout in both the live HUD and recorded browser MP4/VLOG files.</td></tr>
+        <tr><td><strong>Target Trajectory Trails</strong></td><td>Settings Drawer or <code>/hud trails on|off</code></td><td>Renders fading motion trails behind tracked faces and subjects.</td></tr>
+        <tr><td><strong>Cockpit Optical Telemetry</strong></td><td>Settings Drawer or <code>/hud telemetry on|off</code></td><td>Heads-up readout showing optical mode, zoom, target count, motion level, and movement vector.</td></tr>
+        <tr><td><strong>Virtual Laser Tripwire</strong></td><td><kbd>Shift+Drag</kbd> or <code>⚡</code> button (<code>/hud tripwire clear</code>)</td><td>Virtual perimeter beam; target crossing flashes the HUD, plays an alarm SFX, and emits <code>vision.tripwire.crossed</code> to the Hecos Event Bus.</td></tr>
+      </tbody>
+    </table>
+  </section>
 
   <section class="card">
-    <h2>💡 Official Usage Highlights</h2>
-    <ul><li>Say &#x27;Start a vlog called ...&#x27; to record at native camera resolution with mic audio auto-enabled, &#x27;Stop recording&#x27; to save, &#x27;Play the latest vlog&#x27; to watch, and &#x27;Back to live&#x27; to return to live view.</li><li>You can choose the burned-in OSD watermark corner (Top-Left default, Top-Right, Bottom-Left, Bottom-Right) directly inside the widget&#x27;s Recording Settings.</li><li>Click the dark top bar of any Control Room widget (outside the buttons) to drop the Privacy Rolling Shutter while keeping monitoring active underneath.</li></ul>
+    <h2>👁 GPU Sci-Fi Optical Vision Modes &amp; HUD Palettes</h2>
+    <p style="margin-top:0; color:var(--muted);">Click the <strong><code>👁</code></strong> icon to cycle modes, select from Settings, or run <code>/hud optic &lt;mode&gt;</code>. Uses GPU-accelerated SVG/CSS shaders with near-zero CPU overhead.</p>
+    <table>
+      <thead><tr><th>Mode</th><th>Slash Command</th><th>Visual Signature</th></tr></thead>
+      <tbody>
+        <tr><td><span class="mode-chip m-red">Tactical Red</span></td><td><code>/hud optic red</code></td><td>Terminator T-800 crimson spectrum with tactical scanlines &amp; vignette.</td></tr>
+        <tr><td><span class="mode-chip m-therm">Thermal Heatmap</span></td><td><code>/hud optic thermal</code></td><td>Predator false-color thermal ramp (indigo → violet → orange → incandescent yellow).</td></tr>
+        <tr><td><span class="mode-chip m-nvg">Night Vision (NVG)</span></td><td><code>/hud optic nvg</code></td><td>Phosphor-green low-light amplification with optical tube vignette.</td></tr>
+        <tr><td><span class="mode-chip m-noir">Cyber Noir</span></td><td><code>/hud optic noir</code></td><td>High-contrast monochrome cyberpunk surveillance feed.</td></tr>
+        <tr><td><strong>Normal</strong></td><td><code>/hud optic normal</code></td><td>Native full-color camera feed.</td></tr>
+      </tbody>
+    </table>
+    <div class="note"><strong>HUD Reticle Color Theme:</strong> Set independently via <code>/hud color auto|cyan|red|green|amber|white</code>. In <code>Auto</code> mode, reticle colors harmonize automatically with your active optical filter.</div>
+  </section>
+
+  <section class="card">
+    <h2>🔊 Tactical HUD Sound Effects (Optional <code>sounds_pack</code>)</h2>
+    <p style="margin-top:0;">Subtle sci-fi audio feedback plays on target lock-on, photo shutter, recording/VLOG start &amp; stop, optical mode switch, auto-contour mask placement, and Laser Tripwire crossing. Toggle anytime with the <strong><code>🔊</code></strong> button or <code>/hud sfx on|off</code>.</p>
+    <div class="note-amber">
+      <strong>Optional Sound Library:</strong> Install the optional <code>sounds_pack</code> library package from <strong>Module Manager → Package Library</strong> to unlock the full tactical sci-fi SFX suite. Without <code>sounds_pack</code>, Webcam Feed Pro automatically falls back to built-in Hecos Core sounds without errors.
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>🎥 Autonomous VLOG &amp; Multi-Cam NVR Recording</h2>
+    <table>
+      <thead><tr><th>Goal</th><th>Voice / Chat Request</th><th>Slash Command</th></tr></thead>
+      <tbody>
+        <tr><td>Start VLOG (Mic Audio Auto-ON)</td><td>&ldquo;Start a new vlog called Morning Ideas&rdquo;</td><td><code>/vlog start Morning Ideas</code></td></tr>
+        <tr><td>Stop &amp; Save MP4</td><td>&ldquo;Stop the recording&rdquo; / &ldquo;Ferma il vlog&rdquo;</td><td><code>/vlog stop</code></td></tr>
+        <tr><td>Replay Latest / By Date</td><td>&ldquo;Play the vlog from yesterday&rdquo;</td><td><code>/vlog play yesterday</code></td></tr>
+        <tr><td>Return to LIVE View</td><td>&ldquo;Switch the camera back to live&rdquo;</td><td><code>/playback live</code></td></tr>
+        <tr><td>Manage Multi-Cam Slots</td><td>&ldquo;Rename CAM-01 to Studio&rdquo;</td><td><code>/cam rename CAM-01 Studio</code></td></tr>
+      </tbody>
+    </table>
+    <div class="note">Recordings capture at native camera resolution (1280×720 / 1920×1080) and support configurable OSD watermark corners (<code>Top-Left</code> default, <code>Top-Right</code>, <code>Bottom-Left</code>, <code>Bottom-Right</code>) plus Privacy Blackout burn-in for masked zones.</div>
   </section>
 </body>
 </html>

@@ -1,0 +1,42 @@
+/* Hecos Webcam Feed Pro — GPU-Accelerated Sci-Fi Optical Vision Modes */
+
+#webcam-feed-stage.wf-optic-tactical_red #webcam-feed-video,
+#webcam-feed-stage.wf-optic-tactical_red #webcam-feed-mjpeg {
+    filter: url(#wf-tactical-red-filter) contrast(1.22) brightness(1.06);
+}
+#webcam-feed-stage.wf-optic-thermal #webcam-feed-video,
+#webcam-feed-stage.wf-optic-thermal #webcam-feed-mjpeg {
+    filter: url(#wf-thermal-filter) contrast(1.18) saturate(1.25);
+}
+#webcam-feed-stage.wf-optic-nvg #webcam-feed-video,
+#webcam-feed-stage.wf-optic-nvg #webcam-feed-mjpeg {
+    filter: url(#wf-nvg-filter) brightness(1.28) contrast(1.2);
+}
+#webcam-feed-stage.wf-optic-cyber_noir #webcam-feed-video,
+#webcam-feed-stage.wf-optic-cyber_noir #webcam-feed-mjpeg {
+    filter: grayscale(1) contrast(1.42) brightness(1.04);
+}
+
+/* Subtle tactical scanlines & edge vignette for NVG / Tactical Red */
+#webcam-feed-stage.wf-optic-tactical_red::after,
+#webcam-feed-stage.wf-optic-nvg::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 3;
+    background:
+        repeating-linear-gradient(
+            to bottom,
+            rgba(0, 0, 0, 0) 0px,
+            rgba(0, 0, 0, 0) 2px,
+            rgba(0, 0, 0, 0.16) 3px
+        ),
+        radial-gradient(circle at center, transparent 58%, rgba(0, 0, 0, 0.45) 100%);
+}
+#webcam-feed-stage.wf-optic-tactical_red::after {
+    box-shadow: inset 0 0 28px rgba(255, 38, 38, 0.35);
+}
+#webcam-feed-stage.wf-optic-nvg::after {
+    box-shadow: inset 0 0 28px rgba(34, 197, 94, 0.32);
+}

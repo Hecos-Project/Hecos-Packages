@@ -86,10 +86,47 @@
                 Share frame with Hecos Vision Core
             </label>
 
-            <div class="wf-set-head" style="margin-top:8px;"><i class="fas fa-crosshairs"></i> Optical Telemetry HUD</div>
+            <div class="wf-set-head" style="margin-top:8px;"><i class="fas fa-crosshairs"></i> Optical Telemetry HUD &amp; Sci-Fi Filters</div>
             <label class="wf-check">
                 <input type="checkbox" id="webcam-feed-hud-enabled" onchange="window.webcamFeedHud && window.webcamFeedHud.toggleHud(this.checked)">
                 Enable Optical Telemetry HUD
+            </label>
+            <div class="wf-set-row" style="margin-top:4px;">
+                <label for="webcam-feed-optic-mode">Optical Vision Mode (GPU)</label>
+                <select id="webcam-feed-optic-mode" onchange="window.webcamFeedHud && window.webcamFeedHud.setOpticalMode(this.value)">
+                    <option value="normal">Normal (True Color)</option>
+                    <option value="tactical_red">Tactical Red (Terminator T-800)</option>
+                    <option value="thermal">Thermal Heatmap (Predator)</option>
+                    <option value="nvg">Night Vision (NVG Phosphor)</option>
+                    <option value="cyber_noir">Cyber Noir (High-Contrast B&amp;W)</option>
+                </select>
+            </div>
+            <div class="wf-set-row" style="margin-top:4px;">
+                <label for="webcam-feed-hud-palette">HUD Reticle Color Theme</label>
+                <select id="webcam-feed-hud-palette" onchange="window.webcamFeedHud && window.webcamFeedHud.setHudPalette(this.value)">
+                    <option value="auto">Auto (Match Optical Mode)</option>
+                    <option value="cyan">Tactical Cyan</option>
+                    <option value="red">Terminator Red</option>
+                    <option value="green">NVG Green</option>
+                    <option value="amber">Amber Alert</option>
+                    <option value="white">Stealth White</option>
+                </select>
+            </div>
+            <label class="wf-check">
+                <input type="checkbox" id="webcam-feed-hud-trails" checked onchange="window.webcamFeedHud && window.webcamFeedHud.setVisualFlag('trails', this.checked)">
+                Show target trajectory trails
+            </label>
+            <label class="wf-check">
+                <input type="checkbox" id="webcam-feed-hud-telemetry" checked onchange="window.webcamFeedHud && window.webcamFeedHud.setVisualFlag('telemetry', this.checked)">
+                Show cockpit optical telemetry readout
+            </label>
+            <label class="wf-check">
+                <input type="checkbox" id="webcam-feed-mask-blur" onchange="window.webcamFeedHud && window.webcamFeedHud.setVisualFlag('maskBlur', this.checked)">
+                Privacy blackout on newly masked zones
+            </label>
+            <label class="wf-check" title="Uses shared Hecos sounds (install optional sounds_pack for full sci-fi SFX)">
+                <input type="checkbox" id="webcam-feed-hud-sfx" checked onchange="window.webcamFeedSfx && window.webcamFeedSfx.setEnabled(this.checked)">
+                Tactical HUD sound effects (optional sounds_pack)
             </label>
             <label class="wf-check">
                 <input type="checkbox" id="webcam-feed-hud-reticles" onchange="window.webcamFeedHud && window.webcamFeedHud.setSubPref('reticles', this.checked)">
@@ -106,6 +143,10 @@
             <label class="wf-check">
                 <input type="checkbox" id="webcam-feed-hud-objects" onchange="window.webcamFeedHud && window.webcamFeedHud.setSubPref('objects', this.checked)">
                 Track objects (YOLOv8n local)
+            </label>
+            <label class="wf-check" style="padding-left:16px;" title="Disable at desk to hide the large full-body PERSON box while keeping face + object trackers">
+                <input type="checkbox" id="webcam-feed-hud-person-body" checked onchange="window.webcamFeedHud && window.webcamFeedHud.setSubPref('personBody', this.checked)">
+                Track Person Body (YOLO)
             </label>
             <label class="wf-check">
                 <input type="checkbox" id="webcam-feed-hud-motion" onchange="window.webcamFeedHud && window.webcamFeedHud.setSubPref('motion', this.checked)">
@@ -164,8 +205,40 @@
             </div>
         </div>
 
+        <!-- Hidden GPU SVG Optical Filter Definitions (Thermal, Tactical Red, NVG) -->
+        <svg width="0" height="0" style="position:absolute;width:0;height:0;pointer-events:none;" aria-hidden="true">
+            <defs>
+                <filter id="wf-thermal-filter" color-interpolation-filters="sRGB">
+                    <feColorMatrix type="matrix" values="
+                        0.299 0.587 0.114 0 0
+                        0.299 0.587 0.114 0 0
+                        0.299 0.587 0.114 0 0
+                        0     0     0     1 0"/>
+                    <feComponentTransfer>
+                        <feFuncR type="table" tableValues="0.02 0.18 0.58 0.92 1.00 1.00"/>
+                        <feFuncG type="table" tableValues="0.02 0.05 0.08 0.38 0.85 1.00"/>
+                        <feFuncB type="table" tableValues="0.22 0.55 0.45 0.05 0.08 0.92"/>
+                    </feComponentTransfer>
+                </filter>
+                <filter id="wf-tactical-red-filter" color-interpolation-filters="sRGB">
+                    <feColorMatrix type="matrix" values="
+                        0.65 0.72 0.20 0 -0.05
+                        0.12 0.14 0.04 0 -0.04
+                        0.08 0.09 0.04 0 -0.04
+                        0    0    0    1  0"/>
+                </filter>
+                <filter id="wf-nvg-filter" color-interpolation-filters="sRGB">
+                    <feColorMatrix type="matrix" values="
+                        0.10 0.14 0.04 0 -0.02
+                        0.38 0.95 0.25 0  0.04
+                        0.10 0.18 0.06 0 -0.02
+                        0    0    0    1  0"/>
+                </filter>
+            </defs>
+        </svg>
+
         <!-- Video Stage (full-width, full-frame centered in 1-col or multi-col) -->
-        <div id="webcam-feed-stage" title="Scroll to zoom · Drag when zoomed · Double-click to Fit · Ctrl+Click or Ctrl+Drag to Mask/Unmask False-Positive Zone">
+        <div id="webcam-feed-stage" title="Scroll to zoom · Drag zone to move/resize · Middle-Click or Alt+Click to Auto-Trace Mirror/Object Contour · Ctrl+Drag to Mask · Shift+Drag to set Laser Tripwire">
             <video id="webcam-feed-video" autoplay playsinline muted></video>
             <img id="webcam-feed-mjpeg" alt="Camera Stream">
             <video id="webcam-feed-playback-video" controls playsinline></video>
@@ -251,6 +324,22 @@
                 <button type="button" class="wf-btn" id="webcam-feed-hud-btn"
                     onclick="window.webcamFeedHud && window.webcamFeedHud.toggleHud()" title="Toggle Optical Telemetry HUD">
                     <i class="fas fa-crosshairs"></i> HUD
+                </button>
+                <button type="button" class="wf-btn wf-btn-sq" id="webcam-feed-optic-btn"
+                    onclick="window.webcamFeedHud && window.webcamFeedHud.cycleOpticalMode()" title="Cycle Optical Vision Mode (Normal / Tactical Red / Thermal / NVG / Cyber Noir)">
+                    <i class="fas fa-eye"></i>
+                </button>
+                <button type="button" class="wf-btn wf-btn-sq" id="webcam-feed-automask-btn"
+                    onclick="window.webcamFeedHud && window.webcamFeedHud.toggleInteractionTool('auto_mask')" title="Auto-Contour Mask: click a mirror, TV, or object to trace &amp; mask its perimeter (or Middle-Click anytime)">
+                    <i class="fas fa-wand-magic-sparkles"></i>
+                </button>
+                <button type="button" class="wf-btn wf-btn-sq" id="webcam-feed-tripwire-btn"
+                    onclick="window.webcamFeedHud && window.webcamFeedHud.toggleInteractionTool('tripwire')" title="Laser Tripwire: drag a line across the frame to detect perimeter crossings (click again to clear)">
+                    <i class="fas fa-bolt"></i>
+                </button>
+                <button type="button" class="wf-btn wf-btn-sq is-active" id="webcam-feed-sfx-btn"
+                    onclick="window.webcamFeedSfx && window.webcamFeedSfx.toggle()" title="Toggle Tactical HUD Sound Effects (optional sounds_pack)">
+                    <i class="fas fa-volume-up"></i>
                 </button>
             </div>
         </div>
@@ -369,14 +458,21 @@
     </div>
 </div>
 
-<link rel="stylesheet" href="/ext/webcam_feed_pro/webcam_feed.css?v={{ version or '1.5.10' }}&wf=1.5.10">
-<link rel="stylesheet" href="/ext/webcam_feed_pro/hud/hud_styles.css?v={{ version or '1.5.10' }}&wf=1.5.10">
-<script src="/ext/webcam_feed_pro/hud/hud_overlay.js?v={{ version or '1.5.10' }}&wf=1.5.10"></script>
-<script src="/ext/webcam_feed_pro/hud/hud_ticker.js?v={{ version or '1.5.10' }}&wf=1.5.10"></script>
-<script src="/ext/webcam_feed_pro/hud/hud_controller.js?v={{ version or '1.5.10' }}&wf=1.5.10"></script>
-<script src="/ext/webcam_feed_pro/js/wf_camera.js?v={{ version or '1.5.10' }}&wf=1.5.10"></script>
-<script src="/ext/webcam_feed_pro/js/wf_capture.js?v={{ version or '1.5.10' }}&wf=1.5.10"></script>
-<script src="/ext/webcam_feed_pro/js/wf_recorder.js?v={{ version or '1.5.10' }}&wf=1.5.10"></script>
-<script src="/ext/webcam_feed_pro/js/wf_playback.js?v={{ version or '1.5.10' }}&wf=1.5.10"></script>
-<script src="/ext/webcam_feed_pro/js/wf_core.js?v={{ version or '1.5.10' }}&wf=1.5.10"></script>
-<script src="/ext/webcam_feed_pro/js/wf_remote.js?v={{ version or '1.5.10' }}&wf=1.5.10"></script>
+<link rel="stylesheet" href="/ext/webcam_feed_pro/webcam_feed.css?v={{ version or '1.6.1' }}&wf=1.6.1">
+<link rel="stylesheet" href="/ext/webcam_feed_pro/webcam_feed_playback.css?v={{ version or '1.6.1' }}&wf=1.6.1">
+<link rel="stylesheet" href="/ext/webcam_feed_pro/webcam_feed_optics.css?v={{ version or '1.6.1' }}&wf=1.6.1">
+<link rel="stylesheet" href="/ext/webcam_feed_pro/hud/hud_styles.css?v={{ version or '1.6.1' }}&wf=1.6.1">
+<script src="/ext/webcam_feed_pro/js/wf_sfx.js?v={{ version or '1.6.1' }}&wf=1.6.1"></script>
+<script src="/ext/webcam_feed_pro/hud/hud_geometry.js?v={{ version or '1.6.1' }}&wf=1.6.1"></script>
+<script src="/ext/webcam_feed_pro/hud/hud_overlay.js?v={{ version or '1.6.1' }}&wf=1.6.1"></script>
+<script src="/ext/webcam_feed_pro/hud/hud_ticker.js?v={{ version or '1.6.1' }}&wf=1.6.1"></script>
+<script src="/ext/webcam_feed_pro/hud/hud_stream.js?v={{ version or '1.6.1' }}&wf=1.6.1"></script>
+<script src="/ext/webcam_feed_pro/hud/hud_layout.js?v={{ version or '1.6.1' }}&wf=1.6.1"></script>
+<script src="/ext/webcam_feed_pro/hud/hud_masks.js?v={{ version or '1.6.1' }}&wf=1.6.1"></script>
+<script src="/ext/webcam_feed_pro/hud/hud_controller.js?v={{ version or '1.6.1' }}&wf=1.6.1"></script>
+<script src="/ext/webcam_feed_pro/js/wf_camera.js?v={{ version or '1.6.1' }}&wf=1.6.1"></script>
+<script src="/ext/webcam_feed_pro/js/wf_capture.js?v={{ version or '1.6.1' }}&wf=1.6.1"></script>
+<script src="/ext/webcam_feed_pro/js/wf_recorder.js?v={{ version or '1.6.1' }}&wf=1.6.1"></script>
+<script src="/ext/webcam_feed_pro/js/wf_playback.js?v={{ version or '1.6.1' }}&wf=1.6.1"></script>
+<script src="/ext/webcam_feed_pro/js/wf_core.js?v={{ version or '1.6.1' }}&wf=1.6.1"></script>
+<script src="/ext/webcam_feed_pro/js/wf_remote.js?v={{ version or '1.6.1' }}&wf=1.6.1"></script>

@@ -1,13 +1,13 @@
 {
   "tag": "WEBCAM_PRO",
   "name": "Webcam Feed Pro",
-  "version": "1.5.10",
-  "description": "Pro multi-camera WebRTC & NVR widget + autonomous AI/voice tool suite (`WEBCAM_PRO__*`) and HDCS direct commands (`/cam`, `/camzoom`, `/camphoto`, `/scatta`, `/rec`, `/vlog`, `/playback`, `/clips`, `/hud`).",
+  "version": "1.6.2",
+  "description": "Pro multi-camera WebRTC & NVR widget with Smart Masking 2.0 (OpenCV auto-contour, drag/resize, privacy blackout), Sci-Fi Optical Vision Modes (Tactical Red, Thermal, NVG, Cyber Noir), Target Trails, Laser Tripwire, Tactical SFX, VLOG/MP4 recording, AI tools (`WEBCAM_PRO__*`) and HDCS slash commands.",
   "lazy_load": true,
   "is_class_based": true,
   "icon": "📹",
   "category": "PLUGINS",
-  "routing_instructions": "WEBCAM_PRO CONTROL RULE: When the user asks to control the Webcam Feed widget, turn cameras on/off, switch camera sources, rename cameras (e.g. CAM-01 / Camera Ufficio), zoom, mirror, collapse video/logs, start/stop MP4 video recording or record a VLOG / video diary / video note (use `WEBCAM_PRO__recording_control(action='start', vlog=True, audio=True, title=...)` so mic audio is enabled automatically), switch to Playback mode, find or replay VLOGs/clips by date (e.g. 'today', 'yesterday', 'YYYY-MM-DD') or topic (`WEBCAM_PRO__playback_control` / `WEBCAM_PRO__recordings_library`), or toggle Optical HUD reticles/YOLO objects/motion/privacy shutter, ALWAYS use `WEBCAM_PRO__*` tools. Use `WEBCAM__desktop_screenshot` only when asked to look at the computer screen.",
+  "routing_instructions": "WEBCAM_PRO CONTROL RULE: When the user asks to control the Webcam Feed widget, turn cameras on/off, switch camera sources, rename cameras (e.g. CAM-01 / Camera Ufficio), zoom, mirror, collapse video/logs, start/stop MP4 video recording or record a VLOG / video diary / video note (use `WEBCAM_PRO__recording_control(action='start', vlog=True, audio=True, title=...)` so mic audio is enabled automatically), switch to Playback mode, find or replay VLOGs/clips by date (e.g. 'today', 'yesterday', 'YYYY-MM-DD') or topic (`WEBCAM_PRO__playback_control` / `WEBCAM_PRO__recordings_library`), return to LIVE mode (`WEBCAM_PRO__playback_control(action='live')`), or toggle Optical HUD reticles/YOLO objects/motion/privacy shutter/sci-fi optical modes (`tactical_red`, `thermal`, `nvg`, `cyber_noir`, `normal`)/HUD colors/trails/telemetry/SFX, ALWAYS use `WEBCAM_PRO__*` tools. Use `WEBCAM__desktop_screenshot` only when asked to look at the computer screen.",
   "commands": {
     "camera_power": "Turn Webcam Feed Pro camera on/off, check status, or switch video device.",
     "view_control": "Adjust zoom, fit, horizontal mirror, framing, video/log height or collapse, and monitor layout.",
@@ -303,7 +303,7 @@
       "type": "function",
       "function": {
         "name": "WEBCAM_PRO__hud_and_vision",
-        "description": "Control Optical Telemetry HUD overlays (face reticles, YOLOv8 objects, motion meter, logs), clear logs, change Live Vision speed profile, or open/close Optical Privacy Shutter.",
+        "description": "Control Optical Telemetry HUD overlays (face reticles, YOLOv8 objects, motion meter, logs, target trajectory trails, cockpit telemetry), GPU sci-fi Optical Vision Modes (normal/tactical_red/thermal/nvg/cyber_noir), HUD color palette, privacy mask blackout, tactical SFX, Laser Tripwire clear, speed profile, or Optical Privacy Shutter.",
         "parameters": {
           "type": "object",
           "properties": {
@@ -338,6 +338,49 @@
             "clear_log": {
               "type": "boolean",
               "description": "Clear optical event telemetry log."
+            },
+            "optical_mode": {
+              "type": "string",
+              "enum": [
+                "normal",
+                "tactical_red",
+                "thermal",
+                "nvg",
+                "cyber_noir"
+              ],
+              "description": "GPU-accelerated Optical Vision Mode."
+            },
+            "hud_palette": {
+              "type": "string",
+              "enum": [
+                "auto",
+                "cyan",
+                "red",
+                "green",
+                "amber",
+                "white"
+              ],
+              "description": "HUD reticle and overlay color theme."
+            },
+            "trails": {
+              "type": "boolean",
+              "description": "Show fading Target Trajectory Trails."
+            },
+            "telemetry": {
+              "type": "boolean",
+              "description": "Show Cockpit Optical Telemetry readout."
+            },
+            "mask_blur": {
+              "type": "boolean",
+              "description": "Enable Privacy Blackout fill on masked zones."
+            },
+            "sfx": {
+              "type": "boolean",
+              "description": "Enable/disable Tactical HUD sound effects."
+            },
+            "clear_tripwire": {
+              "type": "boolean",
+              "description": "Clear the active virtual Laser Tripwire."
             },
             "profile": {
               "type": "string",
@@ -500,9 +543,9 @@
         "/camhud",
         "/hud"
       ],
-      "description": "Control Optical HUD overlays, YOLO objects, speed & shutter",
-      "usage": "/hud [on|off|reticles|objects|clear|quiet|balanced|live|shutter open|close]",
-      "example": "/hud objects on",
+      "description": "Control Optical HUD overlays, sci-fi vision modes, HUD colors, trails, SFX, YOLO objects & shutter",
+      "usage": "/hud [on|off|optic <normal|red|thermal|nvg|noir>|color <auto|cyan|red|green|amber|white>|trails|telemetry|sfx|blur|reticles|objects|tripwire clear|clear|quiet|balanced|live|shutter open|close]",
+      "example": "/hud optic thermal",
       "icon": "🎯",
       "method": "_slash_camhud",
       "requires_args": false,
@@ -522,6 +565,23 @@
       "example": "/vlog start Morning ideas",
       "icon": "🎥",
       "method": "_slash_vlog",
+      "requires_args": false,
+      "args_schema": {
+        "args": "str?"
+      }
+    },
+    {
+      "id": "camwatch",
+      "manifest_version": "1",
+      "aliases": [
+        "/watch",
+        "/episode"
+      ],
+      "description": "Start/stop Episode Watch Mode (follows full scene using 2x2 temporal grids & summarizes on stop)",
+      "usage": "/watch [start [topic]|stop|status]",
+      "example": "/watch start Repairing radio",
+      "icon": "👁️",
+      "method": "_slash_watch",
       "requires_args": false,
       "args_schema": {
         "args": "str?"

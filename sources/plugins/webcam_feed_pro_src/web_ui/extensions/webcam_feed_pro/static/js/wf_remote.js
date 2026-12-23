@@ -55,6 +55,13 @@
             clips_view_mode: wf._clipsViewMode || 'list',
             hud_enabled: Boolean(hudOpts.hudEnabled),
             hud_layout: hud && typeof hud.getLayoutMode === 'function' ? hud.getLayoutMode() : 'auto',
+            optical_mode: hudOpts.opticalMode || 'normal',
+            hud_palette: hudOpts.hudPalette || 'auto',
+            show_trails: Boolean(hudOpts.showTrails),
+            show_telemetry: Boolean(hudOpts.showTelemetry),
+            mask_privacy_blur: Boolean(hudOpts.maskPrivacyBlur),
+            sfx_enabled: Boolean(window.webcamFeedSfx && window.webcamFeedSfx.isEnabled()),
+            tripwire_active: Boolean(hudOpts.tripwireLine),
             available_devices: devices,
             available_audio_devices: audioDevices,
         };
@@ -399,6 +406,28 @@
             if (typeof p.motion === 'boolean') await hud.setSubPref('motion', p.motion);
             if (typeof p.log === 'boolean') await hud.setSubPref('log', p.log);
             if (p.clear_log === true) hud.clearLog();
+            if (typeof p.optical_mode === 'string' && p.optical_mode && typeof hud.setOpticalMode === 'function') {
+                hud.setOpticalMode(p.optical_mode, true);
+            }
+            if (typeof p.hud_palette === 'string' && p.hud_palette && typeof hud.setHudPalette === 'function') {
+                hud.setHudPalette(p.hud_palette);
+            }
+            if (typeof p.trails === 'boolean' && typeof hud.setVisualFlag === 'function') {
+                hud.setVisualFlag('trails', p.trails);
+            }
+            if (typeof p.telemetry === 'boolean' && typeof hud.setVisualFlag === 'function') {
+                hud.setVisualFlag('telemetry', p.telemetry);
+            }
+            if (typeof p.mask_blur === 'boolean' && typeof hud.setVisualFlag === 'function') {
+                hud.setVisualFlag('maskBlur', p.mask_blur);
+            }
+            if (typeof p.sfx === 'boolean' && window.webcamFeedSfx) {
+                window.webcamFeedSfx.setEnabled(p.sfx);
+                hud.renderFrame();
+            }
+            if (p.clear_tripwire === true && typeof hud.setTripwireLine === 'function') {
+                hud.setTripwireLine(null);
+            }
             return { ok: true, message: 'HUD settings updated', data: _collectState() };
         }
 
