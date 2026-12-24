@@ -1,7 +1,7 @@
 {
   "tag": "WEBCAM_PRO",
   "name": "Webcam Feed Pro",
-  "version": "1.6.2",
+  "version": "1.6.3",
   "description": "Pro multi-camera WebRTC & NVR widget with Smart Masking 2.0 (OpenCV auto-contour, drag/resize, privacy blackout), Sci-Fi Optical Vision Modes (Tactical Red, Thermal, NVG, Cyber Noir), Target Trails, Laser Tripwire, Tactical SFX, VLOG/MP4 recording, AI tools (`WEBCAM_PRO__*`) and HDCS slash commands.",
   "lazy_load": true,
   "is_class_based": true,

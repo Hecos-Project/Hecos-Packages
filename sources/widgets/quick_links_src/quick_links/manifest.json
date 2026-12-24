@@ -1,0 +1,115 @@
+{
+  "tag": "QUICK_LINKS",
+  "name": "Quick Links",
+  "version": "1.1.0",
+  "description": "Manage Quick Links sidebar bookmarks with a 3-mode visual picker (Icons, Emoji, Text), clipboard paste, URL normalization, AI tools (`QUICK_LINKS__*`), and `/links` slash commands.",
+  "lazy_load": true,
+  "is_class_based": true,
+  "icon": "⚡",
+  "category": "PLUGINS",
+  "routing_instructions": "QUICK_LINKS CONTROL RULE: When the user asks to list, save/pin, add, delete/remove, or open a Quick Link / bookmark (e.g. 'salva google.it nei quick links', 'aggiungi un link rapido', 'apri il link docs', 'mostra i miei link salvati', 'togli il link google'), ALWAYS call `QUICK_LINKS__list_links`, `QUICK_LINKS__add_link`, `QUICK_LINKS__remove_link`, or `QUICK_LINKS__open_link`. Never claim a link was added, deleted, or opened without actually invoking the corresponding `QUICK_LINKS__*` tool.",
+  "commands": {
+    "list_links": "List saved Quick Links bookmarks, optionally filtered by keyword.",
+    "add_link": "Save a new Quick Link bookmark (auto-normalizes bare domains like www.google.it and derives label if omitted).",
+    "remove_link": "Delete a saved Quick Link by label, URL, or ID.",
+    "open_link": "Open a saved Quick Link (or direct URL) in the browser."
+  },
+  "tool_schema": [
+    {
+      "type": "function",
+      "function": {
+        "name": "QUICK_LINKS__list_links",
+        "description": "List saved Quick Links bookmarks from the sidebar widget, optionally filtered by a keyword.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "description": "Optional keyword matching label, URL, or ID."
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "QUICK_LINKS__add_link",
+        "description": "Add a new Quick Link bookmark to the sidebar widget. Bare domains like 'www.google.it' are auto-normalized to 'https://www.google.it'.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "url": {
+              "type": "string",
+              "description": "URL, domain (e.g. 'www.google.it'), local host (e.g. 'localhost:8080'), or internal path (e.g. '/hecos/docs')."
+            },
+            "label": {
+              "type": "string",
+              "description": "Optional short label (auto-derived from domain/path if omitted)."
+            },
+            "icon": {
+              "type": "string",
+              "description": "Optional icon: Font Awesome ('fa:fas fa-globe'), emoji ('🌐'), or 1-4 char text badge ('YT')."
+            },
+            "target": {
+              "type": "string",
+              "enum": ["_blank", "_self"],
+              "description": "Open in a new tab ('_blank', default) or same tab ('_self')."
+            }
+          },
+          "required": ["url"]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "QUICK_LINKS__remove_link",
+        "description": "Delete a saved Quick Link bookmark by label, URL fragment, or ID.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "target": {
+              "type": "string",
+              "description": "Label, URL substring, or ID (full or 8-char prefix) of the link to remove."
+            }
+          },
+          "required": ["target"]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "QUICK_LINKS__open_link",
+        "description": "Open a saved Quick Link bookmark (by label, URL, or ID) or any direct URL/domain in the browser.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "target": {
+              "type": "string",
+              "description": "Saved link label/ID or direct URL/domain (e.g. 'docs', 'www.google.it')."
+            }
+          },
+          "required": ["target"]
+        }
+      }
+    }
+  ],
+  "slash_commands": [
+    {
+      "id": "links",
+      "manifest_version": "1",
+      "aliases": ["/links", "/ql", "/quicklinks"],
+      "description": "Manage Quick Links widget (list, add, open, del)",
+      "usage": "/links [list [q]|add <url> [label] [icon]|open <target>|del <target>|help]",
+      "example": "/links add www.google.it Google",
+      "icon": "🔗",
+      "method": "_slash_links",
+      "requires_args": false,
+      "args_schema": {
+        "args": "str?"
+      }
+    }
+  ]
+}

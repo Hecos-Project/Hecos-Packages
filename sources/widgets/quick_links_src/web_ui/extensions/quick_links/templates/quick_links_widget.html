@@ -21,22 +21,42 @@
     <!-- Inline Add Form (hidden by default) -->
     <div class="ql-form" id="ql-form" style="display:none;">
       <div class="ql-form-row">
-        <input class="ql-input" id="ql-input-icon"  type="text" placeholder="Icon..." maxlength="4" title="Icon (emoji or text)">
+        <div class="ql-picker-wrap">
+          <input id="ql-input-icon" type="hidden" value="fa:fas fa-link">
+          <button type="button" class="ql-picker-btn" id="ql-icon-picker-btn"
+                  aria-haspopup="true" aria-expanded="false" aria-controls="ql-icon-popover"
+                  onclick="window.qlIconPicker && window.qlIconPicker.toggle(event)"
+                  title="Choose Icon, Emoji, or short Text badge">
+            <span class="ql-picker-preview"><i class="fas fa-link" aria-hidden="true"></i></span>
+            <i class="fas fa-chevron-down ql-picker-caret" aria-hidden="true"></i>
+          </button>
+        </div>
         <input class="ql-input ql-input-label" id="ql-input-label" type="text" placeholder="Label…" maxlength="40">
       </div>
-      <input class="ql-input" id="ql-input-url" type="text" placeholder="URL or /internal/path">
+      <div class="ql-icon-popover" id="ql-icon-popover" role="dialog" aria-label="Icon, Emoji, or Text Picker"></div>
+      <div class="ql-url-row">
+        <input class="ql-input" id="ql-input-url" type="text" placeholder="URL (e.g. www.google.it) or /path" autocomplete="off">
+        <button type="button" class="ql-paste-btn" id="ql-paste-btn"
+                onclick="qlPasteUrl()" title="Paste URL from clipboard (auto-fills label if empty)">
+          <i class="fas fa-paste" aria-hidden="true"></i>
+        </button>
+      </div>
+      <div class="ql-url-preview" id="ql-url-preview" style="display:none;"></div>
+      <div class="ql-form-error" id="ql-form-error" style="display:none;"></div>
       <div class="ql-form-row">
         <label class="ql-target-label">
           <input type="checkbox" id="ql-input-same-tab"> Same tab
         </label>
         <div class="ql-form-actions">
-          <button class="ql-btn-cancel" onclick="qlCloseForm()">Cancel</button>
-          <button class="ql-btn-save"   onclick="qlSaveNew()">Save</button>
+          <button type="button" class="ql-btn-cancel" onclick="qlCloseForm()">Cancel</button>
+          <button type="button" class="ql-btn-save"   onclick="qlSaveNew()">Save</button>
         </div>
       </div>
     </div>
   </div>
 </div>
 
-<link rel="stylesheet" href="/ext/quick_links/static/css/quick_links.css?v={{ version }}">
-<script src="/ext/quick_links/static/js/quick_links.js?v={{ version }}&bust={{ range(1, 1000000) | random }}"></script>
+<link rel="stylesheet" href="/ext/quick_links/static/css/quick_links.css?v={{ version }}&ql=1.1.0">
+<link rel="stylesheet" href="/ext/quick_links/static/css/ql_icon_picker.css?v={{ version }}&ql=1.1.0">
+<script src="/ext/quick_links/static/js/ql_icon_picker.js?v={{ version }}&ql=1.1.0"></script>
+<script src="/ext/quick_links/static/js/quick_links.js?v={{ version }}&ql=1.1.0"></script>

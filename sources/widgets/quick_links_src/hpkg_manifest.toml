@@ -1,50 +1,191 @@
 id = "quick_links"
 manifest_version = "1"
 name = "Quick Links"
-version = "1.0.1"
+version = "1.1.0"
 readme = "README.md"
 hecos_min_version = "0.35.0"
-type = "widget"
+type = "plugin"
+category = "PLUGINS"
+tag = "QUICK_LINKS"
+target_dir = "hpm"
+plugin_dir = "quick_links"
 lazy_load = true
+is_class_based = true
 pip_isolation = "shared"
 author = "Antonio Meloni"
 license = "GPL-3.0"
-description = "A user-managed sidebar widget to store and quickly access your favorite links."
+description = "A user-managed sidebar widget to store and quickly access your favorite links, with a visual 3-mode picker (Font Awesome icons, Emoji, or short Text badge), clipboard paste, URL normalization, AI tools (`QUICK_LINKS__*`), and `/links` slash commands."
+changelog = "v1.1.0: Converted to hybrid Widget + HPM AI Plugin (`QUICK_LINKS`) sharing a single store module (`store.py`). Added autonomous LLM tools (`list_links`, `add_link`, `remove_link`, `open_link`) and direct HDCS slash commands (`/links`, `/ql`, `/quicklinks`)."
 widgets = [
     { id = "quick_links", extension_path = "web_ui/extensions/quick_links" },
 ]
-signature = "bqEo7A+M6/7tfTnfQBKdgRn1aNnqEktPzQaldourGtcRcbELrl0Mca+jgbR+cx+JgyaBJf3yOjNplXJWh11HBA=="
+signature = "M14+t7rW7LYJa0DFNZnmLIQwmBPdlyrsMamk8Blk8hVoc4QfmhfFpm+lFSp9el0Ngg8PaaVOEWQ3WpV4yFF2BQ=="
+
+[routing]
+instructions = "QUICK_LINKS CONTROL RULE: When the user asks to list, save/pin, add, delete/remove, or open a Quick Link / bookmark (e.g. 'salva google.it nei quick links', 'aggiungi un link rapido', 'apri il link docs', 'mostra i miei link salvati', 'togli il link google'), ALWAYS call `QUICK_LINKS__list_links`, `QUICK_LINKS__add_link`, `QUICK_LINKS__remove_link`, or `QUICK_LINKS__open_link`. Never claim a link was added, deleted, or opened without actually invoking the corresponding `QUICK_LINKS__*` tool."
+
+[commands]
+list_links = "List saved Quick Links bookmarks, optionally filtered by keyword."
+add_link = "Save a new Quick Link bookmark (auto-normalizes bare domains like www.google.it and derives label if omitted)."
+remove_link = "Delete a saved Quick Link by label, URL, or ID."
+open_link = "Open a saved Quick Link (or direct URL) in the browser."
+
+[[tool_schema]]
+type = "function"
+
+[tool_schema.function]
+name = "QUICK_LINKS__list_links"
+description = "List saved Quick Links bookmarks from the sidebar widget, optionally filtered by a keyword."
+
+[tool_schema.function.parameters]
+type = "object"
+
+[tool_schema.function.parameters.properties.query]
+type = "string"
+description = "Optional keyword matching label, URL, or ID."
+
+[[tool_schema]]
+type = "function"
+
+[tool_schema.function]
+name = "QUICK_LINKS__add_link"
+description = "Add a new Quick Link bookmark to the sidebar widget. Bare domains like 'www.google.it' are auto-normalized to 'https://www.google.it'."
+
+[tool_schema.function.parameters]
+type = "object"
+required = [
+    "url",
+]
+
+[tool_schema.function.parameters.properties.url]
+type = "string"
+description = "URL, domain (e.g. 'www.google.it'), local host (e.g. 'localhost:8080'), or internal path (e.g. '/hecos/docs')."
+
+[tool_schema.function.parameters.properties.label]
+type = "string"
+description = "Optional short label (auto-derived from domain/path if omitted)."
+
+[tool_schema.function.parameters.properties.icon]
+type = "string"
+description = "Optional icon: Font Awesome ('fa:fas fa-globe'), emoji ('🌐'), or 1-4 char text badge ('YT')."
+
+[tool_schema.function.parameters.properties.target]
+type = "string"
+enum = [
+    "_blank",
+    "_self",
+]
+description = "Open in a new tab ('_blank', default) or same tab ('_self')."
+
+[[tool_schema]]
+type = "function"
+
+[tool_schema.function]
+name = "QUICK_LINKS__remove_link"
+description = "Delete a saved Quick Link bookmark by label, URL fragment, or ID."
+
+[tool_schema.function.parameters]
+type = "object"
+required = [
+    "target",
+]
+
+[tool_schema.function.parameters.properties.target]
+type = "string"
+description = "Label, URL substring, or ID (full or 8-char prefix) of the link to remove."
+
+[[tool_schema]]
+type = "function"
+
+[tool_schema.function]
+name = "QUICK_LINKS__open_link"
+description = "Open a saved Quick Link bookmark (by label, URL, or ID) or any direct URL/domain in the browser."
+
+[tool_schema.function.parameters]
+type = "object"
+required = [
+    "target",
+]
+
+[tool_schema.function.parameters.properties.target]
+type = "string"
+description = "Saved link label/ID or direct URL/domain (e.g. 'docs', 'www.google.it')."
+
+[[slash_commands]]
+id = "links"
+manifest_version = "1"
+aliases = [
+    "/links",
+    "/ql",
+    "/quicklinks",
+]
+description = "Manage Quick Links widget (list, add, open, del)"
+usage = "/links [list [q]|add <url> [label] [icon]|open <target>|del <target>|help]"
+example = "/links add www.google.it Google"
+icon = "🔗"
+method = "_slash_links"
+requires_args = false
+
+[slash_commands.args_schema]
+args = "str?"
 
 [capabilities]
-llm_tools = []
-slash_commands = []
+llm_tools = [
+    "list_links",
+    "add_link",
+    "remove_link",
+    "open_link",
+]
+slash_commands = [
+    "/links",
+    "/ql",
+    "/quicklinks",
+]
 has_widget = true
 has_config_panel = false
 has_api_routes = false
 has_system_calls = false
 syscall_notes = ""
-notes = "Pure frontend widget. User manages bookmarks/links directly in the sidebar. Data persisted via the widget's own API routes. No LLM interaction."
+notes = "Hybrid AI Plugin + Sidebar Widget. Shares workspace/quick_links.json between WebUI, QUICK_LINKS__* LLM tools, and /links slash commands."
+
+[guide]
+guide_html = ""
+shortcuts = [
+    "/links — List saved Quick Links",
+    "/links add <url> [label] [icon] — Save a link (auto-adds https://)",
+    "/links open <label|id|url> — Open a saved link or direct URL in the browser",
+    "/links del <label|id> — Remove a saved link",
+]
+voice_examples = [
+    "Save www.google.it in my quick links",
+    "Show my saved quick links",
+    "Open the docs quick link",
+    "Remove google from my quick links",
+]
+tips = [
+    "Pin your most-used websites, local dashboards, or intranet URLs in the Quick Links widget for 1-click access from the sidebar or Control Room.",
+    "Use the 3-mode picker (Icons, Emoji, or short Text badge) or the 1-click clipboard paste button next to the URL field.",
+]
 
 [file_hashes]
 "README.md" = "4b3a2725d3446891b84b1679f865b016cbc281f66609cf0a372668f226146dcb"
 "locales/en.json" = "6d5c73e24c8034b26706f54aadf1c172a9483c67dfbe92a4ec75d4b09dabb736"
 "locales/es.json" = "1563dadd6dc653b98887e90851685c0d2b5a9287fa6b7dada10013b98c6612d9"
 "locales/it.json" = "daf8f5931ca7a6e8f73f0c94d899dedb077f6c20d8a54925478ee55400f354f4"
-"web_ui/extensions/quick_links/main.py" = "63b22160d6b1e4b4797fa1100f80585cecefc50ed8951ad667ed4fc9fc902c4b"
-"web_ui/extensions/quick_links/manifest.json" = "55f00a1ce83ed6a3455f5bfaf52e501322acf6b0323d5e9b42c7197ae900b5e4"
+"quick_links/main.py" = "15e224d735ddfd4c98f0024aff1d20a530c11bc32b49a0b4ade7bff9eb187727"
+"quick_links/manifest.json" = "cfdf637ae0d84e47a15cba7f162be77a03ffae74d4e32919332fec6902a08ea4"
+"quick_links/slash_handlers.py" = "b494fc27664f5a3734595b27acfa8ab815a45482d1654d0057ea86a5e744f427"
+"quick_links/store.py" = "ee99b6b06a9504855a689ab1b6bb3b7890f009e4246629d3bea2c99c94d6113f"
+"quick_links/__init__.py" = "fe63fbd0e0e8db945fef95411d5bbc63654e91136b83d56025b6d0ff5c53b278"
+"web_ui/extensions/quick_links/main.py" = "490cde513a5028cfa0871947f30c9961f98a886bdfee0957cf1001bd094d9a22"
+"web_ui/extensions/quick_links/manifest.json" = "592c0cbc96a559f0bbc1da9b9efdb663fd35a17080557200a4bff33a803dee0f"
 "web_ui/extensions/quick_links/README.md" = "2371497902ae3728d326e7c54d6b31e7eede76e3338696dee0b84074ae149268"
 "web_ui/extensions/quick_links/__init__.py" = "ad1c5dac327041e241b601c3dd0a379d2278636eabbb81d20acd54094bbacdf4"
 "web_ui/extensions/quick_links/locales/en.json" = "6d5c73e24c8034b26706f54aadf1c172a9483c67dfbe92a4ec75d4b09dabb736"
 "web_ui/extensions/quick_links/locales/es.json" = "1563dadd6dc653b98887e90851685c0d2b5a9287fa6b7dada10013b98c6612d9"
 "web_ui/extensions/quick_links/locales/it.json" = "daf8f5931ca7a6e8f73f0c94d899dedb077f6c20d8a54925478ee55400f354f4"
-"web_ui/extensions/quick_links/static/css/quick_links.css" = "d8b4400228e62e1f9ba7d09f5df7032fd6d951b19c2555d0bfa18e2aa05a58b8"
-"web_ui/extensions/quick_links/static/js/quick_links.js" = "38956c616975904fa0ac358fa4a2ea25aa0a13dee74971b5f404147d92ecf1d1"
-"web_ui/extensions/quick_links/templates/quick_links_widget.html" = "0274721e9ab18769aa402a45bf396fcef344781b1cb40154147648263ad2cdae"
-
-[guide]
-guide_html = ""
-shortcuts = []
-voice_examples = []
-tips = [
-    "Pin your most-used websites, local dashboards, or intranet URLs in the Quick Links widget for 1-click access from the sidebar or Control Room.",
-]
+"web_ui/extensions/quick_links/static/css/ql_icon_picker.css" = "433e710a79c723131b7b3ad495c28d16056089552f8ac48a46c652edacc2c502"
+"web_ui/extensions/quick_links/static/css/quick_links.css" = "db4517b779c53c3b688cd704b9e610380ff5b69576ec264cc421925afe244b6e"
+"web_ui/extensions/quick_links/static/js/ql_icon_picker.js" = "8d05f9cb0c456afd1366ef6d7ee5b4e88f561ae4819fa853464a8299bc28f3b8"
+"web_ui/extensions/quick_links/static/js/quick_links.js" = "f6567f41be89271c2adce736b91d8e63b864d2f6d9874ded8a8ef5b5a2801a5b"
+"web_ui/extensions/quick_links/templates/quick_links_widget.html" = "961e6cff12e3f7bd552411840e94109ef2dbec402393094620ac4984ef95f479"

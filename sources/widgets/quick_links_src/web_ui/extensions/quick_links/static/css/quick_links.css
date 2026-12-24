@@ -96,6 +96,17 @@ html.hecos-control-room #quick-links-panel #ql-body { display: block !important;
   flex: 1;
   min-width: 0;
 }
+.ql-link-open-ico {
+  font-size: 9.5px;
+  color: var(--muted, #888);
+  opacity: 0;
+  flex-shrink: 0;
+  transition: opacity 0.15s, color 0.15s;
+}
+.ql-item:hover .ql-link-open-ico {
+  opacity: 0.75;
+  color: var(--accent, #818cf8);
+}
 
 .ql-delete-btn {
   flex-shrink: 0;
@@ -178,6 +189,56 @@ html.hecos-control-room #quick-links-panel #ql-body { display: block !important;
 .ql-input:focus  { border-color: var(--accent); }
 #ql-input-icon   { width: 44px; flex-shrink: 0; text-align: center; }
 .ql-input-label  { flex: 1; }
+
+.ql-url-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.ql-url-row .ql-input {
+  flex: 1;
+  min-width: 0;
+}
+.ql-paste-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 29px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--muted, #888);
+  font-size: 12px;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+.ql-paste-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--glass-b);
+}
+.ql-url-preview {
+  font-size: 10.5px;
+  color: var(--accent, #6c8cff);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 2px;
+}
+.ql-url-preview a {
+  color: var(--accent, #6c8cff);
+  text-decoration: underline;
+}
+.ql-form-error {
+  font-size: 10.5px;
+  color: var(--red, #f87171);
+  background: rgba(var(--red-rgb, 248, 113, 113), 0.1);
+  border: 1px solid rgba(var(--red-rgb, 248, 113, 113), 0.3);
+  border-radius: 5px;
+  padding: 4px 7px;
+}
 
 .ql-target-label {
   font-size: 11px;

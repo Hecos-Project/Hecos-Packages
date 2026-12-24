@@ -109,15 +109,10 @@
             setChk('webcam-feed-hud-trails', opts.showTrails);
             setChk('webcam-feed-hud-telemetry', opts.showTelemetry);
             setChk('webcam-feed-mask-blur', opts.maskPrivacyBlur);
-            if (window.webcamFeedSfx) {
+            if (window.webcamFeedSfx && typeof window.webcamFeedSfx.syncUI === 'function') {
+                window.webcamFeedSfx.syncUI();
+            } else if (window.webcamFeedSfx) {
                 setChk('webcam-feed-hud-sfx', window.webcamFeedSfx.isEnabled());
-                const sfxBtn = document.getElementById('webcam-feed-sfx-btn');
-                if (sfxBtn) {
-                    const sfxOn = window.webcamFeedSfx.isEnabled();
-                    sfxBtn.classList.toggle('is-active', sfxOn);
-                    const ico = sfxBtn.querySelector('i');
-                    if (ico) ico.className = sfxOn ? 'fas fa-volume-up' : 'fas fa-volume-mute';
-                }
             }
             const optSel = document.getElementById('webcam-feed-optic-mode');
             if (optSel) optSel.value = opts.opticalMode;

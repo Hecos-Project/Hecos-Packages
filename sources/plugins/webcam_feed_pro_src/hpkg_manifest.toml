@@ -1,7 +1,7 @@
 id = "webcam_feed_pro"
 manifest_version = "1"
 name = "Webcam Feed Pro"
-version = "1.6.2"
+version = "1.6.3"
 hecos_min_version = "0.35.0"
 type = "plugin"
 category = "PLUGINS"
@@ -14,7 +14,7 @@ pip_isolation = "shared"
 author = "Antonio Meloni"
 description = "Pro multi-camera WebRTC & NVR widget with Smart Masking 2.0 (OpenCV auto-contour, drag/resize, privacy blackout), Sci-Fi Optical Vision Modes (Tactical Red, Thermal, NVG, Cyber Noir), Target Trails, Laser Tripwire, Tactical SFX, VLOG/MP4 recording, AI tools (`WEBCAM_PRO__*`) and HDCS slash commands."
 readme = "README.md"
-changelog = "v1.6.2: Added `/watch` (`/episode`) slash command integrating with Live Vision Episode / Watch Mode (2× SNAP / 2× F2, 2×2 temporal grids, configurable summary delivery & opt-in NVR auto-record)."
+changelog = "v1.6.3: Added quick audio mute/unmute toggle button in the widget header right next to the settings cog (Font Awesome 6 `fa-volume-high`/`fa-volume-xmark`), synchronized across header button, bottom toolbar, settings checkbox, and persisted state."
 license = "GPL-3.0"
 optional_dependencies = [
     "sounds_pack",
@@ -32,7 +32,7 @@ keywords = [
 widgets = [
     { id = "webcam_feed_pro", extension_path = "web_ui/extensions/webcam_feed_pro" },
 ]
-signature = "rAAH4f5Qnx4uYSIDZ6w9ZxWRF80BJWMSvy+yjtz/pPh67ISjJCoi+HR+oPf1PSO1atKSJVsIt+3Gf6B7Tn17Dg=="
+signature = "B7Esfwe8XlWESnXTSIQ+T2rL3rPiNm+VFehJOKb8m9UezWZjpICaz0cpg8EmBOx6HMlrkDQSZ2ouf+F4NE7iCw=="
 
 [routing]
 instructions = "WEBCAM_PRO CONTROL RULE: When the user asks to control the Webcam Feed widget, turn cameras on/off, switch camera sources, rename cameras (e.g. CAM-01 / Camera Ufficio), zoom, mirror, collapse video/logs, start/stop MP4 video recording or record a VLOG / video diary / video note (use `WEBCAM_PRO__recording_control(action='start', vlog=True, audio=True, title=...)` so mic audio is enabled automatically), switch to Playback mode, find or replay VLOGs/clips by date (e.g. 'today', 'yesterday', 'YYYY-MM-DD') or topic (`WEBCAM_PRO__playback_control` / `WEBCAM_PRO__recordings_library`), return to LIVE mode (`WEBCAM_PRO__playback_control(action='live')`), or toggle Optical HUD reticles/YOLO objects/motion/privacy shutter/sci-fi optical modes (`tactical_red`, `thermal`, `nvg`, `cyber_noir`, `normal`)/HUD colors/trails/telemetry/SFX, ALWAYS use `WEBCAM_PRO__*` tools. Use `WEBCAM__desktop_screenshot` only when asked to look at the computer screen."
@@ -644,7 +644,7 @@ notes = "Hybrid AI Plugin + Pro Multi-Cam NVR Widget with full voice/LLM tool & 
 "locales/es.json" = "4ca7b78c2d284c4f28c7d66d0d2d7ffaff2404d263284568ad9934bcf68cb3b0"
 "locales/it.json" = "2dde5082e67ac85054cce258321fef298b51724fb3eba81e31e16ab8b333c594"
 "webcam_feed_pro/main.py" = "24deed351fd1f66e39a88e5d3906a4a321f3e68b1b09fe3aa17baf13970328e8"
-"webcam_feed_pro/manifest.json" = "5cc19ffb92fb444990a0a4abcdce8c5c1efd3e83e5dfc3df2909ef4fe633e88e"
+"webcam_feed_pro/manifest.json" = "ed9eb785d7de4fa2bf3a37455df110f04e37f2b28c329e6d05b4bf02d1da95b6"
 "webcam_feed_pro/slash_handlers.py" = "ddcf8c2549aba0b523e76a5b8dc7bf995e345f3b78670b8356cf415b6463ad75"
 "webcam_feed_pro/tools_camera.py" = "4568f01fc38a1fe005c294c382b7932a59e87b1b27dd580a9c9a5fc9b493c608"
 "webcam_feed_pro/tools_hud.py" = "0dc3e98f82a1948158ca46fc9a7407e7593d9711a7823a66dc4ec8527ba05978"
@@ -654,16 +654,16 @@ notes = "Hybrid AI Plugin + Pro Multi-Cam NVR Widget with full voice/LLM tool & 
 "webcam_feed_pro/locales/es.json" = "4ca7b78c2d284c4f28c7d66d0d2d7ffaff2404d263284568ad9934bcf68cb3b0"
 "webcam_feed_pro/locales/it.json" = "2dde5082e67ac85054cce258321fef298b51724fb3eba81e31e16ab8b333c594"
 "web_ui/extensions/webcam_feed_pro/main.py" = "c6e717e965c2304566f1c3dfbc2df5f6db318cce6a70008a0e77991359693932"
-"web_ui/extensions/webcam_feed_pro/manifest.json" = "298973d4ac991e0ca430cf5e71f084888dc6909d1c601fb9d03ff28482216e74"
+"web_ui/extensions/webcam_feed_pro/manifest.json" = "9059ad26ea8413a375666287f29041113eb07474b5215faae8d2d40a0c3cdd9e"
 "web_ui/extensions/webcam_feed_pro/README.md" = "52cf15f9aafa15062fa9060c0438035e5216a7dfaad18167e762d30e981ead04"
 "web_ui/extensions/webcam_feed_pro/__init__.py" = "6fee0723882fb1f765dd87f9ac270421170cbb643a600ae078f87601306fb5bd"
 "web_ui/extensions/webcam_feed_pro/locales/en.json" = "08b708651dce28500110090d89c1f5c22d05b339805877204190a72cfaa26cb6"
 "web_ui/extensions/webcam_feed_pro/locales/es.json" = "4ca7b78c2d284c4f28c7d66d0d2d7ffaff2404d263284568ad9934bcf68cb3b0"
 "web_ui/extensions/webcam_feed_pro/locales/it.json" = "2dde5082e67ac85054cce258321fef298b51724fb3eba81e31e16ab8b333c594"
-"web_ui/extensions/webcam_feed_pro/static/webcam_feed.css" = "de1e375800304c489c525ffc73e0a9a44e5561f0f39a9f0a8c99afd43573cc1b"
+"web_ui/extensions/webcam_feed_pro/static/webcam_feed.css" = "7bf5e46c83c2d4332c22e9926922a8afb3a4c39f05842484616659ee80a5a471"
 "web_ui/extensions/webcam_feed_pro/static/webcam_feed_optics.css" = "62cea9c3ff737defc4b59bbe480324aad7cf340d64a2bd11a358bfa7d33dddd3"
 "web_ui/extensions/webcam_feed_pro/static/webcam_feed_playback.css" = "d3807790ec17b896584d7acb2858695a975c5ee5e15cf99dfc296e1ca8930034"
-"web_ui/extensions/webcam_feed_pro/static/hud/hud_controller.js" = "da5f2b3ed3874367614db42d5360bcc988ef3207aac688ea90f82c654629c9bd"
+"web_ui/extensions/webcam_feed_pro/static/hud/hud_controller.js" = "cde90996be4b13547b7d86314ef177ee04a0f975b9f8950a70613d771e2aebec"
 "web_ui/extensions/webcam_feed_pro/static/hud/hud_geometry.js" = "d0d3bcd8da75825d7879f16809b97e059dfdcb150005038003c7a14a51a9deea"
 "web_ui/extensions/webcam_feed_pro/static/hud/hud_layout.js" = "921a52ccdb27e781d71254be86b5be44756168258a6997628be0d7cdb9622d7f"
 "web_ui/extensions/webcam_feed_pro/static/hud/hud_masks.js" = "648dde9e305ac8a667123a61de5c0bade8a2e511ec2112deb7bca41a2c34ac31"
@@ -677,8 +677,8 @@ notes = "Hybrid AI Plugin + Pro Multi-Cam NVR Widget with full voice/LLM tool & 
 "web_ui/extensions/webcam_feed_pro/static/js/wf_playback.js" = "74b81a2ff26965edcffbc61f87b4dd7f919f5c3eaf860de690fbdfc292522be7"
 "web_ui/extensions/webcam_feed_pro/static/js/wf_recorder.js" = "cbb445d83e70aedc428b5fdae319d2ac4065956687a862df24f6eef2e06382a3"
 "web_ui/extensions/webcam_feed_pro/static/js/wf_remote.js" = "69269bbd7c0fcf56eb012868135f4526ac07d66500618d7c91e0d6de8bbd98ce"
-"web_ui/extensions/webcam_feed_pro/static/js/wf_sfx.js" = "8fe36b8c51952584b96e38d7ead33c7091604635878372b7ec91f3249974c220"
-"web_ui/extensions/webcam_feed_pro/templates/webcam_feed_pro_widget.html" = "04bea87128597160a6a46c50b9ea1f5be0d6c8594842115369ca6a04678057da"
+"web_ui/extensions/webcam_feed_pro/static/js/wf_sfx.js" = "5b6c4a18148c6febdf6bf53c255f3620c2dfd73109532443084e684092b8bbbd"
+"web_ui/extensions/webcam_feed_pro/templates/webcam_feed_pro_widget.html" = "37970e0c25d86a14de7a4a351e2378981e97ea821e5ec9d937e30713b24551f2"
 
 [guide]
 guide_html = "docs/guide.html"

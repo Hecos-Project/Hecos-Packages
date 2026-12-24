@@ -23,6 +23,13 @@
         <span class="wf-live-tag" id="webcam-feed-live-tag">
             <span class="wf-live-dot"></span> LIVE
         </span>
+        <span class="wf-sfx-hdr-btn is-active" id="webcam-feed-sfx-hdr-btn"
+              role="button" tabindex="0" aria-label="Toggle camera sound effects" aria-pressed="true"
+              onclick="event.stopPropagation(); window.webcamFeedSfx && window.webcamFeedSfx.toggle()"
+              onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); window.webcamFeedSfx && window.webcamFeedSfx.toggle(); }"
+              title="HUD Sound Effects: ON (Click to mute)">
+            <i class="fas fa-volume-high"></i>
+        </span>
         <span class="wf-cog" onclick="event.stopPropagation(); webcamFeed.toggleSettings()" title="Webcam Settings">
             <i class="fas fa-cog"></i>
         </span>
@@ -339,7 +346,7 @@
                 </button>
                 <button type="button" class="wf-btn wf-btn-sq is-active" id="webcam-feed-sfx-btn"
                     onclick="window.webcamFeedSfx && window.webcamFeedSfx.toggle()" title="Toggle Tactical HUD Sound Effects (optional sounds_pack)">
-                    <i class="fas fa-volume-up"></i>
+                    <i class="fas fa-volume-high"></i>
                 </button>
             </div>
         </div>
@@ -458,18 +465,18 @@
     </div>
 </div>
 
-<link rel="stylesheet" href="/ext/webcam_feed_pro/webcam_feed.css?v={{ version or '1.6.1' }}&wf=1.6.1">
-<link rel="stylesheet" href="/ext/webcam_feed_pro/webcam_feed_playback.css?v={{ version or '1.6.1' }}&wf=1.6.1">
-<link rel="stylesheet" href="/ext/webcam_feed_pro/webcam_feed_optics.css?v={{ version or '1.6.1' }}&wf=1.6.1">
-<link rel="stylesheet" href="/ext/webcam_feed_pro/hud/hud_styles.css?v={{ version or '1.6.1' }}&wf=1.6.1">
-<script src="/ext/webcam_feed_pro/js/wf_sfx.js?v={{ version or '1.6.1' }}&wf=1.6.1"></script>
-<script src="/ext/webcam_feed_pro/hud/hud_geometry.js?v={{ version or '1.6.1' }}&wf=1.6.1"></script>
-<script src="/ext/webcam_feed_pro/hud/hud_overlay.js?v={{ version or '1.6.1' }}&wf=1.6.1"></script>
-<script src="/ext/webcam_feed_pro/hud/hud_ticker.js?v={{ version or '1.6.1' }}&wf=1.6.1"></script>
-<script src="/ext/webcam_feed_pro/hud/hud_stream.js?v={{ version or '1.6.1' }}&wf=1.6.1"></script>
-<script src="/ext/webcam_feed_pro/hud/hud_layout.js?v={{ version or '1.6.1' }}&wf=1.6.1"></script>
-<script src="/ext/webcam_feed_pro/hud/hud_masks.js?v={{ version or '1.6.1' }}&wf=1.6.1"></script>
-<script src="/ext/webcam_feed_pro/hud/hud_controller.js?v={{ version or '1.6.1' }}&wf=1.6.1"></script>
+<link rel="stylesheet" href="/ext/webcam_feed_pro/webcam_feed.css?v={{ version or '1.6.3' }}&wf=1.6.3">
+<link rel="stylesheet" href="/ext/webcam_feed_pro/webcam_feed_playback.css?v={{ version or '1.6.3' }}&wf=1.6.1">
+<link rel="stylesheet" href="/ext/webcam_feed_pro/webcam_feed_optics.css?v={{ version or '1.6.3' }}&wf=1.6.1">
+<link rel="stylesheet" href="/ext/webcam_feed_pro/hud/hud_styles.css?v={{ version or '1.6.3' }}&wf=1.6.1">
+<script src="/ext/webcam_feed_pro/js/wf_sfx.js?v={{ version or '1.6.3' }}&wf=1.6.3"></script>
+<script src="/ext/webcam_feed_pro/hud/hud_geometry.js?v={{ version or '1.6.3' }}&wf=1.6.1"></script>
+<script src="/ext/webcam_feed_pro/hud/hud_overlay.js?v={{ version or '1.6.3' }}&wf=1.6.1"></script>
+<script src="/ext/webcam_feed_pro/hud/hud_ticker.js?v={{ version or '1.6.3' }}&wf=1.6.1"></script>
+<script src="/ext/webcam_feed_pro/hud/hud_stream.js?v={{ version or '1.6.3' }}&wf=1.6.1"></script>
+<script src="/ext/webcam_feed_pro/hud/hud_layout.js?v={{ version or '1.6.3' }}&wf=1.6.1"></script>
+<script src="/ext/webcam_feed_pro/hud/hud_masks.js?v={{ version or '1.6.3' }}&wf=1.6.1"></script>
+<script src="/ext/webcam_feed_pro/hud/hud_controller.js?v={{ version or '1.6.3' }}&wf=1.6.3"></script>
 <script src="/ext/webcam_feed_pro/js/wf_camera.js?v={{ version or '1.6.1' }}&wf=1.6.1"></script>
 <script src="/ext/webcam_feed_pro/js/wf_capture.js?v={{ version or '1.6.1' }}&wf=1.6.1"></script>
 <script src="/ext/webcam_feed_pro/js/wf_recorder.js?v={{ version or '1.6.1' }}&wf=1.6.1"></script>

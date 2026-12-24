@@ -30,16 +30,29 @@
         return localStorage.getItem(LS_SFX_ENABLED) !== 'false';
     }
 
+    function syncUI() {
+        const on = isEnabled();
+        const iconCls = on ? 'fas fa-volume-high' : 'fas fa-volume-xmark';
+        const tip = on
+            ? 'HUD Sound Effects: ON (Click to mute)'
+            : 'HUD Sound Effects: MUTED (Click to enable)';
+        ['webcam-feed-sfx-btn', 'webcam-feed-sfx-hdr-btn'].forEach((id) => {
+            const btn = document.getElementById(id);
+            if (!btn) return;
+            btn.classList.toggle('is-active', on);
+            btn.classList.toggle('is-muted', !on);
+            btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+            btn.title = tip;
+            const ico = btn.querySelector('i');
+            if (ico) ico.className = iconCls;
+        });
+        const chk = document.getElementById('webcam-feed-hud-sfx');
+        if (chk) chk.checked = on;
+    }
+
     function setEnabled(on) {
         localStorage.setItem(LS_SFX_ENABLED, on ? 'true' : 'false');
-        const btn = document.getElementById('webcam-feed-sfx-btn');
-        if (btn) {
-            btn.classList.toggle('is-active', Boolean(on));
-            const ico = btn.querySelector('i');
-            if (ico) ico.className = on ? 'fas fa-volume-up' : 'fas fa-volume-mute';
-        }
-        const chk = document.getElementById('webcam-feed-hud-sfx');
-        if (chk) chk.checked = Boolean(on);
+        syncUI();
     }
 
     function toggle() {
@@ -96,8 +109,15 @@
         play,
         isEnabled,
         setEnabled,
+        syncUI,
         toggle,
         getVolume,
         SOUND_MAP,
     };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', syncUI, { once: true });
+    } else {
+        syncUI();
+    }
 })();
