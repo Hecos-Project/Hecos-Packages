@@ -164,7 +164,14 @@ document.addEventListener('DOMContentLoaded', () => {
   initOverlaysInteraction();
   if (typeof initEditor === 'function') initEditor();
   if (typeof initCanvas === 'function') initCanvas();
-  if (typeof loadFlowsList === 'function') loadFlowsList();
+  if (typeof loadFlowsList === 'function') {
+    Promise.resolve(loadFlowsList()).then(() => {
+      try {
+        const openId = new URLSearchParams(window.location.search).get('open');
+        if (openId && typeof selectFlow === 'function') selectFlow(openId);
+      } catch (_) {}
+    });
+  }
 
   // ── Keyboard Shortcuts ───────────────────────────────────────────
   document.addEventListener('keydown', e => {
@@ -209,10 +216,14 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     // Escape — Close all overlays / modals
     if (e.key === 'Escape') {
+      const fsModal  = document.getElementById('modal-flow-settings');
+      const nlpModal = document.getElementById('nlp-modal-bg');
       const logPanel = document.getElementById('canvas-log-panel');
       const tlPanel  = document.getElementById('canvas-timeline-panel');
       const modal    = document.getElementById('confirm-modal-bg');
-      if (modal  && modal.style.display  !== 'none') { modal.style.display = 'none'; return; }
+      if (fsModal  && fsModal.classList.contains('open'))  { fsModal.classList.remove('open'); return; }
+      if (nlpModal && nlpModal.classList.contains('open')) { nlpModal.classList.remove('open'); return; }
+      if (modal    && modal.style.display  !== 'none')     { modal.style.display = 'none'; return; }
       if (logPanel && !logPanel.classList.contains('closed')) { window.toggleLogPanel?.(); return; }
       if (tlPanel  && !tlPanel.classList.contains('closed'))  { window.toggleTimelinePanel?.(); return; }
       return;
@@ -247,9 +258,10 @@ document.addEventListener('DOMContentLoaded', () => {
       if (typeof window.setInteractionMode === 'function') window.setInteractionMode('hand');
       return;
     }
-    // Tab — Node Palette
+    // Tab — Node Palette (single authoritative handler; stopPropagation prevents double-toggle)
     if (e.key === 'Tab' && !ctrl) {
-      e.preventDefault(); // Prevent default focus switching
+      e.preventDefault();
+      e.stopPropagation();
       if (typeof window.togglePalette === 'function') window.togglePalette();
       return;
     }

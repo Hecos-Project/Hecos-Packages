@@ -83,6 +83,22 @@ def schedule_flow(flow_data: Dict[str, Any]) -> bool:
     if t_type == "manual":
         return True  # No automatic scheduling needed
 
+    if t_type == "event":
+        from .bus_bridge import register_event_flow
+        return register_event_flow(flow_data)
+
+    if t_type == "metric_watch":
+        return True  # Polled safely by Proactive MetricWatcherSensor
+
+    # Honor Central Hub `plugins.FLOWS.scheduler_enabled` toggle
+    try:
+        from hecos.app.config import ConfigManager
+        if not bool(ConfigManager().config.get("plugins", {}).get("FLOWS", {}).get("scheduler_enabled", True)):
+            log.debug(f"[Flows.Scheduler] Skipping schedule for '{flow_id}' (scheduler_enabled=False).")
+            return False
+    except Exception:
+        pass
+
     def _job():
         from ..storage import get_flow
         from .runner import run_flow_async
@@ -124,7 +140,12 @@ def schedule_flow(flow_data: Dict[str, Any]) -> bool:
 
 
 def unschedule_flow(flow_id: str):
-    """Remove a flow's scheduled job from APScheduler."""
+    """Remove a flow's scheduled job from APScheduler and Event Bus bridge."""
+    try:
+        from .bus_bridge import unregister_event_flow
+        unregister_event_flow(flow_id)
+    except Exception:
+        pass
     scheduler = _get_scheduler()
     if scheduler:
         try:

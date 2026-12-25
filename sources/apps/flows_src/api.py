@@ -39,15 +39,126 @@ def init_plugin_routes(app, cfg_mgr, hecos_root=None, logger=None, **kwargs):
 
     # ── Page ─────────────────────────────────────────────────────────────────
 
+    def _collect_flows_diagnostics():
+        import os
+        base_dir = os.path.dirname(os.path.abspath(__file__))
+        dist_dir = os.path.join(base_dir, "web_ui", "assets", "js", "dist")
+        bundle_js = os.path.join(dist_dir, "flows_canvas.bundle.js")
+        bundle_css = os.path.join(dist_dir, "flows_canvas.css")
+
+        deps = {}
+        for mod_name in ("yaml", "jinja2", "apscheduler"):
+            try:
+                __import__(mod_name)
+                deps[mod_name] = True
+            except ImportError:
+                deps[mod_name] = False
+
+        actions_count = 0
+        flows_count = 0
+        companion_synced_count = 0
+        event_flows_count = 0
+        flow_packs_count = 0
+        pack_flows_count = 0
+        flows_dir = ""
+        try:
+            st, _, _, _, reg = _flows()
+            cat = reg.get_catalog() or {}
+            actions_count = sum(len(v) for v in cat.values())
+            flows_dir = st._get_flows_dir()
+            all_flows = st.list_flows() or []
+            flows_count = len(all_flows)
+            for fs in all_flows:
+                if fs.get("is_pack_flow"):
+                    pack_flows_count += 1
+                fd = st.get_flow(fs["id"]) or {}
+                if (fd.get("companion") or {}).get("topic"):
+                    companion_synced_count += 1
+                if (fd.get("trigger") or {}).get("type") in ("event", "metric_watch"):
+                    event_flows_count += 1
+            try:
+                from hecos.core.flows_packs.loader import load_installed_flow_packs
+                _, _, _packs = load_installed_flow_packs()
+                flow_packs_count = len(_packs)
+            except Exception:
+                pass
+        except Exception as exc:
+            _log.warning(f"[Flows.Diagnostics] Catalog check error: {exc}")
+
+        scheduler_enabled = True
+        try:
+            cfg = cfg_mgr.reload() or {}
+            scheduler_enabled = bool(cfg.get("plugins", {}).get("FLOWS", {}).get("scheduler_enabled", True))
+        except Exception:
+            pass
+
+        return {
+            "bundle_js_exists": os.path.isfile(bundle_js),
+            "bundle_js_bytes": os.path.getsize(bundle_js) if os.path.isfile(bundle_js) else 0,
+            "bundle_css_exists": os.path.isfile(bundle_css),
+            "bundle_css_bytes": os.path.getsize(bundle_css) if os.path.isfile(bundle_css) else 0,
+            "dist_dir": dist_dir,
+            "flows_dir": flows_dir,
+            "flows_count": flows_count,
+            "flow_packs_count": flow_packs_count,
+            "pack_flows_count": pack_flows_count,
+            "companion_synced_count": companion_synced_count,
+            "event_flows_count": event_flows_count,
+            "scheduler_enabled": scheduler_enabled,
+            "dependencies": deps,
+            "actions_count": actions_count,
+        }
+
+    # Log startup health check so missing bundles or deps are obvious immediately
+    try:
+        _diag = _collect_flows_diagnostics()
+        if not _diag["bundle_js_exists"] or not _diag["bundle_css_exists"]:
+            _log.warning(
+                f"[Flows.Diagnostics] MISSING ReactFlow bundle in '{_diag['dist_dir']}' "
+                f"(js={_diag['bundle_js_exists']}, css={_diag['bundle_css_exists']}). "
+                "Nodes canvas will show a fallback warning until dist/ is restored."
+            )
+        else:
+            _log.info(
+                f"[Flows.Diagnostics] ReactFlow bundle OK "
+                f"(js={_diag['bundle_js_bytes']}B, css={_diag['bundle_css_bytes']}B) | "
+                f"deps={_diag['dependencies']} | actions={_diag['actions_count']}"
+            )
+    except Exception as _d_exc:
+        _log.warning(f"[Flows.Diagnostics] Startup check failed: {_d_exc}")
+
     @app.route("/flows")
     @login_required
     def flows_page():
         from hecos.core.i18n.translator import get_translator
         zconfig_data = cfg_mgr.reload()
         translations = get_translator().get_translations()
-        return render_template("flows.html", zconfig=zconfig_data, translations=translations)
+        ver = str(zconfig_data.get("version") or "1.0") if isinstance(zconfig_data, dict) else "1.0"
+        return render_template("flows.html", zconfig=zconfig_data, translations=translations, version=ver)
+
+    @app.route("/api/flows/health", methods=["GET"])
+    @login_required
+    def api_flows_health():
+        try:
+            diag = _collect_flows_diagnostics()
+            ok = bool(diag["bundle_js_exists"] and diag["bundle_css_exists"] and diag["dependencies"].get("yaml"))
+            return jsonify({"ok": ok, "diagnostics": diag})
+        except Exception as e:
+            _log.error(f"[Flows.Health] Error: {e}")
+            return jsonify({"ok": False, "error": str(e)}), 500
 
     # ── REST API ──────────────────────────────────────────────────────────────
+
+    @app.route("/api/flows/packs", methods=["GET"])
+    @login_required
+    def api_flows_packs():
+        try:
+            from hecos.core.flows_packs.loader import load_installed_flow_packs
+            _, _, summaries = load_installed_flow_packs()
+            return jsonify({"ok": True, "flow_packs": summaries})
+        except Exception as e:
+            _log.error(f"[Flows.API] GET /api/flows/packs failed: {e}")
+            return jsonify({"ok": False, "error": str(e)}), 500
 
     @app.route("/api/flows/list", methods=["GET"])
     @login_required
@@ -56,6 +167,7 @@ def init_plugin_routes(app, cfg_mgr, hecos_root=None, logger=None, **kwargs):
             storage, *_ = _flows()
             return jsonify({"ok": True, "flows": storage.list_flows()})
         except Exception as e:
+            _log.error(f"[Flows.API] GET /api/flows/list failed: {e}")
             return jsonify({"ok": False, "error": str(e)}), 500
 
     @app.route("/api/flows/<flow_id>", methods=["GET"])
@@ -69,6 +181,7 @@ def init_plugin_routes(app, cfg_mgr, hecos_root=None, logger=None, **kwargs):
                 return jsonify({"ok": False, "error": f"Flow '{flow_id}' not found."}), 404
             return jsonify({"ok": True, "flow": data, "yaml": yaml_t})
         except Exception as e:
+            _log.error(f"[Flows.API] GET /api/flows/{flow_id} failed: {e}")
             return jsonify({"ok": False, "error": str(e)}), 500
 
     @app.route("/api/flows/save", methods=["POST"])
@@ -85,6 +198,11 @@ def init_plugin_routes(app, cfg_mgr, hecos_root=None, logger=None, **kwargs):
                 return jsonify({"ok": False, "errors": errors}), 422
             flow_id = storage.save_flow(flow_dict, raw_yaml=yaml_text)
             engine.schedule_flow(flow_dict)
+            try:
+                from hecos.core.proactive.flows_bridge import sync_flow_to_companion
+                sync_flow_to_companion(flow_dict)
+            except Exception:
+                pass
             return jsonify({"ok": True, "flow_id": flow_id})
         except Exception as e:
             return jsonify({"ok": False, "error": str(e)}), 500
@@ -96,9 +214,13 @@ def init_plugin_routes(app, cfg_mgr, hecos_root=None, logger=None, **kwargs):
             storage, engine, *_ = _flows()
             engine.unschedule_flow(flow_id)
             ok = storage.delete_flow(flow_id)
-            if not ok:
+            still_in_pack = storage.get_flow(flow_id) is not None
+            if not ok and not still_in_pack:
                 return jsonify({"ok": False, "error": f"Flow '{flow_id}' not found."}), 404
-            return jsonify({"ok": True})
+            if ok and still_in_pack:
+                # Local override deleted; reschedule the underlying immutable pack flow
+                engine.schedule_flow(storage.get_flow(flow_id))
+            return jsonify({"ok": True, "reset_to_pack": bool(ok and still_in_pack)})
         except Exception as e:
             return jsonify({"ok": False, "error": str(e)}), 500
 

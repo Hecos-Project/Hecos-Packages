@@ -1,0 +1,69 @@
+id: cmp_bar_haccp_temp_reminder
+_type: hecos_flow
+name: HACCP Fridge Temperature Log
+description: Periodic food-safety reminder during open hours to log fridge/freezer
+  temperatures.
+group: Hospitality & Bar Flows Pack
+tags:
+- flow_pack
+- hospitality_bar_flows
+- proactive
+- hospitality
+version: 1
+enabled: true
+trigger:
+  type: interval
+  every: 240
+  unit: minutes
+pipeline:
+- id: control__start_1
+  action: CONTROL__start
+  position:
+    x: 80
+    y: 180
+  params:
+    priority: 0
+- id: companion__announce_1
+  action: COMPANION__announce
+  params:
+    message: 'HACCP check {{ user }}: please verify and log counter fridge and freezer
+      temperatures ({{ current_time }}).'
+    channels: voice_tts,webui_toast
+    severity: important
+    precision_mode: ''
+    topic: bar.haccp.temp_reminder
+  position:
+    x: 360
+    y: 180
+  depends_on:
+  - control__start_1
+companion:
+  managed_by: flow_pack
+  topic: bar.haccp.temp_reminder
+  category: hospitality
+  severity: important
+  cooldown_sec: 14400
+  channels:
+  - voice_tts
+  - webui_toast
+  precision_mode: null
+  style_mode: null
+  trigger_type: interval
+  trigger_config:
+    every_minutes: 240
+    active_start: 07:00
+    active_end: '22:00'
+    linked_flow_id: cmp_bar_haccp_temp_reminder
+  match_filter: {}
+  execution_action: none
+  execution_mode: after_append
+  suppress_if_empty: false
+  execution_params: {}
+  llm_directive: ''
+  templates:
+    it: 'Promemoria HACCP {user}: verifica e annota le temperature di frigo banco
+      e congelatore ({current_time}).'
+    en: 'HACCP check {user}: please verify and log counter fridge and freezer temperatures
+      ({current_time}).'
+  fallback_template: ''
+  params: {}

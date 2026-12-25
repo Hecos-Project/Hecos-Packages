@@ -33,7 +33,7 @@
 <link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/sidebar.css?v={{ version }}">
 <link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/timeline.css?v={{ version }}">
 <link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/logs.css?v={{ version }}">
-<link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/modals.css?v={{ version }}">
+<link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/modals.css?v={{ version }}.11">
 </head>
 <body>
 
@@ -48,10 +48,7 @@
   <nav>
     <a href="/chat"><i class="fas fa-comment-dots"></i> Chat</a>
     <a href="/home" class="desktop-only"><i class="fas fa-th-large"></i> Room</a>
-    <a href="/hecos/config/ui" target="_blank"><i class="fas fa-cog"></i> Hub</a>
-    <button class="btn-primary" onclick="newEmptyCanvas()" title="Create an empty canvas manually">
-      <i class="fas fa-plus"></i> New Canvas
-    </button>
+    <a href="/hecos/config/ui" target="_blank" title="Open Central Hub"><i class="fas fa-cog"></i> Hub</a>
   </nav>
 </header>
 
@@ -99,11 +96,15 @@
     
     <!-- Toolbar -->
     <div id="flows-toolbar">
+      <button class="tb-btn" id="btn-new-canvas" onclick="newEmptyCanvas()" title="Create an empty canvas manually" style="border-color:var(--flows-accent); color:var(--flows-accent);">
+        <i class="fas fa-plus"></i> New Canvas
+      </button>
+      <div class="sep"></div>
       <div style="display:flex;align-items:center;position:relative;">
         <button id="btn-mode-select" class="tb-btn" onclick="setInteractionMode('select')" title="Select Nodes (A)" style="padding:4px 8px;margin-right:4px;"><i class="fas fa-arrow-pointer"></i></button>
         <button id="btn-mode-hand" class="tb-btn active" onclick="setInteractionMode('hand')" title="Pan Canvas (B)" style="padding:4px 8px;margin-right:8px;"><i class="fas fa-hand-paper"></i></button>
         <input type="text" id="flow-title" class="flow-title-input" placeholder="Select or create a flow…" disabled>
-        <button id="btn-flow-settings" class="tb-btn" style="padding:4px 8px;margin-left:4px;" onclick="openFlowSettings()" disabled title="Flow Settings"><i class="fas fa-cog"></i></button>
+        <button type="button" id="btn-flow-settings" class="tb-btn" style="padding:4px 8px;margin-left:4px;flex-shrink:0;" onclick="openFlowSettings()" disabled title="Single Flow Settings (name, group, tags, description)"><i class="fas fa-cog"></i></button>
       </div>
       <div class="sep"></div>
       <button class="tb-btn run"    id="btn-run"    onclick="runCurrentFlow()" disabled title="Run Flow (F5)"><i class="fas fa-play"></i> Run</button>
@@ -119,6 +120,9 @@
       <button class="tb-btn export" id="btn-export" onclick="exportCurrentFlow()" disabled title="Export Flow (Ctrl+E)"><i class="fas fa-file-export"></i> Export</button>
       <button class="tb-btn import" id="btn-import" onclick="document.getElementById('flow-import-input').click()" title="{{ translations.get('flows_import_tooltip', 'Import a flow from a .yaml file') }}"><i class="fas fa-file-import"></i> Import</button>
       <input type="file" id="flow-import-input" accept=".heflow,.yaml,.yml" style="display:none" onchange="importFlowFromFile(this)">
+      <a href="/hecos/config/ui#flows" target="_blank" class="tb-btn" style="margin-left:auto; text-decoration:none;" title="Open global Flows settings in Central Hub">
+        <i class="fas fa-sliders"></i> Settings
+      </a>
     </div>
 
     <!-- Tabs -->
@@ -256,19 +260,9 @@
   </div>
 </div>
 
-<!-- ── Toast container ───────────────────────────────────────────── -->
-<div id="flows-toast"></div>
-
-<script>
-window.I18N = {{ translations | tojson | safe }};
-window.t = k => window.I18N[k] || k;
-</script>
-
-<script src="/assets/js/aesthetic_picker/palettes.js?v={{ version }}"></script>
-<script src="/hpm_plugin/flows/web_ui/assets/js/flows_core.js?v={{ version }}"></script>
 <!-- Flow Settings Modal -->
-<div id="modal-flow-settings" class="modal-bg">
-  <div class="modal-content" style="max-width:420px;">
+<div id="modal-flow-settings" class="modal-bg" style="z-index:10000;" onclick="if(event.target===this)closeFlowSettings()">
+  <div class="modal-content" role="dialog" aria-modal="true" aria-label="Flow Settings" style="max-width:420px;">
     <h2><i class="fas fa-cog"></i> Flow Settings</h2>
     <div style="display:flex; flex-direction:column; gap:12px; margin-top:15px;">
       <div>
@@ -289,16 +283,26 @@ window.t = k => window.I18N[k] || k;
       </div>
     </div>
     <div class="modal-actions" style="margin-top:18px;">
-      <button class="btn-cancel" onclick="closeFlowSettings()">Cancel</button>
-      <button class="btn-save" onclick="saveFlowSettings()"><i class="fas fa-check"></i> Apply</button>
+      <button type="button" class="btn-cancel" onclick="closeFlowSettings()">Cancel</button>
+      <button type="button" class="btn-save" onclick="saveFlowSettings()"><i class="fas fa-check"></i> Apply</button>
     </div>
   </div>
 </div>
 
-<script src="/hpm_plugin/flows/web_ui/assets/js/flows_api.js?v={{ version }}"></script>
-<script src="/hpm_plugin/flows/web_ui/assets/js/flows_sidebar.js?v={{ version }}"></script>
+<!-- ── Toast container ───────────────────────────────────────────── -->
+<div id="flows-toast"></div>
+
+<script>
+window.I18N = {{ translations | tojson | safe }};
+window.t = k => window.I18N[k] || k;
+</script>
+
+<script src="/assets/js/aesthetic_picker/palettes.js?v={{ version }}"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/flows_core.js?v={{ version }}.11"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/flows_api.js?v={{ version }}.12"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/flows_sidebar.js?v={{ version }}.12"></script>
 <script src="/hpm_plugin/flows/web_ui/assets/js/flows_archive.js?v={{ version }}"></script>
-<script src="/hpm_plugin/flows/web_ui/assets/js/flows_execution.js?v={{ version }}"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/flows_execution.js?v={{ version }}.11"></script>
 <script src="/hpm_plugin/flows/web_ui/assets/js/flows_canvas_shim.js?v={{ version }}"></script>
 <script src="/hpm_plugin/flows/web_ui/assets/js/flows_editor.js?v={{ version }}.2"></script>
 <script src="/hpm_plugin/flows/web_ui/assets/js/flows_logs.js?v={{ version }}.2"></script>

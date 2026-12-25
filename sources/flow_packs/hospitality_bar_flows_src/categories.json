@@ -1,0 +1,12 @@
+{
+  "categories": {
+    "hospitality": {
+      "order": 15,
+      "icon": "fa-mug-hot",
+      "color": "#f59e0b",
+      "label_en": "Bar & Hospitality",
+      "label_it": "Gestione Bar & Locale",
+      "label_es": "Bar y Hostelería"
+    }
+  }
+}

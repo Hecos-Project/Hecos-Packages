@@ -18,9 +18,6 @@
   "address_user_as": "Boss",
   "max_spoken_tokens": 70,
   "custom_instructions": "Crisp, practical operational tone tailored for running a busy café/bar shift.",
-  "required_event_packs": [
-    "hospitality_bar_events"
-  ],
   "required_plugins": [],
   "rules": {
     "bar.shift.opening_checklist": {
@@ -84,5 +81,8 @@
       ],
       "fallback_template": ""
     }
-  }
+  },
+  "required_flow_packs": [
+    "hospitality_bar_flows"
+  ]
 }

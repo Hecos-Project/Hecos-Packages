@@ -170,10 +170,12 @@ from .builtins.core_nodes import _bootstrap_builtin_actions
 from .builtins.audio_nodes import _setup_audio_wrappers
 from .builtins.system_nodes import _setup_system_wrappers
 from .builtins.ai_nodes import _setup_ai_wrappers
+from .builtins.companion_nodes import _setup_companion_wrappers
 from .builtins.auto_discovery import _auto_register_hecos_modules
 
 _bootstrap_builtin_actions()
 _setup_audio_wrappers()
 _setup_system_wrappers()
 _setup_ai_wrappers()
+_setup_companion_wrappers()
 _auto_register_hecos_modules()

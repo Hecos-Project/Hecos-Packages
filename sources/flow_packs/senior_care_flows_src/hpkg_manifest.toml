@@ -1,0 +1,34 @@
+id = "senior_care_flows"
+manifest_version = "1"
+name = "Senior Care Flows Pack"
+version = "1.0.0"
+hecos_min_version = "0.35.0"
+type = "flow_pack"
+category = "AUTOMATION"
+author = "Hecos Team"
+description = "Modular Flow Pack for Senior Care automations (lunch & nutrition check-in, family call nudge) — visible in both Flows and Proactive Companion."
+readme = "README.md"
+keywords = [
+    "flows",
+    "flow_pack",
+    "companion",
+    "senior",
+    "care",
+    "elderly",
+]
+signature = "o+0RWnAeTAgJw305t19PaYW/EeUa4fTm10kJMnXGj+YNUtcuzK5WaGvZVRuNG/V27ef2wv2wAAqxmZW7WkiqCA=="
+
+[capabilities]
+llm_tools = []
+slash_commands = []
+has_widget = false
+has_config_panel = false
+has_api_routes = false
+has_system_calls = false
+syscall_notes = ""
+notes = ""
+
+[file_hashes]
+"README.md" = "508b93f86a02b61186dcd92639d208c7c21749d60555fb4815cf874dd80df9d6"
+"flows/cmp_care_senior_family_call_nudge.yaml" = "118278f8039da6c549152068ca6da6b1d8297a01b06e6cc7ff7b52c3bc43d1d3"
+"flows/cmp_care_senior_meal_nutrition_check.yaml" = "19592e1d5042ecc63107d552675bb218942ec2893b663d535eb4138a4c8cbf17"

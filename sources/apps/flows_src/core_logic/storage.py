@@ -25,14 +25,24 @@ log = FlowLogger()
 # ── Locate workspace/flows directory ──────────────────────────────────────────
 
 def _get_flows_dir() -> str:
-    """Returns the absolute path to workspace/flows/, creating it if needed."""
+    """Returns the absolute path to the configured Flows directory (default: workspace/flows/)."""
     try:
         from hecos.core.constants import HECOS_DIR
-        # ROOT_DIR is typically one level up from HECOS_DIR
         root_dir = os.path.normpath(os.path.join(HECOS_DIR, ".."))
-        flows_dir = os.path.join(root_dir, "workspace", "flows")
     except Exception:
-        flows_dir = os.path.join(os.getcwd(), "workspace", "flows")
+        root_dir = os.getcwd()
+
+    custom_dir = ""
+    try:
+        from hecos.app.config import ConfigManager
+        custom_dir = str(ConfigManager().config.get("plugins", {}).get("FLOWS", {}).get("flows_dir") or "").strip()
+    except Exception:
+        pass
+
+    if custom_dir:
+        flows_dir = custom_dir if os.path.isabs(custom_dir) else os.path.normpath(os.path.join(root_dir, custom_dir))
+    else:
+        flows_dir = os.path.join(root_dir, "workspace", "flows")
     os.makedirs(flows_dir, exist_ok=True)
     return flows_dir
 
@@ -202,54 +212,92 @@ def _path_for(flow_id: str) -> str:
 
 # ── CRUD ───────────────────────────────────────────────────────────────────────
 
+def _get_pack_flows_map() -> Dict[str, Any]:
+    try:
+        from hecos.core.flows_packs.loader import load_flow_pack_flows_map
+        return load_flow_pack_flows_map()
+    except Exception:
+        return {}
+
+
+def _summarize_flow_dict(flow_id: str, data: Dict[str, Any], pack_meta: Optional[Dict[str, Any]] = None, is_overridden: bool = False) -> Dict[str, Any]:
+    default_group = (pack_meta.get("pack_name") if pack_meta else None) or "General"
+    summary: Dict[str, Any] = {
+        "id":           data.get("id", flow_id),
+        "name":         data.get("name", flow_id),
+        "description":  data.get("description", ""),
+        "enabled":      data.get("enabled", True),
+        "trigger_type": data.get("trigger", {}).get("type", "manual"),
+        "trigger_expr": data.get("trigger", {}).get("expression", ""),
+        "step_count":   len(data.get("pipeline", [])),
+        "version":      data.get("version", 1),
+        "last_run":     data.get("_meta", {}).get("last_run", None),
+        "created_at":   data.get("_meta", {}).get("created_at", None),
+        "updated_at":   data.get("_meta", {}).get("updated_at", None),
+        "tags":         data.get("tags", []),
+        "group":        data.get("group") or default_group,
+        "is_pack_flow": bool(pack_meta),
+        "is_overridden_pack": bool(pack_meta and is_overridden),
+    }
+    if pack_meta:
+        summary["source_pack_id"] = pack_meta.get("pack_id", "")
+        summary["source_pack_name"] = pack_meta.get("pack_name", "")
+        summary["source_pack_version"] = pack_meta.get("pack_version", "")
+    return summary
+
+
 def list_flows() -> List[Dict[str, Any]]:
     """
-    Returns a summary list of all flows.
-    Each item: { id, name, description, enabled, trigger_type, last_run, version }
+    Returns a summary list of all flows, merging:
+      1. Active HPM Flow Packs (`hpm/flow_packs/<id>/flows/*.yaml` & plugins with `flows/`)
+      2. Local user flows & overrides (`workspace/flows/*.yaml`, always wins on ID collision)
     """
     flows_dir = _get_flows_dir()
-    result = []
+    pack_map = _get_pack_flows_map()
+    by_id: Dict[str, Dict[str, Any]] = {}
+
+    # 1. Start with installed Flow Pack entries (immutable defaults)
+    for fid, (pdata, _raw_yaml, pmeta) in pack_map.items():
+        by_id[fid] = _summarize_flow_dict(fid, pdata, pack_meta=pmeta, is_overridden=False)
+
+    # 2. Overlay local workspace/flows/*.yaml (user flows & overrides)
     for fname in sorted(os.listdir(flows_dir)):
         if not fname.endswith(".yaml"):
             continue
         flow_id = fname[:-5]
         try:
             data = _load_yaml_file(os.path.join(flows_dir, fname))
-            result.append({
-                "id":           data.get("id", flow_id),
-                "name":         data.get("name", flow_id),
-                "description":  data.get("description", ""),
-                "enabled":      data.get("enabled", True),
-                "trigger_type": data.get("trigger", {}).get("type", "manual"),
-                "trigger_expr": data.get("trigger", {}).get("expression", ""),
-                "step_count":   len(data.get("pipeline", [])),
-                "version":      data.get("version", 1),
-                "last_run":     data.get("_meta", {}).get("last_run", None),
-                "created_at":   data.get("_meta", {}).get("created_at", None),
-                "updated_at":   data.get("_meta", {}).get("updated_at", None),
-                "tags":         data.get("tags", []),
-                "group":        data.get("group", "General"),
-            })
+            real_id = str(data.get("id") or flow_id)
+            p_entry = pack_map.get(real_id) or pack_map.get(flow_id)
+            pmeta = p_entry[2] if p_entry else None
+            by_id[real_id] = _summarize_flow_dict(real_id, data, pack_meta=pmeta, is_overridden=bool(pmeta))
         except Exception as e:
             log.warning(f"[Flows.Storage] Could not read {fname}: {e}")
-    return result
+
+    return [by_id[k] for k in sorted(by_id.keys())]
 
 
 def get_flow(flow_id: str) -> Optional[Dict[str, Any]]:
-    """Load a single flow by ID. Returns None if not found."""
+    """Load a single flow by ID (local override first, then installed Flow Packs)."""
     path = _path_for(flow_id)
-    if not os.path.exists(path):
-        return None
-    return _load_yaml_file(path)
+    if os.path.exists(path):
+        return _load_yaml_file(path)
+    p_entry = _get_pack_flows_map().get(flow_id)
+    if p_entry:
+        return dict(p_entry[0])
+    return None
 
 
 def get_flow_yaml(flow_id: str) -> Optional[str]:
-    """Return raw YAML string for a flow."""
+    """Return raw YAML string for a flow (local override first, then installed Flow Packs)."""
     path = _path_for(flow_id)
-    if not os.path.exists(path):
-        return None
-    with open(path, "r", encoding="utf-8") as f:
-        return f.read()
+    if os.path.exists(path):
+        with open(path, "r", encoding="utf-8") as f:
+            return f.read()
+    p_entry = _get_pack_flows_map().get(flow_id)
+    if p_entry:
+        return p_entry[1]
+    return None
 
 
 def save_flow(flow_data: Dict[str, Any], raw_yaml: Optional[str] = None) -> str:

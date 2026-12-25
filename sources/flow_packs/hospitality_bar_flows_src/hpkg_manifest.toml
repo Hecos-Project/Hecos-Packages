@@ -1,0 +1,38 @@
+id = "hospitality_bar_flows"
+manifest_version = "1"
+name = "Hospitality & Bar Flows Pack"
+version = "1.0.0"
+hecos_min_version = "0.35.0"
+type = "flow_pack"
+category = "AUTOMATION"
+author = "Hecos Team"
+description = "Modular Flow Pack for cafés, bars, and hospitality shift workflows (opening, stock, HACCP, closing) — visible in both Flows and Proactive Companion."
+readme = "README.md"
+keywords = [
+    "flows",
+    "flow_pack",
+    "companion",
+    "hospitality",
+    "bar",
+    "business",
+]
+signature = "Naw/O4aB2QJMmh4c+/5YKyPeBNUQFu7qzJ0qWumHcbzyNgpyFsrfXXob+SZ+490OpuZdu03z8ri4LcOd+rWRAg=="
+
+[capabilities]
+llm_tools = []
+slash_commands = []
+has_widget = false
+has_config_panel = false
+has_api_routes = false
+has_system_calls = false
+syscall_notes = ""
+notes = ""
+
+[file_hashes]
+"categories.json" = "cc185aecf16eb45342c05737c8b71ff5777d84e98b8b95ee07210438a3c6e4b0"
+"README.md" = "3df03314d0c3e4c2e3326de22ec4807a69f924f8f33105ec38b6825b7ae8253c"
+"companion_presets/hospitality_bar_ops.json" = "85cf687ca6bb35d45656044fbff37c6e2e31d47dfaac4dfc58016940189f7dd7"
+"flows/cmp_bar_haccp_temp_reminder.yaml" = "0dc64918da4a9f96ba3a8491fb4601051281c0813533bcdbe076b87d9d968164"
+"flows/cmp_bar_pos_daily_closing.yaml" = "7a8e895d6f0f56e1e9ebdbac5efbd6b032e3e44a3c5345832ad22728c3061023"
+"flows/cmp_bar_shift_opening_checklist.yaml" = "b5f6e00ed789f7b8102c7abe513713b1e9f059ff3213290f577c0af4dc89c1b3"
+"flows/cmp_bar_stock_inventory_check.yaml" = "6634ca7eed3817fe674fbd24bd4af74cf5961a82df99948ee59f54ee35cc69c0"

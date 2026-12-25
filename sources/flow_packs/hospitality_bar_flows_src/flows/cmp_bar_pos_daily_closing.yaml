@@ -1,0 +1,66 @@
+id: cmp_bar_pos_daily_closing
+_type: hecos_flow
+name: Daily POS & Cash Closing Check
+description: End-of-shift reminder for POS fiscal closing, machine cleaning, and alarm
+  lockup.
+group: Hospitality & Bar Flows Pack
+tags:
+- flow_pack
+- hospitality_bar_flows
+- proactive
+- hospitality
+version: 1
+enabled: true
+trigger:
+  type: cron
+  expression: 30 22 * * *
+pipeline:
+- id: control__start_1
+  action: CONTROL__start
+  position:
+    x: 80
+    y: 180
+  params:
+    priority: 0
+- id: companion__announce_1
+  action: COMPANION__announce
+  params:
+    message: 'Closing check {{ user }} ({{ current_time }}): POS settlement, coffee
+      machine clean, and lockup ready?'
+    channels: voice_tts,webui_chat
+    severity: important
+    precision_mode: ''
+    topic: bar.pos.daily_closing
+  position:
+    x: 360
+    y: 180
+  depends_on:
+  - control__start_1
+companion:
+  managed_by: flow_pack
+  topic: bar.pos.daily_closing
+  category: hospitality
+  severity: important
+  cooldown_sec: 43200
+  channels:
+  - voice_tts
+  - webui_chat
+  precision_mode: null
+  style_mode: null
+  trigger_type: daily_time
+  trigger_config:
+    time: '22:30'
+    linked_flow_id: cmp_bar_pos_daily_closing
+  match_filter: {}
+  execution_action: none
+  execution_mode: after_append
+  suppress_if_empty: false
+  execution_params: {}
+  llm_directive: ''
+  templates:
+    it: 'Chiusura locale {user} ({current_time}): chiusura POS, lavaggio gruppi macchina
+      caffè e controllo frigo completati?'
+    en: 'Closing check {user} ({current_time}): POS settlement, coffee machine clean,
+      and lockup ready?'
+  fallback_template: ''
+  params: {}

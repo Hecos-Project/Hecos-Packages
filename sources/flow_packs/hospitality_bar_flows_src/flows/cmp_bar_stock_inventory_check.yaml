@@ -1,0 +1,66 @@
+id: cmp_bar_stock_inventory_check
+_type: hecos_flow
+name: Afternoon Stock & Coffee Order Check
+description: Afternoon check to review coffee beans, milk, cups, and supplier reorders
+  before evening cutoff.
+group: Hospitality & Bar Flows Pack
+tags:
+- flow_pack
+- hospitality_bar_flows
+- proactive
+- hospitality
+version: 1
+enabled: true
+trigger:
+  type: cron
+  expression: 30 14 * * *
+pipeline:
+- id: control__start_1
+  action: CONTROL__start
+  position:
+    x: 80
+    y: 180
+  params:
+    priority: 0
+- id: companion__announce_1
+  action: COMPANION__announce
+  params:
+    message: 'Inventory check at {{ current_time }}, {{ user }}: do we need to reorder
+      coffee beans, milk, or drinks today?'
+    channels: webui_chat,webui_toast
+    severity: info
+    precision_mode: ''
+    topic: bar.stock.inventory_check
+  position:
+    x: 360
+    y: 180
+  depends_on:
+  - control__start_1
+companion:
+  managed_by: flow_pack
+  topic: bar.stock.inventory_check
+  category: hospitality
+  severity: info
+  cooldown_sec: 43200
+  channels:
+  - webui_chat
+  - webui_toast
+  precision_mode: null
+  style_mode: null
+  trigger_type: daily_time
+  trigger_config:
+    time: '14:30'
+    linked_flow_id: cmp_bar_stock_inventory_check
+  match_filter: {}
+  execution_action: none
+  execution_mode: after_append
+  suppress_if_empty: false
+  execution_params: {}
+  llm_directive: ''
+  templates:
+    it: 'Controllo scorte delle {current_time}, {user}: serve riordinare caffè, latte
+      o bibite ai fornitori prima di sera?'
+    en: 'Inventory check at {current_time}, {user}: do we need to reorder coffee beans,
+      milk, or drinks today?'
+  fallback_template: ''
+  params: {}

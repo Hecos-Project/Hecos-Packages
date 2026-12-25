@@ -1,4 +1,4 @@
-﻿"""
+"""
 Hecos Flows â€” Schema Validator
 ================================
 Validates a flow dict against the expected YAML schema using Pydantic v1/v2.
@@ -19,7 +19,7 @@ log = FlowLogger()
 
 # â”€â”€ Schema definition â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
-VALID_TRIGGER_TYPES = {"cron", "interval", "manual", "event"}
+VALID_TRIGGER_TYPES = {"cron", "interval", "manual", "event", "metric_watch"}
 VALID_LOGIC_NODES = {
     "LOGIC__if_else", "LOGIC__switch", "LOGIC__loop",
     "LOGIC__delay", "LOGIC__set_variable", "LOGIC__template",

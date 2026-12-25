@@ -1,0 +1,66 @@
+id: cmp_bar_shift_opening_checklist
+_type: hecos_flow
+name: Bar Opening Shift Checklist
+description: Morning reminder to warm the espresso boiler, verify pastry delivery,
+  and check cold display temperatures.
+group: Hospitality & Bar Flows Pack
+tags:
+- flow_pack
+- hospitality_bar_flows
+- proactive
+- hospitality
+version: 1
+enabled: true
+trigger:
+  type: cron
+  expression: 45 6 * * *
+pipeline:
+- id: control__start_1
+  action: CONTROL__start
+  position:
+    x: 80
+    y: 180
+  params:
+    priority: 0
+- id: companion__announce_1
+  action: COMPANION__announce
+  params:
+    message: 'Good morning {{ user }}! It''s {{ current_time }}: espresso machine
+      warmed up, pastry counter stocked, and ready to open?'
+    channels: voice_tts,webui_chat
+    severity: important
+    precision_mode: ''
+    topic: bar.shift.opening_checklist
+  position:
+    x: 360
+    y: 180
+  depends_on:
+  - control__start_1
+companion:
+  managed_by: flow_pack
+  topic: bar.shift.opening_checklist
+  category: hospitality
+  severity: important
+  cooldown_sec: 43200
+  channels:
+  - voice_tts
+  - webui_chat
+  precision_mode: null
+  style_mode: null
+  trigger_type: daily_time
+  trigger_config:
+    time: 06:45
+    linked_flow_id: cmp_bar_shift_opening_checklist
+  match_filter: {}
+  execution_action: none
+  execution_mode: after_append
+  suppress_if_empty: false
+  execution_params: {}
+  llm_directive: Speak briskly and encouragingly for morning opening shift.
+  templates:
+    it: 'Buongiorno {user}! Sono le {current_time}: accensione macchina espresso,
+      controllo vetrina e consegna cornetti pronti?'
+    en: 'Good morning {user}! It''s {current_time}: espresso machine warmed up, pastry
+      counter stocked, and ready to open?'
+  fallback_template: ''
+  params: {}

@@ -1,0 +1,83 @@
+id: cmp_care_senior_family_call_nudge
+_type: hecos_flow
+name: Family Social Call Suggestion
+description: Shows family ICE numbers gently in the late afternoon to stay connected.
+group: Senior Care Flows Pack
+tags:
+- flow_pack
+- senior_care_flows
+- proactive
+- care
+version: 1
+enabled: false
+trigger:
+  type: cron
+  expression: 0 17 * * *
+pipeline:
+- id: control__start_1
+  action: CONTROL__start
+  position:
+    x: 80
+    y: 180
+  params:
+    priority: 0
+- id: action_tool_1
+  action: CONTACTS__get_emergency_contacts
+  position:
+    x: 360
+    y: 180
+  params:
+    tag: family
+  output_as: action_output
+  depends_on:
+  - control__start_1
+- id: companion__announce_1
+  action: COMPANION__announce
+  params:
+    message: '{{ user }}, would you like to call family for a chat? Here are their
+      numbers:
+
+      {{ contacts_card }}'
+    channels: webui_chat
+    severity: info
+    precision_mode: ''
+    topic: care.senior.family_call_nudge
+  position:
+    x: 660
+    y: 180
+  depends_on:
+  - action_tool_1
+companion:
+  managed_by: flow_pack
+  topic: care.senior.family_call_nudge
+  category: care
+  severity: info
+  cooldown_sec: 43200
+  channels:
+  - webui_chat
+  precision_mode: null
+  style_mode: null
+  trigger_type: daily_time
+  trigger_config:
+    time: '17:00'
+    linked_flow_id: cmp_care_senior_family_call_nudge
+  match_filter: {}
+  execution_action: run_module_tool
+  execution_mode: before_context
+  suppress_if_empty: false
+  execution_params:
+    module: CONTACTS
+    method: get_emergency_contacts
+    args:
+      tag: family
+  llm_directive: ''
+  templates:
+    it: '{user}, ti va di sentire qualcuno in famiglia? Ecco i numeri pronti se vuoi
+      chiamare:
+
+      {contacts_card}'
+    en: '{user}, would you like to call family for a chat? Here are their numbers:
+
+      {contacts_card}'
+  fallback_template: ''
+  params: {}

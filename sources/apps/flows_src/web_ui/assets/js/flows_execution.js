@@ -215,7 +215,7 @@ async function _doDeleteFlowById(flowId) {
       if (typeof renderCanvasFromFlow === 'function') renderCanvasFromFlow({ pipeline: [] });
       const tlInput = document.getElementById('flow-title');
       if (tlInput) tlInput.value='';
-      ['btn-run','btn-save','btn-delete','btn-export'].forEach(id => {
+      ['btn-run','btn-save','btn-delete','btn-export','btn-flow-settings'].forEach(id => {
         const btn = document.getElementById(id);
         if (btn) btn.disabled=true;
       });

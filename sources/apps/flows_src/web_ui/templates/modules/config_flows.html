@@ -1,387 +1,430 @@
-<!-- FLOWS MODULE CONFIG PANEL -->
+<!-- HECOS FLOWS — CENTRAL HUB CONFIGURATION PANEL (Modern Style) -->
 <div id="tab-flows" class="panel">
+  <style>
+    #tab-flows.panel.active { min-height: calc(100vh - 110px); }
+    .flw-wrap { display: flex; flex-direction: column; gap: 14px; padding-top: 0; }
+    .flw-head-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .flw-title-grp { display: flex; align-items: center; gap: 12px; }
+    .flw-icon-box {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; font-size: 16px; flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(14, 165, 233, 0.25);
+    }
+    .flw-stats-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 10px; margin-top: 14px;
+    }
+    .flw-stat-tile {
+      padding: 10px 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--bg3);
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .flw-stat-val { font-size: 0.98em; font-weight: 700; color: var(--text); }
+    .flw-stat-val.is-ok { color: #22c55e; }
+    .flw-stat-val.is-warn { color: #f59e0b; }
+    .flw-stat-val.is-err { color: #ef4444; }
+    .flw-stat-lbl { font-size: 0.71em; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .flw-subtabs { display: flex; gap: 6px; flex-wrap: wrap; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .flw-tab-btn {
+      padding: 7px 13px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg2); color: var(--muted); font-size: 12.5px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .flw-tab-btn.is-active {
+      background: rgba(var(--accent-rgb, 0,212,255), 0.14);
+      border-color: var(--accent); color: var(--accent);
+    }
+    .flw-pane { display: none; }
+    .flw-pane.is-active { display: block; }
+    .flw-list-row {
+      background: var(--bg3); border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .flw-badge {
+      font-size: 10.5px; padding: 2px 7px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--bg2); color: var(--muted);
+      display: inline-flex; align-items: center; gap: 4px;
+    }
+    .flw-badge.is-sync { border-color: rgba(14,165,233,0.45); color: #38bdf8; background: rgba(14,165,233,0.1); }
+    .flw-hint { font-size: 11px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+    .flw-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  </style>
 
-    <!-- ── Enable / Open ───────────────────────────────────────────── -->
-    <div class="card">
-        <div class="card-title">
-            <i class="fas fa-project-diagram" style="color:var(--accent);"></i>
-            Hecos Flows — Orchestration Engine
-        </div>
-        <p style="font-size:13px; color:var(--muted); margin-bottom:16px; line-height:1.6;">
-            Build automated multi-step pipelines via <strong>NLP voice/text</strong>,
-            <strong>visual node-graph canvas</strong>, or <strong>direct YAML editing</strong>.
-            Supports cron/interval scheduling, conditional logic, loops, HTTP requests and
-            data-passing between all Hecos modules.
-        </p>
-
-        <div class="field">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-                <label style="margin:0;">Enable Hecos Flows</label>
-                <label class="switch is-small">
-                    <input type="checkbox" id="flows-enabled"
-                           data-cfg-plugin="FLOWS" data-cfg-key="enabled"
-                           onchange="if(window.saveConfig) window.saveConfig(true);">
-                    <span class="slider"></span>
-                </label>
+  <div class="flw-wrap">
+    <!-- Header Card -->
+    <div class="card" style="padding: 14px 16px; background: linear-gradient(135deg, rgba(14,165,233,0.08), var(--bg2));">
+      <div class="flw-head-row">
+        <div class="flw-title-grp">
+          <div class="flw-icon-box"><i class="fas fa-diagram-project"></i></div>
+          <div>
+            <h2 style="margin: 0; font-size: 1.15em; font-weight: 700;">Flows</h2>
+            <div style="font-size: 0.78em; color: var(--muted); margin-top: 2px;">
+              Visual node-graph automation engine &amp; YAML pipelines (synced with Proactive Companion).
             </div>
+          </div>
         </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+          <button type="button" class="btn btn-sm btn-secondary"
+                  onclick="if (typeof showTab==='function') showTab('packages'); else if (typeof showPanel==='function') showPanel('packages');"
+                  title="Flows is an installed System App package — enable, disable, or update it from Package Library.">
+            <i class="fas fa-box-open"></i> Package Library
+          </button>
+          <a href="/flows" target="_blank" class="btn btn-sm btn-primary" style="text-decoration:none; display:inline-flex; align-items:center; gap:6px;">
+            <i class="fas fa-external-link-alt"></i> Open Flows
+          </a>
+        </div>
+      </div>
 
-        <div class="field mt-3">
-            <a href="/flows" target="_blank" class="btn btn-sm btn-secondary"
-               style="text-decoration:none; display:inline-flex; align-items:center; gap:6px;">
-                <i class="fas fa-external-link-alt"></i> Open Flows Page
-            </a>
-            <p style="font-size:10px; color:var(--muted); margin-top:4px;">
-                Opens the visual flow editor in a new tab.
-            </p>
+      <!-- Live Telemetry & Diagnostics Strip -->
+      <div class="flw-stats-grid">
+        <div class="flw-stat-tile">
+          <span class="flw-stat-val" id="flw-stat-canvas">—</span>
+          <span class="flw-stat-lbl">ReactFlow Canvas</span>
         </div>
+        <div class="flw-stat-tile">
+          <span class="flw-stat-val" id="flw-stat-actions">—</span>
+          <span class="flw-stat-lbl">Registered Actions</span>
+        </div>
+        <div class="flw-stat-tile">
+          <span class="flw-stat-val" id="flw-stat-flows">—</span>
+          <span class="flw-stat-lbl">Saved Flows</span>
+        </div>
+        <div class="flw-stat-tile">
+          <span class="flw-stat-val" id="flw-stat-packs">—</span>
+          <span class="flw-stat-lbl">Flow Packs</span>
+        </div>
+        <div class="flw-stat-tile">
+          <span class="flw-stat-val" id="flw-stat-sched">—</span>
+          <span class="flw-stat-lbl">Scheduler</span>
+        </div>
+        <div class="flw-stat-tile">
+          <span class="flw-stat-val" id="flw-stat-deps">—</span>
+          <span class="flw-stat-lbl">Core Dependencies</span>
+        </div>
+      </div>
     </div>
 
-    <!-- ── Storage ────────────────────────────────────────────────── -->
-    <div class="card">
-        <div class="card-title">
-            <i class="fas fa-folder-open"></i> Storage
-            <div style="margin-left:auto; display:flex; gap:6px;">
-                <button class="tpl-icon-btn" title="Backup All Flows" onclick="flowsBackup()">
-                    <i class="fas fa-download"></i>
-                </button>
-                <button class="tpl-icon-btn" title="Restore Flows from Backup" onclick="document.getElementById('flows-restore-file').click()">
-                    <i class="fas fa-upload"></i>
-                </button>
-                <input type="file" id="flows-restore-file" accept=".json" style="display:none" onchange="flowsRestoreFile(event)">
-            </div>
-        </div>
+    <!-- Workspace Sub-Tabs -->
+    <div class="flw-subtabs" role="tablist" aria-label="Flows Settings Tabs">
+      <button type="button" class="flw-tab-btn is-active" data-flw-tab="overview" onclick="window.flowsSwitchHubTab('overview')">
+        <i class="fas fa-diagram-project"></i> Flows &amp; Health
+      </button>
+      <button type="button" class="flw-tab-btn" data-flw-tab="storage" onclick="window.flowsSwitchHubTab('storage')">
+        <i class="fas fa-folder-open"></i> Storage &amp; Scheduler
+      </button>
+      <button type="button" class="flw-tab-btn" data-flw-tab="compiler" onclick="window.flowsSwitchHubTab('compiler')">
+        <i class="fas fa-wand-magic-sparkles"></i> AI Compiler
+      </button>
+    </div>
 
+    <!-- TAB 1: FLOWS & HEALTH -->
+    <div id="flw-pane-overview" class="flw-pane is-active">
+      <div class="card">
+        <div class="card-title" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span><i class="fas fa-list-check" style="color:var(--accent);"></i> Saved Flows</span>
+          <span style="margin-left:auto; display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm btn-secondary" onclick="window.refreshFlowsHub()" title="Reload Flows list and diagnostics">
+              <i class="fas fa-sync"></i> Refresh
+            </button>
+            <button type="button" class="btn btn-sm btn-secondary" onclick="window.flowsBackup()" title="Backup all Flows as JSON">
+              <i class="fas fa-download"></i> Backup
+            </button>
+            <button type="button" class="btn btn-sm btn-secondary" onclick="document.getElementById('flows-restore-file').click()" title="Restore Flows from JSON backup">
+              <i class="fas fa-upload"></i> Restore
+            </button>
+            <input type="file" id="flows-restore-file" accept=".json" style="display:none" onchange="window.flowsRestoreFile(event)">
+          </span>
+        </div>
+        <div id="flows-config-list" style="margin-top: 10px;">
+          <div style="color:var(--muted); font-size:12.5px;">Loading flows...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: STORAGE & SCHEDULER -->
+    <div id="flw-pane-storage" class="flw-pane">
+      <div class="card">
+        <div class="card-title"><i class="fas fa-folder-open" style="color:var(--accent);"></i> Storage &amp; Auto-Save</div>
         <div class="field mt-2">
-            <label>Flows Directory</label>
-            <div style="display:flex; gap:6px;">
-                <input type="text" id="flows-dir" style="flex:1;"
-                       data-cfg-plugin="FLOWS" data-cfg-key="flows_dir"
-                       placeholder="workspace/flows"
-                       onchange="if(window.saveConfig) window.saveConfig(true);">
-                <button type="button" class="btn btn-secondary"
-                        onclick="HecosFilePicker.open({title:'Select Flows Folder', mode:'directory', onSelect: p => { document.getElementById('flows-dir').value = p; saveConfig(); }})"
-                        title="Browse">
-                    <i class="fas fa-folder-open"></i>
-                </button>
-            </div>
-            <p style="font-size:10px; color:var(--muted); margin-top:4px;">
-                Path where <code>.yaml</code> flow files are saved (relative to Hecos root).
-            </p>
+          <label for="flows-dir">Flows Directory</label>
+          <div style="display:flex; gap:6px;">
+            <input type="text" id="flows-dir" style="flex:1;"
+                   data-cfg-plugin="FLOWS" data-cfg-key="flows_dir"
+                   placeholder="workspace/flows"
+                   onchange="if(window.saveConfig) window.saveConfig(true);">
+            <button type="button" class="btn btn-secondary"
+                    onclick="if(window.HecosFilePicker) HecosFilePicker.open({title:'Select Flows Folder', mode:'directory', onSelect: p => { document.getElementById('flows-dir').value = p; if(window.saveConfig) window.saveConfig(true); }})"
+                    title="Browse">
+              <i class="fas fa-folder-open"></i>
+            </button>
+          </div>
+          <div class="flw-hint">Folder where <code>.yaml</code> flow files and archive DBs are stored (relative to Hecos root or absolute).</div>
         </div>
 
-        <div class="field mt-3">
+        <div class="flw-grid mt-3">
+          <div class="field">
             <div style="display:flex; justify-content:space-between; align-items:center;">
-                <label style="margin:0;">Enable Auto-Save</label>
-                <label class="switch is-small">
-                    <input type="checkbox" id="flows-autosave"
-                           data-cfg-plugin="FLOWS" data-cfg-key="autosave_enabled"
-                           onchange="if(window.saveConfig) window.saveConfig(true);">
-                    <span class="slider"></span>
-                </label>
+              <label for="flows-autosave" style="margin:0;">Enable Auto-Save</label>
+              <label class="switch is-small">
+                <input type="checkbox" id="flows-autosave"
+                       data-cfg-plugin="FLOWS" data-cfg-key="autosave_enabled"
+                       onchange="if(window.saveConfig) window.saveConfig(true);">
+                <span class="slider"></span>
+              </label>
             </div>
-            <p style="font-size:10px; color:var(--muted); margin-top:4px;">
-                Automatically saves the flow periodically while the editor is open.
-            </p>
-        </div>
+            <div class="flw-hint">Automatically saves the open Flow inside the visual editor.</div>
+          </div>
 
-        <div class="field mt-3">
-            <label>Auto-Save Interval (Minutes)</label>
+          <div class="field">
+            <label for="flows-autosave-interval">Auto-Save Interval (minutes)</label>
             <input type="number" id="flows-autosave-interval"
                    data-cfg-plugin="FLOWS" data-cfg-key="autosave_interval_minutes"
                    value="1" min="1" max="60"
                    onchange="if(window.saveConfig) window.saveConfig(true);">
+          </div>
         </div>
-    </div>
+      </div>
 
-    <!-- ── Scheduler ──────────────────────────────────────────────── -->
-    <div class="card">
-        <div class="card-title"><i class="fas fa-clock"></i> Scheduler (APScheduler)</div>
-
-        <div class="field">
+      <div class="card" style="margin-top: 14px;">
+        <div class="card-title"><i class="fas fa-clock" style="color:var(--accent);"></i> Scheduler (APScheduler)</div>
+        <div class="flw-grid">
+          <div class="field">
             <div style="display:flex; justify-content:space-between; align-items:center;">
-                <label style="margin:0;">Enable Automatic Triggers (cron / interval)</label>
-                <label class="switch is-small">
-                    <input type="checkbox" id="flows-scheduler-enabled"
-                           data-cfg-plugin="FLOWS" data-cfg-key="scheduler_enabled"
-                           onchange="if(window.saveConfig) window.saveConfig(true);">
-                    <span class="slider"></span>
-                </label>
+              <label for="flows-scheduler-enabled" style="margin:0;">Enable Automatic Triggers (cron / interval)</label>
+              <label class="switch is-small">
+                <input type="checkbox" id="flows-scheduler-enabled"
+                       data-cfg-plugin="FLOWS" data-cfg-key="scheduler_enabled"
+                       onchange="if(window.saveConfig) window.saveConfig(true);">
+                <span class="slider"></span>
+              </label>
             </div>
-            <p style="font-size:10px; color:var(--muted); margin-top:4px;">
-                Requires <code>pip install apscheduler</code>. Without it, flows run manually only.
-            </p>
-        </div>
+            <div class="flw-hint">Event Bus triggers are always handled safely alongside Proactive Companion.</div>
+          </div>
 
-        <div class="field mt-3">
-            <label>Scheduler Timezone</label>
+          <div class="field">
+            <label for="flows-timezone">Scheduler Timezone</label>
             <select id="flows-timezone"
                     data-cfg-plugin="FLOWS" data-cfg-key="scheduler_timezone"
                     onchange="if(window.saveConfig) window.saveConfig(true);">
-                <option value="local">Local (system default)</option>
-                <option value="UTC">UTC</option>
-                <option value="Europe/Rome">Europe/Rome</option>
-                <option value="Europe/London">Europe/London</option>
-                <option value="America/New_York">America/New_York</option>
-                <option value="America/Los_Angeles">America/Los_Angeles</option>
-                <option value="Asia/Tokyo">Asia/Tokyo</option>
+              <option value="local">Local (system default)</option>
+              <option value="UTC">UTC</option>
+              <option value="Europe/Rome">Europe/Rome</option>
+              <option value="Europe/London">Europe/London</option>
+              <option value="America/New_York">America/New_York</option>
+              <option value="America/Los_Angeles">America/Los_Angeles</option>
+              <option value="Asia/Tokyo">Asia/Tokyo</option>
             </select>
+          </div>
         </div>
-
-        <div class="field mt-3">
-            <label>Max Concurrent Runs</label>
-            <input type="number" id="flows-max-runs"
-                   data-cfg-plugin="FLOWS" data-cfg-key="max_concurrent_runs"
-                   value="5" min="1" max="20"
-                   onchange="if(window.saveConfig) window.saveConfig(true);">
-            <p style="font-size:10px; color:var(--muted); margin-top:4px;">
-                Maximum number of flows that can execute simultaneously.
-            </p>
-        </div>
+      </div>
     </div>
 
-    <!-- ── NLP Compiler ───────────────────────────────────────────── -->
-    <div class="card">
-        <div class="card-title"><i class="fas fa-magic"></i> NLP Compiler (AI → YAML)</div>
-
-        <div class="field">
-            <label>Compiler Temperature</label>
+    <!-- TAB 3: AI COMPILER -->
+    <div id="flw-pane-compiler" class="flw-pane">
+      <div class="card">
+        <div class="card-title"><i class="fas fa-wand-magic-sparkles" style="color:var(--accent);"></i> NLP Compiler (AI → YAML)</div>
+        <div class="flw-grid">
+          <div class="field">
+            <label for="flows-temp-range">Compiler Temperature</label>
             <div style="display:flex; gap:10px; align-items:center;">
-                <input type="range" id="flows-temp-range" min="0" max="1" step="0.05" value="0.1"
-                       style="flex:1;"
-                       oninput="document.getElementById('flows-temp-val').textContent=this.value;
-                                document.getElementById('flows-temp').value=this.value;
-                                if(window.saveConfig) window.saveConfig(true);">
-                <span id="flows-temp-val" style="font-size:12px; min-width:30px; text-align:right;">0.1</span>
+              <input type="range" id="flows-temp-range" min="0" max="1" step="0.05" value="0.1" style="flex:1;"
+                     oninput="document.getElementById('flows-temp-val').textContent=this.value;
+                              document.getElementById('flows-temp').value=this.value;"
+                     onchange="if(window.saveConfig) window.saveConfig(true);">
+              <span id="flows-temp-val" style="font-size:12px; min-width:32px; text-align:right; font-weight:600;">0.1</span>
             </div>
-            <input type="hidden" id="flows-temp"
-                   data-cfg-plugin="FLOWS" data-cfg-key="compiler_temperature">
-            <p style="font-size:10px; color:var(--muted); margin-top:4px;">
-                Lower = more deterministic YAML output. Recommended: 0.05–0.15.
-            </p>
-        </div>
+            <input type="hidden" id="flows-temp" data-cfg-plugin="FLOWS" data-cfg-key="compiler_temperature">
+            <div class="flw-hint">Lower = more deterministic YAML output. Recommended: 0.05–0.15.</div>
+          </div>
 
-        <div class="field mt-3">
-            <label>Max Compiler Tokens</label>
+          <div class="field">
+            <label for="flows-max-tokens">Max Compiler Tokens</label>
             <input type="number" id="flows-max-tokens"
                    data-cfg-plugin="FLOWS" data-cfg-key="compiler_max_tokens"
                    value="2048" min="512" max="8192"
                    onchange="if(window.saveConfig) window.saveConfig(true);">
+            <div class="flw-hint">Maximum token budget when generating a new Flow YAML via AI.</div>
+          </div>
         </div>
-
-        <div class="field mt-3">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-                <label style="margin:0;">Auto-save compiled flows (skip preview)</label>
-                <label class="switch is-small">
-                    <input type="checkbox" id="flows-auto-save"
-                           data-cfg-plugin="FLOWS" data-cfg-key="auto_save_compiled"
-                           onchange="if(window.saveConfig) window.saveConfig(true);">
-                    <span class="slider"></span>
-                </label>
-            </div>
-            <p style="font-size:10px; color:var(--muted); margin-top:4px;">
-                If enabled, compiled flows are saved immediately without showing a preview card.
-            </p>
-        </div>
+      </div>
     </div>
-
-    <!-- ── Advanced ───────────────────────────────────────────────── -->
-    <div class="card">
-        <div class="card-title"><i class="fas fa-cogs"></i> Advanced</div>
-
-        <div class="field">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-                <label style="margin:0;">Enable Jinja2 Rendering in Params</label>
-                <label class="switch is-small">
-                    <input type="checkbox" id="flows-jinja2"
-                           data-cfg-plugin="FLOWS" data-cfg-key="jinja2_rendering"
-                           onchange="if(window.saveConfig) window.saveConfig(true);">
-                    <span class="slider"></span>
-                </label>
-            </div>
-            <p style="font-size:10px; color:var(--muted); margin-top:4px;">
-                Allows <code>{{ variable }}</code> templates in step params. Disable only in untrusted environments.
-            </p>
-        </div>
-
-        <div class="field mt-3">
-            <label>Max SSE Log Entries per Run</label>
-            <input type="number" id="flows-log-entries"
-                   data-cfg-plugin="FLOWS" data-cfg-key="max_log_entries"
-                   value="500" min="50" max="5000"
-                   onchange="if(window.saveConfig) window.saveConfig(true);">
-        </div>
-    </div>
-
-</div><!-- /tab-flows -->
+  </div>
+</div>
 
 <script>
-/* ── Flows config panel logic ─────────────────────────────────── */
+(function () {
+  'use strict';
 
-window.refreshFlowsList = function() {
-    const list = document.getElementById('flows-config-list');
-    if (!list) return;
+  function _esc(s) {
+    return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
 
-    fetch('/api/flows/list')
-        .then(r => r.json())
-        .then(data => {
-            if (!data.ok || !data.flows || !data.flows.length) {
-                list.innerHTML = '<p class="text-muted" style="font-size:13px; margin:8px 0;">No flows saved yet. <a href="/flows" target="_blank">Create your first flow →</a></p>';
-                return;
-            }
+  window.flowsSwitchHubTab = function (tabId) {
+    document.querySelectorAll('.flw-tab-btn[data-flw-tab]').forEach((b) => {
+      b.classList.toggle('is-active', b.dataset.flwTab === tabId);
+    });
+    document.querySelectorAll('.flw-pane').forEach((p) => {
+      p.classList.toggle('is-active', p.id === 'flw-pane-' + tabId);
+    });
+  };
 
-            let html = '<div style="display:flex; flex-direction:column; gap:6px;">';
-            data.flows.forEach(f => {
-                const dot = f.enabled
-                    ? '<span style="width:8px;height:8px;border-radius:50%;background:#22c55e;display:inline-block;margin-right:6px;box-shadow:0 0 5px #22c55e;"></span>'
-                    : '<span style="width:8px;height:8px;border-radius:50%;background:#666;display:inline-block;margin-right:6px;"></span>';
-                const trigger = f.trigger_type + (f.trigger_expr ? ` (${f.trigger_expr})` : '');
-                html += `
-                <div style="background:rgba(0,0,0,0.12);border:1px solid rgba(255,255,255,0.06);
-                            border-radius:7px;padding:9px 12px;
-                            display:flex;justify-content:space-between;align-items:center;">
-                    <div>
-                        <strong style="font-size:13px;">${dot}${f.name}</strong>
-                        <br>
-                        <small style="color:var(--muted);font-size:11px;">
-                            <code>${f.id}</code> &mdash; ⏱ ${trigger} &mdash; ${f.step_count} steps
-                            ${f.last_run ? '&mdash; last run: ' + f.last_run.slice(0,19) : ''}
-                        </small>
-                    </div>
-                    <div style="display:flex;gap:5px;">
-                        <a href="/flows#${f.id}" target="_blank"
-                           class="btn btn-sm btn-outline-accent"
-                           style="padding:3px 8px;font-size:11px;"
-                           title="Open in Flows page">
-                            <i class="fas fa-external-link-alt"></i>
-                        </a>
-                        <button type="button"
-                                class="btn btn-sm ${f.enabled ? 'btn-outline-danger' : 'btn-outline-accent'}"
-                                style="padding:3px 8px;font-size:11px;"
-                                onclick="window.toggleFlow('${f.id}', ${!f.enabled})"
-                                title="${f.enabled ? 'Disable' : 'Enable'}">
-                            <i class="fas fa-${f.enabled ? 'pause' : 'play'}"></i>
-                        </button>
-                    </div>
-                </div>`;
-            });
-            html += '</div>';
-            list.innerHTML = html;
-        })
-        .catch(() => {
-            list.innerHTML = '<p style="color:var(--red);font-size:13px;">Error loading flows.</p>';
-        });
-};
-
-window.toggleFlow = function(flowId, enable) {
-    const action = enable ? 'enable' : 'disable';
-    fetch(`/api/flows/${flowId}/${action}`, { method: 'POST' })
-        .then(r => r.json())
-        .then(() => window.refreshFlowsList())
-        .catch(e => console.error('Toggle flow error:', e));
-};
-
-/* Sync temperature slider ↔ config value on panel activation */
-function _syncFlowsSlider() {
+  function _syncFlowsSlider() {
     const input = document.getElementById('flows-temp');
     const range = document.getElementById('flows-temp-range');
-    const val   = document.getElementById('flows-temp-val');
+    const val = document.getElementById('flows-temp-val');
     if (input && range && val) {
-        const v = parseFloat(input.value) || 0.1;
-        range.value = v;
-        val.textContent = v;
+      const v = input.value !== '' ? parseFloat(input.value) : 0.1;
+      const safe = Number.isFinite(v) ? v : 0.1;
+      range.value = safe;
+      val.textContent = safe;
     }
-}
+  }
 
-/* Auto-refresh when panel is populated by config_mapper_extras.js:populateFlowsUI */
-/* (refreshFlowsList is called directly from populateFlowsUI - no MutationObserver needed) */
-
-/* ── Flows Backup / Restore ─────────────────────────────────────── */
-
-window.flowsBackup = async function() {
+  window.refreshFlowsHealth = async function () {
     try {
-        if (window.showToast) showToast('Preparing flows backup...', 'info');
-        const res  = await fetch('/api/flows/backup');
-        if (!res.ok) throw new Error('Backup request failed');
-        const data = await res.json();
-        if (!data.ok) throw new Error(data.error || 'Backup failed');
+      const res = await fetch('/api/flows/health', { cache: 'no-store' });
+      const data = await res.json();
+      const d = (data && data.diagnostics) || {};
+      const deps = d.dependencies || {};
 
-        const payload = {
-            type:        'hecos_flows_backup',
-            exported_at: new Date().toISOString(),
-            flows:       data.flows
-        };
-        const filename = `hecos_flows_backup_${new Date().toISOString().split('T')[0]}.json`;
-        const content  = JSON.stringify(payload, null, 2);
+      const setTile = (id, txt, cls) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = txt;
+        el.className = 'flw-stat-val' + (cls ? ' ' + cls : '');
+      };
 
-        await _flowsDownloadJson(filename, content);
-        if (window.showToast) showToast(`Backup of ${data.count} flows completed`, 'success');
-    } catch(err) {
-        console.error('[FLOWS] Backup error:', err);
-        if (window.showToast) showToast(err.message, 'error');
-        else alert('Backup error: ' + err.message);
+      if (d.bundle_js_exists && d.bundle_css_exists) {
+        setTile('flw-stat-canvas', `OK (${Math.round((d.bundle_js_bytes || 0) / 1024)} KB)`, 'is-ok');
+      } else {
+        setTile('flw-stat-canvas', 'MISSING', 'is-err');
+      }
+      setTile('flw-stat-actions', String(d.actions_count ?? 0), '');
+      const syncTxt = d.companion_synced_count ? ` (${d.companion_synced_count} synced)` : '';
+      setTile('flw-stat-flows', `${d.flows_count ?? 0}${syncTxt}`, '');
+      setTile('flw-stat-packs', `${d.flow_packs_count ?? 0} (${d.pack_flows_count ?? 0} flows)`, '');
+
+      if (!deps.apscheduler) setTile('flw-stat-sched', 'NO APScheduler', 'is-warn');
+      else if (d.scheduler_enabled === false) setTile('flw-stat-sched', 'OFF (Manual)', 'is-warn');
+      else setTile('flw-stat-sched', 'Active', 'is-ok');
+
+      const missingDeps = Object.entries(deps).filter(([, ok]) => !ok).map(([k]) => k);
+      setTile('flw-stat-deps', missingDeps.length ? `Missing: ${missingDeps.join(', ')}` : 'All OK', missingDeps.length ? 'is-warn' : 'is-ok');
+    } catch (_) {}
+  };
+
+  window.refreshFlowsList = function () {
+    const list = document.getElementById('flows-config-list');
+    if (!list) return;
+    fetch('/api/flows/list', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((data) => {
+        if (!data.ok || !data.flows || !data.flows.length) {
+          list.innerHTML = '<p style="color:var(--muted);font-size:13px;margin:6px 0;">No flows saved yet. <a href="/flows" target="_blank">Create your first flow →</a></p>';
+          return;
+        }
+        list.innerHTML = '<div style="display:flex; flex-direction:column; gap:7px;">' + data.flows.map((f) => {
+          const dotColor = f.enabled ? '#22c55e' : '#64748b';
+          const trigger = `${f.trigger_type || 'manual'}${f.trigger_expr ? ` (${f.trigger_expr})` : ''}`;
+          const isComp = (f.group === 'Proactive Companion') || (Array.isArray(f.tags) && f.tags.includes('proactive'));
+          const syncBadge = isComp ? '<span class="flw-badge is-sync"><i class="fas fa-diagram-project"></i> Companion</span>' : '';
+          const packBadge = f.is_pack_flow
+            ? `<span class="flw-badge" title="Flow Pack: ${_esc(f.source_pack_name || f.source_pack_id)}"><i class="fas fa-box-open"></i> ${_esc(f.is_overridden_pack ? 'Pack · Edited' : 'Pack')}</span>`
+            : '';
+          return `
+            <div class="flw-list-row">
+              <div style="min-width:0;">
+                <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+                  <span style="width:8px;height:8px;border-radius:50%;background:${dotColor};display:inline-block;"></span>
+                  <strong style="font-size:13px;">${_esc(f.name || f.id)}</strong>
+                  ${packBadge}
+                  ${syncBadge}
+                </div>
+                <div style="color:var(--muted);font-size:11px;margin-top:2px;">
+                  <code>${_esc(f.id)}</code> &middot; ${_esc(trigger)} &middot; ${Number(f.step_count || 0)} steps
+                  ${f.last_run ? ' &middot; last: ' + _esc(String(f.last_run).slice(0, 19)) : ''}
+                </div>
+              </div>
+              <div style="display:flex; gap:6px; align-items:center;">
+                <a href="/flows?open=${encodeURIComponent(f.id)}" target="_blank" class="btn btn-sm btn-secondary" style="text-decoration:none;" title="Open in visual node editor">
+                  <i class="fas fa-diagram-project"></i> Open
+                </a>
+                <button type="button" class="btn btn-sm btn-secondary" onclick="window.toggleFlow('${_esc(f.id)}', ${!f.enabled})" title="${f.enabled ? 'Disable flow' : 'Enable flow'}">
+                  <i class="fas fa-${f.enabled ? 'pause' : 'play'}"></i>
+                </button>
+              </div>
+            </div>`;
+        }).join('') + '</div>';
+      })
+      .catch(() => {
+        list.innerHTML = '<p style="color:#ef4444;font-size:13px;">Error loading flows.</p>';
+      });
+  };
+
+  window.refreshFlowsHub = function () {
+    _syncFlowsSlider();
+    window.refreshFlowsHealth();
+    window.refreshFlowsList();
+  };
+
+  window.toggleFlow = function (flowId, enable) {
+    fetch(`/api/flows/${encodeURIComponent(flowId)}/${enable ? 'enable' : 'disable'}`, { method: 'POST' })
+      .then((r) => r.json())
+      .then(() => window.refreshFlowsHub())
+      .catch((e) => console.error('Toggle flow error:', e));
+  };
+
+  window.flowsBackup = async function () {
+    try {
+      if (window.showToast) showToast('Preparing flows backup...', 'info');
+      const res = await fetch('/api/flows/backup');
+      const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.error || 'Backup failed');
+      const payload = { type: 'hecos_flows_backup', exported_at: new Date().toISOString(), flows: data.flows };
+      const filename = `hecos_flows_backup_${new Date().toISOString().split('T')[0]}.json`;
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      if (window.showToast) showToast(`Backup of ${data.count} flows completed`, 'success');
+    } catch (err) {
+      if (window.showToast) showToast(err.message, 'error');
+      else alert('Backup error: ' + err.message);
     }
-};
+  };
 
-window.flowsRestoreFile = async function(event) {
-    const file = event.target.files[0];
+  window.flowsRestoreFile = async function (event) {
+    const file = event.target.files && event.target.files[0];
     if (!file) return;
     event.target.value = '';
-
     let mode = 'merge';
-    const msg = 'Restore Flows\n\nOK = Merge (keep existing, add new)\nCancel = Replace all (delete existing flows first)';
-    if (!confirm(msg)) {
-        mode = 'replace';
-        if (!confirm('⚠️ Warning: ALL existing flows will be deleted. Continue?')) return;
+    if (!confirm('Restore Flows\n\nOK = Merge (keep existing, add new)\nCancel = Replace all (delete existing flows first)')) {
+      mode = 'replace';
+      if (!confirm('Warning: ALL existing flows will be deleted. Continue?')) return;
     }
-
     try {
-        const text    = await file.text();
-        const payload = JSON.parse(text);
-        const flows   = payload.flows || payload;
-        if (!Array.isArray(flows)) throw new Error('Invalid file: flows list missing.');
-
-        if (window.showToast) showToast(`Restoring ${flows.length} flows...`, 'info');
-
-        const res = await fetch('/api/flows/restore', {
-            method:  'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body:    JSON.stringify({ flows, mode })
-        });
-        const result = await res.json();
-        if (!result.ok) throw new Error(result.error || 'Restore failed');
-
-        const msg2 = `Restored ${result.imported} flows` + (result.skipped ? ` (${result.skipped} skipped — already exist)` : '');
-        if (window.showToast) showToast(msg2, 'success');
-        window.refreshFlowsList();
-    } catch(err) {
-        console.error('[FLOWS] Restore error:', err);
-        if (window.showToast) showToast(err.message, 'error');
-        else alert('Error: ' + err.message);
+      const payload = JSON.parse(await file.text());
+      const flows = payload.flows || payload;
+      if (!Array.isArray(flows)) throw new Error('Invalid file: flows list missing.');
+      const res = await fetch('/api/flows/restore', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ flows, mode }),
+      });
+      const result = await res.json();
+      if (!result.ok) throw new Error(result.error || 'Restore failed');
+      if (window.showToast) showToast(`Restored ${result.imported} flows` + (result.skipped ? ` (${result.skipped} skipped)` : ''), 'success');
+      window.refreshFlowsHub();
+    } catch (err) {
+      if (window.showToast) showToast(err.message, 'error');
+      else alert('Error: ' + err.message);
     }
-};
+  };
 
-async function _flowsDownloadJson(filename, content) {
-    if (window.showSaveFilePicker) {
-        try {
-            const fh = await window.showSaveFilePicker({
-                suggestedName: filename,
-                types: [{ description: 'JSON', accept: { 'application/json': ['.json'] } }]
-            });
-            const w = await fh.createWritable();
-            await w.write(content);
-            await w.close();
-        } catch(e) {
-            if (e.name === 'AbortError') return;
-            throw e;
-        }
-    } else {
-        const blob = new Blob([content], { type: 'application/json' });
-        const url  = URL.createObjectURL(blob);
-        const a    = document.createElement('a');
-        a.href = url; a.download = filename;
-        document.body.appendChild(a); a.click();
-        document.body.removeChild(a); URL.revokeObjectURL(url);
-    }
-}
+  // Auto-load on first display
+  setTimeout(window.refreshFlowsHub, 180);
+})();
 </script>

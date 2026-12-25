@@ -139,11 +139,15 @@ function renderSidebar(flows) {
       el.draggable = true;
       const tooltip = [
         f.description ? f.description : null,
+        f.is_pack_flow ? `Flow Pack: ${f.source_pack_name || f.source_pack_id}${f.is_overridden_pack ? ' (edited locally)' : ' (read-only default)'}` : null,
         `Trigger: ${f.trigger_type}${f.trigger_expr?' ('+f.trigger_expr+')':''}`,
         `Steps: ${f.step_count}`,
         `Tags: ${(f.tags && f.tags.length) ? f.tags.join(', ') : 'None'}`,
         `Last Run: ${f.last_run ? new Date(f.last_run).toLocaleString() : 'Never'}`
       ].filter(x=>x).join('\n');
+      const packPill = f.is_pack_flow
+        ? `<span style="font-size:.58rem;padding:1px 5px;border-radius:999px;border:1px solid rgba(14,165,233,.45);color:#38bdf8;background:rgba(14,165,233,.12);flex-shrink:0;" title="${f.is_overridden_pack ? 'Pack flow edited locally (delete resets to pack default)' : 'From Flow Pack: ' + (f.source_pack_name || f.source_pack_id)}">${f.is_overridden_pack ? 'Edited' : 'Pack'}</span>`
+        : '';
       
       el.title = tooltip;
       if (_sidebarViewMode === 'compact') {
@@ -152,6 +156,7 @@ function renderSidebar(flows) {
             <span class="flow-drag-handle" style="cursor:grab; opacity:0.4; font-size:.8rem; flex-shrink:0;">⠿</span>
             <span class="flow-status-indicator ${f.enabled ? 'enabled' : 'disabled'}" style="flex-shrink:0;"></span>
             <span class="flow-item-name--compact" onmouseenter="(function(el){const inner=el.querySelector('span');if(inner){const overflow=inner.scrollWidth-el.offsetWidth;el.style.setProperty('--hc-overflow',(-Math.max(overflow,0)-8)+'px');}})(this)"><span>${f.name}</span></span>
+            ${packPill}
             <div style="display:flex; align-items:center; margin-left:4px; position:relative; flex-shrink:0; min-width:60px; justify-content:flex-end;">
               <span class="flow-run-text-status flow-run-text-status-compact" style="color:var(--flows-success);">Stopped</span>
               <button class="flow-item-toggle compact-btn" data-flow-id="${f.id}" data-enabled="${f.enabled ? 'true' : 'false'}">
@@ -165,7 +170,7 @@ function renderSidebar(flows) {
           <span class="flow-drag-handle" title="${window.t('flows_drag_to_reorder')}">⠿</span>
           <div class="flow-item-name">
             <span class="flow-status-indicator ${f.enabled ? 'enabled' : 'disabled'}"></span>
-            ${f.name}
+            ${f.name} ${packPill}
           </div>
           <div class="flow-item-meta" style="flex-wrap:wrap; margin-top:2px;">
             <span><i class="fas fa-bolt" style="font-size:.6rem"></i> ${f.trigger_type}${f.trigger_expr?' ('+f.trigger_expr+')':''}</span>
@@ -302,15 +307,40 @@ function initSidebarDragSort() {
 
 // ── Flow Settings (Modal) ─────────────────────────────────────────
 
+function _getActiveFlowMeta() {
+  let flow = (typeof _allFlows !== 'undefined' && currentFlowId)
+    ? _allFlows.find(f => f.id === currentFlowId)
+    : null;
+  if (!flow && typeof currentFlowData !== 'undefined' && currentFlowData && typeof currentFlowData === 'object') {
+    flow = currentFlowData;
+  }
+  if (!flow && typeof cmEditor !== 'undefined' && cmEditor && typeof jsyaml !== 'undefined') {
+    try {
+      const parsed = jsyaml.load(cmEditor.getValue());
+      if (parsed && typeof parsed === 'object') flow = parsed;
+    } catch (_) {}
+  }
+  return flow || null;
+}
+
 function openFlowSettings() {
-  if (!currentFlowId) return;
-  const flow = _allFlows.find(f => f.id === currentFlowId);
-  if (!flow) return;
-  document.getElementById('fs-name').value = flow.name || '';
-  document.getElementById('fs-group').value = flow.group || '';
-  document.getElementById('fs-tags').value = (flow.tags || []).join(', ');
-  document.getElementById('fs-description').value = flow.description || '';
-  document.getElementById('modal-flow-settings').classList.add('open');
+  const modal = document.getElementById('modal-flow-settings');
+  if (!modal) {
+    if (typeof toast === 'function') toast('error', 'Flow Settings modal not found.');
+    return;
+  }
+  const flow = _getActiveFlowMeta();
+  if (!flow && !currentFlowId) {
+    if (typeof toast === 'function') toast('info', 'Select or create a flow first.');
+    return;
+  }
+  const meta = flow || {};
+  const tags = Array.isArray(meta.tags) ? meta.tags : (meta.tags ? [String(meta.tags)] : []);
+  document.getElementById('fs-name').value = meta.name || currentFlowId || '';
+  document.getElementById('fs-group').value = meta.group || '';
+  document.getElementById('fs-tags').value = tags.join(', ');
+  document.getElementById('fs-description').value = meta.description || '';
+  modal.classList.add('open');
 }
 
 function closeFlowSettings() {
@@ -319,7 +349,7 @@ function closeFlowSettings() {
 }
 
 function saveFlowSettings() {
-  if (!currentFlowId) return;
+  if (!currentFlowId && (!cmEditor || !cmEditor.getValue().trim())) return;
   const newName = document.getElementById('fs-name').value.trim();
   const newGroup = document.getElementById('fs-group').value.trim();
   const newTags = document.getElementById('fs-tags').value.split(',').map(t => t.trim()).filter(t => t);
@@ -337,9 +367,33 @@ function saveFlowSettings() {
     if (newDesc) flowObj.description = newDesc; else delete flowObj.description;
     yamlStr = jsyaml.dump(flowObj, { indent: 2, lineWidth: -1 });
     cmEditor.setValue(yamlStr);
+
+    // Reflect changes immediately in toolbar and in-memory state
+    if (typeof currentFlowData !== 'undefined' && currentFlowData && typeof currentFlowData === 'object') {
+      if (newName) currentFlowData.name = newName;
+      if (newGroup) currentFlowData.group = newGroup; else delete currentFlowData.group;
+      if (newTags.length > 0) currentFlowData.tags = newTags; else delete currentFlowData.tags;
+      if (newDesc) currentFlowData.description = newDesc; else delete currentFlowData.description;
+    }
+    const tlInput = document.getElementById('flow-title');
+    if (tlInput && newName) tlInput.value = newName;
+    if (typeof _allFlows !== 'undefined' && currentFlowId) {
+      const idx = _allFlows.findIndex(f => f.id === currentFlowId);
+      if (idx !== -1) {
+        if (newName) _allFlows[idx].name = newName;
+        _allFlows[idx].group = newGroup || 'General';
+        _allFlows[idx].tags = newTags;
+        _allFlows[idx].description = newDesc;
+      }
+    }
+
     closeFlowSettings();
     saveCurrentFlow(false);
   } catch(e) {
     toast('error', 'Could not apply settings: ' + e.message);
   }
 }
+
+window.openFlowSettings = openFlowSettings;
+window.closeFlowSettings = closeFlowSettings;
+window.saveFlowSettings = saveFlowSettings;

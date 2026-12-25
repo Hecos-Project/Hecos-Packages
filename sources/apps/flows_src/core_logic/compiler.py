@@ -1,4 +1,4 @@
-﻿"""
+"""
 Hecos Flows â€” NLP Compiler
 ============================
 Translates a natural-language description (Italian or English, voice or text)
@@ -83,6 +83,11 @@ EXECUTOR__run_python_code: params: {code: "..."}  â€” Run safe Python code 
 LOGIC__if_else: params: {condition: "{{ var }} < 15", true_branch: {action: "...", params: {}}, false_branch: {action: "...", params: {}}}
 LOGIC__delay: params: {seconds: 5}
 LOGIC__set_variable: params: {name: "my_var", value: "{{ other_var }}"}
+
+# ── Companion & Event Bus (Proactive integration) ────────────────────────────
+COMPANION__announce: params: {message: "...", channels: "voice_tts,webui_chat", severity: "info"} — Speak & notify via Proactive Companion (active Soul, Quiet Hours, Journal)
+EXECUTOR__execute_slash_command: params: {command: "/img ..."} — Run any Hecos direct slash command
+EXECUTOR__execute_shell_command: params: {command: "..."} — Run a local shell/console command
 
 === RULES ===
 1. Output ONLY the YAML â€” no markdown fences, no explanation, no commentary.
@@ -193,7 +198,15 @@ def _call_llm(system_prompt: str, user_message: str, config: Optional[Dict]) -> 
         subconfig = dict(cfg.get("backend", {}).get(backend_type, {}))
         subconfig["backend_type"] = backend_type
         subconfig["model"] = model_name
-        subconfig["temperature"] = 0.1
+        flows_cfg = (cfg or {}).get("plugins", {}).get("FLOWS", {}) if isinstance(cfg, dict) else {}
+        try:
+            subconfig["temperature"] = max(0.0, min(1.0, float(flows_cfg.get("compiler_temperature", 0.1))))
+        except Exception:
+            subconfig["temperature"] = 0.1
+        try:
+            subconfig["max_tokens"] = max(256, min(8192, int(flows_cfg.get("compiler_max_tokens", 2048))))
+        except Exception:
+            subconfig["max_tokens"] = 2048
 
         from hecos.core.llm.client import generate
         response = generate(

@@ -215,6 +215,34 @@ function importFlowFromFile(inputEl) {
       return;
     }
 
+    // ── Bundle support (`hecos_flow_bundle` / `hecos_proactive_bundle`) ──
+    if (parsed && (parsed._type === 'hecos_flow_bundle' || parsed._type === 'hecos_proactive_bundle') && Array.isArray(parsed.flows)) {
+      const bundleFlows = parsed.flows.filter(f => f && typeof f === 'object');
+      if (!bundleFlows.length) {
+        toast('error', 'Bundle contains no flows.');
+        return;
+      }
+      (async () => {
+        let okCount = 0;
+        let lastId = null;
+        for (const fl of bundleFlows) {
+          try {
+            const yStr = jsyaml.dump(fl, { indent: 2, lineWidth: -1 });
+            const r = await fetch('/api/flows/save', {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ yaml: yStr })
+            });
+            const d = await r.json();
+            if (d.ok) { okCount++; lastId = d.flow_id; }
+          } catch (_) {}
+        }
+        toast('ok', `Imported ${okCount}/${bundleFlows.length} flows from bundle.`);
+        await loadFlowsList();
+        if (lastId) selectFlow(lastId);
+      })();
+      return;
+    }
+
     // Must have either .heflow extension OR _type marker OR pipeline field
     const hasTypeMarker = parsed && parsed._type === 'hecos_flow';
     const hasPipeline   = parsed && Array.isArray(parsed.pipeline);
@@ -243,7 +271,7 @@ function importFlowFromFile(inputEl) {
       tlInput.disabled = false; 
       tlInput.title = `ID: ${flowId}`;
     }
-    ['btn-save','btn-export'].forEach(id => {
+    ['btn-save','btn-export','btn-flow-settings'].forEach(id => {
       const btn = document.getElementById(id);
       if (btn) btn.disabled = false;
     });
@@ -325,8 +353,8 @@ function newEmptyCanvas() {
     _list.prepend(newEl);
   }
   
-  // Enable save and palette, disable run/delete for now
-  ['btn-save', 'btn-palette'].forEach(id => {
+  // Enable save, palette, and flow settings; disable run/delete for now
+  ['btn-save', 'btn-palette', 'btn-flow-settings'].forEach(id => {
     const btn = document.getElementById(id);
     if (btn) btn.disabled = false;
   });
@@ -344,31 +372,11 @@ let autosaveTimer = null;
 // ── Keyboard Shortcuts (Hotkeys) ──────────────────────────────────
 function initHotkeys() {
   document.addEventListener('keydown', function(e) {
-    const isInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName);
-    
-    if (e.key === 's' && (e.ctrlKey || e.metaKey)) {
-      e.preventDefault();
-      saveCurrentFlow();
-    }
-    
+    // Ctrl+Enter — Run Flow (Tab, Ctrl+S, Delete are managed centrally in flows_core.js
+    // to prevent double-firing togglePalette/deleteSelectedNodes on a single keypress!)
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
       e.preventDefault();
-      runCurrentFlow();
-    }
-    
-    if (e.key === 'Tab') {
-      if (!isInput || e.target.id === 'flows-search-input') {
-        e.preventDefault();
-        togglePalette();
-      }
-    }
-    
-    if (e.key === 'Delete' || e.key === 'Backspace') {
-      if (!isInput) {
-        if (typeof deleteSelectedNodes === 'function') {
-           deleteSelectedNodes();
-        }
-      }
+      if (typeof runCurrentFlow === 'function') runCurrentFlow();
     }
   });
 }

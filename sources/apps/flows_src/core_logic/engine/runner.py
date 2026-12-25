@@ -159,8 +159,7 @@ def _execute_step(
                 if "emit"   in sig_args: kwargs["emit"]   = emit
                 return handler(**kwargs)
             else:
-                import time
-import sys as _time
+                import time as _time
                 from ..registry import execute_action
                 clean_params = {k: v for k, v in params.items()
                                 if k not in ("timeout_seconds", "on_timeout_continue")}
@@ -241,7 +240,11 @@ import sys as _time
 
 # ── Flow orchestrator ─────────────────────────────────────────────────────────
 
-def run_flow(flow_data: Dict[str, Any], run_id: Optional[str] = None) -> str:
+def run_flow(
+    flow_data: Dict[str, Any],
+    run_id: Optional[str] = None,
+    initial_vars: Optional[Dict[str, Any]] = None,
+) -> str:
     """
     Execute a flow dictionary synchronously (blocking).
     Emits SSE events to the global event bus throughout execution.
@@ -253,8 +256,10 @@ def run_flow(flow_data: Dict[str, Any], run_id: Optional[str] = None) -> str:
         run_id = str(uuid.uuid4())[:8]
 
     flow_id   = flow_data.get("id", "unknown")
-    pipeline  = flow_data.get("pipeline", [])
-    variables = dict(flow_data.get("variables", {}))
+    pipeline  = list(flow_data.get("pipeline", []))
+    variables = dict(flow_data.get("variables", {}) or {})
+    if isinstance(initial_vars, dict):
+        variables.update(initial_vars)
 
     emit = _bus.emit
     _register_active_run(flow_id, run_id)
@@ -488,12 +493,15 @@ def run_flow(flow_data: Dict[str, Any], run_id: Optional[str] = None) -> str:
     return run_id
 
 
-def run_flow_async(flow_data: Dict[str, Any]) -> str:
+def run_flow_async(
+    flow_data: Dict[str, Any],
+    initial_vars: Optional[Dict[str, Any]] = None,
+) -> str:
     """Start a flow in a background daemon thread. Returns the run_id immediately."""
     run_id = str(uuid.uuid4())[:8]
     t = threading.Thread(
         target=run_flow,
-        args=(flow_data, run_id),
+        args=(flow_data, run_id, initial_vars),
         daemon=True,
         name=f"HecosFlow-{run_id}",
     )

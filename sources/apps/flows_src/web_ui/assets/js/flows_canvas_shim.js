@@ -19,24 +19,85 @@
  *   resizeCanvas()               → no-op (React handles resize)
  */
 
-// ── Wait for bridge to be ready ───────────────────────────────────────────────
+// ── Wait for bridge to be ready (with visible diagnostic fallback) ────────────
+let _bridgeMissingBannerShown = false;
+
+function _showMissingBridgeFallback() {
+  if (_bridgeMissingBannerShown) return;
+  const root = document.getElementById('rf-canvas-root');
+  if (!root || root.children.length > 0) return;
+  _bridgeMissingBannerShown = true;
+  root.innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:center;height:100%;padding:24px;color:var(--flows-text,#e2e8f0);">
+      <div style="max-width:520px;border:1px solid rgba(245,158,11,0.5);background:rgba(245,158,11,0.08);border-radius:12px;padding:18px 20px;line-height:1.5;font-size:13px;">
+        <div style="font-weight:700;font-size:15px;color:#fbbf24;margin-bottom:8px;">
+          <i class="fas fa-triangle-exclamation"></i> Flows Canvas Bundle Not Loaded
+        </div>
+        <div style="opacity:0.9;margin-bottom:10px;">
+          The visual node renderer (<code>flows_canvas.bundle.js</code> / ReactFlow) did not initialize.
+          You can still edit, validate, and run your Flows from the <strong>YAML</strong> tab.
+        </div>
+        <div id="flows-health-inline" style="font-family:monospace;font-size:11.5px;opacity:0.85;margin-bottom:12px;"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="tb-btn" onclick="document.querySelector('.tab-btn[data-tab=yaml]')?.click()">
+            <i class="fas fa-code"></i> Open YAML Tab
+          </button>
+          <button type="button" class="tb-btn" onclick="window.flowsCheckHealth()">
+            <i class="fas fa-stethoscope"></i> Check Diagnostics
+          </button>
+        </div>
+      </div>
+    </div>`;
+  window.flowsCheckHealth();
+}
+
+window.flowsCheckHealth = async function() {
+  const el = document.getElementById('flows-health-inline');
+  try {
+    const res = await fetch('/api/flows/health', { cache: 'no-store' });
+    const data = await res.json();
+    const d = data.diagnostics || {};
+    console.info('[FlowsShim] Diagnostics:', data);
+    if (el) {
+      const depsTxt = Object.entries(d.dependencies || {}).map(([k, v]) => `${k}:${v ? 'OK' : 'MISSING'}`).join(', ');
+      el.textContent = `bundle_js=${d.bundle_js_exists ? d.bundle_js_bytes + 'B' : 'MISSING'} | bundle_css=${d.bundle_css_exists ? d.bundle_css_bytes + 'B' : 'MISSING'} | actions=${d.actions_count ?? '?'} | ${depsTxt}`;
+    }
+  } catch (err) {
+    console.warn('[FlowsShim] /api/flows/health check failed:', err);
+    if (el) el.textContent = 'Health endpoint unreachable: ' + err.message;
+  }
+};
+
 function _withBridge(fn) {
   if (window.HecosFlowsBridge?._api) {
     fn(window.HecosFlowsBridge);
   } else {
-    // Retry up to 3 s, React bundle may still be loading
+    // Retry up to 4 s, React bundle may still be loading
     let tries = 0;
     const iv = setInterval(() => {
       if (window.HecosFlowsBridge?._api) {
         clearInterval(iv);
         fn(window.HecosFlowsBridge);
-      } else if (++tries > 30) {
+      } else if (++tries > 40) {
         clearInterval(iv);
-        console.warn('[FlowsShim] ReactFlow bridge not ready after 3s');
+        console.warn('[FlowsShim] ReactFlow bridge not ready after 4s — showing fallback diagnostics.');
+        _showMissingBridgeFallback();
       }
     }, 100);
   }
 }
+
+// Run a passive startup check so empty canvas also reports missing bundle clearly
+document.addEventListener('DOMContentLoaded', () => {
+  setTimeout(() => {
+    if (!window.HecosFlowsBridge?._api) {
+      console.warn('[FlowsShim] window.HecosFlowsBridge._api missing on startup.');
+      _showMissingBridgeFallback();
+    } else {
+      console.debug('[FlowsShim] ReactFlow bridge initialized OK.');
+    }
+  }, 2500);
+});
 
 // ── No-op stubs for functions that LiteGraph had but React handles internally ─
 function initCanvas() {}

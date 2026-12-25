@@ -1,0 +1,126 @@
+"""
+hecos/modules/flows/core_logic/builtins/companion_nodes.py
+Native Flows nodes bridging Hecos Proactive Companion and Flows:
+  - TRIGGER__event_bus    : listens to any Hecos Event Bus signal
+  - TRIGGER__metric_watch : polls safe system metrics (RAM, CPU, Disk, GPU, Process, HTTP, Dir)
+  - COMPANION__announce   : delivers alerts via Companion (Soul, TTS, 5 channels, Quiet Hours, Journal)
+"""
+from __future__ import annotations
+
+from typing import Any, Dict, List
+from hecos.modules.flows.core_logic.registry import _REGISTRY, log
+
+
+def _setup_companion_wrappers() -> None:
+    _REGISTRY["TRIGGER__event_bus"] = {
+        "name": "TRIGGER__event_bus",
+        "description": "Triggers the flow whenever a Hecos module emits the configured Event Bus topic (e.g. vision.object.detected, audio.transcript.heard).",
+        "params": {
+            "topic": "string (Event Bus topic, e.g. vision.object.detected)",
+            "match_field": "string (optional payload field to filter, e.g. label or text)",
+            "match_operator": "string (contains | equals | not_contains | gte | lte)",
+            "match_value": "string (optional CSV keywords or numeric threshold)",
+        },
+        "category": "TRIGGER",
+        "icon": "📡",
+        "fn": None,
+    }
+
+    _REGISTRY["TRIGGER__metric_watch"] = {
+        "name": "TRIGGER__metric_watch",
+        "description": "Triggers the flow when a safe whitelisted system metric crosses a threshold (ram_pct, cpu_pct, disk_free_gb, gpu_temp_c, process_state, http_health, dir_size_mb).",
+        "params": {
+            "metric": "string (ram_pct | cpu_pct | disk_free_gb | disk_free_pct | gpu_vram_pct | gpu_temp_c | process_state | http_health | dir_size_mb)",
+            "target": "string (optional drive, process name, URL, or folder path)",
+            "operator": "string (gte | lte | gt | lt | stopped | running | down | up)",
+            "threshold": "number (numeric threshold)",
+        },
+        "category": "TRIGGER",
+        "icon": "📊",
+        "fn": None,
+    }
+
+    def _companion_announce(
+        message: str = "",
+        channels: Any = None,
+        severity: str = "info",
+        precision_mode: str = "",
+        style_mode: str = "",
+        directive: str = "",
+        topic: str = "",
+        **kwargs,
+    ) -> str:
+        """Deliver a notification through Proactive Companion (Soul, TTS, channels, Quiet Hours, Journal)."""
+        text = str(message or "").strip()
+        if not text:
+            return ""
+        try:
+            from hecos.core.events import bus as event_bus
+            from hecos.core.proactive.config.schema import RuleConfig
+            from hecos.core.proactive.config.store import load_companion_config
+            from hecos.core.proactive.engine import get_proactive_engine
+
+            ch_list: List[str]
+            if isinstance(channels, list) and channels:
+                ch_list = [str(c).strip() for c in channels if str(c).strip()]
+            elif isinstance(channels, str) and channels.strip():
+                ch_list = [c.strip() for c in channels.split(",") if c.strip()]
+            else:
+                ch_list = ["voice_tts", "webui_chat"]
+
+            sev = str(severity or "info").strip().lower()
+            if sev not in ("info", "important", "critical"):
+                sev = "info"
+
+            flow_id = str(kwargs.get("_flow_id") or "flow").strip()
+            ev_topic = str(topic or f"custom.flow_{flow_id}").strip()
+
+            cfg = load_companion_config().model_copy(deep=True)
+            cfg.enabled = True
+            cfg.rules[ev_topic] = RuleConfig(
+                enabled=True,
+                severity=sev,
+                cooldown_sec=0,
+                channels=ch_list,
+                style_mode=str(style_mode).strip() or None,
+                precision_mode=str(precision_mode).strip() or None,
+                fallback_template=text,
+            )
+            payload: Dict[str, Any] = {
+                "text": text,
+                "action_output": text,
+                "action_summary": text,
+                "flow_id": flow_id,
+            }
+            if directive:
+                payload["directive"] = str(directive)
+
+            env = event_bus.build_event_envelope(
+                ev_topic,
+                payload=payload,
+                source=f"FLOW:{flow_id}",
+                severity=sev,
+                offline_safe=True,
+            )
+            eng = get_proactive_engine()
+            res = eng.process_event(env, cfg_override=cfg, ignore_cooldowns=True)
+            ev_out = (res or {}).get("event") or {}
+            return str(ev_out.get("text") or text)
+        except Exception as exc:
+            log.error(f"[Flows.Companion] COMPANION__announce failed: {exc}")
+            return f"⚠️ Companion announce error: {exc}"
+
+    _REGISTRY["COMPANION__announce"] = {
+        "name": "COMPANION__announce",
+        "description": "Announces a message via Proactive Companion using your active Soul, TTS Voice, Precision/Register, Quiet Hours, and 5 delivery channels.",
+        "params": {
+            "message": "string (message or Jinja2 template, e.g. '{{ action_output }}')",
+            "channels": "string or list (voice_tts, webui_chat, webui_toast, presenter_feed, os_tray)",
+            "severity": "string (info | important | critical)",
+            "precision_mode": "string (optional: operational | balanced | conversational)",
+            "style_mode": "string (optional: creative_live | persona_llm | template_fast)",
+        },
+        "category": "COMPANION",
+        "icon": "🤖",
+        "fn": _companion_announce,
+    }

@@ -1,0 +1,65 @@
+id: cmp_care_senior_meal_nutrition_check
+_type: hecos_flow
+name: Lunch & Warm Meal Check-In
+description: Gentle midday check-in asking if the user had lunch nicely.
+group: Senior Care Flows Pack
+tags:
+- flow_pack
+- senior_care_flows
+- proactive
+- care
+version: 1
+enabled: true
+trigger:
+  type: cron
+  expression: 30 12 * * *
+pipeline:
+- id: control__start_1
+  action: CONTROL__start
+  position:
+    x: 80
+    y: 180
+  params:
+    priority: 0
+- id: companion__announce_1
+  action: COMPANION__announce
+  params:
+    message: Hi {{ user }}, it's lunchtime ({{ current_time }}). Have you had something
+      nice to eat?
+    channels: voice_tts,webui_chat
+    severity: info
+    precision_mode: ''
+    topic: care.senior.meal_nutrition_check
+  position:
+    x: 360
+    y: 180
+  depends_on:
+  - control__start_1
+companion:
+  managed_by: flow_pack
+  topic: care.senior.meal_nutrition_check
+  category: care
+  severity: info
+  cooldown_sec: 43200
+  channels:
+  - voice_tts
+  - webui_chat
+  precision_mode: null
+  style_mode: null
+  trigger_type: daily_time
+  trigger_config:
+    time: '12:30'
+    linked_flow_id: cmp_care_senior_meal_nutrition_check
+  match_filter: {}
+  execution_action: none
+  execution_mode: after_append
+  suppress_if_empty: false
+  execution_params: {}
+  llm_directive: ''
+  templates:
+    it: Ciao {user}, è ora di pranzo ({current_time}). Hai già mangiato qualcosa di
+      buono?
+    en: Hi {user}, it's lunchtime ({current_time}). Have you had something nice to
+      eat?
+  fallback_template: ''
+  params: {}
