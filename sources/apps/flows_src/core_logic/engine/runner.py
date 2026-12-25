@@ -27,6 +27,9 @@ from .event_bus import (
     _unregister_active_run,
     is_run_aborted,
     get_event_bus,
+    register_worker_thread,
+    unregister_worker_thread,
+    wait_if_paused,
 )
 from .logic_handlers import LOGIC_HANDLERS
 
@@ -178,17 +181,27 @@ def _execute_step(
 
         try:
             if timeout_seconds > 0:
-                with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
-                    future = pool.submit(_run_action)
+                def _run_tracked():
+                    register_worker_thread(run_id)
                     try:
-                        result = future.result(timeout=timeout_seconds)
-                    except concurrent.futures.TimeoutError:
-                        log.warning(f"[Flows.Engine] Step '{step['id']}' timed out after {timeout_seconds}s.")
-                        if on_timeout_continue:
-                            log.info("[Flows.Engine] on_timeout_continue=True — proceeding gracefully.")
-                            result = "[Timeout]"
-                        else:
-                            raise TimeoutError(f"Step '{step['id']}' timed out after {timeout_seconds} seconds.")
+                        return _run_action()
+                    finally:
+                        unregister_worker_thread(run_id)
+
+                pool = concurrent.futures.ThreadPoolExecutor(max_workers=1)
+                future = pool.submit(_run_tracked)
+                try:
+                    result = future.result(timeout=timeout_seconds)
+                except concurrent.futures.TimeoutError:
+                    log.warning(f"[Flows.Engine] Step '{step['id']}' timed out after {timeout_seconds}s.")
+                    if on_timeout_continue:
+                        log.info("[Flows.Engine] on_timeout_continue=True — proceeding gracefully.")
+                        result = "[Timeout]"
+                    else:
+                        raise TimeoutError(f"Step '{step['id']}' timed out after {timeout_seconds} seconds.")
+                finally:
+                    # Non-blocking shutdown so an aborted/timed-out step NEVER stalls kill!
+                    pool.shutdown(wait=False, cancel_futures=True)
             else:
                 result = _run_action()
         finally:
@@ -212,6 +225,10 @@ def _execute_step(
             "ts":      datetime.datetime.now().isoformat(),
         })
         return result
+
+    except FlowAbortException:
+        # NEVER swallow a kill signal (even when continue_on_error is true!)
+        raise
 
     except Exception as e:
         err_msg = str(e)
@@ -380,6 +397,10 @@ def run_flow(
             if not batch_to_run:
                 continue
 
+            # Clean pause gate right before executing the next step/batch
+            if not wait_if_paused(run_id, emit=emit, flow_id=flow_id, next_step_id=batch_to_run[0]["id"]):
+                raise FlowAbortException()
+
             if len(batch_to_run) == 1:
                 # Single step — run directly (no thread overhead)
                 step = batch_to_run[0]
@@ -388,19 +409,23 @@ def run_flow(
                     skipped_nodes.add(step["id"])
                 completed.add(step["id"])
             else:
-                # Multiple parallel steps — run them in threads
+                # Multiple parallel steps — run them in tracked threads for instant kill
                 log.info(f"[Flows.Engine] ⚡ Running {len(batch_to_run)} steps in parallel: {[s['id'] for s in batch_to_run]}")
                 results_map: dict = {}
                 exceptions_map: dict = {}
 
                 def _run_parallel_step(s, ctx_snapshot):
+                    register_worker_thread(run_id)
                     try:
                         r = _execute_step(s, ctx_snapshot, run_id, emit)
                         results_map[s["id"]] = r
+                    except FlowAbortException as ab:
+                        exceptions_map[s["id"]] = ab
                     except Exception as ex:
                         exceptions_map[s["id"]] = ex
+                    finally:
+                        unregister_worker_thread(run_id)
 
-                # Use a shared context (thread-safe read, best-effort write)
                 threads = []
                 for s in batch_to_run:
                     t = threading.Thread(
@@ -412,8 +437,15 @@ def run_flow(
                     threads.append(t)
                     t.start()
 
+                # Responsive join loop: exits immediately on abort_run()!
                 for t in threads:
-                    t.join()
+                    while t.is_alive():
+                        if is_run_aborted(run_id):
+                            raise FlowAbortException()
+                        t.join(timeout=0.05)
+
+                if is_run_aborted(run_id):
+                    raise FlowAbortException()
 
                 for step in batch_to_run:
                     sid = step["id"]

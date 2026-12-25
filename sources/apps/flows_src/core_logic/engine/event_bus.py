@@ -65,13 +65,132 @@ class FlowAbortException(Exception):
     pass
 
 
-_aborted_runs: set = set()           # run_ids that should be cancelled
-_active_runs: Dict[str, str] = {}    # flow_id → run_id
+_aborted_runs: set = set()                # run_ids that should be cancelled
+_active_runs: Dict[str, str] = {}         # flow_id → run_id
 _active_runs_lock = threading.Lock()
-_run_threads: Dict[str, int] = {}    # run_id → thread native_id
+_run_threads: Dict[str, int] = {}         # run_id → parent thread ident
+_run_worker_threads: Dict[str, set] = {}  # run_id → {parallel/timeout worker thread idents}
 _run_threads_lock = threading.Lock()
-_run_children: Dict[str, set] = {}   # parent_run_id → {child_run_ids}
+_run_children: Dict[str, set] = {}        # parent_run_id → {child_run_ids}
 _run_children_lock = threading.Lock()
+_paused_runs: Dict[str, threading.Event] = {}  # run_id → Event (cleared while paused)
+_paused_flows: Dict[str, str] = {}             # flow_id → run_id (for fast UI polling)
+_pause_lock = threading.Lock()
+
+
+def register_worker_thread(run_id: str, thread_id: Optional[int] = None) -> None:
+    """Track a parallel or timeout worker thread so abort_run() kills it instantly."""
+    tid = thread_id if thread_id is not None else threading.current_thread().ident
+    if tid is None:
+        return
+    with _run_threads_lock:
+        _run_worker_threads.setdefault(run_id, set()).add(tid)
+
+
+def unregister_worker_thread(run_id: str, thread_id: Optional[int] = None) -> None:
+    tid = thread_id if thread_id is not None else threading.current_thread().ident
+    if tid is None:
+        return
+    with _run_threads_lock:
+        workers = _run_worker_threads.get(run_id)
+        if workers:
+            workers.discard(tid)
+            if not workers:
+                _run_worker_threads.pop(run_id, None)
+
+
+def _silence_audio_playback() -> None:
+    """Best-effort immediate stop for active audio SFX (pygame / sounddevice)."""
+    try:
+        import pygame.mixer as mixer
+        if mixer.get_init():
+            mixer.stop()
+            mixer.music.stop()
+    except Exception:
+        pass
+    try:
+        import sounddevice as sd
+        sd.stop()
+    except Exception:
+        pass
+
+
+def pause_run(run_id: str, flow_id: str = "") -> bool:
+    """Pause a running flow cleanly before its next step/batch."""
+    with _pause_lock:
+        ev = _paused_runs.get(run_id)
+        if ev is None:
+            ev = threading.Event()
+            _paused_runs[run_id] = ev
+        ev.clear()
+        if not flow_id:
+            with _active_runs_lock:
+                for fid, rid in _active_runs.items():
+                    if rid == run_id:
+                        flow_id = fid
+                        break
+        if flow_id:
+            _paused_flows[flow_id] = run_id
+    log.info(f"[Flows.Engine] ⏸ Pause requested for run='{run_id}' (flow='{flow_id}')")
+    return True
+
+
+def resume_run(run_id: str) -> bool:
+    """Resume a paused flow from the exact next node."""
+    with _pause_lock:
+        ev = _paused_runs.pop(run_id, None)
+        for fid in [k for k, v in _paused_flows.items() if v == run_id]:
+            _paused_flows.pop(fid, None)
+        if ev is not None:
+            ev.set()
+            log.info(f"[Flows.Engine] ▶ Resumed run='{run_id}'")
+            return True
+    return False
+
+
+def is_run_paused(run_id: str) -> bool:
+    with _pause_lock:
+        ev = _paused_runs.get(run_id)
+        return ev is not None and not ev.is_set()
+
+
+def get_all_paused_runs() -> Dict[str, str]:
+    with _pause_lock:
+        return dict(_paused_flows)
+
+
+def wait_if_paused(run_id: str, emit=None, flow_id: str = "", next_step_id: str = "") -> bool:
+    """Block cleanly while run is paused; returns False immediately if aborted while paused."""
+    emitted = False
+    while True:
+        if is_run_aborted(run_id):
+            return False
+        with _pause_lock:
+            ev = _paused_runs.get(run_id)
+        if ev is None or ev.is_set():
+            if emitted and emit:
+                import datetime
+                emit(run_id, {
+                    "type": "flow_resumed",
+                    "run_id": run_id,
+                    "flow_id": flow_id,
+                    "step_id": next_step_id,
+                    "ts": datetime.datetime.now().isoformat(),
+                })
+            return True
+        if not emitted:
+            emitted = True
+            log.info(f"[Flows.Engine] ⏸ Flow '{flow_id}' paused before step '{next_step_id}' (run={run_id})")
+            if emit:
+                import datetime
+                emit(run_id, {
+                    "type": "flow_paused",
+                    "run_id": run_id,
+                    "flow_id": flow_id,
+                    "step_id": next_step_id,
+                    "ts": datetime.datetime.now().isoformat(),
+                })
+        ev.wait(timeout=0.1)
 
 
 def _inject_exception(thread_id: int, exc_type: type) -> bool:
@@ -91,8 +210,16 @@ def _inject_exception(thread_id: int, exc_type: type) -> bool:
 
 
 def abort_run(run_id: str):
-    """Immediately kill a running flow and all registered children (cascade stop)."""
+    """Immediately kill a running flow, ALL its parallel/timeout worker threads, audio, and children."""
     _aborted_runs.add(run_id)
+
+    # Unblock any pause gate so paused flows die immediately
+    with _pause_lock:
+        ev = _paused_runs.pop(run_id, None)
+        for fid in [k for k, v in _paused_flows.items() if v == run_id]:
+            _paused_flows.pop(fid, None)
+        if ev is not None:
+            ev.set()
 
     # ── Cascade: abort all child sub-runs first ────────────────────────────────
     with _run_children_lock:
@@ -101,12 +228,21 @@ def abort_run(run_id: str):
         log.info(f"[Flows.Engine] ☠️ Cascade aborting child run '{child_run_id}' (parent={run_id})")
         abort_run(child_run_id)
 
-    # ── Kill the parent thread ─────────────────────────────────────────────────
+    # ── Kill ALL worker threads (parallel branches & timeout pools) ────────────
     with _run_threads_lock:
-        thread_id = _run_threads.get(run_id)
-    if thread_id is not None:
-        _inject_exception(thread_id, FlowAbortException)
-        log.info(f"[Flows.Engine] ☠️ Injected FlowAbortException into thread {thread_id} (run={run_id})")
+        worker_ids = list(_run_worker_threads.get(run_id, ()))
+        parent_id = _run_threads.get(run_id)
+    for wid in worker_ids:
+        _inject_exception(wid, FlowAbortException)
+        log.info(f"[Flows.Engine] ☠️ Killed worker thread {wid} (run={run_id})")
+
+    # ── Kill the parent thread ─────────────────────────────────────────────────
+    if parent_id is not None:
+        _inject_exception(parent_id, FlowAbortException)
+        log.info(f"[Flows.Engine] ☠️ Killed parent thread {parent_id} (run={run_id})")
+
+    # ── Stop active audio immediately (no trailing SFX after kill) ─────────────
+    _silence_audio_playback()
 
     # Unblock any pending input gate so the thread can exit cleanly
     from .input_gate import _cancel_pending_input
@@ -136,6 +272,13 @@ def _unregister_active_run(flow_id: str, run_id: str):
             del _active_runs[flow_id]
     with _run_threads_lock:
         _run_threads.pop(run_id, None)
+        _run_worker_threads.pop(run_id, None)
+    with _pause_lock:
+        ev = _paused_runs.pop(run_id, None)
+        if ev is not None:
+            ev.set()
+        for fid in [k for k, v in _paused_flows.items() if v == run_id]:
+            _paused_flows.pop(fid, None)
     _aborted_runs.discard(run_id)
     with _run_children_lock:
         _run_children.pop(run_id, None)
@@ -158,3 +301,19 @@ def get_all_active_runs() -> Dict[str, str]:
     """Return a snapshot of all currently active {flow_id: run_id} pairs."""
     with _active_runs_lock:
         return dict(_active_runs)
+
+
+def abort_all_runs() -> list:
+    """Emergency panic-stop: abort every active flow run (and silence active SFX playback)."""
+    snapshot = get_all_active_runs()
+    stopped = []
+    for fid, rid in snapshot.items():
+        try:
+            abort_run(rid)
+            stopped.append({"flow_id": fid, "run_id": rid})
+        except Exception as exc:
+            log.error(f"[Flows.Engine] Failed aborting '{fid}' (run={rid}): {exc}")
+
+    _silence_audio_playback()
+    log.info(f"[Flows.Engine] 🛑 Panic Stop All executed — aborted {len(stopped)} active run(s).")
+    return stopped

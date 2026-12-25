@@ -3,6 +3,8 @@
 
 /** Last known running map: { flow_id: run_id } – shared across polling & setRunningState */
 let _lastKnownRunning = {};
+/** Last known paused map: { flow_id: run_id } */
+let _lastKnownPaused = {};
 
 /** Last run outcome per flow: { flow_id: 'done' | 'error' | 'aborted' } */
 let _flowLastOutcome = {};
@@ -11,8 +13,58 @@ let _flowLastOutcome = {};
  * Apply last-run outcome class to a sidebar item element.
  * Called after polling clears 'running' state, or on initial render.
  */
+let _livePillTimer = null;
+let _liveRunStartedAt = null;
+
+function _updateStopAllButton(runningMap) {
+  const btn = document.getElementById('btn-stop-all');
+  const cnt = document.getElementById('stop-all-count');
+  const n = Object.keys(runningMap || {}).length;
+  if (cnt) {
+    cnt.textContent = `(${n})`;
+    cnt.style.display = n > 0 ? 'inline' : 'none';
+  }
+  if (btn) {
+    btn.disabled = n === 0;
+    btn.classList.toggle('has-running', n > 0);
+    btn.title = n > 0
+      ? `PANIC STOP ALL — ${n} flow(s) running! Click or press Shift+Esc`
+      : 'No active flows to stop (Shift+Esc still silences audio)';
+  }
+}
+
+function _updateLivePill(state, label) {
+  const pill = document.getElementById('flow-live-pill');
+  const txt = document.getElementById('flow-live-pill-text');
+  if (!pill || !txt) return;
+  pill.classList.remove('is-idle', 'is-running', 'is-done', 'is-error', 'is-aborted');
+  pill.classList.add('is-' + (state || 'idle'));
+  txt.textContent = label || 'Idle';
+  if (state === 'running') {
+    if (!_liveRunStartedAt) _liveRunStartedAt = Date.now();
+    if (!_livePillTimer) {
+      _livePillTimer = setInterval(() => {
+        if (!_liveRunStartedAt) return;
+        const sec = Math.floor((Date.now() - _liveRunStartedAt) / 1000);
+        const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+        const ss = String(sec % 60).padStart(2, '0');
+        const t = document.getElementById('flow-live-pill-text');
+        if (t) t.textContent = `Running ${mm}:${ss}`;
+      }, 1000);
+    }
+  } else {
+    _liveRunStartedAt = null;
+    if (_livePillTimer) { clearInterval(_livePillTimer); _livePillTimer = null; }
+  }
+}
+
 function applyFlowOutcome(flowId, outcome) {
   _flowLastOutcome[flowId] = outcome;
+  if (flowId === currentFlowId) {
+    if (outcome === 'done') _updateLivePill('done', 'Done ✓');
+    else if (outcome === 'error') _updateLivePill('error', 'Error ✗');
+    else if (outcome === 'aborted') _updateLivePill('aborted', 'Stopped');
+  }
   const el = document.querySelector(`.flow-item[data-id="${flowId}"]`);
   if (!el) return;
   el.classList.remove('state-done', 'state-error', 'state-aborted');
@@ -53,11 +105,27 @@ function _applyRunningBadges(runningMap) {
     const txtStatus = el.querySelector('.flow-run-text-status');
 
     if (isRunning) {
-      // Clear any previous outcome state while running
+      const isPaused = Boolean(_lastKnownPaused && _lastKnownPaused[flowId]);
       el.classList.remove('state-done', 'state-error', 'state-aborted');
-      if (indicator) { indicator.className = 'flow-status-indicator running'; indicator.title = 'Running'; }
-      if (txtStatus) { txtStatus.textContent = 'Running'; txtStatus.style.color = 'var(--flows-danger)'; }
+      if (indicator) { indicator.className = 'flow-status-indicator ' + (isPaused ? 'aborted' : 'running'); indicator.title = isPaused ? 'Paused' : 'Running'; }
+      if (txtStatus) { txtStatus.textContent = isPaused ? 'Paused' : 'Running'; txtStatus.style.color = isPaused ? 'var(--flows-warn)' : 'var(--flows-danger)'; }
+      const playBtn = el.querySelector('.flow-item-play');
+      const pauseBtn = el.querySelector('.flow-item-pause');
+      const stopBtn = el.querySelector('.flow-item-stop');
+      if (playBtn) playBtn.style.display = 'none';
+      if (pauseBtn) {
+        pauseBtn.style.display = 'inline-flex';
+        pauseBtn.title = isPaused ? 'Resume flow' : 'Pause flow';
+        pauseBtn.innerHTML = isPaused ? '<i class="fas fa-play"></i>' : '<i class="fas fa-pause"></i>';
+      }
+      if (stopBtn) stopBtn.style.display = 'inline-flex';
     } else {
+      const playBtn = el.querySelector('.flow-item-play');
+      const pauseBtn = el.querySelector('.flow-item-pause');
+      const stopBtn = el.querySelector('.flow-item-stop');
+      if (playBtn) playBtn.style.display = '';
+      if (pauseBtn) pauseBtn.style.display = 'none';
+      if (stopBtn) stopBtn.style.display = 'none';
       // Check if we have a stored last-run outcome to show
       const outcome = _flowLastOutcome[flowId];
       if (outcome) {
@@ -87,22 +155,40 @@ async function _pollRunningFlows() {
     const d = await res.json();
     if (!d.ok) return;
     _lastKnownRunning = d.running || {};
+    _lastKnownPaused = d.paused || {};
     _applyRunningBadges(_lastKnownRunning);
+    _updateStopAllButton(_lastKnownRunning);
+    _updatePauseButton();
 
-    // If we are viewing a flow that is no longer running, sync the Run/Stop button
-    if (currentFlowId && !_lastKnownRunning[currentFlowId] && _currentRunId) {
-      setRunningState(false);
+    // Sync the Run/Stop button with actual server-side state (including background triggers)
+    if (currentFlowId) {
+      const serverRunId = _lastKnownRunning[currentFlowId] || null;
+      if (serverRunId && !_currentRunId) {
+        setRunningState(true, serverRunId);
+      } else if (!serverRunId && _currentRunId) {
+        setRunningState(false);
+      } else if (serverRunId && _lastKnownPaused[currentFlowId]) {
+        _updateLivePill('paused', 'Paused ⏸');
+      }
     }
 
-    // Stop polling automatically when nothing is running
-    if (Object.keys(_lastKnownRunning).length === 0) {
+    // Keep polling fast (2s) while running, slow (5s) when idle so background runs always sync
+    const hasRunning = Object.keys(_lastKnownRunning).length > 0;
+    const targetMs = hasRunning ? 2000 : 5000;
+    if (_statusPollIntervalMs !== targetMs) {
       stopStatusPolling();
+      _statusPollIntervalMs = targetMs;
+      _statusPollTimer = setInterval(_pollRunningFlows, targetMs);
     }
   } catch { /* network hiccup – stay silent */ }
 }
 
+let _statusPollIntervalMs = 0;
+
 function startStatusPolling() {
-  if (_statusPollTimer) return; // Already polling
+  if (_statusPollTimer && _statusPollIntervalMs === 2000) return;
+  stopStatusPolling();
+  _statusPollIntervalMs = 2000;
   _statusPollTimer = setInterval(_pollRunningFlows, 2000);
   _pollRunningFlows(); // Immediate first tick
 }
@@ -111,8 +197,13 @@ function stopStatusPolling() {
   if (_statusPollTimer) {
     clearInterval(_statusPollTimer);
     _statusPollTimer = null;
+    _statusPollIntervalMs = 0;
   }
 }
+
+document.addEventListener('DOMContentLoaded', () => {
+  setTimeout(_pollRunningFlows, 1200);
+});
 
 // ── Run state helpers ────────────────────────────────────────────
 let _currentRunId = null;
@@ -124,17 +215,121 @@ function setRunningState(running, runId) {
   if (running) {
     btn.classList.add('running');
     btn.innerHTML = '<i class="fas fa-stop-circle"></i> Stop';
-    btn.title = 'Click to stop the running flow';
+    btn.title = 'Click to stop the running flow (F5)';
+    _updateLivePill('running', 'Running 00:00');
     // Start global polling so all sidebar items light up correctly
     startStatusPolling();
   } else {
     btn.classList.remove('running');
     btn.innerHTML = '<i class="fas fa-play"></i> Run';
-    btn.title = 'Execute this flow';
-    // Trigger one last poll to clear badges, then polling auto-stops when idle
+    btn.title = 'Execute this flow (F5)';
+    const out = currentFlowId ? _flowLastOutcome[currentFlowId] : null;
+    if (!out) _updateLivePill('idle', 'Idle');
+    // Trigger one last poll to clear badges
     _pollRunningFlows();
   }
 }
+
+function _updatePauseButton() {
+  const btn = document.getElementById('btn-pause');
+  if (!btn) return;
+  const isRunning = Boolean(currentFlowId && _lastKnownRunning && _lastKnownRunning[currentFlowId]);
+  const isPaused = Boolean(isRunning && _lastKnownPaused && _lastKnownPaused[currentFlowId]);
+  btn.disabled = !isRunning;
+  btn.classList.toggle('is-paused', isPaused);
+  if (isPaused) {
+    btn.innerHTML = '<i class="fas fa-play"></i> Resume';
+    btn.title = 'Resume paused flow from next node';
+  } else {
+    btn.innerHTML = '<i class="fas fa-pause"></i> Pause';
+    btn.title = 'Pause active flow cleanly before the next node';
+  }
+}
+
+window.runFlowById = async function(flowId) {
+  try {
+    const res = await fetch(`/api/flows/${encodeURIComponent(flowId)}/run`, { method: 'POST' });
+    const d = await res.json();
+    if (res.status === 409) {
+      toast('info', `⚠️ "${flowId}" is already running.`);
+      setTimeout(_pollRunningFlows, 200);
+      return;
+    }
+    if (!d.ok) throw new Error(d.error || 'Run failed');
+    toast('info', `▶ Started "${flowId}" (run: ${d.run_id})`);
+    if (flowId === currentFlowId) {
+      setRunningState(true, d.run_id);
+      if (typeof window.openLogPanel === 'function') window.openLogPanel();
+      if (typeof startLogStream === 'function') startLogStream(d.run_id, () => setRunningState(false));
+    }
+    setTimeout(_pollRunningFlows, 180);
+  } catch (e) {
+    toast('error', 'Run failed: ' + e.message);
+  }
+};
+
+window.togglePauseFlowById = async function(flowId) {
+  const isPaused = Boolean(_lastKnownPaused && _lastKnownPaused[flowId]);
+  const action = isPaused ? 'resume' : 'pause';
+  try {
+    const res = await fetch(`/api/flows/${encodeURIComponent(flowId)}/${action}`, { method: 'POST' });
+    const d = await res.json();
+    if (!d.ok) throw new Error(d.error || `${action} failed`);
+    if (isPaused) {
+      delete _lastKnownPaused[flowId];
+      toast('info', `▶ Resumed "${flowId}".`);
+    } else {
+      _lastKnownPaused[flowId] = d.run_id;
+      toast('info', `⏸ Paused "${flowId}" (will stop before next node).`);
+    }
+    _applyRunningBadges(_lastKnownRunning);
+    _updatePauseButton();
+    if (flowId === currentFlowId) {
+      _updateLivePill(isPaused ? 'running' : 'paused', isPaused ? 'Running…' : 'Paused ⏸');
+    }
+  } catch (e) {
+    toast('error', `${action} failed: ` + e.message);
+  }
+};
+
+window.togglePauseCurrentFlow = function() {
+  if (!currentFlowId) return;
+  window.togglePauseFlowById(currentFlowId);
+};
+
+window.stopFlowById = async function(flowId) {
+  try {
+    const res = await fetch(`/api/flows/${encodeURIComponent(flowId)}/stop`, { method: 'POST' });
+    const d = await res.json();
+    if (!d.ok) throw new Error(d.error || 'Could not stop flow');
+    toast('info', `⏹ Stop signal sent to "${flowId}".`);
+    if (flowId === currentFlowId) setRunningState(false);
+    setTimeout(_pollRunningFlows, 350);
+  } catch (e) {
+    toast('error', 'Stop failed: ' + e.message);
+  }
+};
+
+window.stopAllFlows = async function() {
+  try {
+    const res = await fetch('/api/flows/stop-all', { method: 'POST' });
+    const d = await res.json();
+    if (!d.ok) throw new Error(d.error || 'Stop All failed');
+    const n = Number(d.count || 0);
+    if (n > 0) {
+      toast('error', `🛑 PANIC STOP: aborted ${n} running flow(s) & silenced audio.`);
+    } else {
+      toast('info', '🛑 Panic Stop sent — audio silenced (no active flows).');
+    }
+    _lastKnownRunning = {};
+    _applyRunningBadges({});
+    _updateStopAllButton({});
+    if (_currentRunId) setRunningState(false);
+    setTimeout(_pollRunningFlows, 400);
+  } catch (e) {
+    toast('error', 'Stop All failed: ' + e.message);
+  }
+};
 
 async function runCurrentFlow() {
   if (!currentFlowId) return;

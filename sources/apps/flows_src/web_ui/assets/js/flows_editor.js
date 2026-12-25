@@ -44,8 +44,22 @@ function applyYamlToCanvas() {
   const yaml = cmEditor.getValue();
   try {
     const flow = jsyaml.load(yaml);
-    if (flow && flow.pipeline && typeof renderCanvasFromFlow === 'function') {
-      renderCanvasFromFlow(flow);
+    if (flow && typeof flow === 'object') {
+      if (flow.id) currentFlowId = flow.id;
+      currentFlowData = flow;
+      const tlInput = document.getElementById('flow-title');
+      if (tlInput && (flow.name || flow.id)) {
+        tlInput.value = flow.name || flow.id;
+        tlInput.disabled = false;
+        if (flow.id) tlInput.title = `ID: ${flow.id}`;
+      }
+      if (flow.pipeline && typeof renderCanvasFromFlow === 'function') {
+        renderCanvasFromFlow(flow);
+      }
+      ['btn-save', 'btn-palette', 'btn-flow-settings', 'btn-export'].forEach(id => {
+        const btn = document.getElementById(id);
+        if (btn) btn.disabled = false;
+      });
     }
   } catch(e) { toast('error','YAML parse error: '+e.message); }
 }

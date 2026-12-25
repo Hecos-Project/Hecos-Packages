@@ -103,11 +103,23 @@ async function saveCurrentFlow(silent = false) {
       console.warn('[Flows] Save validation errors:', d.errors || d.error);
       return;
     }
+    currentFlowId = d.flow_id;
+    ['btn-run','btn-save','btn-delete','btn-palette','btn-export','btn-flow-settings'].forEach(id => {
+      const btn = document.getElementById(id);
+      if (btn) btn.disabled = false;
+    });
+    const tlInput = document.getElementById('flow-title');
+    if (tlInput && typeof jsyaml !== 'undefined') {
+      try {
+        const parsed = jsyaml.load(yaml);
+        if (parsed && parsed.name) tlInput.value = parsed.name;
+      } catch (_) {}
+      tlInput.title = `ID: ${currentFlowId}`;
+    }
     if (!silent) {
       toast('ok','✓ Synced');
       loadFlowsList();
     }
-    currentFlowId = d.flow_id;
   } catch(e) { 
     if (!silent) toast('error','Save failed: '+e.message); 
   }

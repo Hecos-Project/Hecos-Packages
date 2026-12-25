@@ -250,6 +250,17 @@ def init_plugin_routes(app, cfg_mgr, hecos_root=None, logger=None, **kwargs):
         except Exception as e:
             return jsonify({"ok": False, "error": str(e)}), 500
 
+    @app.route("/api/flows/stop-all", methods=["POST"])
+    @login_required
+    def api_flows_stop_all():
+        try:
+            _, engine, *_ = _flows()
+            stopped = engine.abort_all_runs()
+            return jsonify({"ok": True, "stopped": stopped, "count": len(stopped)})
+        except Exception as e:
+            _log.error(f"[Flows.API] POST /api/flows/stop-all failed: {e}")
+            return jsonify({"ok": False, "error": str(e)}), 500
+
     @app.route("/api/flows/<flow_id>/stop", methods=["POST"])
     @login_required
     def api_flows_stop(flow_id):
@@ -288,13 +299,44 @@ def init_plugin_routes(app, cfg_mgr, hecos_root=None, logger=None, **kwargs):
         except Exception as e:
             return jsonify({"ok": False, "error": str(e)}), 500
 
+    @app.route("/api/flows/<flow_id>/pause", methods=["POST"])
+    @login_required
+    def api_flows_pause(flow_id):
+        try:
+            _, engine, *_ = _flows()
+            run_id = engine.get_active_run(flow_id)
+            if not run_id:
+                return jsonify({"ok": False, "error": "not_running"}), 404
+            engine.pause_run(run_id, flow_id=flow_id)
+            return jsonify({"ok": True, "run_id": run_id, "paused": True})
+        except Exception as e:
+            return jsonify({"ok": False, "error": str(e)}), 500
+
+    @app.route("/api/flows/<flow_id>/resume", methods=["POST"])
+    @login_required
+    def api_flows_resume(flow_id):
+        try:
+            _, engine, *_ = _flows()
+            run_id = engine.get_active_run(flow_id)
+            if not run_id:
+                return jsonify({"ok": False, "error": "not_running"}), 404
+            ok = engine.resume_run(run_id)
+            return jsonify({"ok": True, "run_id": run_id, "paused": not ok})
+        except Exception as e:
+            return jsonify({"ok": False, "error": str(e)}), 500
+
     @app.route("/api/flows/<flow_id>/status", methods=["GET"])
     @login_required
     def api_flows_status(flow_id):
         try:
             storage, engine, *_ = _flows()
             run_id = engine.get_active_run(flow_id)
-            return jsonify({"ok": True, "running": run_id is not None, "run_id": run_id})
+            return jsonify({
+                "ok": True,
+                "running": run_id is not None,
+                "paused": bool(run_id and engine.is_run_paused(run_id)),
+                "run_id": run_id,
+            })
         except Exception as e:
             return jsonify({"ok": False, "error": str(e)}), 500
 
@@ -303,7 +345,11 @@ def init_plugin_routes(app, cfg_mgr, hecos_root=None, logger=None, **kwargs):
     def api_flows_all_running():
         try:
             storage, engine, *_ = _flows()
-            return jsonify({"ok": True, "running": engine.get_all_active_runs()})
+            return jsonify({
+                "ok": True,
+                "running": engine.get_all_active_runs(),
+                "paused": engine.get_all_paused_runs(),
+            })
         except Exception as e:
             return jsonify({"ok": False, "error": str(e)}), 500
 

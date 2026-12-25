@@ -37,3 +37,61 @@
   color:#000; font-weight:600;
 }
 #flows-header nav .btn-primary:hover { opacity:.88; }
+
+/* ── Desktop Menu Bar (File | Edit | Run | View | Help) ── */
+#flows-menubar {
+  display: flex; align-items: center; gap: 2px;
+  height: 28px; padding: 0 .85rem;
+  background: rgba(6,10,18,.92);
+  border-bottom: 1px solid var(--flows-border);
+  position: relative; z-index: 950;
+  flex-shrink: 0;
+  user-select: none;
+}
+.mb-menu { position: relative; }
+.mb-trigger {
+  background: transparent; border: none;
+  color: rgba(255,255,255,.78);
+  font-family: inherit; font-size: .74rem; font-weight: 500;
+  padding: 4px 10px; border-radius: 5px;
+  cursor: pointer; transition: background .12s, color .12s;
+}
+.mb-trigger:hover, .mb-menu.is-open .mb-trigger {
+  background: rgba(0,212,255,.14); color: #fff;
+}
+.mb-dropdown {
+  display: none;
+  position: absolute; top: calc(100% + 2px); left: 0;
+  min-width: 240px; padding: 5px;
+  background: rgba(11,18,32,.98);
+  border: 1px solid var(--flows-border);
+  border-radius: 8px;
+  box-shadow: 0 14px 40px rgba(0,0,0,.6);
+  backdrop-filter: blur(12px);
+  flex-direction: column; gap: 1px;
+  z-index: 960;
+}
+.mb-menu.is-open .mb-dropdown { display: flex; }
+.mb-item {
+  display: flex; align-items: center; gap: 9px;
+  width: 100%; padding: 6px 10px;
+  border: none; border-radius: 5px;
+  background: transparent; color: var(--flows-text);
+  font-family: inherit; font-size: .74rem; text-align: left;
+  cursor: pointer; transition: background .1s, color .1s;
+}
+.mb-item i { width: 14px; text-align: center; color: var(--flows-muted); font-size: .72rem; }
+.mb-item .mb-key {
+  margin-left: auto; padding-left: 16px;
+  font-family: 'JetBrains Mono', monospace; font-size: .64rem;
+  color: var(--flows-muted);
+}
+.mb-item:hover:not(.is-disabled) {
+  background: rgba(0,212,255,.14); color: #fff;
+}
+.mb-item:hover:not(.is-disabled) i { color: var(--flows-accent); }
+.mb-item.is-danger { color: #fca5a5; }
+.mb-item.is-danger i { color: #f87171; }
+.mb-item.is-danger:hover:not(.is-disabled) { background: rgba(239,68,68,.22); color: #fff; }
+.mb-item.is-disabled { opacity: .38; pointer-events: none; cursor: default; }
+.mb-sep { height: 1px; background: rgba(255,255,255,.08); margin: 4px 6px; }

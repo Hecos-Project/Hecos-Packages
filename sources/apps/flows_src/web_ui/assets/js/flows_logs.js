@@ -49,12 +49,19 @@ function appendLog(ev) {
     if (typeof finishTimelineRun === 'function') finishTimelineRun('done');
     if (typeof applyFlowOutcome === 'function') applyFlowOutcome(currentFlowId || ev.flow_id, 'done');
   }
-  else if (ev.type==='flow_aborted') { cls='abort';  icon='fa-ban';           text=`⛔ Flow aborted by user`;
+  else if (ev.type==='flow_paused')  { cls='info';  icon='fa-pause-circle';  text=`⏸ Flow paused before: ${ev.step_id || 'next step'}`;
+    if (typeof _updateLivePill === 'function') _updateLivePill('paused', 'Paused ⏸');
+  }
+  else if (ev.type==='flow_resumed') { cls='info';  icon='fa-play-circle';   text=`▶ Flow resumed at: ${ev.step_id || 'next step'}`;
+    if (typeof _updateLivePill === 'function') _updateLivePill('running', 'Running…');
+  }
+  else if (ev.type==='flow_aborted') { cls='abort';  icon='fa-ban';           text=`⛔ Flow killed immediately`;
     if (typeof resetNodeStates === 'function') resetNodeStates();
     if (typeof finishTimelineRun === 'function') finishTimelineRun('error');
     if (typeof applyFlowOutcome === 'function') applyFlowOutcome(currentFlowId || ev.flow_id, 'aborted');
   }
   else if (ev.type==='flow_error')   { cls='error';  icon='fa-times-circle';  text=`❌ Flow error: ${ev.error}`;
+    if (typeof window.openLogPanel === 'function') window.openLogPanel();
     if (typeof finishTimelineRun === 'function') finishTimelineRun('error');
     if (typeof applyFlowOutcome === 'function') applyFlowOutcome(currentFlowId || ev.flow_id, 'error');
   }
@@ -81,6 +88,7 @@ function appendLog(ev) {
     }
   }
   else if (ev.type==='step_error')   {
+    if (typeof window.openLogPanel === 'function') window.openLogPanel();
     if (ev._subflow) {
       cls='error'; icon='fa-exclamation';
       text=`    ↳ ✗ [${ev._subflow_id}] ${(ev.step_id||'').trim()}: ${ev.error}`;

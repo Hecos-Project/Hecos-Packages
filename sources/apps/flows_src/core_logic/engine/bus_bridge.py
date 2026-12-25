@@ -8,13 +8,15 @@ with ProactiveEngine.
 from __future__ import annotations
 
 import threading
+import time
 from typing import Any, Dict
 
 from hecos.core.logging import logger
 
 _lock = threading.RLock()
 _subscribed = False
-_event_flows: Dict[str, Dict[str, Any]] = {}  # flow_id -> {topic, match_filter}
+_event_flows: Dict[str, Dict[str, Any]] = {}  # flow_id -> {topic, match_filter, cooldown_sec}
+_last_fired: Dict[str, float] = {}
 
 
 def _on_hecos_bus_event(event: Dict[str, Any]) -> None:
@@ -45,9 +47,16 @@ def _on_hecos_bus_event(event: Dict[str, Any]) -> None:
                 continue
             if get_active_run(fid):
                 continue
+            cd = max(0.0, float(spec.get("cooldown_sec") or 0.0))
+            now_m = time.monotonic()
+            with _lock:
+                if cd > 0 and (now_m - _last_fired.get(fid, 0.0)) < cd:
+                    continue
             flow_data = get_flow(fid)
             if not flow_data or not flow_data.get("enabled", True):
                 continue
+            with _lock:
+                _last_fired[fid] = now_m
             run_flow_async(flow_data, initial_vars=payload)
             logger.info(f"[Flows.BusBridge] Triggered flow '{fid}' on bus topic '{ev_type}'.")
         except Exception as exc:
@@ -93,9 +102,10 @@ def register_event_flow(flow_data: Dict[str, Any]) -> bool:
             "value": str(trig["match_value"]),
         }
 
+    cooldown_sec = float(trig.get("cooldown_sec") or (comp.get("cooldown_sec") if isinstance(comp, dict) else 0) or 0)
     _ensure_subscribed()
     with _lock:
-        _event_flows[flow_id] = {"topic": topic, "match_filter": mf}
+        _event_flows[flow_id] = {"topic": topic, "match_filter": mf, "cooldown_sec": cooldown_sec}
     return True
 
 

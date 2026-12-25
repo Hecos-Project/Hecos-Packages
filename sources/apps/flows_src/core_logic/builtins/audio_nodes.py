@@ -42,8 +42,26 @@ def _setup_audio_wrappers():
 
             played = False
 
-            # Strategy 1: sounddevice + wave (headless-safe, no display required)
-            if path.lower().endswith(".wav"):
+            # Strategy 1: pygame.mixer.Sound (polyphonic — safe when multiple SFX nodes run in parallel!)
+            if not played:
+                try:
+                    import pygame.mixer as mixer
+                    if not mixer.get_init():
+                        mixer.init()
+                    sfx = mixer.Sound(path)
+                    ch = sfx.play()
+                    if ch is not None:
+                        while ch.get_busy():
+                            if _should_stop():
+                                ch.stop()
+                                break
+                            time.sleep(0.05)
+                    played = True
+                except Exception as e_sfx:
+                    log.debug(f"[Flows.Alarm] pygame Sound failed ({e_sfx}), trying sounddevice...")
+
+            # Strategy 2: sounddevice + wave (headless-safe fallback for WAV)
+            if not played and path.lower().endswith(".wav"):
                 try:
                     import wave
                     import numpy as np
@@ -61,9 +79,9 @@ def _setup_audio_wrappers():
                             time.sleep(0.05)
                     played = True
                 except Exception as e_sd:
-                    log.debug(f"[Flows.Alarm] sounddevice failed ({e_sd}), trying pygame...")
+                    log.debug(f"[Flows.Alarm] sounddevice failed ({e_sd}), trying pygame.music...")
 
-            # Strategy 2: pygame.mixer (works for mp3/wav/ogg, no display needed)
+            # Strategy 3: pygame.mixer.music (single-channel fallback for exotic encodings)
             if not played:
                 try:
                     import pygame.mixer as mixer
@@ -80,7 +98,7 @@ def _setup_audio_wrappers():
                 except Exception as e_pg:
                     log.warning(f"[Flows.Alarm] pygame.mixer failed ({e_pg}), trying winsound...")
 
-            # Strategy 3: winsound (Windows-only, WAV only, last resort)
+            # Strategy 4: winsound (Windows-only, WAV only, last resort)
             if not played:
                 if not _should_stop():
                     try:

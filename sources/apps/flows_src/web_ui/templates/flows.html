@@ -28,9 +28,9 @@
   if(saved && saved!=='default') document.documentElement.classList.add('theme-'+saved);
 })();
 </script>
-<link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/core.css?v={{ version }}">
-<link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/header.css?v={{ version }}">
-<link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/sidebar.css?v={{ version }}">
+<link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/core.css?v={{ version }}.18">
+<link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/header.css?v={{ version }}.17">
+<link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/sidebar.css?v={{ version }}.18">
 <link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/timeline.css?v={{ version }}">
 <link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/logs.css?v={{ version }}">
 <link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/modals.css?v={{ version }}.11">
@@ -52,6 +52,66 @@
   </nav>
 </header>
 
+<!-- ── Desktop Menu Bar ─────────────────────────────────────────── -->
+<div id="flows-menubar" role="menubar" aria-label="Flows Menu">
+  <div class="mb-menu">
+    <button type="button" class="mb-trigger">File</button>
+    <div class="mb-dropdown" role="menu">
+      <button type="button" class="mb-item" onclick="flowsMenuRun('new_canvas')"><i class="fas fa-file"></i> New Canvas</button>
+      <button type="button" class="mb-item" onclick="flowsMenuRun('new_ai')"><i class="fas fa-wand-magic-sparkles"></i> New Flow with AI… <span class="mb-key">Ctrl+N</span></button>
+      <div class="mb-sep"></div>
+      <button type="button" class="mb-item" id="mb-save" onclick="flowsMenuRun('save')"><i class="fas fa-save"></i> Save <span class="mb-key">Ctrl+S</span></button>
+      <button type="button" class="mb-item" id="mb-dup" onclick="flowsMenuRun('duplicate')"><i class="fas fa-copy"></i> Duplicate Flow</button>
+      <button type="button" class="mb-item" id="mb-reset-pack" onclick="flowsMenuRun('reset_pack')"><i class="fas fa-rotate-left"></i> Reset to Pack Default</button>
+      <div class="mb-sep"></div>
+      <button type="button" class="mb-item" id="mb-export" onclick="flowsMenuRun('export')"><i class="fas fa-file-export"></i> Export Flow (.heflow) <span class="mb-key">Ctrl+E</span></button>
+      <button type="button" class="mb-item" onclick="flowsMenuRun('import')"><i class="fas fa-file-import"></i> Import YAML / Bundle…</button>
+      <div class="mb-sep"></div>
+      <button type="button" class="mb-item" onclick="flowsMenuRun('settings_global')"><i class="fas fa-sliders"></i> Global Flows Settings…</button>
+    </div>
+  </div>
+  <div class="mb-menu">
+    <button type="button" class="mb-trigger">Edit</button>
+    <div class="mb-dropdown" role="menu">
+      <button type="button" class="mb-item" onclick="flowsMenuRun('mode_select')"><i class="fas fa-arrow-pointer"></i> Select Mode <span class="mb-key">A</span></button>
+      <button type="button" class="mb-item" onclick="flowsMenuRun('mode_hand')"><i class="fas fa-hand-paper"></i> Pan (Hand) Mode <span class="mb-key">B</span></button>
+      <div class="mb-sep"></div>
+      <button type="button" class="mb-item" id="mb-flow-settings" onclick="flowsMenuRun('flow_settings')"><i class="fas fa-cog"></i> Single Flow Settings…</button>
+      <div class="mb-sep"></div>
+      <button type="button" class="mb-item" onclick="flowsMenuRun('del_node')"><i class="fas fa-eraser"></i> Delete Selected Node <span class="mb-key">Del</span></button>
+      <button type="button" class="mb-item is-danger" id="mb-del-flow" onclick="flowsMenuRun('del_flow')"><i class="fas fa-trash"></i> Delete Flow <span class="mb-key">Ctrl+Del</span></button>
+    </div>
+  </div>
+  <div class="mb-menu">
+    <button type="button" class="mb-trigger">Run</button>
+    <div class="mb-dropdown" role="menu">
+      <button type="button" class="mb-item" id="mb-run" onclick="flowsMenuRun('run')"><i class="fas fa-play"></i> <span id="mb-run-label">Run Active Flow</span> <span class="mb-key">F5</span></button>
+      <button type="button" class="mb-item" id="mb-pause" onclick="flowsMenuRun('pause_resume')"><i class="fas fa-pause"></i> <span id="mb-pause-label">Pause Active Flow</span></button>
+      <div class="mb-sep"></div>
+      <button type="button" class="mb-item is-danger" id="mb-stop-all" onclick="flowsMenuRun('stop_all')"><i class="fas fa-hand"></i> <span id="mb-stop-all-label">Panic Stop All</span> <span class="mb-key">Shift+Esc</span></button>
+    </div>
+  </div>
+  <div class="mb-menu">
+    <button type="button" class="mb-trigger">View</button>
+    <div class="mb-dropdown" role="menu">
+      <button type="button" class="mb-item" onclick="flowsMenuRun('toggle_sidebar')"><i class="fas fa-columns"></i> Toggle Sidebar <span class="mb-key">Ctrl+B</span></button>
+      <button type="button" class="mb-item" onclick="flowsMenuRun('expand_all')"><i class="fas fa-plus"></i> Expand All Groups</button>
+      <button type="button" class="mb-item" onclick="flowsMenuRun('collapse_all')"><i class="fas fa-minus"></i> Collapse All Groups</button>
+      <div class="mb-sep"></div>
+      <button type="button" class="mb-item" id="mb-palette" onclick="flowsMenuRun('palette')"><i class="fas fa-toolbox"></i> Node Palette <span class="mb-key">Tab</span></button>
+      <button type="button" class="mb-item" onclick="flowsMenuRun('log')"><i class="fas fa-terminal"></i> Execution Log <span class="mb-key">L</span></button>
+      <button type="button" class="mb-item" onclick="flowsMenuRun('timeline')"><i class="fas fa-stream"></i> Timeline <span class="mb-key">T</span></button>
+    </div>
+  </div>
+  <div class="mb-menu">
+    <button type="button" class="mb-trigger">Help</button>
+    <div class="mb-dropdown" role="menu">
+      <button type="button" class="mb-item" onclick="flowsMenuRun('shortcuts')"><i class="fas fa-keyboard"></i> Keyboard Shortcuts <span class="mb-key">?</span></button>
+      <button type="button" class="mb-item" onclick="flowsMenuRun('health')"><i class="fas fa-stethoscope"></i> Diagnostics / Health Check</button>
+    </div>
+  </div>
+</div>
+
 <!-- ── Body ─────────────────────────────────────────────────────── -->
 <div id="flows-body">
 
@@ -59,9 +119,13 @@
   <aside id="flows-sidebar">
     <div id="flows-sidebar-header">
       <span>My Flows</span>
-      <button id="btn-new-flow" onclick="openNlpModal()"><i class="fas fa-plus"></i> New</button>
+      <div style="display:flex;align-items:center;gap:4px;">
+        <button type="button" class="sidebar-tool-btn" onclick="expandAllFlowGroups()" title="Expand all groups (+)"><i class="fas fa-plus"></i></button>
+        <button type="button" class="sidebar-tool-btn" onclick="collapseAllFlowGroups()" title="Collapse all groups (−)"><i class="fas fa-minus"></i></button>
+        <button id="btn-new-flow" onclick="openNlpModal()" title="Create flow with AI (Ctrl+N)"><i class="fas fa-plus"></i> New</button>
+      </div>
     </div>
-    <div id="flows-sidebar-tools" style="padding: 10px; display: flex; flex-direction: column; gap: 8px; border-bottom: 1px solid var(--flows-border); background: var(--flows-bg-darker);">
+    <div id="flows-sidebar-tools" style="padding: 10px; display: flex; flex-direction: column; gap: 7px; border-bottom: 1px solid var(--flows-border); background: var(--flows-bg-darker);">
       <div style="display: flex; gap: 5px;">
         <input type="text" id="flows-search-input" placeholder="Search flows..." style="flex: 1; padding: 6px; border-radius: 4px; border: 1px solid var(--flows-border); background: var(--flows-bg); color: var(--flows-text);" oninput="filterFlowsList()">
         <button id="btn-flows-view-toggle" title="Toggle View Mode" style="padding: 6px 10px; border-radius: 4px; border: 1px solid var(--flows-border); background: var(--flows-bg); color: var(--flows-text); cursor: pointer;" onclick="toggleSidebarViewMode()">
@@ -69,19 +133,27 @@
         </button>
       </div>
       <div style="display: flex; gap: 5px;">
-        <select id="flows-tag-filter" style="flex: 1; padding: 6px; border-radius: 4px; border: 1px solid var(--flows-border); background: var(--flows-bg); color: var(--flows-text);" onchange="filterFlowsList()">
+        <select id="flows-state-filter" style="flex: 1; padding: 5px; border-radius: 4px; border: 1px solid var(--flows-border); background: var(--flows-bg); color: var(--flows-text); font-size:0.74rem;" onchange="filterFlowsList()" title="Filter by state or source">
+          <option value="">All States</option>
+          <option value="running">Running</option>
+          <option value="enabled">Enabled</option>
+          <option value="disabled">Disabled</option>
+          <option value="pack">Flow Packs</option>
+          <option value="companion">Companion</option>
+        </select>
+        <select id="flows-tag-filter" style="flex: 1; padding: 5px; border-radius: 4px; border: 1px solid var(--flows-border); background: var(--flows-bg); color: var(--flows-text); font-size:0.74rem;" onchange="filterFlowsList()">
           <option value="">All Tags</option>
         </select>
-        <select id="flows-sort-order" style="flex: 1; padding: 6px; border-radius: 4px; border: 1px solid var(--flows-border); background: var(--flows-bg); color: var(--flows-text);" onchange="renderSidebar(_allFlows)">
-          <option value="custom">Custom Order</option>
-          <option value="name">Name (A-Z)</option>
-          <option value="updated">Recently Updated</option>
-          <option value="created">Newest</option>
-          <option value="last_run_desc">Last Run (Newest)</option>
-          <option value="last_run_asc">Last Run (Oldest)</option>
-          <option value="never_run">Never Run</option>
-        </select>
       </div>
+      <select id="flows-sort-order" style="width: 100%; padding: 5px; border-radius: 4px; border: 1px solid var(--flows-border); background: var(--flows-bg); color: var(--flows-text); font-size:0.74rem;" onchange="filterFlowsList()">
+        <option value="custom">Sort: Custom Order</option>
+        <option value="name">Sort: Name (A-Z)</option>
+        <option value="updated">Sort: Recently Updated</option>
+        <option value="created">Sort: Newest</option>
+        <option value="last_run_desc">Sort: Last Run (Newest)</option>
+        <option value="last_run_asc">Sort: Last Run (Oldest)</option>
+        <option value="never_run">Sort: Never Run</option>
+      </select>
     </div>
     <div id="flows-list">
       <div id="flows-sidebar-empty" style="display:none">
@@ -94,35 +166,33 @@
   <!-- Main -->
   <div id="flows-main">
     
-    <!-- Toolbar -->
+    <!-- Toolbar (lean daily actions — secondary commands live in Menu Bar above) -->
     <div id="flows-toolbar">
-      <button class="tb-btn" id="btn-new-canvas" onclick="newEmptyCanvas()" title="Create an empty canvas manually" style="border-color:var(--flows-accent); color:var(--flows-accent);">
-        <i class="fas fa-plus"></i> New Canvas
+      <button type="button" class="tb-btn" id="btn-toggle-sidebar" onclick="toggleFlowsSidebar()" title="Toggle Sidebar (Ctrl+B)" style="padding:4px 8px;">
+        <i class="fas fa-columns"></i>
       </button>
       <div class="sep"></div>
-      <div style="display:flex;align-items:center;position:relative;">
-        <button id="btn-mode-select" class="tb-btn" onclick="setInteractionMode('select')" title="Select Nodes (A)" style="padding:4px 8px;margin-right:4px;"><i class="fas fa-arrow-pointer"></i></button>
-        <button id="btn-mode-hand" class="tb-btn active" onclick="setInteractionMode('hand')" title="Pan Canvas (B)" style="padding:4px 8px;margin-right:8px;"><i class="fas fa-hand-paper"></i></button>
+      <div style="display:flex;align-items:center;position:relative;flex:1;min-width:140px;">
+        <button type="button" id="btn-mode-select" class="tb-btn" onclick="setInteractionMode('select')" title="Select Nodes (A)" style="padding:4px 8px;margin-right:4px;"><i class="fas fa-arrow-pointer"></i></button>
+        <button type="button" id="btn-mode-hand" class="tb-btn active" onclick="setInteractionMode('hand')" title="Pan Canvas (B)" style="padding:4px 8px;margin-right:8px;"><i class="fas fa-hand-paper"></i></button>
         <input type="text" id="flow-title" class="flow-title-input" placeholder="Select or create a flow…" disabled>
         <button type="button" id="btn-flow-settings" class="tb-btn" style="padding:4px 8px;margin-left:4px;flex-shrink:0;" onclick="openFlowSettings()" disabled title="Single Flow Settings (name, group, tags, description)"><i class="fas fa-cog"></i></button>
+        <button type="button" id="flow-live-pill" class="flow-live-pill is-idle" onclick="window.openLogPanel && window.openLogPanel()" title="Click to open Execution Log (L)">
+          <span class="dot"></span><span id="flow-live-pill-text">Idle</span>
+        </button>
       </div>
       <div class="sep"></div>
-      <button class="tb-btn run"    id="btn-run"    onclick="runCurrentFlow()" disabled title="Run Flow (F5)"><i class="fas fa-play"></i> Run</button>
-      <button class="tb-btn"       id="btn-save"   onclick="saveCurrentFlow()" disabled title="Save Flow (Ctrl+S)"><i class="fas fa-save"></i> Save</button>
-      <button class="tb-btn danger" id="btn-delete" onclick="deleteCurrentFlow()" disabled title="Delete Flow (Ctrl+Del)"><i class="fas fa-trash"></i></button>
+      <button type="button" class="tb-btn run"    id="btn-run"      onclick="runCurrentFlow()" disabled title="Run Flow (F5)"><i class="fas fa-play"></i> Run</button>
+      <button type="button" class="tb-btn pause"  id="btn-pause"    onclick="togglePauseCurrentFlow()" disabled title="Pause / Resume active flow between nodes"><i class="fas fa-pause"></i> Pause</button>
+      <button type="button" class="tb-btn panic"  id="btn-stop-all" onclick="stopAllFlows()" disabled title="No active flows to stop (Shift+Esc still silences audio)">
+        <i class="fas fa-hand"></i> Stop All <span id="stop-all-count" style="display:none;margin-left:2px;">(0)</span>
+      </button>
+      <button type="button" class="tb-btn"        id="btn-save"     onclick="saveCurrentFlow()" disabled title="Save Flow (Ctrl+S)"><i class="fas fa-save"></i> Save</button>
       <div class="sep"></div>
-      <button class="tb-btn" id="btn-palette" onclick="togglePalette()" title="Node Palette (Tab)" disabled><i class="fas fa-toolbox"></i> Palette</button>
-      <button class="tb-btn" id="btn-delete-node" onclick="deleteSelectedNodes()" title="Delete Selected Node (Del)"><i class="fas fa-eraser"></i> Delete Node</button>
-      <div class="sep"></div>
-      <button class="tb-btn" id="btn-toggle-log" onclick="toggleLogPanel()" title="Toggle Execution Log (L)"><i class="fas fa-terminal"></i> Log</button>
-      <button class="tb-btn" id="btn-toggle-timeline" onclick="toggleTimelinePanel()" title="Toggle Timeline (T)"><i class="fas fa-stream"></i> Timeline</button>
-      <div class="sep"></div>
-      <button class="tb-btn export" id="btn-export" onclick="exportCurrentFlow()" disabled title="Export Flow (Ctrl+E)"><i class="fas fa-file-export"></i> Export</button>
-      <button class="tb-btn import" id="btn-import" onclick="document.getElementById('flow-import-input').click()" title="{{ translations.get('flows_import_tooltip', 'Import a flow from a .yaml file') }}"><i class="fas fa-file-import"></i> Import</button>
+      <button type="button" class="tb-btn" id="btn-palette" onclick="togglePalette()" title="Node Palette (Tab)" disabled><i class="fas fa-toolbox"></i> Palette</button>
+      <button type="button" class="tb-btn" id="btn-toggle-log" onclick="toggleLogPanel()" title="Toggle Execution Log (L)"><i class="fas fa-terminal"></i> Log</button>
+      <button type="button" class="tb-btn" id="btn-toggle-timeline" onclick="toggleTimelinePanel()" title="Toggle Timeline (T)"><i class="fas fa-stream"></i> Timeline</button>
       <input type="file" id="flow-import-input" accept=".heflow,.yaml,.yml" style="display:none" onchange="importFlowFromFile(this)">
-      <a href="/hecos/config/ui#flows" target="_blank" class="tb-btn" style="margin-left:auto; text-decoration:none;" title="Open global Flows settings in Central Hub">
-        <i class="fas fa-sliders"></i> Settings
-      </a>
     </div>
 
     <!-- Tabs -->
@@ -289,6 +359,30 @@
   </div>
 </div>
 
+<!-- Keyboard Shortcuts Modal -->
+<div id="modal-flows-shortcuts" class="modal-bg" style="z-index:10000;" onclick="if(event.target===this)toggleShortcutsModal(false)">
+  <div class="modal-content" role="dialog" aria-modal="true" aria-label="Keyboard Shortcuts" style="max-width:440px;">
+    <h2><i class="fas fa-keyboard"></i> Flows Shortcuts</h2>
+    <div style="display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:.82rem;align-items:center;">
+      <kbd class="flw-kbd">Shift + Esc</kbd><span style="color:#f87171;font-weight:600;">Panic Stop ALL running flows &amp; audio</span>
+      <kbd class="flw-kbd">F5</kbd><span>Run / Stop active flow</span>
+      <kbd class="flw-kbd">Ctrl + B</kbd><span>Show / hide sidebar</span>
+      <kbd class="flw-kbd">Tab</kbd><span>Toggle Node Palette</span>
+      <kbd class="flw-kbd">L / T</kbd><span>Toggle Execution Log / Timeline</span>
+      <kbd class="flw-kbd">A / B</kbd><span>Select mode / Pan (hand) mode</span>
+      <kbd class="flw-kbd">Ctrl + S</kbd><span>Save active flow</span>
+      <kbd class="flw-kbd">Ctrl + N</kbd><span>Create flow with AI</span>
+      <kbd class="flw-kbd">Ctrl + E</kbd><span>Export active flow (.heflow)</span>
+      <kbd class="flw-kbd">Del</kbd><span>Delete selected node</span>
+      <kbd class="flw-kbd">Esc</kbd><span>Close modal / overlay panel</span>
+      <kbd class="flw-kbd">?</kbd><span>Show this cheatsheet</span>
+    </div>
+    <div class="modal-actions" style="margin-top:16px;">
+      <button type="button" class="btn-save" onclick="toggleShortcutsModal(false)">Close</button>
+    </div>
+  </div>
+</div>
+
 <!-- ── Toast container ───────────────────────────────────────────── -->
 <div id="flows-toast"></div>
 
@@ -298,14 +392,15 @@ window.t = k => window.I18N[k] || k;
 </script>
 
 <script src="/assets/js/aesthetic_picker/palettes.js?v={{ version }}"></script>
-<script src="/hpm_plugin/flows/web_ui/assets/js/flows_core.js?v={{ version }}.11"></script>
-<script src="/hpm_plugin/flows/web_ui/assets/js/flows_api.js?v={{ version }}.12"></script>
-<script src="/hpm_plugin/flows/web_ui/assets/js/flows_sidebar.js?v={{ version }}.12"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/flows_core.js?v={{ version }}.17"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/flows_menubar.js?v={{ version }}.18"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/flows_api.js?v={{ version }}.15"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/flows_sidebar.js?v={{ version }}.18"></script>
 <script src="/hpm_plugin/flows/web_ui/assets/js/flows_archive.js?v={{ version }}"></script>
-<script src="/hpm_plugin/flows/web_ui/assets/js/flows_execution.js?v={{ version }}.11"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/flows_execution.js?v={{ version }}.18"></script>
 <script src="/hpm_plugin/flows/web_ui/assets/js/flows_canvas_shim.js?v={{ version }}"></script>
-<script src="/hpm_plugin/flows/web_ui/assets/js/flows_editor.js?v={{ version }}.2"></script>
-<script src="/hpm_plugin/flows/web_ui/assets/js/flows_logs.js?v={{ version }}.2"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/flows_editor.js?v={{ version }}.15"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/flows_logs.js?v={{ version }}.18"></script>
 <script src="/hpm_plugin/flows/web_ui/assets/js/flows_nlp.js?v={{ version }}"></script>
 <!-- HDCS Command Palette (self-contained, no ES modules) -->
 <link rel="stylesheet" href="/assets/css/cmd_palette.css?v={{ version }}">

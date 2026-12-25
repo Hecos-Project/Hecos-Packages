@@ -77,6 +77,11 @@ def _setup_companion_wrappers() -> None:
 
             cfg = load_companion_config().model_copy(deep=True)
             cfg.enabled = True
+            # CRITICAL: Always strip any linked `custom_events` entry for this topic so
+            # COMPANION__announce ONLY delivers the message and NEVER inherits
+            # `execution_mode=silent_only` or re-triggers `trigger_flow` (infinite loop!).
+            if getattr(cfg, "custom_events", None) and ev_topic in cfg.custom_events:
+                cfg.custom_events.pop(ev_topic, None)
             cfg.rules[ev_topic] = RuleConfig(
                 enabled=True,
                 severity=sev,
@@ -84,6 +89,10 @@ def _setup_companion_wrappers() -> None:
                 channels=ch_list,
                 style_mode=str(style_mode).strip() or None,
                 precision_mode=str(precision_mode).strip() or None,
+                execution_action="none",
+                execution_mode="after_append",
+                execution_params={},
+                suppress_if_empty=False,
                 fallback_template=text,
             )
             payload: Dict[str, Any] = {

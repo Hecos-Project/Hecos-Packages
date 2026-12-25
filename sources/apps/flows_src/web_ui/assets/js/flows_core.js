@@ -162,6 +162,7 @@ function initTabs() {
 document.addEventListener('DOMContentLoaded', () => {
   initTabs();
   initOverlaysInteraction();
+  if (typeof window.initFlowsSidebarState === 'function') window.initFlowsSidebarState();
   if (typeof initEditor === 'function') initEditor();
   if (typeof initCanvas === 'function') initCanvas();
   if (typeof loadFlowsList === 'function') {
@@ -214,13 +215,32 @@ document.addEventListener('DOMContentLoaded', () => {
       if (typeof window.ungroupSelected === 'function') window.ungroupSelected();
       return;
     }
-    // Escape — Close all overlays / modals
+    // Shift+Esc — Global PANIC STOP ALL running flows & audio
+    if (e.key === 'Escape' && e.shiftKey) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (typeof window.stopAllFlows === 'function') window.stopAllFlows();
+      return;
+    }
+    // Ctrl+B — Toggle Sidebar (VS Code convention)
+    if (ctrl && e.key.toLowerCase() === 'b' && !e.shiftKey) {
+      e.preventDefault();
+      if (typeof window.toggleFlowsSidebar === 'function') window.toggleFlowsSidebar();
+      return;
+    }
+    // Escape — Close open menu bar dropdown, modals, or overlay panels
     if (e.key === 'Escape') {
+      if (document.querySelector('#flows-menubar .mb-menu.is-open')) {
+        if (typeof window.closeFlowsMenus === 'function') window.closeFlowsMenus();
+        return;
+      }
+      const shModal  = document.getElementById('modal-flows-shortcuts');
       const fsModal  = document.getElementById('modal-flow-settings');
       const nlpModal = document.getElementById('nlp-modal-bg');
       const logPanel = document.getElementById('canvas-log-panel');
       const tlPanel  = document.getElementById('canvas-timeline-panel');
       const modal    = document.getElementById('confirm-modal-bg');
+      if (shModal  && shModal.classList.contains('open'))  { shModal.classList.remove('open'); return; }
       if (fsModal  && fsModal.classList.contains('open'))  { fsModal.classList.remove('open'); return; }
       if (nlpModal && nlpModal.classList.contains('open')) { nlpModal.classList.remove('open'); return; }
       if (modal    && modal.style.display  !== 'none')     { modal.style.display = 'none'; return; }
@@ -251,6 +271,11 @@ document.addEventListener('DOMContentLoaded', () => {
     // A — Select Mode
     if (e.key.toLowerCase() === 'a' && !ctrl) {
       if (typeof window.setInteractionMode === 'function') window.setInteractionMode('select');
+      return;
+    }
+    // ? — Keyboard Shortcuts cheatsheet
+    if (e.key === '?' && !ctrl) {
+      if (typeof window.toggleShortcutsModal === 'function') window.toggleShortcutsModal();
       return;
     }
     // B — Hand/Pan Mode

@@ -25,6 +25,101 @@ function sortFlowsByOrder(flows) {
 
 let _sidebarViewMode = localStorage.getItem('flows_sidebar_view') || 'compact';
 
+const FLOWS_GROUPS_STATE_KEY = 'hecos_flows_groups_state';
+const FLOWS_SIDEBAR_COLLAPSED_KEY = 'hecos_flows_sidebar_collapsed';
+
+function _getGroupsState() {
+  try { return JSON.parse(localStorage.getItem(FLOWS_GROUPS_STATE_KEY)) || {}; }
+  catch { return {}; }
+}
+
+function _setGroupState(groupName, isOpen) {
+  const st = _getGroupsState();
+  st[groupName] = Boolean(isOpen);
+  localStorage.setItem(FLOWS_GROUPS_STATE_KEY, JSON.stringify(st));
+}
+
+window.expandAllFlowGroups = function() {
+  const st = _getGroupsState();
+  document.querySelectorAll('#flows-list details.flow-group').forEach(d => {
+    d.open = true;
+    if (d.dataset.group) st[d.dataset.group] = true;
+  });
+  localStorage.setItem(FLOWS_GROUPS_STATE_KEY, JSON.stringify(st));
+};
+
+window.collapseAllFlowGroups = function() {
+  const st = _getGroupsState();
+  document.querySelectorAll('#flows-list details.flow-group').forEach(d => {
+    d.open = false;
+    if (d.dataset.group) st[d.dataset.group] = false;
+  });
+  localStorage.setItem(FLOWS_GROUPS_STATE_KEY, JSON.stringify(st));
+};
+
+window.toggleFlowsSidebar = function(forceCollapsed) {
+  const sb = document.getElementById('flows-sidebar');
+  if (!sb) return;
+  const next = (typeof forceCollapsed === 'boolean') ? forceCollapsed : !sb.classList.contains('collapsed');
+  sb.classList.toggle('collapsed', next);
+  localStorage.setItem(FLOWS_SIDEBAR_COLLAPSED_KEY, next ? '1' : '0');
+};
+
+window.initFlowsSidebarState = function() {
+  if (localStorage.getItem(FLOWS_SIDEBAR_COLLAPSED_KEY) === '1') {
+    window.toggleFlowsSidebar(true);
+  }
+};
+
+window.toggleShortcutsModal = function(forceOpen) {
+  const m = document.getElementById('modal-flows-shortcuts');
+  if (!m) return;
+  const open = (typeof forceOpen === 'boolean') ? forceOpen : !m.classList.contains('open');
+  m.classList.toggle('open', open);
+};
+
+async function duplicateFlowById(flowId) {
+  try {
+    const res = await fetch(`/api/flows/${encodeURIComponent(flowId)}`);
+    const d = await res.json();
+    if (!d.ok || !d.yaml) throw new Error(d.error || 'Could not load flow');
+    if (typeof jsyaml === 'undefined') throw new Error('YAML parser unavailable');
+    const obj = jsyaml.load(d.yaml) || {};
+    const newId = `${flowId}_copy_${Date.now().toString(36).slice(-4)}`;
+    obj.id = newId;
+    obj.name = `${obj.name || flowId} (Copy)`;
+    delete obj._meta;
+    const newYaml = jsyaml.dump(obj, { indent: 2, lineWidth: -1 });
+    const sr = await fetch('/api/flows/save', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ yaml: newYaml }),
+    });
+    const sd = await sr.json();
+    if (!sd.ok) throw new Error((sd.errors || [sd.error]).join('; '));
+    toast('ok', `Duplicated as "${obj.name}"`);
+    await loadFlowsList();
+    if (typeof selectFlow === 'function') selectFlow(sd.flow_id);
+  } catch (err) {
+    toast('error', 'Duplicate failed: ' + err.message);
+  }
+}
+window.duplicateFlowById = duplicateFlowById;
+
+async function resetPackFlowById(flowId, flowName) {
+  if (!confirm(`Reset "${flowName || flowId}" back to the Flow Pack default?\nYour local edits will be discarded.`)) return;
+  try {
+    const res = await fetch(`/api/flows/${encodeURIComponent(flowId)}`, { method: 'DELETE' });
+    const d = await res.json();
+    if (!d.ok) throw new Error(d.error || 'Reset failed');
+    toast('ok', `Reset "${flowName || flowId}" to Flow Pack default.`);
+    await loadFlowsList();
+    if (currentFlowId === flowId && typeof selectFlow === 'function') selectFlow(flowId);
+  } catch (err) {
+    toast('error', 'Reset failed: ' + err.message);
+  }
+}
+window.resetPackFlowById = resetPackFlowById;
+
 window.toggleSidebarViewMode = function() {
   _sidebarViewMode = _sidebarViewMode === 'compact' ? 'detailed' : 'compact';
   localStorage.setItem('flows_sidebar_view', _sidebarViewMode);
@@ -106,11 +201,14 @@ function renderSidebar(flows) {
     groups[g].push(f);
   });
 
+  const savedGroupState = _getGroupsState();
   Object.keys(groups).sort().forEach(gName => {
     const groupContainer = document.createElement('details');
     groupContainer.className = 'flow-group';
-    groupContainer.open = true;
+    groupContainer.dataset.group = gName;
+    groupContainer.open = savedGroupState[gName] !== undefined ? Boolean(savedGroupState[gName]) : true;
     groupContainer.style.marginBottom = '6px';
+    groupContainer.addEventListener('toggle', () => _setGroupState(gName, groupContainer.open));
     
     const summary = document.createElement('summary');
     summary.style.cursor = 'pointer';
@@ -157,12 +255,17 @@ function renderSidebar(flows) {
             <span class="flow-status-indicator ${f.enabled ? 'enabled' : 'disabled'}" style="flex-shrink:0;"></span>
             <span class="flow-item-name--compact" onmouseenter="(function(el){const inner=el.querySelector('span');if(inner){const overflow=inner.scrollWidth-el.offsetWidth;el.style.setProperty('--hc-overflow',(-Math.max(overflow,0)-8)+'px');}})(this)"><span>${f.name}</span></span>
             ${packPill}
-            <div style="display:flex; align-items:center; margin-left:4px; position:relative; flex-shrink:0; min-width:60px; justify-content:flex-end;">
+            <div style="display:flex; align-items:center; margin-left:4px; position:relative; flex-shrink:0; min-width:74px; justify-content:flex-end; gap:2px;">
               <span class="flow-run-text-status flow-run-text-status-compact" style="color:var(--flows-success);">Stopped</span>
-              <button class="flow-item-toggle compact-btn" data-flow-id="${f.id}" data-enabled="${f.enabled ? 'true' : 'false'}">
+              <button type="button" class="flow-item-play compact-btn" title="Run flow" data-flow-id="${f.id}"><i class="fas fa-play"></i></button>
+              <button type="button" class="flow-item-pause" title="Pause / Resume flow" data-flow-id="${f.id}" style="display:none;"><i class="fas fa-pause"></i></button>
+              <button type="button" class="flow-item-stop" title="Stop (Kill) this flow" data-flow-id="${f.id}" style="display:none;"><i class="fas fa-stop"></i></button>
+              <button type="button" class="flow-item-dup compact-btn" title="Duplicate flow" data-flow-id="${f.id}"><i class="fas fa-copy"></i></button>
+              ${f.is_overridden_pack ? `<button type="button" class="flow-item-reset compact-btn" title="Reset to Flow Pack default" data-flow-id="${f.id}"><i class="fas fa-rotate-left"></i></button>` : ''}
+              <button type="button" class="flow-item-toggle compact-btn" data-flow-id="${f.id}" data-enabled="${f.enabled ? 'true' : 'false'}" title="${f.enabled ? 'Disable flow' : 'Enable flow'}">
                 <i class="fas ${f.enabled ? 'fa-toggle-on' : 'fa-toggle-off'}"></i>
               </button>
-              <button class="flow-item-del compact-btn" data-flow-id="${f.id}"><i class="fas fa-trash"></i></button>
+              <button type="button" class="flow-item-del compact-btn" data-flow-id="${f.id}" title="${f.is_overridden_pack ? 'Reset to Pack Default' : 'Delete flow'}"><i class="fas fa-trash"></i></button>
             </div>
           </div>`;
       } else {
@@ -178,15 +281,46 @@ function renderSidebar(flows) {
             <span>${f.last_run ? '<i class="fas fa-history" style="font-size:.6rem; color:var(--flows-accent);"></i>' : '<i class="fas fa-minus-circle" style="font-size:.6rem; color:var(--flows-muted);"></i>'} ${f.last_run ? new Date(f.last_run).toLocaleString() : 'Never'}</span>
             <span class="flow-run-text-status" style="font-weight:700; font-size:0.6rem; color:var(--flows-success); text-transform:uppercase;">Stopped</span>
             ${(f.tags && f.tags.length > 0) ? `<span style="color:var(--flows-accent); font-size:0.6rem;">[${f.tags.join(', ')}]</span>` : ''}
+            <button type="button" class="flow-item-play" title="Run flow" data-flow-id="${f.id}"><i class="fas fa-play"></i></button>
+            <button type="button" class="flow-item-pause" title="Pause / Resume flow" data-flow-id="${f.id}" style="display:none;"><i class="fas fa-pause"></i></button>
+            <button type="button" class="flow-item-stop" title="Stop (Kill) this flow" data-flow-id="${f.id}" style="display:none;"><i class="fas fa-stop"></i></button>
+            <button type="button" class="flow-item-dup" title="Duplicate flow" data-flow-id="${f.id}"><i class="fas fa-copy"></i></button>
+            ${f.is_overridden_pack ? `<button type="button" class="flow-item-reset" title="Reset to Flow Pack default" data-flow-id="${f.id}"><i class="fas fa-rotate-left"></i></button>` : ''}
             <button class="flow-item-toggle" title="${f.enabled ? 'Disable flow' : 'Enable flow'}" data-flow-id="${f.id}" data-enabled="${f.enabled ? 'true' : 'false'}">
               <i class="fas ${f.enabled ? 'fa-toggle-on' : 'fa-toggle-off'}"></i>
             </button>
             <button class="flow-item-del" title="${window.t('flows_delete_flow')}" data-flow-id="${f.id}"><i class="fas fa-trash"></i></button>
           </div>`;
       }
+      const playBtn = el.querySelector('.flow-item-play');
+      if (playBtn) playBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        if (typeof window.runFlowById === 'function') window.runFlowById(f.id);
+      });
+      const pauseBtn = el.querySelector('.flow-item-pause');
+      if (pauseBtn) pauseBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        if (typeof window.togglePauseFlowById === 'function') window.togglePauseFlowById(f.id);
+      });
+      const stopBtn = el.querySelector('.flow-item-stop');
+      if (stopBtn) stopBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        if (typeof window.stopFlowById === 'function') window.stopFlowById(f.id);
+      });
+      const dupBtn = el.querySelector('.flow-item-dup');
+      if (dupBtn) dupBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        duplicateFlowById(f.id);
+      });
+      const resetBtn = el.querySelector('.flow-item-reset');
+      if (resetBtn) resetBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        resetPackFlowById(f.id, f.name);
+      });
       el.querySelector('.flow-item-del').addEventListener('click', e => {
         e.stopPropagation();
-        deleteFlowById(f.id, f.name);
+        if (f.is_overridden_pack) resetPackFlowById(f.id, f.name);
+        else deleteFlowById(f.id, f.name);
       });
       el.querySelector('.flow-item-toggle').addEventListener('click', async e => {
         e.stopPropagation();
@@ -217,7 +351,7 @@ function renderSidebar(flows) {
         }
       });
       el.addEventListener('click', e => {
-        if (e.target.closest('.flow-drag-handle') || e.target.closest('.flow-item-del') || e.target.closest('.flow-item-toggle')) return;
+        if (e.target.closest('.flow-drag-handle') || e.target.closest('.flow-item-del') || e.target.closest('.flow-item-toggle') || e.target.closest('.flow-item-play') || e.target.closest('.flow-item-pause') || e.target.closest('.flow-item-stop') || e.target.closest('.flow-item-dup') || e.target.closest('.flow-item-reset')) return;
         selectFlow(f.id);
       });
       groupList.appendChild(el);
@@ -235,11 +369,19 @@ function renderSidebar(flows) {
 function filterFlowsList() {
   const query = (document.getElementById('flows-search-input')?.value || '').toLowerCase();
   const tag = document.getElementById('flows-tag-filter')?.value || '';
-  
+  const state = document.getElementById('flows-state-filter')?.value || '';
+  const runningMap = (typeof _lastKnownRunning !== 'undefined' && _lastKnownRunning) || {};
+
   let filtered = _allFlows.filter(f => {
-    const matchQuery = !query || (f.name && f.name.toLowerCase().includes(query)) || (f.id && f.id.toLowerCase().includes(query));
+    const matchQuery = !query || (f.name && f.name.toLowerCase().includes(query)) || (f.id && f.id.toLowerCase().includes(query)) || (f.group && f.group.toLowerCase().includes(query));
     const matchTag = !tag || (f.tags && f.tags.includes(tag));
-    return matchQuery && matchTag;
+    let matchState = true;
+    if (state === 'running') matchState = Boolean(runningMap[f.id]);
+    else if (state === 'enabled') matchState = f.enabled !== false;
+    else if (state === 'disabled') matchState = f.enabled === false;
+    else if (state === 'pack') matchState = Boolean(f.is_pack_flow);
+    else if (state === 'companion') matchState = (f.group === 'Proactive Companion') || (Array.isArray(f.tags) && f.tags.includes('proactive'));
+    return matchQuery && matchTag && matchState;
   });
   renderSidebar(filtered);
 }

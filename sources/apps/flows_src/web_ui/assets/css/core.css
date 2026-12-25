@@ -28,7 +28,7 @@ html, body {
 /* ── Layout ── */
 #flows-body {
   display: flex;
-  height: calc(100vh - 56px);
+  height: calc(100vh - 84px);
   overflow: hidden;
 }
 
@@ -40,11 +40,86 @@ html, body {
 
 /* ── Toolbar ── */
 #flows-toolbar {
-  display:flex; align-items:center; gap:.5rem;
-  padding: .5rem 1rem;
+  display:flex; align-items:center; gap:.42rem;
+  padding: .45rem .85rem;
   border-bottom:1px solid var(--flows-border);
-  background:rgba(0,0,0,.25);
+  background:rgba(0,0,0,.28);
   flex-shrink:0;
+  overflow-x:auto;
+}
+/* ── Global Panic Stop All Button (muted/disabled until a flow is running) ── */
+.tb-btn.panic {
+  border-color: var(--flows-border);
+  color: var(--flows-muted);
+  background: rgba(255,255,255,.03);
+  font-weight: 600;
+  opacity: .48;
+  cursor: not-allowed;
+}
+.tb-btn.panic:hover:not(:disabled) {
+  background: rgba(239,68,68,.28);
+  border-color: var(--flows-danger);
+  color: #fff;
+}
+.tb-btn.panic.has-running {
+  opacity: 1;
+  cursor: pointer;
+  background: rgba(239,68,68,.28);
+  border-color: var(--flows-danger);
+  color: #fff;
+  animation: pulse-stop 1.2s ease-in-out infinite;
+}
+/* ── Pause / Resume Button ── */
+.tb-btn.pause {
+  border-color: var(--flows-border);
+  color: var(--flows-muted);
+  opacity: .5;
+  cursor: not-allowed;
+}
+.tb-btn.pause:not(:disabled) {
+  opacity: 1;
+  cursor: pointer;
+  border-color: rgba(245,158,11,.5);
+  color: #fbbf24;
+  background: rgba(245,158,11,.08);
+}
+.tb-btn.pause:not(:disabled):hover {
+  background: rgba(245,158,11,.22);
+  color: #fff;
+}
+.tb-btn.pause.is-paused {
+  opacity: 1;
+  border-color: var(--flows-warn);
+  background: rgba(245,158,11,.28);
+  color: #fff;
+}
+.flow-live-pill.is-paused { border-color: rgba(245,158,11,.6); color: #fcd34d; background: rgba(245,158,11,.16); }
+.flow-live-pill.is-paused .dot { background: var(--flows-warn); box-shadow: 0 0 6px var(--flows-warn); }
+/* ── Live Flow Status Pill ── */
+.flow-live-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  margin-left: 8px; padding: 3px 9px;
+  border-radius: 999px; font-size: .68rem; font-weight: 600;
+  border: 1px solid var(--flows-border);
+  background: rgba(255,255,255,.04); color: var(--flows-muted);
+  cursor: pointer; flex-shrink: 0; white-space: nowrap;
+  transition: all .18s;
+}
+.flow-live-pill:hover { border-color: var(--flows-accent); color: var(--flows-text); }
+.flow-live-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--flows-muted); }
+.flow-live-pill.is-running { border-color: rgba(239,68,68,.6); color: #fca5a5; background: rgba(239,68,68,.14); }
+.flow-live-pill.is-running .dot { background: var(--flows-danger); box-shadow: 0 0 6px var(--flows-danger); animation: hc-dot-pulse 1s infinite; }
+.flow-live-pill.is-done { border-color: rgba(34,197,94,.45); color: #86efac; background: rgba(34,197,94,.1); }
+.flow-live-pill.is-done .dot { background: var(--flows-success); }
+.flow-live-pill.is-error { border-color: rgba(239,68,68,.55); color: #fca5a5; background: rgba(239,68,68,.12); }
+.flow-live-pill.is-error .dot { background: var(--flows-danger); }
+.flow-live-pill.is-aborted { border-color: rgba(251,146,60,.55); color: #fdba74; background: rgba(251,146,60,.12); }
+.flow-live-pill.is-aborted .dot { background: #fb923c; }
+.flw-kbd {
+  display: inline-block; padding: 2px 7px; border-radius: 5px;
+  background: rgba(255,255,255,.08); border: 1px solid var(--flows-border);
+  font-family: 'JetBrains Mono', monospace; font-size: .72rem; color: var(--flows-accent);
+  white-space: nowrap;
 }
 #flows-toolbar .flow-title-input {
   background:transparent; border:none; outline:none;
