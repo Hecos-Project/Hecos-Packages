@@ -43,7 +43,8 @@ function appendLog(ev) {
   if (ev.type==='flow_start')    { cls='start'; icon='fa-play-circle';   text=`▶ Flow started: ${ev.flow_id}`;
     if (typeof resetNodeStates === 'function') resetNodeStates();
     if (typeof resetTimelineNodeStates === 'function') resetTimelineNodeStates();
-    if (typeof startTimelineRun === 'function') startTimelineRun(ev.flow_id, null);
+    const _sc = (typeof currentFlowData !== 'undefined' && currentFlowData && Array.isArray(currentFlowData.pipeline)) ? currentFlowData.pipeline.length : undefined;
+    if (typeof startTimelineRun === 'function') startTimelineRun(ev.flow_id, _sc);
   }
   else if (ev.type==='flow_done')    { cls='ok';    icon='fa-check-circle';  text=`✅ Flow completed`;
     if (typeof finishTimelineRun === 'function') finishTimelineRun('done');

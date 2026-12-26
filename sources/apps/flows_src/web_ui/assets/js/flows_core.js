@@ -42,22 +42,43 @@ window.openLogPanel = function() {
   }
 };
 
+const _TIMELINE_STORAGE_KEY = 'hecos_flows_timeline_open';
+
+function _applyTimelineState(isOpen, persist = true) {
+  const p = document.getElementById('canvas-timeline-panel');
+  if (p) p.classList.toggle('closed', !isOpen);
+  const btn = document.getElementById('btn-toggle-timeline');
+  if (btn) {
+    btn.style.background = isOpen ? 'rgba(255,255,255,0.15)' : '';
+    btn.setAttribute('aria-pressed', isOpen ? 'true' : 'false');
+  }
+  if (persist) {
+    try { localStorage.setItem(_TIMELINE_STORAGE_KEY, isOpen ? 'true' : 'false'); } catch(e) {}
+  }
+}
+
+function _restoreTimelineState() {
+  let isOpen = true; // default: open
+  try {
+    const saved = localStorage.getItem(_TIMELINE_STORAGE_KEY);
+    if (saved === 'false') isOpen = false;
+    else if (saved === 'true') isOpen = true;
+  } catch(e) {}
+  _applyTimelineState(isOpen, false);
+}
+
 window.toggleTimelinePanel = function() {
   const p = document.getElementById('canvas-timeline-panel');
-  if (p) {
-    p.classList.toggle('closed');
-    const btn = document.getElementById('btn-toggle-timeline');
-    if (btn) btn.style.background = p.classList.contains('closed') ? '' : 'rgba(255,255,255,0.15)';
-  }
+  if (!p) return;
+  const nextOpen = p.classList.contains('closed');
+  _applyTimelineState(nextOpen, true);
 };
 window.openTimelinePanel = function() {
-  const p = document.getElementById('canvas-timeline-panel');
-  if (p) {
-    p.classList.remove('closed');
-    const btn = document.getElementById('btn-toggle-timeline');
-    if (btn) btn.style.background = 'rgba(255,255,255,0.15)';
-  }
+  _applyTimelineState(true, true);
 };
+
+// Apply persisted timeline state immediately (default: open)
+_restoreTimelineState();
 
 window.setInteractionMode = function(mode) {
   const btnSelect = document.getElementById('btn-mode-select');
@@ -77,14 +98,39 @@ window.setInteractionMode = function(mode) {
 };
 
 window.resetOverlayPosition = function(id) {
+  if (typeof window.isPanelPoppedOut === 'function' && window.isPanelPoppedOut(id)) {
+    window.dockPopOutPanel(id);
+    return;
+  }
   const p = document.getElementById(id);
   if (p) {
+    p.classList.remove('compact', 'is-popped-out');
     p.style.left = '';
     p.style.top = '';
     p.style.right = '';
     p.style.bottom = '';
     p.style.width = '';
     p.style.height = '';
+  }
+};
+
+window.toggleCompactLogPanel = function() {
+  const p = document.getElementById('canvas-log-panel');
+  if (!p) return;
+  const wrap = p.parentElement;
+  const enteringCompact = !p.classList.contains('compact');
+  if (enteringCompact) {
+    p.classList.add('compact');
+    const w = Math.min(360, (wrap ? wrap.clientWidth - 24 : 360));
+    const h = Math.min(220, (wrap ? wrap.clientHeight - 24 : 220));
+    p.style.bottom = 'auto';
+    p.style.width = w + 'px';
+    p.style.height = h + 'px';
+    p.style.right = '15px';
+    p.style.left = 'auto';
+    p.style.top = '15px';
+  } else {
+    window.resetOverlayPosition('canvas-log-panel');
   }
 };
 
@@ -111,29 +157,36 @@ function initOverlaysInteraction() {
         startX = e.clientX;
         startY = e.clientY;
         
-        // Compute current offset relative to its parent (#canvas-wrap)
+        // Compute current offset & lock explicit size so removing bottom/right
+        // NEVER lets the overlay expand past the viewport or lose its scrollbar!
         const rect = panel.getBoundingClientRect();
         const parentRect = panel.parentElement.getBoundingClientRect();
         
         startLeft = rect.left - parentRect.left;
         startTop = rect.top - parentRect.top;
+        const lockedW = Math.min(rect.width, Math.max(240, parentRect.width - 16));
+        const lockedH = Math.min(rect.height, Math.max(140, parentRect.height - 16));
         
-        // Remove bottom/right CSS pinning so left/top takes full control
         panel.style.right = 'auto';
         panel.style.bottom = 'auto';
+        panel.style.width = lockedW + 'px';
+        panel.style.height = lockedH + 'px';
         panel.style.left = startLeft + 'px';
         panel.style.top = startTop + 'px';
       });
 
       document.addEventListener('mousemove', (e) => {
         if (!isDragging) return;
+        const parentRect = panel.parentElement.getBoundingClientRect();
         const dx = e.clientX - startX;
         const dy = e.clientY - startY;
         
-        let newTop = startTop + dy;
-        if (newTop < 0) newTop = 0; // Prevent header from going under topbar
+        const maxLeft = Math.max(0, parentRect.width - 80);
+        const maxTop = Math.max(0, parentRect.height - 44);
+        const newLeft = Math.max(0, Math.min(startLeft + dx, maxLeft));
+        const newTop = Math.max(0, Math.min(startTop + dy, maxTop));
         
-        panel.style.left = (startLeft + dx) + 'px';
+        panel.style.left = newLeft + 'px';
         panel.style.top = newTop + 'px';
       });
 

@@ -3,7 +3,6 @@
   width: 268px;
   min-width: 210px;
   max-width: 600px;
-  resize: horizontal;
   flex-shrink: 0;
   display: flex; flex-direction: column;
   background: var(--flows-panel);
@@ -11,11 +10,48 @@
   overflow: hidden;
   transition: width .2s ease, min-width .2s ease, border-color .2s ease;
 }
+#flows-sidebar.is-resizing {
+  transition: none !important;
+}
 #flows-sidebar.collapsed {
   width: 0 !important;
   min-width: 0 !important;
   border-right: none;
-  resize: none;
+}
+#flows-sidebar.collapsed + #flows-sidebar-resizer {
+  display: none;
+}
+#flows-sidebar-resizer {
+  width: 6px;
+  margin-left: -3px;
+  margin-right: -3px;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 25;
+  cursor: col-resize;
+  user-select: none;
+  touch-action: none;
+  background: transparent;
+  transition: background .15s ease;
+}
+#flows-sidebar-resizer::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 2px;
+  width: 2px;
+  background: transparent;
+  transition: background .15s ease, box-shadow .15s ease;
+}
+#flows-sidebar-resizer:hover,
+#flows-sidebar-resizer.is-resizing {
+  background: rgba(0,212,255,.08);
+}
+#flows-sidebar-resizer:hover::after,
+#flows-sidebar-resizer.is-resizing::after {
+  background: var(--flows-accent);
+  box-shadow: 0 0 8px rgba(0,212,255,.55);
 }
 .sidebar-tool-btn {
   width: 24px; height: 24px;
@@ -284,4 +320,171 @@
 .flow-item.drag-over-bottom {
   border-bottom: 2px solid var(--flows-accent) !important;
   background: rgba(0,212,255,.06) !important;
+}
+
+/* ── Folder / Group Header Controls & Live LED ── */
+.flow-group > summary.flow-group-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.06);
+  color: var(--flows-text-muted);
+  font-weight: 600;
+  font-size: 0.79rem;
+  cursor: pointer;
+  user-select: none;
+  transition: background .15s, border-color .15s;
+}
+.flow-group > summary.flow-group-summary::-webkit-details-marker { display: none; }
+.flow-group > summary.flow-group-summary:hover {
+  background: rgba(255,255,255,0.08);
+  border-color: rgba(0,212,255,0.28);
+}
+.flow-group > summary.flow-group-summary.has-firing {
+  border-color: rgba(0,212,255,0.55);
+  box-shadow: 0 0 12px rgba(0,212,255,0.18);
+}
+.flow-group-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--flows-text);
+  font-size: 0.78rem;
+}
+.flow-group-chev {
+  font-size: 0.62rem;
+  color: var(--flows-muted);
+  transition: transform .15s ease;
+  flex-shrink: 0;
+}
+.flow-group[open] > summary .flow-group-chev {
+  transform: rotate(90deg);
+}
+.flow-group-count {
+  font-size: 0.64rem;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.08);
+  color: var(--flows-muted);
+  flex-shrink: 0;
+}
+.flow-group-count.all-on {
+  background: rgba(34,197,94,0.16);
+  color: #4ade80;
+}
+.flow-group-count.partial {
+  background: rgba(245,158,11,0.16);
+  color: #fbbf24;
+}
+.flow-group-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.fg-btn {
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--flows-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 0.62rem;
+  transition: all .14s;
+  padding: 0;
+}
+.fg-btn:hover {
+  background: rgba(255,255,255,0.12);
+  color: #fff;
+}
+.fg-btn.fg-run { color: var(--flows-success); opacity: 0.7; }
+.fg-btn.fg-run:hover { background: rgba(34,197,94,0.22); color: #86efac; opacity: 1; }
+.fg-btn.fg-stop { color: var(--flows-danger); background: rgba(239,68,68,0.18); border-color: rgba(239,68,68,0.4); }
+.fg-btn.fg-stop:hover { background: var(--flows-danger); color: #fff; }
+.fg-btn.fg-toggle.is-on { color: var(--flows-accent); }
+.fg-btn.fg-toggle.is-partial { color: #fbbf24; }
+.fg-btn.fg-toggle.is-off { color: var(--flows-muted); opacity: 0.65; }
+
+/* ── Enhanced Live LED States (Shared across Flow items & folders) ── */
+.flow-group-led {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--flows-muted);
+  transition: background .2s, box-shadow .2s;
+}
+.flow-group-led.armed {
+  background: var(--flows-success);
+  box-shadow: 0 0 6px rgba(34,197,94,0.7);
+}
+.flow-group-led.partial {
+  background: #fbbf24;
+  box-shadow: 0 0 6px rgba(245,158,11,0.6);
+}
+.flow-group-led.firing {
+  background: #22d3ee;
+  box-shadow: 0 0 10px #22d3ee, 0 0 16px rgba(34,211,238,0.7);
+  animation: hc-radar-led-pulse 0.75s ease-in-out infinite;
+}
+.flow-group-led.running {
+  background: var(--flows-danger);
+  box-shadow: 0 0 10px var(--flows-danger);
+  animation: hc-radar-led-pulse 0.8s ease-in-out infinite;
+}
+.flow-status-indicator.armed::before {
+  content: '';
+  display: block;
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--flows-success);
+  box-shadow: 0 0 6px rgba(34,197,94,0.8);
+}
+.flow-status-indicator.ready::before {
+  content: '';
+  display: block;
+  width: 7px; height: 7px; border-radius: 50%;
+  background: #2dd4bf;
+  box-shadow: 0 0 5px rgba(45,212,191,0.6);
+}
+.flow-status-indicator.firing::before {
+  content: '';
+  display: block;
+  width: 8px; height: 8px; border-radius: 50%;
+  background: #22d3ee;
+  box-shadow: 0 0 10px #22d3ee, 0 0 18px rgba(34,211,238,0.75);
+  animation: hc-radar-led-pulse 0.7s ease-in-out infinite;
+}
+.flow-status-indicator.cooldown::before {
+  content: '';
+  display: block;
+  width: 7px; height: 7px; border-radius: 50%;
+  background: #fbbf24;
+  box-shadow: 0 0 6px rgba(245,158,11,0.75);
+}
+.flow-status-indicator.paused::before {
+  content: '';
+  display: block;
+  width: 7px; height: 7px; border-radius: 50%;
+  background: #f59e0b;
+  box-shadow: 0 0 6px rgba(245,158,11,0.7);
+}
+.flow-item.is-firing {
+  border-color: rgba(34,211,238,0.65) !important;
+  background: rgba(34,211,238,0.10) !important;
+  box-shadow: 0 0 12px rgba(34,211,238,0.16);
+}
+@keyframes hc-radar-led-pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.32); opacity: 0.65; }
 }

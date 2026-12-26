@@ -105,15 +105,44 @@ function resizeCanvas() {}
 
 // ── Main API ──────────────────────────────────────────────────────────────────
 
+function _normalizeBranchName(branch) {
+  if (!branch) return branch;
+  const b = String(branch).trim();
+  if (b === 'else' || b === 'else_branch' || b === 'false') return 'false_branch';
+  if (b === 'true') return 'true_branch';
+  return branch;
+}
+
+function _normalizeFlowBranches(flowObj) {
+  if (!flowObj || !Array.isArray(flowObj.pipeline)) return flowObj;
+  const pipeline = flowObj.pipeline.map(step => {
+    if (!step || !Array.isArray(step.depends_on)) return step;
+    let changed = false;
+    const depends_on = step.depends_on.map(dep => {
+      if (dep && typeof dep === 'object' && dep.node && dep.branch) {
+        const norm = _normalizeBranchName(dep.branch);
+        if (norm !== dep.branch) {
+          changed = true;
+          return { ...dep, branch: norm };
+        }
+      }
+      return dep;
+    });
+    return changed ? { ...step, depends_on } : step;
+  });
+  return { ...flowObj, pipeline };
+}
+
 function renderCanvasFromFlow(flowObj) {
-  _withBridge(b => b.renderCanvasFromFlow(flowObj));
+  const normalized = _normalizeFlowBranches(flowObj);
+  _withBridge(b => b.renderCanvasFromFlow(normalized));
   // Also render timeline (unchanged)
-  if (typeof renderTimeline === 'function') renderTimeline(flowObj);
+  if (typeof renderTimeline === 'function') renderTimeline(normalized);
 }
 
 function syncCanvasToYaml() {
   _withBridge(b => {
-    const flowObj = b.exportFlowFromCanvas();
+    const flowObj = _normalizeFlowBranches(b.exportFlowFromCanvas());
     if (!flowObj || !cmEditor || typeof jsyaml === 'undefined') return;
 
     // Preserve existing top-level YAML keys (name, id, trigger, variables, etc.)
@@ -161,7 +190,7 @@ function _initBridgeSync() {
     if (!cmEditor || typeof jsyaml === 'undefined') return;
     let existing = {};
     try { existing = jsyaml.load(cmEditor.getValue()) || {}; } catch(e) {}
-    const merged = { ...existing, ...flowObj };
+    const merged = { ...existing, ..._normalizeFlowBranches(flowObj) };
 
     // Guarantee required fields are never stripped
     if (!merged.id && typeof currentFlowId !== 'undefined' && currentFlowId) merged.id = currentFlowId;
@@ -322,7 +351,18 @@ window._tlUpdateHeaders = function({ name, steps, status, currentStep, duration 
   });
 };
 
-/** Highlight a node in both timelines and scroll to center it */
+function _tlMovePlayheadToCard(stepId) {
+  const cont = document.getElementById('canvas-timeline-steps') || document.getElementById('timeline-steps');
+  if (!cont) return;
+  const cards = Array.from(cont.querySelectorAll('.tl-node-card'));
+  if (!cards.length) return;
+  const idx = cards.findIndex(c => c.dataset.stepId === stepId);
+  if (idx === -1) return;
+  const frac = cards.length === 1 ? 0.5 : (idx / (cards.length - 1));
+  _tlSetPlayhead(frac);
+}
+
+/** Highlight a node in both timelines, sync playhead to it, and scroll to center */
 window.setTimelineNodeState = function(stepId, state) {
   ['timeline-steps','canvas-timeline-steps'].forEach(cid => {
     const cont = document.getElementById(cid);
@@ -333,6 +373,10 @@ window.setTimelineNodeState = function(stepId, state) {
     if (state) card.classList.add(state);
     if (state==='running') card.scrollIntoView({ behavior:'smooth', block:'nearest', inline:'center' });
   });
+
+  if (state === 'running' || state === 'error') {
+    _tlMovePlayheadToCard(stepId);
+  }
 
   if (state==='running') {
     const start = Date.now();
@@ -359,15 +403,15 @@ window.resetTimelineNodeStates = function() {
   _tlRunStartTs=null;
 };
 
-/** Start live stopwatch */
+/** Start live stopwatch (playhead now follows the REAL active node, NOT a fake timer!) */
 window.startTimelineRun = function(flowName, stepCount) {
   _tlRunStartTs=Date.now();
+  _tlSetPlayhead(0);
   if (typeof _tlUpdateHeaders === 'function') _tlUpdateHeaders({ name:flowName||_tlFlowName, steps:stepCount, status:'running', currentStep:'', duration:'0.0s' });
   if (_tlDurationTimer) clearInterval(_tlDurationTimer);
   _tlDurationTimer=setInterval(() => {
     const ms=Date.now()-_tlRunStartTs;
     if (typeof _tlUpdateHeaders === 'function') _tlUpdateHeaders({ duration:`${(ms/1000).toFixed(1)}s` });
-    _tlSetPlayhead(Math.min(ms/((stepCount||1)*1500), 0.95));
   }, 100);
 };
 
@@ -376,5 +420,6 @@ window.finishTimelineRun = function(status) {
   if (_tlDurationTimer) { clearInterval(_tlDurationTimer); _tlDurationTimer=null; }
   const ms=_tlRunStartTs?Date.now()-_tlRunStartTs:0;
   if (typeof _tlUpdateHeaders === 'function') _tlUpdateHeaders({ status, currentStep:'', duration:ms>0?`${(ms/1000).toFixed(2)}s`:'—' });
-  _tlSetPlayhead(status==='done'?1:0.5);
+  // Advance playhead to 100% ONLY when the flow genuinely finished OK; keep on active/error node otherwise!
+  if (status === 'done') _tlSetPlayhead(1);
 };

@@ -22,11 +22,40 @@
 .log-line.abort .evt { color: #a855f7; }
 
 /* ── Log Overlay overrides ── */
+.canvas-overlay.is-popped-out {
+  display: none !important;
+}
 #canvas-log-panel {
   top: 15px; bottom: 15px; right: 15px;
   width: 450px;
+  min-width: 240px;
+  min-height: 140px;
+  max-width: calc(100% - 20px);
+  max-height: calc(100% - 20px);
+  display: flex;
+  flex-direction: column;
+  resize: both;
+  overflow: hidden;
   border-radius: 12px;
 }
+#canvas-log-panel.compact {
+  bottom: auto;
+  width: 360px;
+  height: 220px;
+}
+#canvas-log-output {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: auto;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .75rem;
+  line-height: 1.75;
+}
+#canvas-log-output::-webkit-scrollbar { width: 7px; height: 7px; }
+#canvas-log-output::-webkit-scrollbar-track { background: rgba(255,255,255,.03); }
+#canvas-log-output::-webkit-scrollbar-thumb { background: rgba(0,212,255,.35); border-radius: 4px; }
+#canvas-log-output::-webkit-scrollbar-thumb:hover { background: rgba(0,212,255,.6); }
 #canvas-log-panel.closed {
   transform: translateX(calc(100% + 20px));
   opacity: 0;

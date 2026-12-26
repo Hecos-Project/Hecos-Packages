@@ -13,6 +13,7 @@ Visual automation engine for Hecos. Build, schedule, and run multi-step flows fr
 ## Requirements
 
 - Hecos Core v0.42.0+
+- **`sounds_pack`** (library package) — provides the shared sci-fi sound effects (`high-tech-bleep-2521.wav`, `sci-fi-sweep-2522.wav`, `bleep-confirmation-2520.wav`, `electric-buzz-glitch-2594.wav`, etc.) used by **Live Radar** (`Feed` / `Lamp` / `Brain` / `Bridge`) and audio flow nodes. If `sounds_pack` is not installed or audio is muted, Flows continues to operate silently without errors.
 
 ## Usage
 

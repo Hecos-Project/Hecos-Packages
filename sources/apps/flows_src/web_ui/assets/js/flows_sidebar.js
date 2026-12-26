@@ -65,11 +65,88 @@ window.toggleFlowsSidebar = function(forceCollapsed) {
   localStorage.setItem(FLOWS_SIDEBAR_COLLAPSED_KEY, next ? '1' : '0');
 };
 
+const FLOWS_SIDEBAR_WIDTH_KEY = 'hecos_flows_sidebar_width';
+const FLOWS_SIDEBAR_DEFAULT_W = 268;
+const FLOWS_SIDEBAR_MIN_W = 210;
+const FLOWS_SIDEBAR_MAX_W = 600;
+
+function _clampSidebarWidth(w) {
+  const n = Number(w);
+  if (!Number.isFinite(n)) return FLOWS_SIDEBAR_DEFAULT_W;
+  return Math.max(FLOWS_SIDEBAR_MIN_W, Math.min(FLOWS_SIDEBAR_MAX_W, Math.round(n)));
+}
+
+function initFlowsSidebarResizer() {
+  const sb = document.getElementById('flows-sidebar');
+  const handle = document.getElementById('flows-sidebar-resizer');
+  if (!sb || !handle || handle.dataset.resizeBound === '1') return;
+  handle.dataset.resizeBound = '1';
+
+  // Restore persisted width
+  try {
+    const savedW = localStorage.getItem(FLOWS_SIDEBAR_WIDTH_KEY);
+    if (savedW !== null) {
+      sb.style.width = `${_clampSidebarWidth(savedW)}px`;
+    }
+  } catch (_) {}
+
+  let dragging = false;
+  let startX = 0;
+  let startW = FLOWS_SIDEBAR_DEFAULT_W;
+
+  const stopDrag = () => {
+    if (!dragging) return;
+    dragging = false;
+    sb.classList.remove('is-resizing');
+    handle.classList.remove('is-resizing');
+    document.body.style.userSelect = '';
+    document.body.style.cursor = '';
+    try {
+      localStorage.setItem(FLOWS_SIDEBAR_WIDTH_KEY, String(_clampSidebarWidth(sb.getBoundingClientRect().width)));
+    } catch (_) {}
+  };
+
+  handle.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (sb.classList.contains('collapsed')) return;
+    e.preventDefault();
+    dragging = true;
+    startX = e.clientX;
+    startW = sb.getBoundingClientRect().width || FLOWS_SIDEBAR_DEFAULT_W;
+    sb.classList.add('is-resizing');
+    handle.classList.add('is-resizing');
+    document.body.style.userSelect = 'none';
+    document.body.style.cursor = 'col-resize';
+    try { handle.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+
+  handle.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const nextW = _clampSidebarWidth(startW + (e.clientX - startX));
+    sb.style.width = `${nextW}px`;
+  });
+
+  handle.addEventListener('pointerup', stopDrag);
+  handle.addEventListener('pointercancel', stopDrag);
+
+  handle.addEventListener('dblclick', () => {
+    sb.style.width = `${FLOWS_SIDEBAR_DEFAULT_W}px`;
+    try { localStorage.removeItem(FLOWS_SIDEBAR_WIDTH_KEY); } catch (_) {}
+  });
+}
+
 window.initFlowsSidebarState = function() {
+  initFlowsSidebarResizer();
   if (localStorage.getItem(FLOWS_SIDEBAR_COLLAPSED_KEY) === '1') {
     window.toggleFlowsSidebar(true);
   }
 };
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initFlowsSidebarResizer);
+} else {
+  initFlowsSidebarResizer();
+}
 
 window.toggleShortcutsModal = function(forceOpen) {
   const m = document.getElementById('modal-flows-shortcuts');
@@ -124,6 +201,90 @@ window.toggleSidebarViewMode = function() {
   _sidebarViewMode = _sidebarViewMode === 'compact' ? 'detailed' : 'compact';
   localStorage.setItem('flows_sidebar_view', _sidebarViewMode);
   renderSidebar(_allFlows);
+};
+
+function _broadcastFlowsRulesChanged() {
+  try {
+    if (typeof BroadcastChannel !== 'undefined') {
+      const ch = new BroadcastChannel('hecos_companion_sync');
+      ch.postMessage({ type: 'rules_changed', source: 'flows', ts: Date.now() });
+      ch.close();
+    }
+  } catch (_) {}
+}
+
+function _bindCompanionCrossTabSync() {
+  if (window._flowsCmpSyncBound) return;
+  window._flowsCmpSyncBound = true;
+  try {
+    if (typeof BroadcastChannel !== 'undefined') {
+      const ch = new BroadcastChannel('hecos_companion_sync');
+      ch.onmessage = (ev) => {
+        if (ev && ev.data && ev.data.type === 'rules_changed' && ev.data.source !== 'flows') {
+          if (typeof loadFlowsList === 'function') loadFlowsList();
+        }
+      };
+    }
+  } catch (_) {}
+}
+_bindCompanionCrossTabSync();
+
+window.toggleGroupEnabled = async function(groupName, flowIds, targetEnabled) {
+  try {
+    const res = await fetch('/api/flows/group/toggle', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ group: groupName, flow_ids: flowIds, enabled: Boolean(targetEnabled) }),
+    });
+    const d = await res.json();
+    if (!d.ok) throw new Error(d.error || 'Group toggle failed');
+    const updatedSet = new Set(d.updated || []);
+    _allFlows.forEach(f => {
+      if (updatedSet.has(f.id)) f.enabled = Boolean(targetEnabled);
+    });
+    filterFlowsList();
+    if (d.companion_synced > 0) _broadcastFlowsRulesChanged();
+    toast('ok', `${groupName}: ${(d.updated || []).length} flow(s) ${targetEnabled ? 'armed (ON)' : 'disabled (OFF)'}.`);
+  } catch (err) {
+    toast('error', `Group toggle failed: ${err.message}`);
+  }
+};
+
+window.runGroupFlows = async function(groupName, flowIds) {
+  const isCompanion = String(groupName || '').startsWith('Companion ·');
+  if ((isCompanion || flowIds.length > 5) && !confirm(`Run all ${flowIds.length} flow(s) in "${groupName}" simultaneously?`)) {
+    return;
+  }
+  try {
+    const res = await fetch('/api/flows/group/run', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ group: groupName, flow_ids: flowIds }),
+    });
+    const d = await res.json();
+    if (!d.ok) throw new Error(d.error || 'Group run failed');
+    const skippedN = (d.skipped || []).length;
+    toast('info', `▶ ${groupName}: started ${d.count} flow(s)${skippedN ? ` (${skippedN} skipped)` : ''}.`);
+    if (typeof _pollRunningFlows === 'function') setTimeout(_pollRunningFlows, 180);
+  } catch (err) {
+    toast('error', `Group run failed: ${err.message}`);
+  }
+};
+
+window.stopGroupFlows = async function(groupName, flowIds) {
+  try {
+    const res = await fetch('/api/flows/group/stop', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ group: groupName, flow_ids: flowIds }),
+    });
+    const d = await res.json();
+    if (!d.ok) throw new Error(d.error || 'Group stop failed');
+    toast('ok', `⏹ ${groupName}: stopped ${d.count} active flow(s).`);
+    if (typeof _pollRunningFlows === 'function') setTimeout(_pollRunningFlows, 180);
+  } catch (err) {
+    toast('error', `Group stop failed: ${err.message}`);
+  }
 };
 
 async function loadFlowsList() {
@@ -206,19 +367,43 @@ function renderSidebar(flows) {
     const groupContainer = document.createElement('details');
     groupContainer.className = 'flow-group';
     groupContainer.dataset.group = gName;
-    groupContainer.open = savedGroupState[gName] !== undefined ? Boolean(savedGroupState[gName]) : true;
+    const isCoreGroup = gName.startsWith('Companion ·');
+    groupContainer.open = savedGroupState[gName] !== undefined ? Boolean(savedGroupState[gName]) : !isCoreGroup;
     groupContainer.style.marginBottom = '6px';
     groupContainer.addEventListener('toggle', () => _setGroupState(gName, groupContainer.open));
     
+    const gItems = groups[gName];
+    const gIds = gItems.map(x => x.id);
+    const enabledCnt = gItems.filter(x => x.enabled !== false).length;
+    const totalCnt = gItems.length;
+    const allOn = totalCnt > 0 && enabledCnt === totalCnt;
+    const noneOn = enabledCnt === 0;
+    const cntCls = allOn ? 'all-on' : (noneOn ? '' : 'partial');
+    const ledCls = allOn ? 'armed' : (noneOn ? '' : 'partial');
+    const togIcon = allOn ? 'fa-toggle-on' : 'fa-toggle-off';
+    const togCls = allOn ? 'is-on' : (noneOn ? 'is-off' : 'is-partial');
+    const nextEnable = !allOn;
+
     const summary = document.createElement('summary');
-    summary.style.cursor = 'pointer';
-    summary.style.padding = '6px 12px';
-    summary.style.background = 'rgba(255,255,255,0.05)';
-    summary.style.color = 'var(--flows-text-muted)';
-    summary.style.fontWeight = '600';
-    summary.style.fontSize = '0.85rem';
-    summary.style.userSelect = 'none';
-    summary.innerHTML = `<i class="fas fa-folder-open" style="margin-right:6px;color:var(--flows-accent);"></i> ${gName} <span style="font-size: 0.75rem; color: var(--flows-text-muted); opacity: 0.7; margin-left: 4px;">(${groups[gName].length})</span>`;
+    summary.className = 'flow-group-summary';
+    summary.dataset.group = gName;
+    summary.innerHTML = `
+      <i class="fas fa-chevron-right flow-group-chev"></i>
+      <span class="flow-group-led ${ledCls}" data-group-led="${gName.replace(/"/g, '&quot;')}" title="${enabledCnt}/${totalCnt} armed"></span>
+      <span class="flow-group-title" title="${gName.replace(/"/g, '&quot;')}">${gName}</span>
+      <span class="flow-group-count ${cntCls}" data-group-count="${gName.replace(/"/g, '&quot;')}">${enabledCnt}/${totalCnt}</span>
+      <span class="flow-group-actions">
+        <button type="button" class="fg-btn fg-run" title="Run all flows in ${gName.replace(/"/g, '&quot;')}"><i class="fas fa-play"></i></button>
+        <button type="button" class="fg-btn fg-stop" data-group-stop="${gName.replace(/"/g, '&quot;')}" title="Stop all active flows in ${gName.replace(/"/g, '&quot;')}" style="display:none;"><i class="fas fa-stop"></i></button>
+        <button type="button" class="fg-btn fg-toggle ${togCls}" title="${nextEnable ? 'Enable (Arm) all in group' : 'Disable (Off) all in group'}"><i class="fas ${togIcon}"></i></button>
+      </span>
+    `;
+    const gRunBtn = summary.querySelector('.fg-run');
+    const gStopBtn = summary.querySelector('.fg-stop');
+    const gTogBtn = summary.querySelector('.fg-toggle');
+    if (gRunBtn) gRunBtn.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); window.runGroupFlows(gName, gIds); });
+    if (gStopBtn) gStopBtn.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); window.stopGroupFlows(gName, gIds); });
+    if (gTogBtn) gTogBtn.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); window.toggleGroupEnabled(gName, gIds, nextEnable); });
     groupContainer.appendChild(summary);
 
     const groupList = document.createElement('div');
@@ -234,6 +419,9 @@ function renderSidebar(flows) {
       el.className = 'flow-item' + (f.id === currentFlowId ? ' active' : '');
       el.dataset.id = f.id;
       el.dataset.enabled = f.enabled ? 'true' : 'false';
+      el.dataset.topic = f.topic || '';
+      el.dataset.triggerType = f.trigger_type || 'manual';
+      el.dataset.group = gName;
       el.draggable = true;
       const tooltip = [
         f.description ? f.description : null,
@@ -244,7 +432,9 @@ function renderSidebar(flows) {
         `Last Run: ${f.last_run ? new Date(f.last_run).toLocaleString() : 'Never'}`
       ].filter(x=>x).join('\n');
       const packPill = f.is_pack_flow
-        ? `<span style="font-size:.58rem;padding:1px 5px;border-radius:999px;border:1px solid rgba(14,165,233,.45);color:#38bdf8;background:rgba(14,165,233,.12);flex-shrink:0;" title="${f.is_overridden_pack ? 'Pack flow edited locally (delete resets to pack default)' : 'From Flow Pack: ' + (f.source_pack_name || f.source_pack_id)}">${f.is_overridden_pack ? 'Edited' : 'Pack'}</span>`
+        ? (f.is_core_builtin && !f.is_overridden_pack
+            ? `<span style="font-size:.58rem;padding:1px 5px;border-radius:999px;border:1px solid rgba(168,85,247,.45);color:#c084fc;background:rgba(168,85,247,.12);flex-shrink:0;" title="Built-in Proactive Companion rule (save creates local override)">Core</span>`
+            : `<span style="font-size:.58rem;padding:1px 5px;border-radius:999px;border:1px solid rgba(14,165,233,.45);color:#38bdf8;background:rgba(14,165,233,.12);flex-shrink:0;" title="${f.is_overridden_pack ? 'Edited locally (reset reverts to default)' : 'From Flow Pack: ' + (f.source_pack_name || f.source_pack_id)}">${f.is_overridden_pack ? 'Edited' : 'Pack'}</span>`)
         : '';
       
       el.title = tooltip;
@@ -333,17 +523,16 @@ function renderSidebar(flows) {
           const r = await fetch(`/api/flows/${flowId}/${action}`, { method: 'POST' });
           const d = await r.json();
           if (!d.ok) throw new Error(d.error);
-          // Update local _allFlows state
+          // Update local _allFlows state & re-apply badges/group counts
           const flowObj = _allFlows.find(x => x.id === flowId);
           if (flowObj) flowObj.enabled = !isEnabled;
-          // Update DOM directly without full reload
           btn.dataset.enabled = isEnabled ? 'false' : 'true';
           btn.title = isEnabled ? 'Enable flow' : 'Disable flow';
           btn.querySelector('i').className = `fas ${isEnabled ? 'fa-toggle-off' : 'fa-toggle-on'}`;
-          const indicator = el.querySelector('.flow-status-indicator');
-          indicator.className = `flow-status-indicator ${isEnabled ? 'disabled' : 'enabled'}`;
           el.dataset.enabled = isEnabled ? 'false' : 'true';
-          toast('success', `Flow ${isEnabled ? 'disabled' : 'enabled'}.`);
+          if (typeof _applyRunningBadges === 'function') _applyRunningBadges(_lastKnownRunning);
+          if (d.companion_synced > 0) _broadcastFlowsRulesChanged();
+          toast('ok', `Flow ${isEnabled ? 'disabled (OFF)' : 'armed (ON)'}.`);
         } catch(err) {
           toast('error', 'Could not toggle flow: ' + err.message);
         } finally {
@@ -379,8 +568,9 @@ function filterFlowsList() {
     if (state === 'running') matchState = Boolean(runningMap[f.id]);
     else if (state === 'enabled') matchState = f.enabled !== false;
     else if (state === 'disabled') matchState = f.enabled === false;
-    else if (state === 'pack') matchState = Boolean(f.is_pack_flow);
-    else if (state === 'companion') matchState = (f.group === 'Proactive Companion') || (Array.isArray(f.tags) && f.tags.includes('proactive'));
+    else if (state === 'pack') matchState = Boolean(f.is_pack_flow && !f.is_core_builtin);
+    else if (state === 'core') matchState = Boolean(f.is_core_builtin);
+    else if (state === 'companion') matchState = (f.group === 'Proactive Companion') || String(f.group || '').startsWith('Companion ·') || (Array.isArray(f.tags) && f.tags.includes('proactive'));
     return matchQuery && matchTag && matchState;
   });
   renderSidebar(filtered);

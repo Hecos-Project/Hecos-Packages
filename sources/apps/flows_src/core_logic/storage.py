@@ -213,22 +213,36 @@ def _path_for(flow_id: str) -> str:
 # ── CRUD ───────────────────────────────────────────────────────────────────────
 
 def _get_pack_flows_map() -> Dict[str, Any]:
+    merged: Dict[str, Any] = {}
+    # Tier 1: Core built-in Proactive Companion events (virtual, zero disk clutter)
+    try:
+        from hecos.core.flows_packs.builtin_companion import load_core_companion_flows_map
+        merged.update(load_core_companion_flows_map())
+    except Exception:
+        pass
+    # Tier 2: Installed HPM Flow Packs (override Tier 1 on ID collision)
     try:
         from hecos.core.flows_packs.loader import load_flow_pack_flows_map
-        return load_flow_pack_flows_map()
+        merged.update(load_flow_pack_flows_map())
     except Exception:
-        return {}
+        pass
+    return merged
 
 
 def _summarize_flow_dict(flow_id: str, data: Dict[str, Any], pack_meta: Optional[Dict[str, Any]] = None, is_overridden: bool = False) -> Dict[str, Any]:
     default_group = (pack_meta.get("pack_name") if pack_meta else None) or "General"
+    is_core = bool(pack_meta and pack_meta.get("is_core_builtin"))
+    comp = data.get("companion") if isinstance(data.get("companion"), dict) else {}
+    topic = str((pack_meta.get("topic") if pack_meta else "") or comp.get("topic") or "").strip()
+    trig = data.get("trigger") if isinstance(data.get("trigger"), dict) else {}
     summary: Dict[str, Any] = {
         "id":           data.get("id", flow_id),
         "name":         data.get("name", flow_id),
         "description":  data.get("description", ""),
         "enabled":      data.get("enabled", True),
-        "trigger_type": data.get("trigger", {}).get("type", "manual"),
-        "trigger_expr": data.get("trigger", {}).get("expression", ""),
+        "trigger_type": trig.get("type", "manual"),
+        "trigger_expr": trig.get("expression", ""),
+        "trigger_topic": str(trig.get("topic") or trig.get("source_topic") or ""),
         "step_count":   len(data.get("pipeline", [])),
         "version":      data.get("version", 1),
         "last_run":     data.get("_meta", {}).get("last_run", None),
@@ -236,7 +250,11 @@ def _summarize_flow_dict(flow_id: str, data: Dict[str, Any], pack_meta: Optional
         "updated_at":   data.get("_meta", {}).get("updated_at", None),
         "tags":         data.get("tags", []),
         "group":        data.get("group") or default_group,
+        "topic":        topic,
+        "managed_by":   str(comp.get("managed_by") or ""),
+        "cooldown_sec": int(trig.get("cooldown_sec") or comp.get("cooldown_sec") or 0),
         "is_pack_flow": bool(pack_meta),
+        "is_core_builtin": is_core,
         "is_overridden_pack": bool(pack_meta and is_overridden),
     }
     if pack_meta:
@@ -327,6 +345,7 @@ def save_flow(flow_data: Dict[str, Any], raw_yaml: Optional[str] = None) -> str:
         try:
             parsed = yaml.safe_load(raw_yaml)
             if isinstance(parsed, dict):
+                _normalize_branch_aliases(parsed)
                 parsed["_meta"] = meta
                 parsed["id"] = flow_id
                 with open(path, "w", encoding="utf-8") as f:
@@ -339,6 +358,7 @@ def save_flow(flow_data: Dict[str, Any], raw_yaml: Optional[str] = None) -> str:
             with open(path, "w", encoding="utf-8") as f:
                 f.write(raw_yaml)
     else:
+        _normalize_branch_aliases(flow_data)
         with open(path, "w", encoding="utf-8") as f:
             yaml.dump(flow_data, f, allow_unicode=True, sort_keys=False, default_flow_style=False)
 
@@ -354,6 +374,11 @@ def delete_flow(flow_id: str) -> bool:
         log.info(f"[Flows.Storage] Deleted flow: {flow_id}")
         return True
     return False
+
+
+def has_local_override(flow_id: str) -> bool:
+    """Return True if a flow exists as a local YAML file in workspace/flows/."""
+    return os.path.exists(_path_for(flow_id))
 
 
 def update_flow_field(flow_id: str, field: str, value: Any) -> bool:
@@ -373,7 +398,31 @@ def update_flow_field(flow_id: str, field: str, value: Any) -> bool:
 
 # ── Internal helpers ────────────────────────────────────────────────────────────
 
+def _normalize_branch_aliases(data: Any) -> Any:
+    """Normalize branch aliases (e.g. 'else'/'else_branch' -> 'false_branch') without altering pipeline structure."""
+    if not isinstance(data, dict):
+        return data
+    pipeline = data.get("pipeline")
+    if not isinstance(pipeline, list):
+        return data
+    for step in pipeline:
+        if not isinstance(step, dict):
+            continue
+        deps = step.get("depends_on")
+        if not isinstance(deps, list):
+            continue
+        for dep in deps:
+            if isinstance(dep, dict) and isinstance(dep.get("branch"), str):
+                b = dep["branch"].strip()
+                if b in ("else", "else_branch", "false"):
+                    dep["branch"] = "false_branch"
+                elif b == "true":
+                    dep["branch"] = "true_branch"
+    return data
+
+
 def _load_yaml_file(path: str) -> Dict[str, Any]:
     with open(path, "r", encoding="utf-8") as f:
         loader = getattr(yaml, 'CSafeLoader', yaml.SafeLoader)
-        return yaml.load(f, Loader=loader) or {}
+        data = yaml.load(f, Loader=loader) or {}
+    return _normalize_branch_aliases(data)

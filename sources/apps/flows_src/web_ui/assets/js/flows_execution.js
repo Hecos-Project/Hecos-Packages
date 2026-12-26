@@ -5,6 +5,8 @@
 let _lastKnownRunning = {};
 /** Last known paused map: { flow_id: run_id } */
 let _lastKnownPaused = {};
+/** Last known live activity snapshot from /api/flows/running */
+let _lastKnownActivity = { by_topic: {}, by_flow: {}, active: [], recent: [], server_ts: 0 };
 
 /** Last run outcome per flow: { flow_id: 'done' | 'error' | 'aborted' } */
 let _flowLastOutcome = {};
@@ -97,18 +99,43 @@ window.applyFlowOutcome = applyFlowOutcome;
 function _applyRunningBadges(runningMap) {
   const list = document.getElementById('flows-list');
   if (!list) return;
+  const byTopic = (_lastKnownActivity && _lastKnownActivity.by_topic) || {};
+  const byFlow = (_lastKnownActivity && _lastKnownActivity.by_flow) || {};
+  const autoTriggers = new Set(['event', 'cron', 'interval', 'metric_watch', 'webhook']);
+
+  const groupStats = {}; // groupName -> { total, enabled, running, firing }
+
   list.querySelectorAll('.flow-item[data-id]').forEach(el => {
     const flowId = el.dataset.id;
+    const topic = el.dataset.topic || '';
+    const trigType = el.dataset.triggerType || 'manual';
+    const gName = el.dataset.group || 'General';
+    const isEnabled = el.dataset.enabled !== 'false';
     const isRunning = !!runningMap[flowId];
+
+    // Live activity lookup (matches either flow_id OR linked Companion topic!)
+    const actF = byFlow[flowId] || null;
+    const actT = topic ? (byTopic[topic] || null) : null;
+    const act = (actT && (!actF || (actT.last_ts || 0) >= (actF.last_ts || 0))) ? actT : actF;
+    const isFiringGlow = Boolean(!isRunning && act && act.in_afterglow);
+    const cdRem = act ? Number(act.cooldown_remaining_sec || 0) : 0;
+
+    if (!groupStats[gName]) groupStats[gName] = { total: 0, enabled: 0, running: 0, firing: 0 };
+    groupStats[gName].total += 1;
+    if (isEnabled) groupStats[gName].enabled += 1;
+    if (isRunning) groupStats[gName].running += 1;
+    if (isFiringGlow) groupStats[gName].firing += 1;
+
     el.classList.toggle('is-running', isRunning);
+    el.classList.toggle('is-firing', isFiringGlow);
     const indicator = el.querySelector('.flow-status-indicator');
     const txtStatus = el.querySelector('.flow-run-text-status');
 
     if (isRunning) {
       const isPaused = Boolean(_lastKnownPaused && _lastKnownPaused[flowId]);
       el.classList.remove('state-done', 'state-error', 'state-aborted');
-      if (indicator) { indicator.className = 'flow-status-indicator ' + (isPaused ? 'aborted' : 'running'); indicator.title = isPaused ? 'Paused' : 'Running'; }
-      if (txtStatus) { txtStatus.textContent = isPaused ? 'Paused' : 'Running'; txtStatus.style.color = isPaused ? 'var(--flows-warn)' : 'var(--flows-danger)'; }
+      if (indicator) { indicator.className = 'flow-status-indicator ' + (isPaused ? 'paused' : 'running'); indicator.title = isPaused ? 'Paused' : 'Running now'; }
+      if (txtStatus) { txtStatus.textContent = isPaused ? 'Paused' : 'Running'; txtStatus.style.color = isPaused ? '#f59e0b' : 'var(--flows-danger)'; }
       const playBtn = el.querySelector('.flow-item-play');
       const pauseBtn = el.querySelector('.flow-item-pause');
       const stopBtn = el.querySelector('.flow-item-stop');
@@ -119,6 +146,23 @@ function _applyRunningBadges(runningMap) {
         pauseBtn.innerHTML = isPaused ? '<i class="fas fa-play"></i>' : '<i class="fas fa-pause"></i>';
       }
       if (stopBtn) stopBtn.style.display = 'inline-flex';
+    } else if (isFiringGlow) {
+      const st = act.last_state || act.state || 'firing';
+      const isErr = st === 'error';
+      if (indicator) {
+        indicator.className = 'flow-status-indicator ' + (isErr ? 'error' : 'firing');
+        indicator.title = `${st.toUpperCase()} (${act.count || 1}x)${act.reason ? ' · ' + act.reason : ''}`;
+      }
+      if (txtStatus) {
+        txtStatus.textContent = isErr ? 'Error' : (st === 'suppressed' ? 'Muted' : 'Firing');
+        txtStatus.style.color = isErr ? 'var(--flows-danger)' : (st === 'suppressed' ? '#94a3b8' : '#22d3ee');
+      }
+      const playBtn = el.querySelector('.flow-item-play');
+      const pauseBtn = el.querySelector('.flow-item-pause');
+      const stopBtn = el.querySelector('.flow-item-stop');
+      if (playBtn) playBtn.style.display = '';
+      if (pauseBtn) pauseBtn.style.display = 'none';
+      if (stopBtn) stopBtn.style.display = 'none';
     } else {
       const playBtn = el.querySelector('.flow-item-play');
       const pauseBtn = el.querySelector('.flow-item-pause');
@@ -126,22 +170,58 @@ function _applyRunningBadges(runningMap) {
       if (playBtn) playBtn.style.display = '';
       if (pauseBtn) pauseBtn.style.display = 'none';
       if (stopBtn) stopBtn.style.display = 'none';
-      // Check if we have a stored last-run outcome to show
+
       const outcome = _flowLastOutcome[flowId];
       if (outcome) {
-        // applyFlowOutcome already handles DOM — just call it
         applyFlowOutcome(flowId, outcome);
-      } else {
-        // No outcome recorded yet: restore generic enabled/disabled dot
+      } else if (!isEnabled) {
         el.classList.remove('state-done', 'state-error', 'state-aborted');
+        if (indicator) { indicator.className = 'flow-status-indicator disabled'; indicator.title = 'Disabled (Off)'; }
+        if (txtStatus) { txtStatus.textContent = 'Off'; txtStatus.style.color = 'var(--flows-muted)'; }
+      } else if (cdRem > 0) {
+        el.classList.remove('state-done', 'state-error', 'state-aborted');
+        if (indicator) { indicator.className = 'flow-status-indicator cooldown'; indicator.title = `Armed · Cooldown ${cdRem}s`; }
+        if (txtStatus) { txtStatus.textContent = `CD ${cdRem}s`; txtStatus.style.color = '#fbbf24'; }
+      } else {
+        el.classList.remove('state-done', 'state-error', 'state-aborted');
+        const isAuto = autoTriggers.has(trigType);
         if (indicator) {
-          const wasEnabled = el.dataset.enabled !== 'false';
-          indicator.className = 'flow-status-indicator ' + (wasEnabled ? 'enabled' : 'disabled');
-          indicator.title = wasEnabled ? 'Enabled' : 'Disabled';
+          indicator.className = 'flow-status-indicator ' + (isAuto ? 'armed' : 'ready');
+          indicator.title = isAuto ? `Armed — listening (${trigType})` : 'Ready (manual trigger)';
         }
-        if (txtStatus) { txtStatus.textContent = 'Stopped'; txtStatus.style.color = 'var(--flows-success)'; }
+        if (txtStatus) {
+          txtStatus.textContent = isAuto ? 'Armed' : 'Ready';
+          txtStatus.style.color = isAuto ? '#4ade80' : '#2dd4bf';
+        }
       }
     }
+  });
+
+  // Update folder LEDs, armed/total counts & group Stop buttons
+  list.querySelectorAll('summary.flow-group-summary[data-group]').forEach(sum => {
+    const gName = sum.dataset.group;
+    const gs = groupStats[gName] || { total: 0, enabled: 0, running: 0, firing: 0 };
+    const led = sum.querySelector('.flow-group-led');
+    const cnt = sum.querySelector('.flow-group-count');
+    const stopBtn = sum.querySelector('.fg-stop');
+    const allOn = gs.total > 0 && gs.enabled === gs.total;
+    const noneOn = gs.enabled === 0;
+
+    sum.classList.toggle('has-firing', gs.firing > 0 || gs.running > 0);
+    if (led) {
+      let lcls = 'flow-group-led';
+      if (gs.running > 0) lcls += ' running';
+      else if (gs.firing > 0) lcls += ' firing';
+      else if (allOn) lcls += ' armed';
+      else if (!noneOn) lcls += ' partial';
+      led.className = lcls;
+      led.title = gs.running > 0 ? `${gs.running} running` : (gs.firing > 0 ? `${gs.firing} firing now` : `${gs.enabled}/${gs.total} armed`);
+    }
+    if (cnt) {
+      cnt.textContent = `${gs.enabled}/${gs.total}`;
+      cnt.className = 'flow-group-count ' + (allOn ? 'all-on' : (noneOn ? '' : 'partial'));
+    }
+    if (stopBtn) stopBtn.style.display = gs.running > 0 ? 'inline-flex' : 'none';
   });
 }
 
@@ -156,6 +236,12 @@ async function _pollRunningFlows() {
     if (!d.ok) return;
     _lastKnownRunning = d.running || {};
     _lastKnownPaused = d.paused || {};
+    if (d.activity && typeof d.activity === 'object') {
+      _lastKnownActivity = d.activity;
+      if (window.HecosLiveRadar && typeof window.HecosLiveRadar.update === 'function') {
+        window.HecosLiveRadar.update(d.activity);
+      }
+    }
     _applyRunningBadges(_lastKnownRunning);
     _updateStopAllButton(_lastKnownRunning);
     _updatePauseButton();
@@ -172,9 +258,9 @@ async function _pollRunningFlows() {
       }
     }
 
-    // Keep polling fast (2s) while running, slow (5s) when idle so background runs always sync
-    const hasRunning = Object.keys(_lastKnownRunning).length > 0;
-    const targetMs = hasRunning ? 2000 : 5000;
+    // Keep polling fast (1.8s) while running or firing, moderate (3.5s) when idle so live LEDs stay snappy
+    const hasRunning = Object.keys(_lastKnownRunning).length > 0 || ((_lastKnownActivity && _lastKnownActivity.active_count) || 0) > 0;
+    const targetMs = hasRunning ? 1800 : 3500;
     if (_statusPollIntervalMs !== targetMs) {
       stopStatusPolling();
       _statusPollIntervalMs = targetMs;

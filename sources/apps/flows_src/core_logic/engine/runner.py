@@ -280,6 +280,19 @@ def run_flow(
 
     emit = _bus.emit
     _register_active_run(flow_id, run_id)
+    _fl_label = str(flow_data.get("name") or flow_id)
+    _fl_group = str(flow_data.get("group") or "General")
+    _fl_topic = str((flow_data.get("companion") or {}).get("topic") or "")
+    _fl_sev = str((flow_data.get("companion") or {}).get("severity") or "info")
+    _fl_t0 = time.perf_counter()
+    try:
+        from hecos.core.proactive.live_activity import get_live_activity_tracker
+        get_live_activity_tracker().record_start(
+            kind="flow", topic=_fl_topic, flow_id=flow_id, label=_fl_label,
+            group=_fl_group, severity=_fl_sev, run_id=run_id,
+        )
+    except Exception:
+        pass
 
     emit(run_id, {
         "type":    "flow_start",
@@ -378,8 +391,12 @@ def run_flow(
                         if parent_id in skipped_nodes:
                             should_skip = True; break
                         actual_branch = context["_branch_results"].get(parent_id)
-                        if actual_branch and req_branch and actual_branch != req_branch:
-                            should_skip = True; break
+                        if actual_branch and req_branch:
+                            # Accept "else" as a clean alias for "false_branch"
+                            norm_actual = "false_branch" if actual_branch in ("else", "false_branch") else actual_branch
+                            norm_req = "false_branch" if req_branch in ("else", "false_branch") else req_branch
+                            if norm_actual != norm_req:
+                                should_skip = True; break
 
                 if should_skip:
                     skipped_nodes.add(step_id)
@@ -492,7 +509,28 @@ def run_flow(
         log.error(f"[Flows.Engine] ❌ Flow '{flow_id}' failed: {e}")
 
     finally:
+        was_aborted = is_run_aborted(run_id)
         _unregister_active_run(flow_id, run_id)
+        _ev_list_for_act = []
+        try:
+            _ev_list_for_act = get_event_bus().subscribe(run_id)
+            _act_outcome = "done"
+            _act_err = ""
+            if was_aborted or any(ev.get("type") == "flow_aborted" for ev in _ev_list_for_act):
+                _act_outcome = "aborted"
+            for ev in _ev_list_for_act:
+                if ev.get("type") == "flow_error":
+                    _act_outcome = "error"
+                    _act_err = str(ev.get("error") or "")
+            from hecos.core.proactive.live_activity import get_live_activity_tracker
+            get_live_activity_tracker().record_end(
+                kind="flow", topic=_fl_topic, flow_id=flow_id, label=_fl_label,
+                group=_fl_group, severity=_fl_sev, outcome=_act_outcome,
+                reason=_act_err, duration_ms=int((time.perf_counter() - _fl_t0) * 1000),
+                run_id=run_id,
+            )
+        except Exception:
+            pass
         
         # Save to archive
         try:
@@ -502,7 +540,7 @@ def run_flow(
             # Find outcome
             outcome = "done"
             error_msg = ""
-            if is_run_aborted(run_id):
+            if was_aborted or any(ev.get("type") == "flow_aborted" for ev in events):
                 outcome = "aborted"
             for ev in events:
                 if ev.get("type") == "flow_error":

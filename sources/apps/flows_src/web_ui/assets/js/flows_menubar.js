@@ -133,6 +133,9 @@
       case 'timeline':
         if (typeof window.toggleTimelinePanel === 'function') window.toggleTimelinePanel();
         break;
+      case 'live_radar':
+        if (window.HecosLiveRadar && typeof window.HecosLiveRadar.toggle === 'function') window.HecosLiveRadar.toggle();
+        break;
       case 'shortcuts':
         if (typeof window.toggleShortcutsModal === 'function') window.toggleShortcutsModal(true);
         break;

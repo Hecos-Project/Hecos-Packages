@@ -30,9 +30,9 @@
 </script>
 <link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/core.css?v={{ version }}.18">
 <link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/header.css?v={{ version }}.17">
-<link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/sidebar.css?v={{ version }}.18">
+<link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/sidebar.css?v={{ version }}.28">
 <link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/timeline.css?v={{ version }}">
-<link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/logs.css?v={{ version }}">
+<link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/logs.css?v={{ version }}.29">
 <link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/modals.css?v={{ version }}.11">
 </head>
 <body>
@@ -101,6 +101,7 @@
       <button type="button" class="mb-item" id="mb-palette" onclick="flowsMenuRun('palette')"><i class="fas fa-toolbox"></i> Node Palette <span class="mb-key">Tab</span></button>
       <button type="button" class="mb-item" onclick="flowsMenuRun('log')"><i class="fas fa-terminal"></i> Execution Log <span class="mb-key">L</span></button>
       <button type="button" class="mb-item" onclick="flowsMenuRun('timeline')"><i class="fas fa-stream"></i> Timeline <span class="mb-key">T</span></button>
+      <button type="button" class="mb-item" onclick="flowsMenuRun('live_radar')"><i class="fas fa-satellite-dish"></i> Live Radar Panel</button>
     </div>
   </div>
   <div class="mb-menu">
@@ -139,7 +140,8 @@
           <option value="enabled">Enabled</option>
           <option value="disabled">Disabled</option>
           <option value="pack">Flow Packs</option>
-          <option value="companion">Companion</option>
+          <option value="core">Core Companion</option>
+          <option value="companion">All Companion</option>
         </select>
         <select id="flows-tag-filter" style="flex: 1; padding: 5px; border-radius: 4px; border: 1px solid var(--flows-border); background: var(--flows-bg); color: var(--flows-text); font-size:0.74rem;" onchange="filterFlowsList()">
           <option value="">All Tags</option>
@@ -162,6 +164,7 @@
       </div>
     </div>
   </aside>
+  <div id="flows-sidebar-resizer" role="separator" aria-orientation="vertical" title="Drag to resize sidebar · Double-click to reset"></div>
 
   <!-- Main -->
   <div id="flows-main">
@@ -192,6 +195,7 @@
       <button type="button" class="tb-btn" id="btn-palette" onclick="togglePalette()" title="Node Palette (Tab)" disabled><i class="fas fa-toolbox"></i> Palette</button>
       <button type="button" class="tb-btn" id="btn-toggle-log" onclick="toggleLogPanel()" title="Toggle Execution Log (L)"><i class="fas fa-terminal"></i> Log</button>
       <button type="button" class="tb-btn" id="btn-toggle-timeline" onclick="toggleTimelinePanel()" title="Toggle Timeline (T)"><i class="fas fa-stream"></i> Timeline</button>
+      <button type="button" class="tb-btn hlr-toolbar-btn" id="btn-toggle-radar" onclick="window.HecosLiveRadar && window.HecosLiveRadar.toggle()" title="Toggle detachable Live Radar (Companion + Flows)"><span class="hlr-btn-dot"></span>Radar <span class="hlr-btn-count" style="display:none;margin-left:2px;color:#22d3ee;font-weight:700;"></span></button>
       <input type="file" id="flow-import-input" accept=".heflow,.yaml,.yml" style="display:none" onchange="importFlowFromFile(this)">
     </div>
 
@@ -213,9 +217,11 @@
           <div class="overlay-header">
             <span><i class="fas fa-terminal"></i> Execution Logs</span>
             <div>
-              <button class="overlay-close" onclick="resetOverlayPosition('canvas-log-panel')" title="Reset Position" style="margin-right:8px;"><i class="fas fa-compress-arrows-alt"></i></button>
-              <button class="overlay-close" onclick="clearLog()" title="Clear Logs" style="margin-right:8px;"><i class="fas fa-eraser"></i></button>
-              <button class="overlay-close" onclick="toggleLogPanel()" title="Close"><i class="fas fa-times"></i></button>
+              <button type="button" class="overlay-close" onclick="popOutLogPanel()" title="Pop out to separate window (move to another monitor)" style="margin-right:6px;"><i class="fas fa-up-right-from-square"></i></button>
+              <button type="button" class="overlay-close" onclick="toggleCompactLogPanel()" title="Toggle Compact Size (resize freely from corner)" style="margin-right:6px;"><i class="fas fa-window-restore"></i></button>
+              <button type="button" class="overlay-close" onclick="resetOverlayPosition('canvas-log-panel')" title="Reset Position &amp; Size" style="margin-right:6px;"><i class="fas fa-compress-arrows-alt"></i></button>
+              <button type="button" class="overlay-close" onclick="clearLog()" title="Clear Logs" style="margin-right:6px;"><i class="fas fa-eraser"></i></button>
+              <button type="button" class="overlay-close" onclick="toggleLogPanel()" title="Close"><i class="fas fa-times"></i></button>
             </div>
           </div>
           <div id="canvas-log-output" class="overlay-content">
@@ -224,7 +230,7 @@
         </div>
 
         <!-- Timeline Overlay Panel (Horizontal) -->
-        <div id="canvas-timeline-panel" class="canvas-overlay bottom closed">
+        <div id="canvas-timeline-panel" class="canvas-overlay bottom">
           <div class="tl-header">
             <div class="tl-header-left">
               <i class="fas fa-film"></i>
@@ -239,6 +245,7 @@
               <span class="tl-stat" id="ctl-status"><i class="fas fa-circle" style="color:var(--flows-muted)"></i> idle</span>
             </div>
             <div style="display:flex; align-items:center;">
+              <button type="button" class="overlay-close" onclick="popOutTimelinePanel()" title="Pop out to separate window (move to another monitor)" style="margin-right:8px;"><i class="fas fa-up-right-from-square"></i></button>
               <button class="overlay-close" onclick="resetOverlayPosition('canvas-timeline-panel')" title="Reset Position" style="margin-right:8px;"><i class="fas fa-compress-arrows-alt"></i></button>
               <button class="overlay-close" onclick="toggleTimelinePanel()" title="Close"><i class="fas fa-times"></i></button>
             </div>
@@ -392,19 +399,25 @@ window.t = k => window.I18N[k] || k;
 </script>
 
 <script src="/assets/js/aesthetic_picker/palettes.js?v={{ version }}"></script>
-<script src="/hpm_plugin/flows/web_ui/assets/js/flows_core.js?v={{ version }}.17"></script>
-<script src="/hpm_plugin/flows/web_ui/assets/js/flows_menubar.js?v={{ version }}.18"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/flows_core.js?v={{ version }}.29"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/flows_popout.js?v={{ version }}.29"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/flows_menubar.js?v={{ version }}.27"></script>
 <script src="/hpm_plugin/flows/web_ui/assets/js/flows_api.js?v={{ version }}.15"></script>
-<script src="/hpm_plugin/flows/web_ui/assets/js/flows_sidebar.js?v={{ version }}.18"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/flows_sidebar.js?v={{ version }}.28"></script>
 <script src="/hpm_plugin/flows/web_ui/assets/js/flows_archive.js?v={{ version }}"></script>
-<script src="/hpm_plugin/flows/web_ui/assets/js/flows_execution.js?v={{ version }}.18"></script>
-<script src="/hpm_plugin/flows/web_ui/assets/js/flows_canvas_shim.js?v={{ version }}"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/flows_execution.js?v={{ version }}.27"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/flows_canvas_shim.js?v={{ version }}.25"></script>
 <script src="/hpm_plugin/flows/web_ui/assets/js/flows_editor.js?v={{ version }}.15"></script>
-<script src="/hpm_plugin/flows/web_ui/assets/js/flows_logs.js?v={{ version }}.18"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/flows_logs.js?v={{ version }}.20"></script>
 <script src="/hpm_plugin/flows/web_ui/assets/js/flows_nlp.js?v={{ version }}"></script>
+<link rel="stylesheet" href="/static/css/components/hecos_live_radar.css?v={{ version }}.4">
+<link rel="stylesheet" href="/static/css/components/hecos_live_radar_visual.css?v={{ version }}.4">
+<script src="/static/js/components/hecos_live_radar_sfx.js?v={{ version }}.6"></script>
+<script src="/static/js/components/hecos_live_radar_visual.js?v={{ version }}.4"></script>
+<script src="/static/js/components/hecos_live_radar.js?v={{ version }}.4"></script>
 <!-- HDCS Command Palette (self-contained, no ES modules) -->
 <link rel="stylesheet" href="/assets/css/cmd_palette.css?v={{ version }}">
-<script src="/static/js/commands/hecos_cmd_palette.js?v={{ version }}"></script>
+<script src="/static/js/commands/hecos_cmd_palette.js?v={{ version }}.23"></script>
 
 </body>
 </html>

@@ -13,6 +13,7 @@ target_dir = "hpm/libraries"
 plugin_dir = "."
 lazy_load = false
 is_class_based = false
+signature = "eDDbJ4LQ/evmWNbTOrJOFHKuZCcG/uaDLP6Es9GCMhD2G9cixNMEuueQiXC7DMUmHxjZa9woOPSEIZtjPUf7Dw=="
 
 [capabilities]
 llm_tools = []
@@ -23,3 +24,39 @@ has_api_routes = false
 has_system_calls = false
 syscall_notes = ""
 notes = ""
+
+[file_hashes]
+"README.md" = "1dd5cca59e42fbbcfda557f1b85ab7d7a61f40bf9700678d3b0774e0b8f9fec0"
+"sounds/Alarm-2006-266492.mp3" = "ca3a2141c748c0ea3734b0d4e2d9278ddb33f3bb12a6ddca2ac7d1d714ab465c"
+"sounds/alarm-471496.mp3" = "9e848757cc5fa8f669f9b143bb2e96ad0cfbcfb1e4d1547d10469a92e0ce738e"
+"sounds/bleep-confirmation-2520.wav" = "565a2664cbc96c5ca3c0e4161e97a21700b5a59eb62ced8f85f1de0fab2ed6a7"
+"sounds/button-124476.mp3" = "c674ec41f1f2975d712a4fde3b0c4c06a2a79ef7448ce50c1cda4a803e904942"
+"sounds/button-click-1.wav" = "6b40a4ad91d121ebf65555c4ca39ebef570b69e3e88418448964626e9cf30164"
+"sounds/Camera_Shoot.mp3" = "cb6e3e309aa9061967246f31b3b2bd6beb09b371019f8c9ac88b98d5c694cdaf"
+"sounds/classic-alarm-995.wav" = "dd8d279ca90e0865357b7389fae39cd7c382d12fa7675ed24b8488656a8f6496"
+"sounds/Click_on_off.mp3" = "de5cbed56baa68df57052d704e74c2c43c6948830b914ac7e3f423ab4789c2d1"
+"sounds/electric-buzz-glitch-2594.wav" = "10d08af48717efd50c677d3dd6085cece6fc301b24fc00e27986eb7f72083ff1"
+"sounds/error-011-352286.mp3" = "08a1519175c18d8b9248ba40856011e481198a81fb087ab2d4fc85766ae0e50d"
+"sounds/error-126627.mp3" = "b4882e3941ca496b5038e7c7d64318419da9f69d3da9540a1c693adc639cf121"
+"sounds/Error_101.mp3" = "07a1a82e6a7b20e3c9eb767f2c719880361e48ac66d4bb544beca0608bbbc05a"
+"sounds/high-tech-bleep-2521.wav" = "94f7d5af179385d86b596205eedab13a5fc83128db1d260f8581d013fe429b06"
+"sounds/in-and-out-zoom-sound-2622.wav" = "1062107b1116e86e14698c46859e81efe5048639a6e6752714851f4daca8b7a8"
+"sounds/incoming-chat-xylophone-86243.mp3" = "95b57d28a96f0a5ab9a013a787f7a00aec822c46a7754a4e0b41f467bb104ea8"
+"sounds/interface-hint-notification-911.wav" = "ca766b97ea22da30db9a50c8d032fdbac979ca1f41ca454b9b6fd02eb265d2f1"
+"sounds/interface-option-select-2573.wav" = "8c66b12ae8d31f6a656d53b23d9eb81bde351be851b49a83677a7520e1a388a1"
+"sounds/item-chirp-3212.wav" = "fb40133a962eab89457316fe6484f0596d203860cf177eedfa4b8ebf2205ed2b"
+"sounds/light-pull-switch-1891.wav" = "c818b5ec717d4fe2285dbd12c5777804513d71d01ddd64f0014f5af1d2b890bf"
+"sounds/light-switch-sound-2579.wav" = "a24aae3ccf08e65c63dd56ee6b60f1e0369576cbab0e135f15760e29e9cc88e0"
+"sounds/message-incoming-02-199577.mp3" = "7a520887e33c4b594a80abae43c972358f693e44b11b0ea15eb9797843545390"
+"sounds/new-notification-037-485898.mp3" = "c95c35d7fdb6e60cccc08c2f8d12415f281acc31a74bab3c1aca214e11c7895b"
+"sounds/new-notification-07-210334.mp3" = "748e6d03a559ac909d04b9fa907fca3424c6bf00aa45bcad3f6a07238e58f6cb"
+"sounds/on-or-off-light-switch-tap-2585.wav" = "f8bcc70fca395b92ab2ef111ef874bf38c8659bc574452341f4e30bef4ec2397"
+"sounds/podcast-talk-intro-1149.wav" = "66c9dbe293769bb4b115fd496c1c945b92b4b695b782f461812d85e291ff30a6"
+"sounds/rooster-crowing-in-the-morning-2462.wav" = "0ad72e18119954efb6c19f7d8e4328cd930bc34d6357050d164f6b3e141198c1"
+"sounds/sci-fi-sweep-2522.wav" = "f464789902652eb97d44a2fdce5f38ef594dd6acfd821521d2fbf91bf97826ed"
+"sounds/shuffling-gear-mech-item-3152.wav" = "3f9f6b7302417f349e31323b1f1153d089667979dfaa06e075d6bf6b7871c513"
+"sounds/simple-notification-152054.mp3" = "eeba885a6fecaf9b0700b5aad6b31910c2d1a0d32fd3aa71a4a2e7233da3fb89"
+"sounds/tape-switch-3096.wav" = "a702c25542a5ccbb9182dd10157db4e5d99beab09b883316888e3e407189ecc0"
+"sounds/the-notification-email-143029.mp3" = "d1fb532c05e45120f480ac23375681c59087ec4094d383160fb297b814c13f86"
+"sounds/transition-slide-3120.wav" = "36abf2ab17ef9a9000ecbad52d489c3c3217f185aa4b0c4b26057723cfbbadae"
+"sounds/ui-zoom-out-2619.wav" = "c48552e480b982c6f4bc7db646e5e531c1024992fded0f2749d2b0d03cd2ebb0"

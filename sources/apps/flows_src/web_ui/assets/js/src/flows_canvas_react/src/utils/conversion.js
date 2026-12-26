@@ -82,7 +82,8 @@ export function flowToRFNodes(flowObj) {
   steps.forEach(step => {
     (step.depends_on || []).forEach((dep, idx) => {
       if (typeof dep === 'object' && dep.node) {
-        const handleId = dep.branch ? dep.branch.replace('_branch', '') : 'out';
+        let handleId = dep.branch ? dep.branch.replace('_branch', '') : 'out';
+        if (handleId === 'else') handleId = 'false';
         rfEdges.push({
           id: `${dep.node}→${step.id}`,
           source: dep.node,
