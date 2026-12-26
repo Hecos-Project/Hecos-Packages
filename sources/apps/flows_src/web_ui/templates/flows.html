@@ -101,7 +101,7 @@
       <button type="button" class="mb-item" id="mb-palette" onclick="flowsMenuRun('palette')"><i class="fas fa-toolbox"></i> Node Palette <span class="mb-key">Tab</span></button>
       <button type="button" class="mb-item" onclick="flowsMenuRun('log')"><i class="fas fa-terminal"></i> Execution Log <span class="mb-key">L</span></button>
       <button type="button" class="mb-item" onclick="flowsMenuRun('timeline')"><i class="fas fa-stream"></i> Timeline <span class="mb-key">T</span></button>
-      <button type="button" class="mb-item" onclick="flowsMenuRun('live_radar')"><i class="fas fa-satellite-dish"></i> Live Radar Panel</button>
+      <button type="button" class="mb-item" onclick="flowsMenuRun('live_radar')" title="Live Radar shows your Flows and Proactive Companion automations firing in real time (Feed, Lamp, Brain, Bridge)."><i class="fas fa-satellite-dish"></i> Live Radar Panel</button>
     </div>
   </div>
   <div class="mb-menu">
@@ -195,7 +195,7 @@
       <button type="button" class="tb-btn" id="btn-palette" onclick="togglePalette()" title="Node Palette (Tab)" disabled><i class="fas fa-toolbox"></i> Palette</button>
       <button type="button" class="tb-btn" id="btn-toggle-log" onclick="toggleLogPanel()" title="Toggle Execution Log (L)"><i class="fas fa-terminal"></i> Log</button>
       <button type="button" class="tb-btn" id="btn-toggle-timeline" onclick="toggleTimelinePanel()" title="Toggle Timeline (T)"><i class="fas fa-stream"></i> Timeline</button>
-      <button type="button" class="tb-btn hlr-toolbar-btn" id="btn-toggle-radar" onclick="window.HecosLiveRadar && window.HecosLiveRadar.toggle()" title="Toggle detachable Live Radar (Companion + Flows)"><span class="hlr-btn-dot"></span>Radar <span class="hlr-btn-count" style="display:none;margin-left:2px;color:#22d3ee;font-weight:700;"></span></button>
+      <button type="button" class="tb-btn hlr-toolbar-btn" id="btn-toggle-radar" onclick="window.HecosLiveRadar && window.HecosLiveRadar.toggle()" title="Live Radar — watch all Flows and Proactive Companion automations firing in real time (Feed, Lamp, Brain, Bridge). Draggable, resizable, and detachable to another monitor."><span class="hlr-btn-dot"></span>Radar <span class="hlr-btn-count" style="display:none;margin-left:2px;color:#22d3ee;font-weight:700;"></span></button>
       <input type="file" id="flow-import-input" accept=".heflow,.yaml,.yml" style="display:none" onchange="importFlowFromFile(this)">
     </div>
 
@@ -410,11 +410,11 @@ window.t = k => window.I18N[k] || k;
 <script src="/hpm_plugin/flows/web_ui/assets/js/flows_editor.js?v={{ version }}.15"></script>
 <script src="/hpm_plugin/flows/web_ui/assets/js/flows_logs.js?v={{ version }}.20"></script>
 <script src="/hpm_plugin/flows/web_ui/assets/js/flows_nlp.js?v={{ version }}"></script>
-<link rel="stylesheet" href="/static/css/components/hecos_live_radar.css?v={{ version }}.4">
-<link rel="stylesheet" href="/static/css/components/hecos_live_radar_visual.css?v={{ version }}.4">
-<script src="/static/js/components/hecos_live_radar_sfx.js?v={{ version }}.6"></script>
-<script src="/static/js/components/hecos_live_radar_visual.js?v={{ version }}.4"></script>
-<script src="/static/js/components/hecos_live_radar.js?v={{ version }}.4"></script>
+<link rel="stylesheet" href="/static/css/components/hecos_live_radar.css?v={{ version }}.12">
+<link rel="stylesheet" href="/static/css/components/hecos_live_radar_visual.css?v={{ version }}.7">
+<script src="/static/js/components/hecos_live_radar_sfx.js?v={{ version }}.8"></script>
+<script src="/static/js/components/hecos_live_radar_visual.js?v={{ version }}.9"></script>
+<script src="/static/js/components/hecos_live_radar.js?v={{ version }}.11"></script>
 <!-- HDCS Command Palette (self-contained, no ES modules) -->
 <link rel="stylesheet" href="/assets/css/cmd_palette.css?v={{ version }}">
 <script src="/static/js/commands/hecos_cmd_palette.js?v={{ version }}.23"></script>

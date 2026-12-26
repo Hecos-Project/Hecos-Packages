@@ -18,12 +18,15 @@ type = "system_app"
 version = "1.6.4"
 license = "GPL-3.0"
 date = ""
+widgets = [
+    { id = "flows_radar", extension_path = "flows_radar/" },
+]
 screenshots = [
     "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/sources/apps/flows_src/preview_1.png",
 ]
 creation_date = "2026-10-15T05:07:20Z"
 build_date = "2026-10-15T05:07:20Z"
-signature = "Y+juE38mUIojLKy+dZUR4sMc7ochT/E17rsoOUfq4BdoQZKFn+jVePUUmBUPMOa0w0Zpgo4qiZfGfJcmKw1VDg=="
+signature = "KD25wff7rJHedV404IWgaUDhSdzRCIVtf3fYY5iMJjAWa3ZEDHL8oMtCokzbbZ6czcP7Du/PswjjJhLTOWklCA=="
 
 [backup]
 backup_endpoint = "/api/flows/backup"
@@ -38,7 +41,7 @@ llm_tools = [
     "create_flow",
 ]
 slash_commands = []
-has_widget = false
+has_widget = true
 has_config_panel = true
 has_api_routes = true
 has_system_calls = false
@@ -118,7 +121,7 @@ tips = [
 ]
 
 [file_hashes]
-"api.py" = "605a15a8a1e400a106e7c27d5441fec6bffd952765d9eadf6cf5c12e4de22c16"
+"api.py" = "2a5cacd34e6bd461d15137f70d373d840d636395f2eca6a821d814bc3c1ee457"
 "commands.py" = "41f8a75559d8a7f05b8d63720160b0d4e0997cb8aa1cddfdc6809225953d4600"
 "preview.png" = "7c4384be682d7210b90448b3c3d9a71801b3a75e38659aaa214d803d42302cc5"
 "preview_1.png" = "b806745a1be99f1a375c32f106a1b0cb1d18ba8935e2948b74f7ccfe857ae28a"
@@ -149,6 +152,10 @@ tips = [
 "core_logic/engine/__init__.py" = "0837d7813d076868766956552e956fe5625c587bf681c1d7e6182002cffd23fb"
 "data/samples/onboarding.yaml" = "0aa49f61e3df3e2892f3e19fe12ce8ed16a4555cb6bdc8eb63d3308a3c99e6cb"
 "docs/guide.html" = "3339ae759fee8d9451b2dbee0d4127cb610cfd8f800366bb3df493f8dc8d3929"
+"flows_radar/main.py" = "bd6d8f56483c29e25c29e741f81d97f84b25a467ba83bcfb42afa38d40f83042"
+"flows_radar/manifest.json" = "2085307fb33bfbf2a5cc578216686c226deba83796d6765d534aa13542aa28ac"
+"flows_radar/__init__.py" = "0edffdb720fcbd14db472b005225a3ec15765df50995aae9f3955870aa14274c"
+"flows_radar/templates/flows_radar_widget.html" = "444e4e40dbd1558f09664b22be87fcae997951a52c4f58aae018600fe6a23d09"
 "i18n/en/flows.json" = "95e7874a719cd40cf10880c803115f28599ebcf27cd365fcc545cef28667b192"
 "i18n/es/flows.json" = "9a629321e23e2b0750e6e40478283515cacd21ab1ae3951e6a0f5ca44c0d94b3"
 "i18n/it/flows.json" = "f62dfecea4af5425884da41bc68734251265c7ea923fdf6bc27504b46c013cd2"
@@ -193,7 +200,7 @@ tips = [
 "web_ui/assets/js/src/flows_canvas_react/src/styles/nodes.css" = "ad4695c18b42c2effeb2c2a0447589dfeada674fc068434d18d092cf543cbac7"
 "web_ui/assets/js/src/flows_canvas_react/src/styles/palette.css" = "777c55953f42349556bfa3dba95e3020251b3b5c3094503bb140dd0b56baf8d7"
 "web_ui/assets/js/src/flows_canvas_react/src/utils/conversion.js" = "78e11657d415e3b9d067a423ec31dd5cadf6e0903b112cc46cf3c55c4d2dbaf1"
-"web_ui/assets/js/src/flows_canvas_react/src/utils/palettes.js" = "f1c2c328ce2b12fb9cc2572a7011d563d3b7953bd099c2ca4650e184d6e30618"
+"web_ui/assets/js/src/flows_canvas_react/src/utils/palettes.js" = "653d9196f31f49c6acfb80050da657b6eab1dea7d9f383ba758ee90685e14e25"
 "web_ui/assets/js/src/flows_canvas_react/src/utils/useUndoHistory.js" = "c71b9f46b634c6d42a671c50ca6bb5737937028e033555e316536da4ae225386"
-"web_ui/templates/flows.html" = "e8fbe7ddc36fb032c80cc30e7ed0846f85aa46b2821ec3fcd7d2f54832cde2db"
-"web_ui/templates/modules/config_flows.html" = "6c93978f344871c67f71ba653b5b7850470cf4c61ff23e460dec2ce9447d01fa"
+"web_ui/templates/flows.html" = "e5729c64e08b617ccc929519c190ea75e34a7deeeb321e7320fa73e2dd12e236"
+"web_ui/templates/modules/config_flows.html" = "c42c84f1f74e58fb5b3e315b235489ed48137094e819b03e7a33edbf980cab33"

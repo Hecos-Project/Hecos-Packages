@@ -1,0 +1,292 @@
+<!-- Hecos Flows — Live Radar Widget (Control Room & optional Sidebar) -->
+{% if in_control_room %}
+<script>
+  window._hecosRadarSuppressAutoOpen = true;
+  (function () {
+    const fl = document.getElementById('hecos-live-radar');
+    if (fl) fl.classList.add('is-hidden');
+  })();
+</script>
+{% endif %}
+<link rel="stylesheet" href="/static/css/components/hecos_live_radar.css?v=20261226_lr12">
+<link rel="stylesheet" href="/static/css/components/hecos_live_radar_visual.css?v=20261226_lr7">
+<script src="/static/js/components/hecos_live_radar_sfx.js?v=20261226_lr8"></script>
+<script src="/static/js/components/hecos_live_radar_visual.js?v=20261226_lr9"></script>
+<script src="/static/js/components/hecos_live_radar.js?v=20261226_lr11"></script>
+
+<div class="sidebar-card flows-radar-widget-card" id="flows-radar-widget"
+  style="display:flex; flex-direction:column; padding:0; overflow:hidden; height:{{ '100%' if in_control_room else 'auto' }}; min-height:{{ '280px' if in_control_room else 'auto' }}; background:rgba(9,13,24,0.92); border:1px solid rgba(34,211,238,0.28); border-radius:10px;">
+
+  <!-- Widget Header (responsive 2-row when narrow; omits duplicate title inside Control Room frame) -->
+  <div class="hlr-header flows-rw-header"
+    style="cursor:default; border-radius:{{ '0' if in_control_room else '10px 10px 0 0' }};">
+    <div class="hlr-title-group"
+      title="Live Radar shows all Flows and Proactive Companion automations firing in real time. Switch between Feed, Lamp, Brain, and Bridge views.">
+      <span class="hlr-radar-dot" id="frw-dot"></span>
+      {% if not in_control_room %}
+      <span class="hlr-title" style="font-size:11px;">Live Radar</span>
+      {% endif %}
+      <span class="hlr-stats-pill" id="frw-stats">Idle</span>
+    </div>
+
+    <div class="hlr-view-switcher" role="tablist" aria-label="Radar widget mode">
+      <button type="button" class="hlr-view-btn" data-frw-view="feed" title="Event Feed"><i
+          class="fas fa-list-ul"></i><span>Feed</span></button>
+      <button type="button" class="hlr-view-btn" data-frw-view="lamp" title="Lamp Matrix"><i
+          class="fas fa-lightbulb"></i><span>Lamp</span></button>
+      <button type="button" class="hlr-view-btn" data-frw-view="brain" title="Neural Brain"><i
+          class="fas fa-brain"></i><span>Brain</span></button>
+      <button type="button" class="hlr-view-btn" data-frw-view="bridge" title="Bridge Rack"><i
+          class="fas fa-wave-square"></i><span>Bridge</span></button>
+    </div>
+
+    <div class="hlr-header-btns">
+      <button type="button" class="hlr-icon-btn hlr-audio-btn" id="frw-btn-audio" title="Mute / Unmute sci-fi sounds"><i
+          class="fas fa-volume-high"></i></button>
+      <button type="button" class="hlr-icon-btn" id="frw-btn-popout"
+        title="Pop out to separate window (another monitor)"><i class="fas fa-up-right-from-square"></i></button>
+      <a href="/flows" target="_blank" class="hlr-icon-btn" title="Open Hecos Flows" style="text-decoration:none;"><i
+          class="fas fa-diagram-project"></i></a>
+      <button type="button" class="hlr-icon-btn"
+        onclick="if(window.hecosOpenConfig) window.hecosOpenConfig('#flows'); else window.open('/hecos/config/ui#flows','_blank');"
+        title="Configure Radar Sounds &amp; Flows"><i class="fas fa-cog"></i></button>
+    </div>
+  </div>
+
+  <!-- Body -->
+  <div id="frw-body"
+    style="display:flex; flex-direction:column; flex:1 1 auto; min-height:{{ '220px' if in_control_room else '240px' }}; overflow:hidden; container-type:inline-size;">
+    <div id="frw-active-strip" class="hlr-active-strip is-empty"></div>
+    <div id="frw-feed" class="hlr-feed" style="flex:1 1 auto; min-height:0; overflow-y:auto;">
+      <div class="hlr-empty">Waiting for live events from Companion &amp; Flows…</div>
+    </div>
+    <div id="frw-visual-stage" class="hlr-visual-stage is-hidden" style="flex:1 1 auto; min-height:0;"></div>
+    <div id="frw-vis-footer" class="hlr-vis-footer is-hidden"></div>
+  </div>
+</div>
+
+<style>
+  #flows-radar-widget {
+    container-type: inline-size;
+  }
+
+  #flows-radar-widget.has-active {
+    border-color: rgba(34, 211, 238, 0.72) !important;
+    box-shadow: 0 0 22px rgba(34, 211, 238, 0.18);
+  }
+
+  #flows-radar-widget.has-active #frw-dot {
+    background: #22d3ee;
+    box-shadow: 0 0 10px #22d3ee;
+    animation: hlr-pulse 0.75s ease-in-out infinite;
+  }
+
+  @container (max-width: 560px) {
+    #flows-radar-widget .hlr-title-group {
+      order: 1;
+    }
+
+    #flows-radar-widget .hlr-header-btns {
+      order: 2;
+    }
+
+    #flows-radar-widget .hlr-view-switcher {
+      order: 3;
+      width: 100%;
+      justify-content: space-between;
+    }
+
+    #flows-radar-widget .hlr-view-btn {
+      flex: 1 1 0;
+      justify-content: center;
+    }
+  }
+</style>
+
+<script>
+  (function () {
+    'use strict';
+    const root = document.getElementById('flows-radar-widget');
+    if (!root || root.dataset.frwInit === '1') return;
+    root.dataset.frwInit = '1';
+
+    const VIEW_KEY = 'hecos_radar_widget_view_v1';
+    let _view = 'brain';
+    try {
+      const saved = localStorage.getItem(VIEW_KEY);
+      if (saved && ['feed', 'lamp', 'brain', 'bridge'].includes(saved)) _view = saved;
+    } catch (_) { }
+
+    let _snap = { active: [], recent: [], active_count: 0 };
+    let _visual = null;
+    let _seenAudio = new Set();
+    let _audioPrimed = false;
+
+    const esc = (s) => String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const fmtTs = (ts) => {
+      try { return new Date(Number(ts)).toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
+      catch (_) { return '--:--:--'; }
+    };
+
+    function ensureVisual() {
+      if (_visual) return _visual;
+      if (window.HecosLiveRadarVisual && typeof window.HecosLiveRadarVisual.createInstance === 'function') {
+        _visual = window.HecosLiveRadarVisual.createInstance(
+          document,
+          root.querySelector('#frw-visual-stage'),
+          root.querySelector('#frw-vis-footer')
+        );
+      }
+      return _visual;
+    }
+
+    function applyView(v, playSfx) {
+      _view = ['feed', 'lamp', 'brain', 'bridge'].includes(v) ? v : 'feed';
+      try { localStorage.setItem(VIEW_KEY, _view); } catch (_) { }
+      if (playSfx && window.HecosLiveRadarSFX) window.HecosLiveRadarSFX.play('view');
+
+      root.querySelectorAll('.hlr-view-btn[data-frw-view]').forEach(b => {
+        b.classList.toggle('is-active', b.dataset.frwView === _view);
+      });
+      const isFeed = _view === 'feed';
+      const feedEl = root.querySelector('#frw-feed');
+      const stripEl = root.querySelector('#frw-active-strip');
+      if (feedEl) feedEl.style.display = isFeed ? '' : 'none';
+      if (stripEl) stripEl.style.display = (isFeed && Number(_snap.active_count || 0) > 0) ? '' : 'none';
+
+      const vis = ensureVisual();
+      if (vis) vis.setMode(_view).then(() => vis.update(_snap));
+    }
+
+    function playNewSounds(snap) {
+      const rec = Array.isArray(snap && snap.recent) ? snap.recent : [];
+      if (!_audioPrimed) {
+        rec.forEach(ev => { if (ev && ev.id) _seenAudio.add(ev.id); });
+        _audioPrimed = true;
+        return;
+      }
+      if (!window.HecosLiveRadarSFX) return;
+      // Skip if floating overlay is already open to avoid double SFX
+      const overlay = document.getElementById('hecos-live-radar');
+      if (overlay && !overlay.classList.contains('is-hidden')) return;
+      let key = null;
+      for (let i = 0; i < Math.min(rec.length, 5); i++) {
+        const ev = rec[i];
+        if (!ev || !ev.id || _seenAudio.has(ev.id)) continue;
+        _seenAudio.add(ev.id);
+        if (_seenAudio.size > 200) _seenAudio.delete(_seenAudio.values().next().value);
+        const st = String(ev.state || '').toLowerCase();
+        if (st === 'error' || st === 'aborted') key = st;
+        else if (st === 'running' && key !== 'error') key = 'running';
+        else if (st === 'firing' && !key) key = 'firing';
+        else if ((st === 'delivered' || st === 'done') && !key) key = st;
+      }
+      if (key) window.HecosLiveRadarSFX.play(key);
+    }
+
+    function render(snap) {
+      if (!snap || typeof snap !== 'object') return;
+      _snap = snap;
+      playNewSounds(snap);
+
+      const activeCount = Number(snap.active_count || (snap.active || []).length || 0);
+      const rec = Array.isArray(snap.recent) ? snap.recent : [];
+      root.classList.toggle('has-active', activeCount > 0);
+      const statsEl = root.querySelector('#frw-stats');
+      if (statsEl) {
+        statsEl.textContent = activeCount > 0 ? `${activeCount} firing · ${rec.length}` : `Idle · ${rec.length}`;
+      }
+
+      const strip = root.querySelector('#frw-active-strip');
+      if (strip) {
+        strip.classList.toggle('is-empty', activeCount === 0);
+        strip.style.display = (_view === 'feed' && activeCount > 0) ? '' : 'none';
+        strip.innerHTML = (snap.active || []).map(it => {
+          const cls = (it.last_state || it.state) === 'error' ? 'is-error' : (it.kind === 'flow' ? 'is-flow' : '');
+          return `<span class="hlr-active-chip ${cls}"><span class="hlr-chip-dot"></span>${esc(it.label || it.topic || it.flow_id)}</span>`;
+        }).join('');
+      }
+
+      if (_view === 'feed') {
+        const feed = root.querySelector('#frw-feed');
+        if (feed) {
+          if (!rec.length) {
+            feed.innerHTML = '<div class="hlr-empty">Waiting for live events from Companion &amp; Flows…</div>';
+          } else {
+            feed.innerHTML = rec.slice(0, 40).map(ev => {
+              const st = String(ev.state || 'delivered').toLowerCase();
+              const sub = [ev.group || '', ev.topic || ev.flow_id || '', ev.duration_ms ? `${ev.duration_ms}ms` : ''].filter(Boolean).join(' · ');
+              return `<div class="hlr-row is-${esc(st)}">
+              <span class="hlr-ts">${fmtTs(ev.ts)}</span>
+              <span class="hlr-kind ${ev.kind === 'flow' ? 'flw' : 'cmp'}">${ev.kind === 'flow' ? 'FLW' : 'CMP'}</span>
+              <div class="hlr-main">
+                <span class="hlr-name">${esc(ev.label || ev.topic || ev.flow_id)}</span>
+                <span class="hlr-sub">${esc(sub)}</span>
+              </div>
+              <span class="hlr-badge ${esc(st)}">${esc(st)}</span>
+            </div>`;
+            }).join('');
+          }
+        }
+      } else {
+        const vis = ensureVisual();
+        if (vis) vis.update(snap);
+      }
+    }
+
+    async function pollOnce() {
+      if (!document.body.contains(root)) return;
+      try {
+        const res = await fetch('/api/ext/companion/activity', { cache: 'no-store' });
+        if (!res.ok) return;
+        const d = await res.json();
+        if (d && d.ok) render(d);
+      } catch (_) { }
+    }
+
+    // Bind buttons
+    root.querySelectorAll('.hlr-view-btn[data-frw-view]').forEach(btn => {
+      btn.addEventListener('click', () => applyView(btn.dataset.frwView, true));
+    });
+
+    const audioBtn = root.querySelector('#frw-btn-audio');
+    if (audioBtn) {
+      const syncMute = () => {
+        const m = window.HecosLiveRadarSFX ? window.HecosLiveRadarSFX.isMuted() : false;
+        audioBtn.classList.toggle('is-muted', m);
+        audioBtn.title = m ? 'Unmute sci-fi sounds' : 'Mute sci-fi sounds';
+        audioBtn.innerHTML = m ? '<i class="fas fa-volume-xmark"></i>' : '<i class="fas fa-volume-high"></i>';
+      };
+      syncMute();
+      audioBtn.addEventListener('click', () => {
+        if (window.HecosLiveRadarSFX) window.HecosLiveRadarSFX.toggleMute();
+        syncMute();
+      });
+    }
+
+    const popBtn = root.querySelector('#frw-btn-popout');
+    if (popBtn) {
+      popBtn.addEventListener('click', () => {
+        if (window.HecosLiveRadar && typeof window.HecosLiveRadar.popOut === 'function') {
+          window.HecosLiveRadar.popOut();
+        }
+      });
+    }
+
+    // SSE live updates
+    window._hecosSSEHandlers = window._hecosSSEHandlers || {};
+    const prevSSE = window._hecosSSEHandlers['companion_activity'];
+    window._hecosSSEHandlers['companion_activity'] = function (ev) {
+      if (typeof prevSSE === 'function') { try { prevSSE(ev); } catch (_) { } }
+      setTimeout(pollOnce, 90);
+    };
+
+    applyView(_view, false);
+    pollOnce();
+    const iv = setInterval(() => {
+      if (!document.body.contains(root)) { clearInterval(iv); return; }
+      pollOnce();
+    }, 2200);
+  })();
+</script>

@@ -17,10 +17,12 @@
       gap: 10px; margin-top: 14px;
     }
     .flw-stat-tile {
-      padding: 10px 12px; border-radius: 8px;
-      border: 1px solid var(--border); background: var(--bg3);
+      padding: 10px 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: rgba(0, 0, 0, 0.2);
       display: flex; flex-direction: column; gap: 2px;
+      transition: border-color 0.2s ease;
     }
+    .flw-stat-tile:hover { border-color: rgba(var(--accent-rgb, 108, 140, 255), 0.35); }
     .flw-stat-val { font-size: 0.98em; font-weight: 700; color: var(--text); }
     .flw-stat-val.is-ok { color: #22c55e; }
     .flw-stat-val.is-warn { color: #f59e0b; }
@@ -39,8 +41,39 @@
     .flw-pane { display: none; }
     .flw-pane.is-active { display: block; }
     .flw-list-row {
-      background: var(--bg3); border: 1px solid var(--border); border-radius: 8px;
-      padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+      background: rgba(0, 0, 0, 0.2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 13px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+      transition: border-color 0.2s ease, opacity 0.2s ease;
+    }
+    .flw-list-row:hover {
+      border-color: rgba(var(--accent-rgb, 108, 140, 255), 0.35);
+    }
+    .flw-list-row.is-disabled {
+      opacity: 0.55;
+    }
+    .flw-snd-path {
+      height: 32px;
+      padding: 0 10px;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      box-sizing: border-box;
+    }
+    .flw-snd-path:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(var(--accent-rgb, 108, 140, 255), 0.14);
+    }
+    .flw-snd-path::placeholder {
+      color: var(--muted);
+      opacity: 0.7;
     }
     .flw-badge {
       font-size: 10.5px; padding: 2px 7px; border-radius: 999px;
@@ -423,23 +456,33 @@
     }
     list.innerHTML = entries.map(s => {
       const pct = Math.round(Number(s.vol ?? 0.22) * 100);
-      const statusBadge = s.exists
-        ? (s.is_custom ? '<span class="flw-badge is-sync"><i class="fas fa-check"></i> Custom</span>' : '<span class="flw-badge">Default</span>')
-        : '<span class="flw-badge" style="border-color:rgba(239,68,68,.55);color:#f87171;"><i class="fas fa-triangle-exclamation"></i> Missing</span>';
+      const isEnabled = s.enabled !== false;
+      const statusBadge = !s.exists
+        ? '<span class="flw-badge" style="border-color:rgba(239,68,68,.55);color:#f87171;"><i class="fas fa-triangle-exclamation"></i> Missing</span>'
+        : (!isEnabled
+            ? '<span class="flw-badge" style="border-color:rgba(148,163,184,.45);color:#94a3b8;"><i class="fas fa-volume-xmark"></i> Muted</span>'
+            : (s.is_custom ? '<span class="flw-badge is-sync"><i class="fas fa-check"></i> Custom</span>' : '<span class="flw-badge">Default</span>'));
       return `
-        <div class="flw-list-row" style="gap:10px;" data-sound-key="${_esc(s.key)}">
-          <div style="min-width:190px; flex:0 0 210px;">
-            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-              <strong style="font-size:12.5px;">${_esc(s.label)}</strong>
-              ${statusBadge}
+        <div class="flw-list-row${isEnabled ? '' : ' is-disabled'}" style="gap:10px;" data-sound-key="${_esc(s.key)}">
+          <div style="display:flex; align-items:center; gap:10px; min-width:210px; flex:0 0 235px;">
+            <label class="switch is-small" style="flex-shrink:0;" title="${isEnabled ? 'Disable this sound' : 'Enable this sound'}">
+              <input type="checkbox" class="flw-snd-enabled" ${isEnabled ? 'checked' : ''}
+                     onchange="window.saveFlowsRadarSound('${_esc(s.key)}', null, null, this.checked)">
+              <span class="slider"></span>
+            </label>
+            <div style="min-width:0;">
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                <strong style="font-size:12.5px;">${_esc(s.label)}</strong>
+                ${statusBadge}
+              </div>
+              <div style="font-size:10.5px; color:var(--muted); margin-top:2px;"><code>${_esc(s.key)}</code> · default: <code>${_esc(s.default_file)}</code></div>
             </div>
-            <div style="font-size:10.5px; color:var(--muted); margin-top:2px;"><code>${_esc(s.key)}</code> · default: <code>${_esc(s.default_file)}</code></div>
           </div>
-          <div style="display:flex; gap:6px; align-items:center; flex:1 1 260px; min-width:220px;">
+          <div style="display:flex; gap:6px; align-items:center; flex:1 1 250px; min-width:220px;">
             <input type="text" class="flw-snd-path" value="${_esc(s.file)}"
-                   style="flex:1; min-width:120px; font-family:monospace; font-size:11.5px;"
+                   style="flex:1; min-width:120px;"
                    placeholder="${_esc(s.default_file)}"
-                   onchange="window.saveFlowsRadarSound('${_esc(s.key)}', this.value, null)">
+                   onchange="window.saveFlowsRadarSound('${_esc(s.key)}', this.value, null, null)">
             <button type="button" class="btn btn-sm btn-secondary"
                     onclick="window.browseFlowsRadarSound('${_esc(s.key)}')"
                     title="Browse filesystem for any audio file">
@@ -460,7 +503,7 @@
             <i class="fas fa-volume-low" style="font-size:11px;color:var(--muted);"></i>
             <input type="range" min="0" max="100" step="2" value="${pct}" class="flw-snd-vol" style="width:74px;"
                    oninput="this.nextElementSibling.textContent=this.value+'%'"
-                   onchange="window.saveFlowsRadarSound('${_esc(s.key)}', null, this.value / 100)">
+                   onchange="window.saveFlowsRadarSound('${_esc(s.key)}', null, this.value / 100, null)">
             <span style="font-size:11px; min-width:30px; text-align:right;">${pct}%</span>
           </div>
         </div>`;
@@ -477,15 +520,16 @@
     } catch (_) {}
   };
 
-  window.saveFlowsRadarSound = async function (key, filePath, volVal) {
+  window.saveFlowsRadarSound = async function (key, filePath, volVal, enabledVal) {
     const row = document.querySelector(`.flw-list-row[data-sound-key="${CSS.escape(key)}"]`);
     const file = filePath !== null ? filePath : (row?.querySelector('.flw-snd-path')?.value || '');
     const vol = volVal !== null ? volVal : ((Number(row?.querySelector('.flw-snd-vol')?.value || 22)) / 100);
+    const enabled = (typeof enabledVal === 'boolean') ? enabledVal : Boolean(row?.querySelector('.flw-snd-enabled')?.checked !== false);
     try {
       const res = await fetch('/api/flows/radar-sounds', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sounds: { [key]: { file: String(file).trim(), vol: Number(vol) } } }),
+        body: JSON.stringify({ sounds: { [key]: { file: String(file).trim(), vol: Number(vol), enabled } } }),
       });
       const d = await res.json();
       if (!d.ok) throw new Error(d.error || 'Could not save sound');

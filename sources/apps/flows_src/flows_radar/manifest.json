@@ -1,0 +1,16 @@
+{
+    "extension_id": "flows_radar",
+    "parent_plugin": "WEB_UI",
+    "required_plugin": "FLOWS",
+    "display_name": "Live Radar (Flows)",
+    "icon": "fas fa-satellite-dish",
+    "version": "1.6.4",
+    "description": "Watch all Flows and Proactive Companion automations firing in real time (Feed, Lamp, Brain, Bridge) with sci-fi SFX and multi-monitor pop-out.",
+    "sidebar_widget": true,
+    "eager_load": true,
+    "visible": false,
+    "room_visible": true,
+    "room_span": 2,
+    "room_height": 380,
+    "config_schema": {}
+}

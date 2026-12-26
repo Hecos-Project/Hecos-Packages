@@ -5,7 +5,7 @@ readme = "README.md"
 tag = "SOUNDS_PACK"
 type = "library"
 description = "Libreria audio con suoni, effetti e notifiche di sistema addizionali per Hecos."
-version = "1.0.0"
+version = "1.2.0"
 author = "Antonio Meloni"
 license = "GPL-3.0"
 pip_isolation = "shared"
@@ -13,7 +13,7 @@ target_dir = "hpm/libraries"
 plugin_dir = "."
 lazy_load = false
 is_class_based = false
-signature = "eDDbJ4LQ/evmWNbTOrJOFHKuZCcG/uaDLP6Es9GCMhD2G9cixNMEuueQiXC7DMUmHxjZa9woOPSEIZtjPUf7Dw=="
+signature = "ZB0W0kwx0rq6+lHRh7ixNhdUq8dFNOtwno2S9IZ42vjd9Nu5pLzId9pZvuXX1ZFDcBPM/NQX12DwX977hiiPBw=="
 
 [capabilities]
 llm_tools = []

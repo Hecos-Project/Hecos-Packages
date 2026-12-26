@@ -799,8 +799,9 @@ def init_plugin_routes(app, cfg_mgr, hecos_root=None, logger=None, **kwargs):
                 cur_vol = max(0.0, min(1.0, float(ov.get("vol", dflt["vol"]))))
             except Exception:
                 cur_vol = float(dflt["vol"])
+            cur_enabled = bool(ov.get("enabled", True))
             resolved = _resolve_sound_file(cur_file)
-            is_custom = (cur_file != dflt["file"]) or (abs(cur_vol - float(dflt["vol"])) > 0.001)
+            is_custom = (cur_file != dflt["file"]) or (abs(cur_vol - float(dflt["vol"])) > 0.001) or (not cur_enabled)
             out[key] = {
                 "key": key,
                 "label": dflt["label"],
@@ -808,6 +809,7 @@ def init_plugin_routes(app, cfg_mgr, hecos_root=None, logger=None, **kwargs):
                 "default_file": dflt["file"],
                 "vol": round(cur_vol, 2),
                 "default_vol": dflt["vol"],
+                "enabled": cur_enabled,
                 "gap": dflt["gap"],
                 "exists": bool(resolved),
                 "resolved_path": resolved or "",
@@ -855,10 +857,11 @@ def init_plugin_routes(app, cfg_mgr, hecos_root=None, logger=None, **kwargs):
                     vval = max(0.0, min(1.0, float(spec.get("vol", dflt["vol"]))))
                 except Exception:
                     vval = float(dflt["vol"])
-                if fval == dflt["file"] and abs(vval - float(dflt["vol"])) <= 0.001:
+                eval_flag = bool(spec.get("enabled", saved.get(key, {}).get("enabled", True) if isinstance(saved.get(key), dict) else True))
+                if fval == dflt["file"] and abs(vval - float(dflt["vol"])) <= 0.001 and eval_flag is True:
                     saved.pop(key, None)
                 else:
-                    saved[key] = {"file": fval, "vol": round(vval, 2)}
+                    saved[key] = {"file": fval, "vol": round(vval, 2), "enabled": eval_flag}
             _persist_radar_sounds(saved)
             return jsonify({"ok": True, "sounds": _build_radar_sounds_payload()})
         except Exception as e:
