@@ -161,6 +161,24 @@ window.resetNodeStates = function() {
   _withBridge(b => b.resetNodeStates());
 };
 
+window.resetFlowVisualStates = function() {
+  if (typeof window.resetNodeStates === 'function') window.resetNodeStates();
+  if (typeof window.resetTimelineNodeStates === 'function') window.resetTimelineNodeStates();
+  if (window._tlActiveOnly && typeof window.toggleTimelineActiveOnly === 'function') {
+    window.toggleTimelineActiveOnly();
+  }
+  const pill = document.getElementById('flow-live-pill');
+  const pillTxt = document.getElementById('flow-live-pill-text');
+  if (pill && !pill.classList.contains('is-running')) {
+    pill.classList.remove('is-done', 'is-error', 'is-paused');
+    pill.classList.add('is-idle');
+    if (pillTxt) pillTxt.textContent = 'Idle';
+  }
+  if (typeof window.toast === 'function') {
+    window.toast('info', 'Node states reset to idle.');
+  }
+};
+
 window.deleteSelectedNodes = function() {
   _withBridge(b => b.deleteSelectedNodes());
 };

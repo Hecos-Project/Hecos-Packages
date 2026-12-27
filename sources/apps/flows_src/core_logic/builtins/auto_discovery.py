@@ -65,6 +65,44 @@ def _auto_register_hecos_modules():
                 "template_vars": "dict   (optional — variable values to interpolate in the template)",
             },
             "WEATHER__get_forecast": {"location": "string"},
+            # ── Weather Pro ───────────────────────────────────────────────────────
+            "WEATHER_PRO__get_current_weather": {"city": "string (optional — blank uses configured default city)"},
+            "WEATHER_PRO__get_weather_forecast": {"city": "string (optional)", "days": "integer (1-14)"},
+            # ── Reminder ──────────────────────────────────────────────────────────
+            "REMINDER__set_reminder": {
+                "title": "string (reminder text)",
+                "when": "string (e.g. 'in 15 minutes', 'tomorrow 09:00', ISO time)",
+                "repeat": "string (optional: daily, weekly, etc.)",
+                "interactive": "boolean (optional)",
+            },
+            "REMINDER__list_reminders": {},
+            # ── Calendar ──────────────────────────────────────────────────────────
+            "CALENDAR__add_event": {"title": "string", "start": "string (date/time)", "end": "string (optional)"},
+            "CALENDAR__list_events": {"n": "integer (number of upcoming events, default 10)"},
+            # ── Lists Manager ─────────────────────────────────────────────────────
+            "LISTS__add_to_list": {
+                "list_name": "string (list name, created automatically if needed)",
+                "items": "string (comma/newline-separated items or list)",
+                "priority": "integer (optional)",
+                "label": "string (optional)",
+            },
+            "LISTS__show_list": {"list_name": "string"},
+            "LISTS__list_lists": {},
+            # ── Net Search ────────────────────────────────────────────────────────
+            "NETSEARCH__web_search": {"query": "string", "max_results": "integer (default 10)"},
+            # ── Ecosystem Awareness ───────────────────────────────────────────────
+            "AWARENESS__acquire_package": {
+                "package_id": "string (e.g. weather_pro, reminder, lists)",
+                "action": "select:install_or_enable|update",
+                "repo_filter": "string (optional)",
+                "user_confirmed": "boolean (must be true to install)",
+            },
+            "AWARENESS__inspect_package": {"package_id": "string", "repo_filter": "string (optional)"},
+            "AWARENESS__search_capability": {"query": "string"},
+            # ── Dashboard ─────────────────────────────────────────────────────────
+            "DASHBOARD__get_backend_status": {},
+            "DASHBOARD__get_system_resources": {},
+            "DASHBOARD__get_full_dashboard": {},
         }
 
         for module_tag, module_info in reg.items():

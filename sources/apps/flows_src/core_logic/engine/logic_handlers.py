@@ -221,9 +221,11 @@ from .temporal_handlers import (
     handle_time_window as _handle_time_window,
     handle_debounce as _handle_debounce,
 )
+from ..builtins.package_nodes import handle_ensure_package as _handle_ensure_package
 
 LOGIC_HANDLERS: Dict[str, Callable] = {
     "CONTROL__start":      _handle_start,
+    "PACKAGE__ensure":     _handle_ensure_package,
     "LOGIC__delay":        _handle_delay,
     "LOGIC__timer":        _handle_timer,
     "LOGIC__wait_until":   _handle_wait_until,

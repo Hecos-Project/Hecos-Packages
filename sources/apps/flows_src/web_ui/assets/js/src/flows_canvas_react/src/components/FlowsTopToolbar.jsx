@@ -69,6 +69,28 @@ export default function FlowsTopToolbar({
           <i className="fas fa-redo" style={{ fontSize: '0.7rem' }} /> Redo
         </button>
 
+        <button
+          id="flows-reset-states-btn"
+          type="button"
+          onClick={() => window.resetFlowVisualStates && window.resetFlowVisualStates()}
+          title="Reset all nodes, skipped branches, arrows, and Timeline back to normal (idle)"
+          style={{
+            background: 'rgba(148,163,184,0.12)',
+            border: '1px solid rgba(148,163,184,0.32)',
+            color: '#e2e8f0',
+            borderRadius: '6px',
+            padding: '5px 10px',
+            cursor: 'pointer',
+            fontSize: '0.75rem',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '5px',
+            transition: 'all 0.15s',
+          }}
+        >
+          <i className="fas fa-rotate-left" style={{ fontSize: '0.7rem' }} /> Reset
+        </button>
+
         <div className="hc-skin-switcher" role="group" aria-label="Node display skin" title="Switch node visualization style">
           <button type="button" className={nodeSkin === 'compact' ? 'is-active' : ''} onClick={() => onChangeSkin('compact')} title="Lightweight compact cards">
             Compact
