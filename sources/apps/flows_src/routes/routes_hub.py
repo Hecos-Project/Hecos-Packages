@@ -100,3 +100,32 @@ def register_hub_routes(app, cfg_mgr, _log):
         if not full:
             return jsonify({"ok": False, "error": f"Audio file not found or unsupported format: {raw}"}), 404
         return send_file(full, as_attachment=False)
+
+    @app.route("/api/flows/companion-status", methods=["GET"])
+    @login_required
+    def api_flows_companion_status():
+        """Return active Proactive Companion preset & rule counts (read-only mirror)."""
+        try:
+            from hecos.core.proactive import load_companion_config
+            from hecos.core.proactive.presets import get_companion_preset
+            cfg = load_companion_config()
+            pid = str(getattr(cfg, "active_companion_preset", "") or "").strip()
+            preset_obj = get_companion_preset(pid) if pid else None
+            pname = (
+                preset_obj.get("name") if isinstance(preset_obj, dict) else getattr(preset_obj, "name", None)
+            ) or pid or "Custom"
+            rules = getattr(cfg, "rules", {}) or {}
+            total = len(rules)
+            enabled_cnt = sum(1 for r in rules.values() if getattr(r, "enabled", False))
+            return jsonify({
+                "ok": True,
+                "enabled": bool(getattr(cfg, "enabled", False)),
+                "session_paused": bool(getattr(cfg, "session_paused", False)),
+                "active_preset_id": pid,
+                "active_preset_name": str(pname),
+                "enabled_rules": enabled_cnt,
+                "total_rules": total,
+            })
+        except Exception as e:
+            _log.warning(f"[Flows.API] companion-status lookup failed: {e}")
+            return jsonify({"ok": False, "error": str(e)}), 500

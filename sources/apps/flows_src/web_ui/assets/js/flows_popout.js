@@ -63,8 +63,8 @@
     if (!w) {
       if (typeof toast === 'function') {
         toast('error', 'Pop-up blocked! Allow pop-ups for Hecos to move panels to another monitor.');
-      } else {
-        alert('Pop-up blocked! Allow pop-ups for Hecos to move panels to another monitor.');
+      } else if (typeof window.flowsAlert === 'function') {
+        window.flowsAlert({ title: 'Pop-up Blocked', error: true, message: 'Allow pop-ups for Hecos to move panels to another monitor.' });
       }
       return null;
     }

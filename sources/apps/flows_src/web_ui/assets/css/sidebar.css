@@ -194,22 +194,22 @@
   width: 7px; height: 7px; border-radius: 50%;
   background: var(--flows-muted);
 }
-/* Error: red dot */
+/* Error: solid red dot (reserved strictly for errors) */
 .flow-status-indicator.error::before {
   content: '';
   display: block;
   width: 7px; height: 7px; border-radius: 50%;
-  background: var(--flows-danger);
-  box-shadow: 0 0 6px var(--flows-danger);
+  background: #ef4444;
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.9);
 }
-/* Running: pulsing red dot */
+/* Running: bright pulsing ocean blue dot */
 .flow-status-indicator.running::before {
   content: '';
   display: block;
-  width: 7px; height: 7px; border-radius: 50%;
-  background: var(--flows-danger);
-  box-shadow: 0 0 6px var(--flows-danger);
-  animation: hc-dot-pulse 1s ease-in-out infinite;
+  width: 8px; height: 8px; border-radius: 50%;
+  background: #38bdf8;
+  box-shadow: 0 0 10px #0ea5e9, 0 0 18px rgba(56, 189, 248, 0.95);
+  animation: hc-radar-led-pulse 0.65s ease-in-out infinite;
 }
 @keyframes hc-dot-pulse {
   0%, 100% { opacity: 1; }
@@ -345,8 +345,9 @@
   border-color: rgba(0,212,255,0.28);
 }
 .flow-group > summary.flow-group-summary.has-firing {
-  border-color: rgba(0,212,255,0.55);
-  box-shadow: 0 0 12px rgba(0,212,255,0.18);
+  border-color: rgba(56, 189, 248, 0.92);
+  background: rgba(14, 165, 233, 0.18);
+  box-shadow: 0 0 16px rgba(14, 165, 233, 0.45), inset 0 0 0 1px rgba(56, 189, 248, 0.35);
 }
 .flow-group-title {
   flex: 1;
@@ -434,14 +435,14 @@
   box-shadow: 0 0 6px rgba(245,158,11,0.6);
 }
 .flow-group-led.firing {
-  background: #22d3ee;
-  box-shadow: 0 0 10px #22d3ee, 0 0 16px rgba(34,211,238,0.7);
-  animation: hc-radar-led-pulse 0.75s ease-in-out infinite;
+  background: #38bdf8;
+  box-shadow: 0 0 10px #0ea5e9, 0 0 20px rgba(56, 189, 248, 0.95);
+  animation: hc-radar-led-pulse 0.65s ease-in-out infinite;
 }
 .flow-group-led.running {
-  background: var(--flows-danger);
-  box-shadow: 0 0 10px var(--flows-danger);
-  animation: hc-radar-led-pulse 0.8s ease-in-out infinite;
+  background: #38bdf8;
+  box-shadow: 0 0 10px #0ea5e9, 0 0 20px rgba(56, 189, 248, 0.95);
+  animation: hc-radar-led-pulse 0.65s ease-in-out infinite;
 }
 .flow-status-indicator.armed::before {
   content: '';
@@ -461,9 +462,9 @@
   content: '';
   display: block;
   width: 8px; height: 8px; border-radius: 50%;
-  background: #22d3ee;
-  box-shadow: 0 0 10px #22d3ee, 0 0 18px rgba(34,211,238,0.75);
-  animation: hc-radar-led-pulse 0.7s ease-in-out infinite;
+  background: #38bdf8;
+  box-shadow: 0 0 10px #0ea5e9, 0 0 20px rgba(56, 189, 248, 0.95);
+  animation: hc-radar-led-pulse 0.65s ease-in-out infinite;
 }
 .flow-status-indicator.cooldown::before {
   content: '';
@@ -480,11 +481,60 @@
   box-shadow: 0 0 6px rgba(245,158,11,0.7);
 }
 .flow-item.is-firing {
-  border-color: rgba(34,211,238,0.65) !important;
-  background: rgba(34,211,238,0.10) !important;
-  box-shadow: 0 0 12px rgba(34,211,238,0.16);
+  border-color: rgba(56, 189, 248, 0.95) !important;
+  background: rgba(14, 165, 233, 0.2) !important;
+  box-shadow: 0 0 16px rgba(14, 165, 233, 0.38), inset 0 0 0 1px rgba(56, 189, 248, 0.3);
 }
 @keyframes hc-radar-led-pulse {
   0%, 100% { transform: scale(1); opacity: 1; }
   50% { transform: scale(1.32); opacity: 0.65; }
+}
+
+/* ── Active Proactive Companion Preset Badge (Sidebar) ───────── */
+.flows-cmp-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  text-decoration: none;
+  font-size: 0.7rem;
+  color: var(--flows-text);
+  background: rgba(14, 165, 233, 0.1);
+  border: 1px solid rgba(14, 165, 233, 0.32);
+  min-width: 0;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.flows-cmp-badge:hover {
+  border-color: var(--flows-accent, #38bdf8);
+  background: rgba(14, 165, 233, 0.18);
+}
+.flows-cmp-badge.is-paused {
+  background: rgba(245, 158, 11, 0.1);
+  border-color: rgba(245, 158, 11, 0.38);
+}
+.flows-cmp-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 6px rgba(34, 197, 94, 0.65);
+  flex-shrink: 0;
+}
+.flows-cmp-badge.is-paused .flows-cmp-dot {
+  background: #f59e0b;
+  box-shadow: 0 0 6px rgba(245, 158, 11, 0.5);
+}
+.flows-cmp-label {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.flows-cmp-count {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.62rem;
+  color: var(--flows-muted);
+  flex-shrink: 0;
 }

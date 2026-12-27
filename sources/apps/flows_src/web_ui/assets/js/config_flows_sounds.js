@@ -119,13 +119,13 @@
       if (window.showToast) showToast(`Saved sound for '${key}'`, 'success');
     } catch (err) {
       if (window.showToast) showToast(err.message, 'error');
-      else alert('Sound save error: ' + err.message);
+      else if (window.flowsAlert) window.flowsAlert({ title: 'Sound Save Error', error: true, message: err.message });
     }
   };
 
   window.browseFlowsRadarSound = function (key) {
     if (!window.HecosFilePicker) {
-      alert('File picker unavailable.');
+      if (window.flowsAlert) window.flowsAlert({ title: 'File Picker Unavailable', error: true, message: 'The Hecos File Picker is not available right now.' });
       return;
     }
     window.HecosFilePicker.open({
@@ -156,7 +156,17 @@
   };
 
   window.resetFlowsRadarSound = async function (key) {
-    if (!key && !confirm('Restore ALL Live Radar sounds back to factory defaults?')) return;
+    if (!key) {
+      const ok = await window.flowsConfirm({
+        title: 'Reset All Radar Sounds',
+        icon: 'fa-rotate-left',
+        danger: true,
+        message: 'Restore ALL Live Radar sounds back to factory defaults?',
+        confirmLabel: 'Reset All',
+        cancelLabel: 'Cancel',
+      });
+      if (!ok) return;
+    }
     try {
       const res = await fetch('/api/flows/radar-sounds/reset', {
         method: 'POST',

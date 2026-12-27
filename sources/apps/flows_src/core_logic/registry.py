@@ -173,6 +173,7 @@ from .builtins.ai_nodes import _setup_ai_wrappers
 from .builtins.companion_nodes import _setup_companion_wrappers
 from .builtins.package_nodes import _setup_package_wrappers
 from .builtins.auto_discovery import _auto_register_hecos_modules
+from .builtins.subflow_nodes import register_subflow_actions
 
 _bootstrap_builtin_actions()
 _setup_audio_wrappers()
@@ -181,3 +182,4 @@ _setup_ai_wrappers()
 _setup_companion_wrappers()
 _setup_package_wrappers()
 _auto_register_hecos_modules()
+register_subflow_actions()

@@ -220,7 +220,7 @@ export default function AreaEditPanel({ node, allNodeIds, onSave, onPreview, onC
     const finalAreaId = areaId.trim() || node.id;
     if (finalAreaId !== node.id && allNodeIds.includes(finalAreaId)) {
       if (window.toast) window.toast('error', `ID '${finalAreaId}' is already in use.`);
-      else alert(`ID '${finalAreaId}' is already in use.`);
+      else if (window.flowsAlert) window.flowsAlert({ title: 'Duplicate Area ID', error: true, message: `ID '${finalAreaId}' is already in use.` });
       return;
     }
     onSave(node.id, {

@@ -139,6 +139,25 @@ function _broadcastFlowsRulesChanged() {
   } catch (_) {}
 }
 
+window.refreshFlowsCompanionBadge = async function() {
+  const badge = document.getElementById('flows-cmp-preset-badge');
+  const nameEl = document.getElementById('flows-cmp-preset-name');
+  const cntEl = document.getElementById('flows-cmp-preset-count');
+  if (!badge || !nameEl) return;
+  try {
+    const res = await fetch('/api/flows/companion-status', { cache: 'no-store' });
+    const d = await res.json();
+    if (!d.ok) return;
+    const shortName = String(d.active_preset_name || 'Custom');
+    nameEl.textContent = shortName;
+    if (cntEl) cntEl.textContent = `${d.enabled_rules}/${d.total_rules}`;
+    const isActive = Boolean(d.enabled && !d.session_paused);
+    badge.classList.toggle('is-paused', !isActive);
+    const stateTxt = !d.enabled ? 'OFF' : (d.session_paused ? 'Paused' : 'Active');
+    badge.title = `Proactive Companion [${stateTxt}] — Preset: ${shortName} (${d.enabled_rules}/${d.total_rules} rules ON). Click to change presets, Quiet Hours, or channels in Central Hub.`;
+  } catch (_) {}
+};
+
 function _bindCompanionCrossTabSync() {
   if (window._flowsCmpSyncBound) return;
   window._flowsCmpSyncBound = true;
@@ -148,12 +167,19 @@ function _bindCompanionCrossTabSync() {
       ch.onmessage = (ev) => {
         if (ev && ev.data && ev.data.type === 'rules_changed' && ev.data.source !== 'flows') {
           if (typeof loadFlowsList === 'function') loadFlowsList();
+          if (typeof window.refreshFlowsCompanionBadge === 'function') window.refreshFlowsCompanionBadge();
         }
       };
     }
   } catch (_) {}
 }
 _bindCompanionCrossTabSync();
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => setTimeout(() => window.refreshFlowsCompanionBadge && window.refreshFlowsCompanionBadge(), 250));
+} else {
+  setTimeout(() => window.refreshFlowsCompanionBadge && window.refreshFlowsCompanionBadge(), 250);
+}
 
 window.toggleGroupEnabled = async function(groupName, flowIds, targetEnabled) {
   try {
@@ -169,7 +195,10 @@ window.toggleGroupEnabled = async function(groupName, flowIds, targetEnabled) {
       if (updatedSet.has(f.id)) f.enabled = Boolean(targetEnabled);
     });
     filterFlowsList();
-    if (d.companion_synced > 0) _broadcastFlowsRulesChanged();
+    if (d.companion_synced > 0) {
+      _broadcastFlowsRulesChanged();
+      if (typeof window.refreshFlowsCompanionBadge === 'function') window.refreshFlowsCompanionBadge();
+    }
     toast('ok', `${groupName}: ${(d.updated || []).length} flow(s) ${targetEnabled ? 'armed (ON)' : 'disabled (OFF)'}.`);
   } catch (err) {
     toast('error', `Group toggle failed: ${err.message}`);
@@ -178,8 +207,15 @@ window.toggleGroupEnabled = async function(groupName, flowIds, targetEnabled) {
 
 window.runGroupFlows = async function(groupName, flowIds) {
   const isCompanion = String(groupName || '').startsWith('Companion ·');
-  if ((isCompanion || flowIds.length > 5) && !confirm(`Run all ${flowIds.length} flow(s) in "${groupName}" simultaneously?`)) {
-    return;
+  if (isCompanion || flowIds.length > 5) {
+    const ok = await window.flowsConfirm({
+      title: 'Run Group Flows',
+      icon: 'fa-play',
+      message: `Run all ${flowIds.length} flow(s) in "${groupName}" simultaneously?`,
+      confirmLabel: `Run ${flowIds.length} Flows`,
+      cancelLabel: 'Cancel',
+    });
+    if (!ok) return;
   }
   try {
     const res = await fetch('/api/flows/group/run', {

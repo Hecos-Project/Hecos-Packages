@@ -16,6 +16,45 @@ function _getActiveFlowMeta() {
   return flow || null;
 }
 
+function _formatSubflowInputs(iface) {
+  const list = Array.isArray(iface?.inputs) ? iface.inputs : [];
+  return list.map(i => {
+    if (typeof i === 'string') return i;
+    const nm = (i?.name || '').trim();
+    if (!nm) return '';
+    return (i.default !== undefined && i.default !== '') ? `${nm}=${i.default}` : nm;
+  }).filter(Boolean).join(', ');
+}
+
+function _formatSubflowOutputs(iface) {
+  const list = Array.isArray(iface?.outputs) ? iface.outputs : [];
+  return list.map(o => {
+    if (typeof o === 'string') return o;
+    const nm = (o?.name || '').trim();
+    if (!nm) return '';
+    const src = (o.from || '').trim();
+    return (src && src !== nm) ? `${nm}=${src}` : nm;
+  }).filter(Boolean).join(', ');
+}
+
+function _parseSubflowInputs(raw) {
+  return String(raw || '').split(',').map(s => s.trim()).filter(Boolean).map(tok => {
+    const idx = tok.indexOf('=');
+    if (idx === -1) return { name: tok, type: 'string', default: '' };
+    return { name: tok.slice(0, idx).trim(), type: 'string', default: tok.slice(idx + 1).trim() };
+  }).filter(x => x.name);
+}
+
+function _parseSubflowOutputs(raw) {
+  return String(raw || '').split(',').map(s => s.trim()).filter(Boolean).map(tok => {
+    const idx = tok.indexOf('=');
+    if (idx === -1) return { name: tok, from: tok };
+    const nm = tok.slice(0, idx).trim();
+    const src = tok.slice(idx + 1).trim() || nm;
+    return { name: nm, from: src };
+  }).filter(x => x.name);
+}
+
 function openFlowSettings() {
   const modal = document.getElementById('modal-flow-settings');
   if (!modal) {
@@ -33,6 +72,13 @@ function openFlowSettings() {
   document.getElementById('fs-group').value = meta.group || '';
   document.getElementById('fs-tags').value = tags.join(', ');
   document.getElementById('fs-description').value = meta.description || '';
+  const fullData = (typeof currentFlowData !== 'undefined' && currentFlowData && typeof currentFlowData === 'object') ? currentFlowData : meta;
+  const rEl = document.getElementById('fs-reusable');
+  const iEl = document.getElementById('fs-inputs');
+  const oEl = document.getElementById('fs-outputs');
+  if (rEl) rEl.checked = Boolean(fullData.reusable);
+  if (iEl) iEl.value = _formatSubflowInputs(fullData.interface);
+  if (oEl) oEl.value = _formatSubflowOutputs(fullData.interface);
   const gpSel = document.getElementById('fs-global-preset');
   if (gpSel) {
     const curGp = (typeof currentFlowData !== 'undefined' && currentFlowData && currentFlowData.default_global_preset) || meta.default_global_preset || '';
@@ -68,6 +114,9 @@ function saveFlowSettings() {
   const newTags = document.getElementById('fs-tags').value.split(',').map(t => t.trim()).filter(t => t);
   const newDesc = document.getElementById('fs-description').value.trim();
   const newGlobalPreset = (document.getElementById('fs-global-preset')?.value || '').trim();
+  const isReusable = Boolean(document.getElementById('fs-reusable')?.checked);
+  const parsedInputs = _parseSubflowInputs(document.getElementById('fs-inputs')?.value || '');
+  const parsedOutputs = _parseSubflowOutputs(document.getElementById('fs-outputs')?.value || '');
 
   if (typeof syncCanvasToYaml === 'function') syncCanvasToYaml();
   if (!cmEditor) { toast('error', 'Editor not ready.'); return; }
@@ -80,6 +129,14 @@ function saveFlowSettings() {
     if (newTags.length > 0) flowObj.tags = newTags; else delete flowObj.tags;
     if (newDesc) flowObj.description = newDesc; else delete flowObj.description;
     if (newGlobalPreset) flowObj.default_global_preset = newGlobalPreset; else delete flowObj.default_global_preset;
+    if (isReusable) flowObj.reusable = true; else delete flowObj.reusable;
+    if (parsedInputs.length || parsedOutputs.length) {
+      flowObj.interface = {};
+      if (parsedInputs.length) flowObj.interface.inputs = parsedInputs;
+      if (parsedOutputs.length) flowObj.interface.outputs = parsedOutputs;
+    } else {
+      delete flowObj.interface;
+    }
     yamlStr = jsyaml.dump(flowObj, { indent: 2, lineWidth: -1 });
     cmEditor.setValue(yamlStr);
 
@@ -89,6 +146,8 @@ function saveFlowSettings() {
       if (newTags.length > 0) currentFlowData.tags = newTags; else delete currentFlowData.tags;
       if (newDesc) currentFlowData.description = newDesc; else delete currentFlowData.description;
       if (newGlobalPreset) currentFlowData.default_global_preset = newGlobalPreset; else delete currentFlowData.default_global_preset;
+      if (isReusable) currentFlowData.reusable = true; else delete currentFlowData.reusable;
+      if (flowObj.interface) currentFlowData.interface = flowObj.interface; else delete currentFlowData.interface;
     }
     const tlInput = document.getElementById('flow-title');
     if (tlInput && newName) tlInput.value = newName;
@@ -104,6 +163,9 @@ function saveFlowSettings() {
 
     closeFlowSettings();
     saveCurrentFlow(false);
+    setTimeout(() => {
+      window.dispatchEvent(new CustomEvent('hecos-catalog-refresh'));
+    }, 450);
   } catch(e) {
     toast('error', 'Could not apply settings: ' + e.message);
   }

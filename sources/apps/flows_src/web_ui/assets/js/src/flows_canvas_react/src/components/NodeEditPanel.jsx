@@ -67,7 +67,7 @@ export default function NodeEditPanel({ node, catalog, allNodeIds, allVariables,
     const finalStepId = stepId.trim() || node.id;
     if (finalStepId !== node.id && allNodeIds.includes(finalStepId)) {
       if (window.toast) window.toast('error', `Step ID '${finalStepId}' is already in use.`);
-      else alert(`Step ID '${finalStepId}' is already in use.`);
+      else if (window.flowsAlert) window.flowsAlert({ title: 'Duplicate Step ID', error: true, message: `Step ID '${finalStepId}' is already in use.` });
       return;
     }
     onSave(node.id, {
@@ -208,6 +208,17 @@ export default function NodeEditPanel({ node, catalog, allNodeIds, allVariables,
       </div>
 
       <div className="hc-edit-panel-body">
+        {action.startsWith('SUBFLOW__') && (
+          <div style={{
+            display: 'flex', alignItems: 'center', gap: 6,
+            padding: '6px 9px', borderRadius: 6, marginBottom: 4,
+            background: 'rgba(14,165,233,0.12)', border: '1px solid rgba(14,165,233,0.35)',
+            fontSize: '0.68rem', color: '#7dd3fc',
+          }}>
+            <i className="fas fa-puzzle-piece" />
+            <span>Reusable Subflow: <strong>{action.slice(9)}</strong></span>
+          </div>
+        )}
         <div className="hc-field">
           <label>Step ID</label>
           <input

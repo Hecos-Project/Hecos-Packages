@@ -17,15 +17,26 @@ const CATEGORY_ICONS = {
   AUTOMATION: 'fa-robot',
   PLUGINS:    'fa-plug',
   AI:         'fa-magic',
+  SUBFLOWS:   'fa-puzzle-piece',
   GENERAL:    'fa-bolt',
 };
 
+const PALETTE_EXPANDED_KEY = 'hecos_flows_palette_expanded';
+
 export default function NodePalette({ catalog, onClose }) {
   const [query, setQuery] = useState('');
-  const [collapsed, setCollapsed] = useState({});
+  const [expanded, setExpanded] = useState(() => {
+    try { return JSON.parse(localStorage.getItem(PALETTE_EXPANDED_KEY) || '{}') || {}; }
+    catch { return {}; }
+  });
   const [pos, setPos] = useState({ top: 50, right: 12 });
   const dragInfo = React.useRef(null);
   const paletteRef = React.useRef(null);
+
+  const saveExpanded = (next) => {
+    setExpanded(next);
+    try { localStorage.setItem(PALETTE_EXPANDED_KEY, JSON.stringify(next)); } catch {}
+  };
 
   const bringToFront = () => {
     if (paletteRef.current && typeof window.flowsBringToFront === 'function') {
@@ -55,7 +66,15 @@ export default function NodePalette({ catalog, onClose }) {
     e.dataTransfer.effectAllowed = 'copy';
   };
 
-  const toggleCat = (cat) => setCollapsed(c => ({ ...c, [cat]: !c[cat] }));
+  const toggleCat = (cat) => saveExpanded({ ...expanded, [cat]: !expanded[cat] });
+
+  const expandAll = () => {
+    const all = {};
+    for (const cat of Object.keys(catalog)) all[cat] = true;
+    saveExpanded(all);
+  };
+
+  const collapseAll = () => saveExpanded({});
 
   const sorted = Object.entries(filtered).sort(([a], [b]) => a.localeCompare(b));
 
@@ -118,14 +137,43 @@ export default function NodePalette({ catalog, onClose }) {
         </button>
       </div>
 
-      <div className="hc-palette-search">
+      <div className="hc-palette-search" style={{ display: 'flex', gap: 5, alignItems: 'center' }}>
         <input
           type="text"
           placeholder="Search actions…"
           value={query}
           onChange={e => setQuery(e.target.value)}
+          style={{ flex: 1, minWidth: 0 }}
           autoFocus
         />
+        <button
+          type="button"
+          onClick={expandAll}
+          title="Expand all categories"
+          style={{
+            flexShrink: 0, width: 24, height: 24, padding: 0,
+            borderRadius: 5, cursor: 'pointer', fontSize: '0.68rem',
+            background: 'rgba(255,255,255,0.06)',
+            border: '1px solid rgba(255,255,255,0.14)',
+            color: 'rgba(226,232,240,0.85)',
+          }}
+        >
+          <i className="fas fa-plus" />
+        </button>
+        <button
+          type="button"
+          onClick={collapseAll}
+          title="Collapse all categories"
+          style={{
+            flexShrink: 0, width: 24, height: 24, padding: 0,
+            borderRadius: 5, cursor: 'pointer', fontSize: '0.68rem',
+            background: 'rgba(255,255,255,0.06)',
+            border: '1px solid rgba(255,255,255,0.14)',
+            color: 'rgba(226,232,240,0.85)',
+          }}
+        >
+          <i className="fas fa-minus" />
+        </button>
       </div>
 
       <div className="hc-palette-body">
@@ -136,11 +184,12 @@ export default function NodePalette({ catalog, onClose }) {
         )}
         {sorted.map(([cat, actions]) => {
           const icon = CATEGORY_ICONS[cat] || 'fa-bolt';
-          const isCollapsed = collapsed[cat];
+          const isSearching = query.trim().length > 0;
+          const isCollapsed = !isSearching && !expanded[cat];
           return (
             <div key={cat}>
               <div className="hc-pal-category" onClick={() => toggleCat(cat)}>
-                <span><i className={`fas ${icon}`} style={{ marginRight: 5 }} />{cat}</span>
+                <span><i className={`fas ${icon}`} style={{ marginRight: 5 }} />{cat} <span style={{ opacity: 0.45, fontSize: '0.6rem', fontWeight: 400 }}>({actions.length})</span></span>
                 <i className={`fas fa-chevron-${isCollapsed ? 'right' : 'down'}`}
                    style={{ fontSize: '0.55rem', opacity: 0.5 }} />
               </div>

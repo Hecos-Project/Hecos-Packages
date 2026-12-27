@@ -162,6 +162,9 @@ def _execute_step(
                 if "run_id" in sig_args: kwargs["run_id"] = run_id
                 if "emit"   in sig_args: kwargs["emit"]   = emit
                 return handler(**kwargs)
+            elif action.startswith("SUBFLOW__"):
+                from ..builtins.subflow_nodes import execute_subflow_node
+                return execute_subflow_node(step, context, run_id, emit)
             else:
                 import time as _time
                 from ..registry import execute_action
@@ -172,6 +175,7 @@ def _execute_step(
                 clean_params["_timeout_seconds"]        = timeout_seconds
                 clean_params["_start_time"]             = _time.time()
                 clean_params["_default_global_preset"]  = context.get("_default_global_preset", "")
+                clean_params["_context"]                = context
                 return execute_action(action, clean_params, context)
 
         if is_audio and not is_muted:
@@ -216,6 +220,8 @@ def _execute_step(
                     "ts": datetime.datetime.now().isoformat(),
                 })
 
+        if result is not None:
+            context["_last_step_output"] = result
         if output_as and result is not None:
             context[output_as] = result
 
@@ -301,6 +307,7 @@ def run_flow(
     run_id: Optional[str] = None,
     initial_vars: Optional[Dict[str, Any]] = None,
     start_from_step_id: Optional[str] = None,
+    out_context: Optional[Dict[str, Any]] = None,
 ) -> str:
     """
     Execute a flow dictionary synchronously (blocking).
@@ -605,6 +612,14 @@ def run_flow(
             log.error(f"[Flows.Engine] Failed to save run to archive: {e}")
 
         emit(run_id, {"type": "stream_end", "run_id": run_id})
+
+    if isinstance(out_context, dict):
+        try:
+            for k, v in context.items():
+                if not k.startswith("_") or k == "_last_step_output":
+                    out_context[k] = v
+        except Exception:
+            pass
 
     return run_id
 

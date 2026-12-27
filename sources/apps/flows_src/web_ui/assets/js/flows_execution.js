@@ -135,7 +135,7 @@ function _applyRunningBadges(runningMap) {
       const isPaused = Boolean(_lastKnownPaused && _lastKnownPaused[flowId]);
       el.classList.remove('state-done', 'state-error', 'state-aborted');
       if (indicator) { indicator.className = 'flow-status-indicator ' + (isPaused ? 'paused' : 'running'); indicator.title = isPaused ? 'Paused' : 'Running now'; }
-      if (txtStatus) { txtStatus.textContent = isPaused ? 'Paused' : 'Running'; txtStatus.style.color = isPaused ? '#f59e0b' : 'var(--flows-danger)'; }
+      if (txtStatus) { txtStatus.textContent = isPaused ? 'Paused' : 'Running'; txtStatus.style.color = isPaused ? '#f59e0b' : '#38bdf8'; }
       const playBtn = el.querySelector('.flow-item-play');
       const pauseBtn = el.querySelector('.flow-item-pause');
       const stopBtn = el.querySelector('.flow-item-stop');
@@ -155,7 +155,7 @@ function _applyRunningBadges(runningMap) {
       }
       if (txtStatus) {
         txtStatus.textContent = isErr ? 'Error' : (st === 'suppressed' ? 'Muted' : 'Firing');
-        txtStatus.style.color = isErr ? 'var(--flows-danger)' : (st === 'suppressed' ? '#94a3b8' : '#22d3ee');
+        txtStatus.style.color = isErr ? '#ef4444' : (st === 'suppressed' ? '#94a3b8' : '#38bdf8');
       }
       const playBtn = el.querySelector('.flow-item-play');
       const pauseBtn = el.querySelector('.flow-item-pause');
@@ -245,6 +245,28 @@ async function _pollRunningFlows() {
     _applyRunningBadges(_lastKnownRunning);
     _updateStopAllButton(_lastKnownRunning);
     _updatePauseButton();
+
+    // Auto-refresh sidebar when user is filtering specifically by Running / Firing
+    const stateFilterEl = document.getElementById('flows-state-filter');
+    if (stateFilterEl && stateFilterEl.value === 'running' && typeof filterFlowsList === 'function') {
+      const byTopic = (_lastKnownActivity && _lastKnownActivity.by_topic) || {};
+      const byFlow = (_lastKnownActivity && _lastKnownActivity.by_flow) || {};
+      const liveIds = _allFlows
+        .filter(f => {
+          if (_lastKnownRunning[f.id]) return true;
+          const af = byFlow[f.id];
+          const at = f.topic ? byTopic[f.topic] : null;
+          const act = (at && (!af || (at.last_ts || 0) >= (af.last_ts || 0))) ? at : af;
+          return Boolean(act && act.in_afterglow);
+        })
+        .map(f => f.id)
+        .sort()
+        .join(',');
+      if (liveIds !== window._lastLiveFilterSig) {
+        window._lastLiveFilterSig = liveIds;
+        filterFlowsList();
+      }
+    }
 
     // Sync the Run/Stop button with actual server-side state (including background triggers)
     if (currentFlowId) {
@@ -477,7 +499,14 @@ async function deleteFlowById(flowId, flowName) {
       await _doDeleteFlowById(flowId);
     };
   } else {
-    if (!confirm(window.t('flows_confirm_delete_text').replace('{name}', flowName))) return;
+    const ok = await window.flowsConfirm({
+      title: window.t('flows_confirm_delete_title') || 'Delete Flow',
+      danger: true,
+      message: window.t('flows_confirm_delete_text').replace('{name}', flowName),
+      confirmLabel: window.t('flows_confirm_delete_yes') || 'Delete',
+      cancelLabel: window.t('flows_confirm_delete_cancel') || 'Cancel',
+    });
+    if (!ok) return;
     await _doDeleteFlowById(flowId);
   }
 }

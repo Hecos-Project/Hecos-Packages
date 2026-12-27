@@ -55,7 +55,15 @@ async function duplicateFlowById(flowId) {
 window.duplicateFlowById = duplicateFlowById;
 
 async function resetPackFlowById(flowId, flowName) {
-  if (!confirm(`Reset "${flowName || flowId}" back to the Flow Pack default?\nYour local edits will be discarded.`)) return;
+  const ok = await window.flowsConfirm({
+    title: 'Reset to Pack Default',
+    icon: 'fa-rotate-left',
+    danger: true,
+    message: `Reset "${flowName || flowId}" back to the Flow Pack default?\nYour local edits will be discarded.`,
+    confirmLabel: 'Reset',
+    cancelLabel: 'Cancel',
+  });
+  if (!ok) return;
   try {
     const res = await fetch(`/api/flows/${encodeURIComponent(flowId)}`, { method: 'DELETE' });
     const d = await res.json();
@@ -341,12 +349,20 @@ function filterFlowsList() {
   const tag = document.getElementById('flows-tag-filter')?.value || '';
   const state = document.getElementById('flows-state-filter')?.value || '';
   const runningMap = (typeof _lastKnownRunning !== 'undefined' && _lastKnownRunning) || {};
+  const actObj = (typeof _lastKnownActivity !== 'undefined' && _lastKnownActivity) || {};
+  const byFlow = actObj.by_flow || {};
+  const byTopic = actObj.by_topic || {};
 
   let filtered = _allFlows.filter(f => {
     const matchQuery = !query || (f.name && f.name.toLowerCase().includes(query)) || (f.id && f.id.toLowerCase().includes(query)) || (f.group && f.group.toLowerCase().includes(query));
     const matchTag = !tag || (f.tags && f.tags.includes(tag));
     let matchState = true;
-    if (state === 'running') matchState = Boolean(runningMap[f.id]);
+    if (state === 'running') {
+      const af = byFlow[f.id] || null;
+      const at = f.topic ? (byTopic[f.topic] || null) : null;
+      const act = (at && (!af || (at.last_ts || 0) >= (af.last_ts || 0))) ? at : af;
+      matchState = Boolean(runningMap[f.id]) || Boolean(act && act.in_afterglow);
+    }
     else if (state === 'enabled') matchState = f.enabled !== false;
     else if (state === 'disabled') matchState = f.enabled === false;
     else if (state === 'pack') matchState = Boolean(f.is_pack_flow && !f.is_core_builtin);

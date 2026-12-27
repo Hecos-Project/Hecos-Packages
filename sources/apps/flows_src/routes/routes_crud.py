@@ -85,6 +85,11 @@ def register_crud_routes(app, cfg_mgr, base_dir: str, _log):
             flow_id = storage.save_flow(flow_dict, raw_yaml=yaml_text)
             engine.schedule_flow(flow_dict)
             try:
+                from hecos.modules.flows.core_logic.builtins.subflow_nodes import register_subflow_actions
+                register_subflow_actions()
+            except Exception:
+                pass
+            try:
                 from hecos.core.proactive.flows_bridge import sync_flow_to_companion
                 sync_flow_to_companion(flow_dict)
             except Exception:
@@ -106,6 +111,11 @@ def register_crud_routes(app, cfg_mgr, base_dir: str, _log):
             if ok and still_in_pack:
                 # Local override deleted; reschedule the underlying immutable pack flow
                 engine.schedule_flow(storage.get_flow(flow_id))
+            try:
+                from hecos.modules.flows.core_logic.builtins.subflow_nodes import register_subflow_actions
+                register_subflow_actions()
+            except Exception:
+                pass
             return jsonify({"ok": True, "reset_to_pack": bool(ok and still_in_pack)})
         except Exception as e:
             return jsonify({"ok": False, "error": str(e)}), 500
@@ -147,6 +157,11 @@ def register_crud_routes(app, cfg_mgr, base_dir: str, _log):
         try:
             storage, engine, validator, compiler, registry = get_flows_core()
             registry._auto_register_hecos_modules()
+            try:
+                from hecos.modules.flows.core_logic.builtins.subflow_nodes import register_subflow_actions
+                register_subflow_actions()
+            except Exception:
+                pass
             return jsonify({"ok": True, "catalog": registry.get_catalog()})
         except Exception as e:
             return jsonify({"ok": False, "error": str(e)}), 500

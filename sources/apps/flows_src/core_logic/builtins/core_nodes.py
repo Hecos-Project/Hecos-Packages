@@ -205,10 +205,12 @@ def _bootstrap_builtin_actions():
 
 
 def _flows_run_flow(flow_id: str, wait: bool = True, pass_context: bool = True,
-                    cascade_stop: bool = True, return_output: bool = False, **kwargs):
+                    cascade_stop: bool = True, return_output: bool = False,
+                    input_vars: Any = None, **kwargs):
     try:
         from hecos.modules.flows.core_logic.storage import get_flow
         from hecos.modules.flows.core_logic.engine import run_flow, is_run_aborted, register_child_run, get_event_bus
+        from hecos.modules.flows.core_logic.builtins.subflow_nodes import _normalize_interface
         import time
         import uuid
 
@@ -217,10 +219,34 @@ def _flows_run_flow(flow_id: str, wait: bool = True, pass_context: bool = True,
             log.error(f"FLOWS__run_flow: Flow '{flow_id}' not found.")
             return False
 
-        # Strip internal engine keys before passing as variables
-        context_vars = {k: v for k, v in kwargs.items() if not k.startswith("_")}
-        if pass_context:
-            target_flow["variables"] = {**(target_flow.get("variables") or {}), **context_vars}
+        parent_ctx = kwargs.get("_context") if isinstance(kwargs.get("_context"), dict) else {}
+        subflow_stack = list(parent_ctx.get("_subflow_stack") or [])
+        if flow_id in subflow_stack or len(subflow_stack) >= 5:
+            raise RuntimeError(f"Subflow recursion guard triggered for '{flow_id}' (stack={subflow_stack}).")
+
+        iface = _normalize_interface(target_flow)
+        merged_vars = dict(target_flow.get("variables") or {})
+
+        # 1. Declared interface defaults
+        for inp in iface["inputs"]:
+            if inp["name"] not in merged_vars and inp.get("default") not in (None, ""):
+                merged_vars[inp["name"]] = inp["default"]
+
+        # 2. Inherit live parent flow variables when pass_context=True (FIXED!)
+        if pass_context and parent_ctx:
+            for k, v in parent_ctx.items():
+                if not k.startswith("_"):
+                    merged_vars[k] = v
+
+        # 3. Apply explicit extra kwargs and input_vars overrides
+        extra_vars = {k: v for k, v in kwargs.items() if not k.startswith("_")}
+        merged_vars.update(extra_vars)
+        if isinstance(input_vars, dict):
+            merged_vars.update(input_vars)
+
+        merged_vars["_subflow_stack"] = subflow_stack + [flow_id]
+        target_flow = dict(target_flow)
+        target_flow["variables"] = merged_vars
 
         sub_run_id = f"sub_{uuid.uuid4().hex[:8]}"
         parent_run_id = kwargs.get("_run_id")
@@ -281,18 +307,24 @@ def _flows_run_flow(flow_id: str, wait: bool = True, pass_context: bool = True,
                     time.sleep(0.05)
 
         if wait:
+            sub_out_ctx = {}
             if parent_run_id:
                 # Start mirroring in a daemon thread, run flow synchronously
                 import threading
                 mirror_t = threading.Thread(target=_mirror_events, daemon=True)
                 mirror_t.start()
-                run_flow(target_flow, run_id=sub_run_id)
+                run_flow(target_flow, run_id=sub_run_id, out_context=sub_out_ctx)
                 mirror_t.join(timeout=5)  # Wait for mirror to drain
             else:
-                run_flow(target_flow, run_id=sub_run_id)
+                run_flow(target_flow, run_id=sub_run_id, out_context=sub_out_ctx)
 
-            if return_output and _last_output:
-                return _last_output[0]
+            if return_output:
+                if iface["outputs"]:
+                    return {out["name"]: sub_out_ctx.get(out["from"]) for out in iface["outputs"]}
+                if "_last_step_output" in sub_out_ctx:
+                    return sub_out_ctx["_last_step_output"]
+                if _last_output:
+                    return _last_output[0]
             return True
         else:
             # Run asynchronously in a daemon thread
@@ -318,10 +350,11 @@ _REGISTRY["FLOWS__run_flow"] = {
     "description": "Executes another flow as a sub-flow. Sub-flow logs appear inline in the parent log. cascade_stop ensures stopping the parent also stops this sub-flow.",
     "params": {
         "flow_id":       "string (ID of the target flow to run — select from the dropdown)",
+        "input_vars":    "dict (optional key/value inputs passed directly to the sub-flow)",
         "wait":          "boolean (true=wait for sub-flow to finish before proceeding, false=fire-and-forget)",
         "pass_context":  "boolean (true=pass current flow variables to the sub-flow)",
         "cascade_stop":  "boolean (true=stopping the parent also stops this sub-flow — default: true)",
-        "return_output": "boolean (true=return the last step output of the sub-flow as the result of this node)",
+        "return_output": "boolean (true=return declared outputs or the full last step output)",
     },
     "category": "FLOWS",
     "icon": "🔄",

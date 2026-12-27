@@ -70,10 +70,15 @@ export default function FlowsApp() {
   useEffect(() => { edgesRef.current = edges; }, [edges]);
 
   useEffect(() => {
-    fetch('/api/flows/actions/catalog')
-      .then(r => r.json())
-      .then(d => { if (d.ok) setCatalog(d.catalog); })
-      .catch(() => {});
+    const loadCatalog = () => {
+      fetch('/api/flows/actions/catalog', { cache: 'no-store' })
+        .then(r => r.json())
+        .then(d => { if (d.ok) setCatalog(d.catalog); })
+        .catch(() => {});
+    };
+    loadCatalog();
+    window.addEventListener('hecos-catalog-refresh', loadCatalog);
+    return () => window.removeEventListener('hecos-catalog-refresh', loadCatalog);
   }, []);
 
   const exportFlow = useCallback(() => {

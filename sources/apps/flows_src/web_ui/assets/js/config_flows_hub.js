@@ -222,7 +222,7 @@
       if (window.showToast) showToast(`Backup of ${data.count} flows completed`, 'success');
     } catch (err) {
       if (window.showToast) showToast(err.message, 'error');
-      else alert('Backup error: ' + err.message);
+      else if (window.flowsAlert) window.flowsAlert({ title: 'Backup Error', error: true, message: err.message });
     }
   };
 
@@ -230,10 +230,25 @@
     const file = event.target.files && event.target.files[0];
     if (!file) return;
     event.target.value = '';
-    let mode = 'merge';
-    if (!confirm('Restore Flows\n\nOK = Merge (keep existing, add new)\nCancel = Replace all (delete existing flows first)')) {
-      mode = 'replace';
-      if (!confirm('Warning: ALL existing flows will be deleted. Continue?')) return;
+    const mode = await (window.flowsChoice ? window.flowsChoice({
+      title: 'Restore Flows',
+      icon: 'fa-upload',
+      message: 'Choose how to restore the selected backup file:',
+      choices: [
+        { id: 'merge', label: 'Merge (keep existing)', primary: true },
+        { id: 'replace', label: 'Replace all', danger: true },
+      ],
+    }) : Promise.resolve(null));
+    if (!mode) return;
+    if (mode === 'replace') {
+      const ok = await window.flowsConfirm({
+        title: 'Delete All Existing Flows?',
+        danger: true,
+        message: 'ALL existing flows will be deleted before restoring the backup. Continue?',
+        confirmLabel: 'Delete & Replace',
+        cancelLabel: 'Cancel',
+      });
+      if (!ok) return;
     }
     try {
       const payload = JSON.parse(await file.text());
@@ -249,7 +264,7 @@
       window.refreshFlowsHub();
     } catch (err) {
       if (window.showToast) showToast(err.message, 'error');
-      else alert('Error: ' + err.message);
+      else if (window.flowsAlert) window.flowsAlert({ title: 'Restore Error', error: true, message: err.message });
     }
   };
 
