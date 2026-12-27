@@ -52,6 +52,56 @@ def _bootstrap_builtin_actions():
             "icon": "⏱️",
         },
         {
+            "name": "LOGIC__timer",
+            "description": "Named countdown timer (non-blocking start/restart/cancel, or abort-aware blocking wait). On expiry can trigger another flow and/or emit an Event Bus topic.",
+            "params": {
+                "timer_id":       "string (unique timer name, e.g. auto_off_office)",
+                "seconds":        "number (countdown duration in seconds)",
+                "mode":           "select:restart|start|cancel|wait (restart resets active countdown)",
+                "target_flow_id": "string (optional flow ID to trigger on expiry)",
+                "event_topic":    "string (optional Event Bus topic to emit on expiry)",
+            },
+            "category": "LOGIC",
+            "icon": "⏳",
+        },
+        {
+            "name": "LOGIC__wait_until",
+            "description": "Waits until an Event Bus topic arrives (with optional filter) or a clock time (HH:MM) is reached, bounded by timeout_seconds. Routes True on match, False on timeout.",
+            "params": {
+                "wait_type":       "select:event|time",
+                "topic":           "string (Event Bus topic when wait_type=event)",
+                "match_field":     "string (optional payload field filter, e.g. text or label)",
+                "match_operator":  "select:contains|equals|not_contains|gte|lte",
+                "match_value":     "string (optional CSV keywords or threshold)",
+                "until_time":      "string (HH:MM when wait_type=time)",
+                "timeout_seconds": "number (max seconds to wait, default 60)",
+            },
+            "category": "LOGIC",
+            "icon": "🎯",
+        },
+        {
+            "name": "LOGIC__time_window",
+            "description": "Schedule gate checking if current time/weekday is inside a window (supports overnight windows like 22:00 to 07:00). Routes True if inside, False if outside.",
+            "params": {
+                "start_time": "string (HH:MM, e.g. 08:00)",
+                "end_time":   "string (HH:MM, e.g. 22:00)",
+                "days":       "string (optional CSV weekdays: mon,tue,wed,thu,fri,sat,sun)",
+            },
+            "category": "LOGIC",
+            "icon": "🗓️",
+        },
+        {
+            "name": "LOGIC__debounce",
+            "description": "Anti-bounce / rate-limit gate. 'leading' allows first hit and suppresses bursts during window; 'trailing' waits for quiet period. Routes True when allowed, False when suppressed.",
+            "params": {
+                "key":            "string (optional dedup key; defaults to flow_id:step_id)",
+                "window_seconds": "number (debounce or cooldown window in seconds)",
+                "mode":           "select:leading|trailing",
+            },
+            "category": "LOGIC",
+            "icon": "🛡️",
+        },
+        {
             "name": "LOGIC__set_variable",
             "description": "Sets or updates a flow-scoped variable. ⚠️ The 'name' field acts as the variable output name.",
             "params": {
@@ -321,6 +371,9 @@ def _logic_get_global(key: str, default: Any = None, **kwargs):
 def _user_ask_input(
     prompt: str = "Please respond:",
     speak: bool = True,
+    global_preset: str = "",
+    tts_engine: str = "inherit",
+    force_speak: bool = True,
     intercept_mode: str = "auto",   # "auto" | "explicit" | "api_only"
     multi_run_priority: str = "first",  # "first" | "all"
     **kwargs
@@ -365,11 +418,19 @@ def _user_ask_input(
         except Exception as e:
             log.warning(f"[USER__ask_input] Could not write to chat: {e}")
 
-        # 2. Speak aloud if requested
+        # 2. Speak aloud if requested (inherits Flow/Active Global Preset voice)
         if speak:
             try:
                 from hecos.core.audio import voice
-                voice.speak(prompt)
+                from hecos.modules.flows.core_logic.preset_resolver import resolve_voice_overrides
+                force_flag = str(force_speak).lower() not in ("false", "0", "no", "off")
+                ov, _plbl = resolve_voice_overrides(
+                    node_preset=global_preset,
+                    flow_default_preset=kwargs.get("_default_global_preset", ""),
+                    tts_engine=tts_engine,
+                    force_speak=force_flag,
+                )
+                voice.speak(prompt, session_overrides=ov or None)
             except Exception as e:
                 log.warning(f"[USER__ask_input] TTS failed: {e}")
 
@@ -445,6 +506,9 @@ _REGISTRY["USER__ask_input"] = {
     "params": {
         "prompt":             "string (Question to ask the user — shown in chat and spoken aloud)",
         "speak":              "boolean (Speak the prompt via TTS — default: true)",
+        "global_preset":      "global_preset (optional override; blank = Flow/Active Global Preset)",
+        "tts_engine":         "select:inherit|piper|kokoro|xtts2|fish_speech",
+        "force_speak":        "boolean (speak even if global Voice F6 toggle is OFF — default: true)",
         "intercept_mode":     "select:auto|explicit|api_only (How to capture the user reply from chat)",
         "multi_run_priority": "select:first|all (If multiple flows wait at once: answer only the first, or all)",
         "timeout_seconds":    "integer (Seconds to wait before giving up — 0 = wait forever)",

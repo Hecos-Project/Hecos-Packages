@@ -315,5 +315,10 @@ def abort_all_runs() -> list:
             log.error(f"[Flows.Engine] Failed aborting '{fid}' (run={rid}): {exc}")
 
     _silence_audio_playback()
+    try:
+        from .temporal_handlers import cancel_all_flow_timers
+        cancel_all_flow_timers()
+    except Exception:
+        pass
     log.info(f"[Flows.Engine] 🛑 Panic Stop All executed — aborted {len(stopped)} active run(s).")
     return stopped

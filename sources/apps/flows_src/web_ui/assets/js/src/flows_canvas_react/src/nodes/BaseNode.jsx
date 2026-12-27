@@ -1,6 +1,8 @@
 import React, { useRef, useLayoutEffect, useState } from 'react';
 import { Handle, Position } from '@xyflow/react';
 import { CATEGORY_COLORS, getCategoryFromAction } from './nodeTypeMap.js';
+import { useNodeSkin } from './skins/NodeSkinContext.jsx';
+import { NodeDebugBar } from './skins/NodeDebugBar.jsx';
 
 /**
  * BaseNode — shared rendering logic for all Hecos Flow nodes.
@@ -22,6 +24,7 @@ export function BaseNode({
   customHandles = null,
   children,
 }) {
+  const skin = useNodeSkin();
   const cat = getCategoryFromAction(data.action);
   const catColor = CATEGORY_COLORS[cat] || { bg: '#1a1a1a', text: '#aaa' };
   const actionMethod = data.action?.split('__')[1] || data.action || '';
@@ -100,7 +103,9 @@ export function BaseNode({
       {/* ── Body ── */}
       <div className="hc-node-body">
         <div className="step-id" title={data.stepId}>{data.stepId}</div>
-        {paramPreview && <div className="param-preview">{paramPreview}</div>}
+        {(skin !== 'instrument' || !children) && paramPreview && (
+          <div className="param-preview">{paramPreview}</div>
+        )}
         {data.outputAs && (
           <div className="param-preview" style={{ color: 'rgba(0,212,255,0.5)', marginTop: 2 }}>
             → {data.outputAs}
@@ -132,9 +137,12 @@ export function BaseNode({
             ))}
           </div>
         ) : (
-          children
+          skin === 'instrument' ? children : (children && skin !== 'compact' ? null : children)
         )}
       </div>
+
+      {/* ── Inline Debug Bar (Debug / Instrument skins, or always on error) ── */}
+      <NodeDebugBar data={data} alwaysShow={skin === 'debug' || skin === 'instrument'} />
 
       {/* ── Audio footer — only on AUDIO__ nodes ── */}
       {isAudioNode && (

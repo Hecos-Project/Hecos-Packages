@@ -22,7 +22,9 @@ log = FlowLogger()
 VALID_TRIGGER_TYPES = {"cron", "interval", "manual", "event", "metric_watch"}
 VALID_LOGIC_NODES = {
     "LOGIC__if_else", "LOGIC__switch", "LOGIC__loop",
-    "LOGIC__delay", "LOGIC__set_variable", "LOGIC__template",
+    "LOGIC__delay", "LOGIC__timer", "LOGIC__wait_until",
+    "LOGIC__time_window", "LOGIC__debounce",
+    "LOGIC__set_variable", "LOGIC__template",
     "LOGIC__and_gate", "LOGIC__or_gate", "LOGIC__http_request",
 }
 

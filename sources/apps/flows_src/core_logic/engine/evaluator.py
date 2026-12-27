@@ -67,7 +67,9 @@ def eval_condition(condition: str, context: Dict[str, Any]) -> bool:
     loose comparisons (e.g. "10" > 5 works as expected).
     """
     # Strip any accidental brackets the user might have typed
-    clean_cond = condition.replace("{{", "").replace("}}", "")
+    clean_cond = str(condition or "").replace("{{", "").replace("}}", "").strip()
+    if not clean_cond:
+        return False
 
     # Auto-coerce types in context to allow loose comparisons
     eval_ctx = {}

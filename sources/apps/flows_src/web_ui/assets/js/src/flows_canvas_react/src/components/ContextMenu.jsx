@@ -24,7 +24,7 @@ export default function ContextMenu({ menu, onClose, onAction }) {
         position: 'absolute',
         top: menu.top,
         left: menu.left,
-        zIndex: 1000,
+        zIndex: 9895,
         backgroundColor: 'rgba(8,15,28,0.98)',
         border: '1px solid rgba(0,212,255,0.18)',
         borderRadius: '8px',

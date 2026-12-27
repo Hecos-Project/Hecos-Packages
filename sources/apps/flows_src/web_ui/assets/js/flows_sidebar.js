@@ -1,5 +1,7 @@
-// ── Flows Sidebar & Settings ────────────────────────────────────
-// ── Sidebar order persistence ─────────────────────────────────────
+// ── Flows Sidebar: Order, Render, Filter & Drag-Sort ─────────────────────────
+// Group controls/resizer live in flows_sidebar_groups.js.
+// Single-flow settings modal lives in flows_settings_modal.js.
+
 const FLOWS_ORDER_KEY = 'hecos_flows_order';
 
 function getSavedOrder() {
@@ -20,140 +22,10 @@ function sortFlowsByOrder(flows) {
     const idx = remaining.findIndex(f => f.id === id);
     if (idx !== -1) ranked.push(remaining.splice(idx, 1)[0]);
   });
-  return [...ranked, ...remaining]; // unseen flows go to end
+  return [...ranked, ...remaining];
 }
 
 let _sidebarViewMode = localStorage.getItem('flows_sidebar_view') || 'compact';
-
-const FLOWS_GROUPS_STATE_KEY = 'hecos_flows_groups_state';
-const FLOWS_SIDEBAR_COLLAPSED_KEY = 'hecos_flows_sidebar_collapsed';
-
-function _getGroupsState() {
-  try { return JSON.parse(localStorage.getItem(FLOWS_GROUPS_STATE_KEY)) || {}; }
-  catch { return {}; }
-}
-
-function _setGroupState(groupName, isOpen) {
-  const st = _getGroupsState();
-  st[groupName] = Boolean(isOpen);
-  localStorage.setItem(FLOWS_GROUPS_STATE_KEY, JSON.stringify(st));
-}
-
-window.expandAllFlowGroups = function() {
-  const st = _getGroupsState();
-  document.querySelectorAll('#flows-list details.flow-group').forEach(d => {
-    d.open = true;
-    if (d.dataset.group) st[d.dataset.group] = true;
-  });
-  localStorage.setItem(FLOWS_GROUPS_STATE_KEY, JSON.stringify(st));
-};
-
-window.collapseAllFlowGroups = function() {
-  const st = _getGroupsState();
-  document.querySelectorAll('#flows-list details.flow-group').forEach(d => {
-    d.open = false;
-    if (d.dataset.group) st[d.dataset.group] = false;
-  });
-  localStorage.setItem(FLOWS_GROUPS_STATE_KEY, JSON.stringify(st));
-};
-
-window.toggleFlowsSidebar = function(forceCollapsed) {
-  const sb = document.getElementById('flows-sidebar');
-  if (!sb) return;
-  const next = (typeof forceCollapsed === 'boolean') ? forceCollapsed : !sb.classList.contains('collapsed');
-  sb.classList.toggle('collapsed', next);
-  localStorage.setItem(FLOWS_SIDEBAR_COLLAPSED_KEY, next ? '1' : '0');
-};
-
-const FLOWS_SIDEBAR_WIDTH_KEY = 'hecos_flows_sidebar_width';
-const FLOWS_SIDEBAR_DEFAULT_W = 268;
-const FLOWS_SIDEBAR_MIN_W = 210;
-const FLOWS_SIDEBAR_MAX_W = 600;
-
-function _clampSidebarWidth(w) {
-  const n = Number(w);
-  if (!Number.isFinite(n)) return FLOWS_SIDEBAR_DEFAULT_W;
-  return Math.max(FLOWS_SIDEBAR_MIN_W, Math.min(FLOWS_SIDEBAR_MAX_W, Math.round(n)));
-}
-
-function initFlowsSidebarResizer() {
-  const sb = document.getElementById('flows-sidebar');
-  const handle = document.getElementById('flows-sidebar-resizer');
-  if (!sb || !handle || handle.dataset.resizeBound === '1') return;
-  handle.dataset.resizeBound = '1';
-
-  // Restore persisted width
-  try {
-    const savedW = localStorage.getItem(FLOWS_SIDEBAR_WIDTH_KEY);
-    if (savedW !== null) {
-      sb.style.width = `${_clampSidebarWidth(savedW)}px`;
-    }
-  } catch (_) {}
-
-  let dragging = false;
-  let startX = 0;
-  let startW = FLOWS_SIDEBAR_DEFAULT_W;
-
-  const stopDrag = () => {
-    if (!dragging) return;
-    dragging = false;
-    sb.classList.remove('is-resizing');
-    handle.classList.remove('is-resizing');
-    document.body.style.userSelect = '';
-    document.body.style.cursor = '';
-    try {
-      localStorage.setItem(FLOWS_SIDEBAR_WIDTH_KEY, String(_clampSidebarWidth(sb.getBoundingClientRect().width)));
-    } catch (_) {}
-  };
-
-  handle.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    if (sb.classList.contains('collapsed')) return;
-    e.preventDefault();
-    dragging = true;
-    startX = e.clientX;
-    startW = sb.getBoundingClientRect().width || FLOWS_SIDEBAR_DEFAULT_W;
-    sb.classList.add('is-resizing');
-    handle.classList.add('is-resizing');
-    document.body.style.userSelect = 'none';
-    document.body.style.cursor = 'col-resize';
-    try { handle.setPointerCapture(e.pointerId); } catch (_) {}
-  });
-
-  handle.addEventListener('pointermove', (e) => {
-    if (!dragging) return;
-    const nextW = _clampSidebarWidth(startW + (e.clientX - startX));
-    sb.style.width = `${nextW}px`;
-  });
-
-  handle.addEventListener('pointerup', stopDrag);
-  handle.addEventListener('pointercancel', stopDrag);
-
-  handle.addEventListener('dblclick', () => {
-    sb.style.width = `${FLOWS_SIDEBAR_DEFAULT_W}px`;
-    try { localStorage.removeItem(FLOWS_SIDEBAR_WIDTH_KEY); } catch (_) {}
-  });
-}
-
-window.initFlowsSidebarState = function() {
-  initFlowsSidebarResizer();
-  if (localStorage.getItem(FLOWS_SIDEBAR_COLLAPSED_KEY) === '1') {
-    window.toggleFlowsSidebar(true);
-  }
-};
-
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initFlowsSidebarResizer);
-} else {
-  initFlowsSidebarResizer();
-}
-
-window.toggleShortcutsModal = function(forceOpen) {
-  const m = document.getElementById('modal-flows-shortcuts');
-  if (!m) return;
-  const open = (typeof forceOpen === 'boolean') ? forceOpen : !m.classList.contains('open');
-  m.classList.toggle('open', open);
-};
 
 async function duplicateFlowById(flowId) {
   try {
@@ -203,90 +75,6 @@ window.toggleSidebarViewMode = function() {
   renderSidebar(_allFlows);
 };
 
-function _broadcastFlowsRulesChanged() {
-  try {
-    if (typeof BroadcastChannel !== 'undefined') {
-      const ch = new BroadcastChannel('hecos_companion_sync');
-      ch.postMessage({ type: 'rules_changed', source: 'flows', ts: Date.now() });
-      ch.close();
-    }
-  } catch (_) {}
-}
-
-function _bindCompanionCrossTabSync() {
-  if (window._flowsCmpSyncBound) return;
-  window._flowsCmpSyncBound = true;
-  try {
-    if (typeof BroadcastChannel !== 'undefined') {
-      const ch = new BroadcastChannel('hecos_companion_sync');
-      ch.onmessage = (ev) => {
-        if (ev && ev.data && ev.data.type === 'rules_changed' && ev.data.source !== 'flows') {
-          if (typeof loadFlowsList === 'function') loadFlowsList();
-        }
-      };
-    }
-  } catch (_) {}
-}
-_bindCompanionCrossTabSync();
-
-window.toggleGroupEnabled = async function(groupName, flowIds, targetEnabled) {
-  try {
-    const res = await fetch('/api/flows/group/toggle', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ group: groupName, flow_ids: flowIds, enabled: Boolean(targetEnabled) }),
-    });
-    const d = await res.json();
-    if (!d.ok) throw new Error(d.error || 'Group toggle failed');
-    const updatedSet = new Set(d.updated || []);
-    _allFlows.forEach(f => {
-      if (updatedSet.has(f.id)) f.enabled = Boolean(targetEnabled);
-    });
-    filterFlowsList();
-    if (d.companion_synced > 0) _broadcastFlowsRulesChanged();
-    toast('ok', `${groupName}: ${(d.updated || []).length} flow(s) ${targetEnabled ? 'armed (ON)' : 'disabled (OFF)'}.`);
-  } catch (err) {
-    toast('error', `Group toggle failed: ${err.message}`);
-  }
-};
-
-window.runGroupFlows = async function(groupName, flowIds) {
-  const isCompanion = String(groupName || '').startsWith('Companion ·');
-  if ((isCompanion || flowIds.length > 5) && !confirm(`Run all ${flowIds.length} flow(s) in "${groupName}" simultaneously?`)) {
-    return;
-  }
-  try {
-    const res = await fetch('/api/flows/group/run', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ group: groupName, flow_ids: flowIds }),
-    });
-    const d = await res.json();
-    if (!d.ok) throw new Error(d.error || 'Group run failed');
-    const skippedN = (d.skipped || []).length;
-    toast('info', `▶ ${groupName}: started ${d.count} flow(s)${skippedN ? ` (${skippedN} skipped)` : ''}.`);
-    if (typeof _pollRunningFlows === 'function') setTimeout(_pollRunningFlows, 180);
-  } catch (err) {
-    toast('error', `Group run failed: ${err.message}`);
-  }
-};
-
-window.stopGroupFlows = async function(groupName, flowIds) {
-  try {
-    const res = await fetch('/api/flows/group/stop', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ group: groupName, flow_ids: flowIds }),
-    });
-    const d = await res.json();
-    if (!d.ok) throw new Error(d.error || 'Group stop failed');
-    toast('ok', `⏹ ${groupName}: stopped ${d.count} active flow(s).`);
-    if (typeof _pollRunningFlows === 'function') setTimeout(_pollRunningFlows, 180);
-  } catch (err) {
-    toast('error', `Group stop failed: ${err.message}`);
-  }
-};
-
 async function loadFlowsList() {
   try {
     const res = await fetch('/api/flows/list');
@@ -301,8 +89,7 @@ function renderSidebar(flows) {
   const list = document.getElementById('flows-list');
   const empty = document.getElementById('flows-sidebar-empty');
   if(!list) return;
-  
-  // Rimuove i gruppi e gli item per non distruggere l'elemento "empty" dal DOM
+
   list.querySelectorAll('.flow-item, .flow-group').forEach(el => el.remove());
 
   const viewToggleBtn = document.getElementById('btn-flows-view-toggle');
@@ -316,11 +103,10 @@ function renderSidebar(flows) {
   }
   if(empty) empty.style.display = 'none';
 
-  // Apply sorting
   let sorted = [...flows];
   const sortSelect = document.getElementById('flows-sort-order');
   const sortMode = sortSelect ? sortSelect.value : 'custom';
-  
+
   if (sortMode === 'custom') {
     sorted = sortFlowsByOrder(sorted);
   } else if (sortMode === 'name') {
@@ -341,7 +127,6 @@ function renderSidebar(flows) {
     sorted = sorted.filter(f => !f.last_run).concat(sorted.filter(f => !!f.last_run));
   }
 
-  // Populate tags filter
   const tagFilter = document.getElementById('flows-tag-filter');
   if (tagFilter && flows === _allFlows) {
     const currentVal = tagFilter.value;
@@ -354,7 +139,6 @@ function renderSidebar(flows) {
     tagFilter.value = currentVal;
   }
 
-  // Group by folder
   const groups = {};
   sorted.forEach(f => {
     const g = f.group || "General";
@@ -371,7 +155,7 @@ function renderSidebar(flows) {
     groupContainer.open = savedGroupState[gName] !== undefined ? Boolean(savedGroupState[gName]) : !isCoreGroup;
     groupContainer.style.marginBottom = '6px';
     groupContainer.addEventListener('toggle', () => _setGroupState(gName, groupContainer.open));
-    
+
     const gItems = groups[gName];
     const gIds = gItems.map(x => x.id);
     const enabledCnt = gItems.filter(x => x.enabled !== false).length;
@@ -436,7 +220,7 @@ function renderSidebar(flows) {
             ? `<span style="font-size:.58rem;padding:1px 5px;border-radius:999px;border:1px solid rgba(168,85,247,.45);color:#c084fc;background:rgba(168,85,247,.12);flex-shrink:0;" title="Built-in Proactive Companion rule (save creates local override)">Core</span>`
             : `<span style="font-size:.58rem;padding:1px 5px;border-radius:999px;border:1px solid rgba(14,165,233,.45);color:#38bdf8;background:rgba(14,165,233,.12);flex-shrink:0;" title="${f.is_overridden_pack ? 'Edited locally (reset reverts to default)' : 'From Flow Pack: ' + (f.source_pack_name || f.source_pack_id)}">${f.is_overridden_pack ? 'Edited' : 'Pack'}</span>`)
         : '';
-      
+
       el.title = tooltip;
       if (_sidebarViewMode === 'compact') {
         el.innerHTML = `
@@ -523,7 +307,6 @@ function renderSidebar(flows) {
           const r = await fetch(`/api/flows/${flowId}/${action}`, { method: 'POST' });
           const d = await r.json();
           if (!d.ok) throw new Error(d.error);
-          // Update local _allFlows state & re-apply badges/group counts
           const flowObj = _allFlows.find(x => x.id === flowId);
           if (flowObj) flowObj.enabled = !isEnabled;
           btn.dataset.enabled = isEnabled ? 'false' : 'true';
@@ -549,9 +332,7 @@ function renderSidebar(flows) {
     list.appendChild(groupContainer);
   });
 
-  // Re-apply current running state on the new DOM
   _applyRunningBadges(_lastKnownRunning);
-
   initSidebarDragSort();
 }
 
@@ -576,7 +357,6 @@ function filterFlowsList() {
   renderSidebar(filtered);
 }
 
-// ── Sidebar drag-to-reorder ───────────────────────────────────────
 function initSidebarDragSort() {
   const list = document.getElementById('flows-list');
   if (!list) return;
@@ -597,7 +377,6 @@ function initSidebarDragSort() {
         el.classList.remove('drag-over-top', 'drag-over-bottom');
       });
       dragSrc = null;
-      // Save the new order
       const ids = [...list.querySelectorAll('.flow-item[data-id]')].map(el => el.dataset.id);
       saveOrder(ids);
     });
@@ -636,96 +415,3 @@ function initSidebarDragSort() {
     });
   });
 }
-
-// ── Flow Settings (Modal) ─────────────────────────────────────────
-
-function _getActiveFlowMeta() {
-  let flow = (typeof _allFlows !== 'undefined' && currentFlowId)
-    ? _allFlows.find(f => f.id === currentFlowId)
-    : null;
-  if (!flow && typeof currentFlowData !== 'undefined' && currentFlowData && typeof currentFlowData === 'object') {
-    flow = currentFlowData;
-  }
-  if (!flow && typeof cmEditor !== 'undefined' && cmEditor && typeof jsyaml !== 'undefined') {
-    try {
-      const parsed = jsyaml.load(cmEditor.getValue());
-      if (parsed && typeof parsed === 'object') flow = parsed;
-    } catch (_) {}
-  }
-  return flow || null;
-}
-
-function openFlowSettings() {
-  const modal = document.getElementById('modal-flow-settings');
-  if (!modal) {
-    if (typeof toast === 'function') toast('error', 'Flow Settings modal not found.');
-    return;
-  }
-  const flow = _getActiveFlowMeta();
-  if (!flow && !currentFlowId) {
-    if (typeof toast === 'function') toast('info', 'Select or create a flow first.');
-    return;
-  }
-  const meta = flow || {};
-  const tags = Array.isArray(meta.tags) ? meta.tags : (meta.tags ? [String(meta.tags)] : []);
-  document.getElementById('fs-name').value = meta.name || currentFlowId || '';
-  document.getElementById('fs-group').value = meta.group || '';
-  document.getElementById('fs-tags').value = tags.join(', ');
-  document.getElementById('fs-description').value = meta.description || '';
-  modal.classList.add('open');
-}
-
-function closeFlowSettings() {
-  const modal = document.getElementById('modal-flow-settings');
-  if (modal) modal.classList.remove('open');
-}
-
-function saveFlowSettings() {
-  if (!currentFlowId && (!cmEditor || !cmEditor.getValue().trim())) return;
-  const newName = document.getElementById('fs-name').value.trim();
-  const newGroup = document.getElementById('fs-group').value.trim();
-  const newTags = document.getElementById('fs-tags').value.split(',').map(t => t.trim()).filter(t => t);
-  const newDesc = document.getElementById('fs-description').value.trim();
-
-  if (typeof syncCanvasToYaml === 'function') syncCanvasToYaml();
-  if (!cmEditor) { toast('error', 'Editor not ready.'); return; }
-
-  let yamlStr = cmEditor.getValue();
-  try {
-    const flowObj = jsyaml.load(yamlStr) || {};
-    if (newName) flowObj.name = newName;
-    if (newGroup) flowObj.group = newGroup; else delete flowObj.group;
-    if (newTags.length > 0) flowObj.tags = newTags; else delete flowObj.tags;
-    if (newDesc) flowObj.description = newDesc; else delete flowObj.description;
-    yamlStr = jsyaml.dump(flowObj, { indent: 2, lineWidth: -1 });
-    cmEditor.setValue(yamlStr);
-
-    // Reflect changes immediately in toolbar and in-memory state
-    if (typeof currentFlowData !== 'undefined' && currentFlowData && typeof currentFlowData === 'object') {
-      if (newName) currentFlowData.name = newName;
-      if (newGroup) currentFlowData.group = newGroup; else delete currentFlowData.group;
-      if (newTags.length > 0) currentFlowData.tags = newTags; else delete currentFlowData.tags;
-      if (newDesc) currentFlowData.description = newDesc; else delete currentFlowData.description;
-    }
-    const tlInput = document.getElementById('flow-title');
-    if (tlInput && newName) tlInput.value = newName;
-    if (typeof _allFlows !== 'undefined' && currentFlowId) {
-      const idx = _allFlows.findIndex(f => f.id === currentFlowId);
-      if (idx !== -1) {
-        if (newName) _allFlows[idx].name = newName;
-        _allFlows[idx].group = newGroup || 'General';
-        _allFlows[idx].tags = newTags;
-        _allFlows[idx].description = newDesc;
-      }
-    }
-
-    closeFlowSettings();
-    saveCurrentFlow(false);
-  } catch(e) {
-    toast('error', 'Could not apply settings: ' + e.message);
-  }
-}
-
-window.openFlowSettings = openFlowSettings;
-window.closeFlowSettings = closeFlowSettings;
-window.saveFlowSettings = saveFlowSettings;

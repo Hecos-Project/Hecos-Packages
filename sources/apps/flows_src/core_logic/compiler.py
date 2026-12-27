@@ -51,38 +51,38 @@ pipeline:      # REQUIRED, list of steps
     depends_on: [<step_id>]      # optional: list of step IDs this depends on
 
 === AVAILABLE ACTIONS ===
-# â”€â”€ Audio â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-AUDIO__speak: params: {text: "..."}  â€” Make Hecos speak via TTS
-AUDIO__play_alarm: params: {sound: "default"}  â€” Play an alarm beep
+# ── Audio ────────────────────────────────────────────────────────────────────
+AUDIO__speak: params: {text: "...", global_preset: "", tts_engine: "inherit", force_speak: true} — Make Hecos speak via TTS (inherits Global Preset voice)
+AUDIO__play_alarm: params: {sound: "default"} — Play an alarm or SFX file from assets/sounds/
 
-# â”€â”€ Reminder â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-REMINDER__set_reminder: params: {title: "...", when: "YYYY-MM-DD HH:MM or 'in X minutes'"}  â€” Schedule a reminder with TTS + notification
-REMINDER__list_reminders: params: {}  â€” List active reminders â†’ output_as reminders
-REMINDER__cancel_reminder: params: {reminder_id: "..."}  â€” Cancel a reminder by ID
+# ── Reminder / Weather / Mail / Messenger / Calendar / Executor ──────────────
+REMINDER__set_reminder: params: {title: "...", when: "YYYY-MM-DD HH:MM or 'in X minutes'"} — Schedule a reminder with TTS + notification
+REMINDER__list_reminders: params: {} — List active reminders → output_as reminders
+REMINDER__cancel_reminder: params: {reminder_id: "..."} — Cancel a reminder by ID
+WEATHER__get_current_weather: params: {city: "..."} — Current weather → output_as weather_data
+WEATHER__get_weather_forecast: params: {city: "..."} — 7-day forecast → output_as forecast
+MAIL__send_email: params: {to: "...", subject: "...", body: "..."} — Send email
+MESSENGER__send_message: params: {platform: "whatsapp", to: "+39...", text: "..."} — Send WhatsApp/Telegram/Discord
+CALENDAR__list_events: params: {} — List upcoming events → output_as events
+CALENDAR__add_event: params: {title: "...", start: "YYYY-MM-DD HH:MM", end: "YYYY-MM-DD HH:MM"} — Create an event
+EXECUTOR__get_time: params: {} — Get current local time → output_as current_time
+EXECUTOR__get_date: params: {} — Get current date → output_as current_date
+EXECUTOR__get_system_health: params: {} — Get CPU/RAM/disk snapshot → output_as sys_health
+EXECUTOR__run_python_code: params: {code: "..."} — Run safe Python code → output_as result
 
-# â”€â”€ Weather â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-WEATHER__get_current_weather: params: {city: "..."}  â€” Current weather â†’ output_as weather_data
-WEATHER__get_weather_forecast: params: {city: "..."}  â€” 7-day forecast â†’ output_as forecast
-
-# â”€â”€ Mail â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-MAIL__send_email: params: {to: "...", subject: "...", body: "..."}  â€” Send email
-
-# â”€â”€ Messenger â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-MESSENGER__send_message: params: {platform: "whatsapp", to: "+39...", text: "..."}  â€” Send WhatsApp/Telegram/Discord
-
-# â”€â”€ Calendar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-CALENDAR__list_events: params: {}  â€” List upcoming events â†’ output_as events
-CALENDAR__add_event: params: {title: "...", start: "YYYY-MM-DD HH:MM", end: "YYYY-MM-DD HH:MM"}  â€” Create an event
-
-# â”€â”€ Executor (system tools) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-EXECUTOR__get_time: params: {}  â€” Get current local time â†’ output_as current_time
-EXECUTOR__get_date: params: {}  â€” Get current date â†’ output_as current_date
-EXECUTOR__run_python_code: params: {code: "..."}  â€” Run safe Python code â†’ output_as result
-
-# â”€â”€ Logic (native, no plugin needed) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-LOGIC__if_else: params: {condition: "{{ var }} < 15", true_branch: {action: "...", params: {}}, false_branch: {action: "...", params: {}}}
-LOGIC__delay: params: {seconds: 5}
+# ── Logic (native, no plugin needed) ─────────────────────────────────────────
+CONTROL__start: params: {priority: 0} — Explicit entry point node (REQUIRED at root of every visual flow)
+LOGIC__if_else: params: {branches: ["cpu >= 90", "cpu >= 70"]} — Multi-branch router (depends_on branch: branch_0, branch_1, false_branch)
+LOGIC__and_gate: params: {conditions: ["cpu >= 80", "mode == 'alert'"]} — Routes true_branch if ALL pass, else false_branch
+LOGIC__or_gate: params: {conditions: ["cpu >= 95", "disk_free <= 5"]} — Routes true_branch if ANY pass, else false_branch
+LOGIC__timer: params: {timer_id: "auto_off", seconds: 10, mode: "restart|start|cancel|wait", event_topic: "", target_flow_id: ""} — Countdown timer (ui_skin: analog|digital)
+LOGIC__wait_until: params: {wait_type: "event|time", topic: "vision.object.detected", until_time: "08:00", timeout_seconds: 60} — Radar wait with true_branch/false_branch
+LOGIC__time_window: params: {start_time: "08:00", end_time: "22:00", days: "mon,tue,wed,thu,fri"} — Schedule gate (supports overnight e.g. 22:00 to 07:00)
+LOGIC__debounce: params: {key: "btn_1", window_seconds: 5, mode: "leading|trailing"} — Anti-burst gate (true_branch allowed, false_branch suppressed)
+LOGIC__delay: params: {seconds: 5} — Abort-aware blocking sleep (ui_skin: analog|digital)
 LOGIC__set_variable: params: {name: "my_var", value: "{{ other_var }}"}
+LOGIC__template: params: {template: "...", output_as: "msg"}
+AI__prompt: params: {prompt: "...", global_preset: "", save_to_chat: false} — Query Hecos AI using resolved Global Preset
 
 # ── Companion & Event Bus (Proactive integration) ────────────────────────────
 COMPANION__announce: params: {message: "...", channels: "voice_tts,webui_chat", severity: "info"} — Speak & notify via Proactive Companion (active Soul, Quiet Hours, Journal)

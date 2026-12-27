@@ -72,7 +72,7 @@ function appendLog(ev) {
       text=`    ↳ [${ev._subflow_id}] ${(ev.step_id||'').trim()} (${ev.action})`;
     } else {
       cls='info'; icon='fa-cog'; text=`  → ${ev.step_id} (${ev.action})`;
-      if (typeof setNodeState === 'function') setNodeState(ev.step_id, 'running');
+      if (typeof setNodeState === 'function') setNodeState(ev.step_id, 'running', { action: ev.action, ts: ev.ts });
       if (typeof setTimelineNodeState === 'function') setTimelineNodeState(ev.step_id, 'running');
       if (typeof _tlUpdateHeaders === 'function') _tlUpdateHeaders({ currentStep: ev.step_id });
     }
@@ -84,7 +84,7 @@ function appendLog(ev) {
     } else {
       cls='ok'; icon='fa-check';
       text=`  ✓ ${ev.step_id}${ev.output?' → '+ev.output.slice(0,80):''}`.trim();
-      if (typeof setNodeState === 'function') setNodeState(ev.step_id, 'done');
+      if (typeof setNodeState === 'function') setNodeState(ev.step_id, 'done', { output: ev.output, action: ev.action, ts: ev.ts });
       if (typeof setTimelineNodeState === 'function') setTimelineNodeState(ev.step_id, 'done');
     }
   }
@@ -96,7 +96,7 @@ function appendLog(ev) {
     } else {
       cls='error'; icon='fa-exclamation';
       text=`  ✗ ${ev.step_id}: ${ev.error}`;
-      if (typeof setNodeState === 'function') setNodeState(ev.step_id, 'error');
+      if (typeof setNodeState === 'function') setNodeState(ev.step_id, 'error', { error: ev.error, action: ev.action, ts: ev.ts });
       if (typeof setTimelineNodeState === 'function') setTimelineNodeState(ev.step_id, 'error');
     }
   }
@@ -126,6 +126,10 @@ function appendLog(ev) {
   else if (ev.type==='toast')        {
     if (typeof window.toast === 'function') window.toast(ev.level || 'info', ev.message);
     return;
+  }
+  else if (ev.type==='step_skipped') { cls='info'; icon='fa-forward'; text=`  ↷ ${ev.step_id} skipped`;
+    if (typeof setNodeState === 'function') setNodeState(ev.step_id, 'skipped', { action: ev.action, ts: ev.ts });
+    if (typeof setTimelineNodeState === 'function') setTimelineNodeState(ev.step_id, 'skipped');
   }
   else if (ev.type==='step_waiting_input') {
     if (typeof window.toast === 'function') window.toast('info', '⏳ Flow is waiting for your input...');

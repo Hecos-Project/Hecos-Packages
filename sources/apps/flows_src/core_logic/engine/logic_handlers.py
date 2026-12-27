@@ -61,9 +61,10 @@ def _handle_start(step: Dict, context: Dict, **_) -> Any:
     return True
 
 
-def _handle_delay(step: Dict, context: Dict, **_) -> None:
-    seconds = float(render(str(step["params"].get("seconds", 1)), context))
-    time.sleep(seconds)
+def _handle_delay(step: Dict, context: Dict, run_id: str, emit: Callable) -> None:
+    from .temporal_handlers import _sleep_abortable
+    seconds = max(0.0, float(render(str(step["params"].get("seconds", 1)), context)))
+    _sleep_abortable(seconds, run_id, emit, str(context.get("_flow_id") or ""), str(step.get("id") or ""))
 
 
 def _handle_set_variable(step: Dict, context: Dict, **_) -> None:
@@ -114,26 +115,39 @@ def _handle_if_else(step: Dict, context: Dict, run_id: str, emit: Callable) -> A
 
 
 def _handle_switch(step: Dict, context: Dict, run_id: str, emit: Callable) -> Any:
-    expr     = render(step["params"].get("expression", ""), context)
+    expr     = str(render(step["params"].get("expression", ""), context))
     branches = step["params"].get("branches", {})
-    branch   = branches.get(expr) if isinstance(branches, dict) else None
-    if not branch:
-        branch = step["params"].get("default")
+    context.setdefault("_branch_results", {})
+    matched_key = expr if (isinstance(branches, dict) and expr in branches) else None
+    branch = branches.get(matched_key) if matched_key is not None else step["params"].get("default")
+    context["_branch_results"][step["id"]] = f"branch_{matched_key}" if matched_key is not None else "false_branch"
     return _execute_branch(branch, f"{step['id']}_branch_{expr}", context, run_id, emit)
 
 
 def _handle_loop(step: Dict, context: Dict, run_id: str, emit: Callable) -> List:
+    from .event_bus import FlowAbortException, is_run_aborted, wait_if_paused
     over_ref = render(step["params"].get("over", ""), context)
     as_var   = step["params"].get("as_var", "item")
     body     = step["params"].get("body", {})
+    flow_id  = str(context.get("_flow_id") or "")
+    step_id  = str(step.get("id") or "")
 
-    iterable = context.get(over_ref.strip("{{ }}"), [])
-    results  = []
+    if isinstance(over_ref, (list, tuple)):
+        iterable = list(over_ref)
+    else:
+        key = str(over_ref).replace("{{", "").replace("}}", "").strip()
+        val = context.get(key, [])
+        iterable = list(val) if isinstance(val, (list, tuple)) else []
 
+    results = []
     for i, item in enumerate(iterable):
+        if is_run_aborted(run_id):
+            raise FlowAbortException()
+        if not wait_if_paused(run_id, emit=emit, flow_id=flow_id, next_step_id=step_id):
+            raise FlowAbortException()
         sub_ctx = dict(context)
         sub_ctx[as_var] = item
-        res = _execute_branch(body, f"{step['id']}_iter_{i}", sub_ctx, run_id, emit)
+        res = _execute_branch(body, f"{step_id}_iter_{i}", sub_ctx, run_id, emit)
         results.append(res)
 
     return results
@@ -141,7 +155,8 @@ def _handle_loop(step: Dict, context: Dict, run_id: str, emit: Callable) -> List
 
 def _handle_and_gate(step: Dict, context: Dict, run_id: str, emit: Callable) -> Any:
     conditions = step["params"].get("conditions", [])
-    all_pass   = all(eval_condition(render(c, context), context) for c in conditions)
+    all_pass   = bool(conditions) and all(eval_condition(str(render(c, context)), context) for c in conditions)
+    context.setdefault("_branch_results", {})[step["id"]] = "true_branch" if all_pass else "false_branch"
     branch_key = "on_success" if all_pass else "on_fail"
     branch     = step["params"].get(branch_key)
     if branch:
@@ -151,7 +166,8 @@ def _handle_and_gate(step: Dict, context: Dict, run_id: str, emit: Callable) -> 
 
 def _handle_or_gate(step: Dict, context: Dict, run_id: str, emit: Callable) -> Any:
     conditions = step["params"].get("conditions", [])
-    any_pass   = any(eval_condition(render(c, context), context) for c in conditions)
+    any_pass   = any(eval_condition(str(render(c, context)), context) for c in conditions)
+    context.setdefault("_branch_results", {})[step["id"]] = "true_branch" if any_pass else "false_branch"
     branch_key = "on_success" if any_pass else "on_fail"
     branch     = step["params"].get(branch_key)
     if branch:
@@ -199,10 +215,20 @@ def _handle_abort(step: Dict, context: Dict, **_) -> None:
 # ── Dispatch table ────────────────────────────────────────────────────────────
 # Maps action name → handler function.
 # Add new built-in nodes here; the runner will pick them up automatically.
+from .temporal_handlers import (
+    handle_timer as _handle_timer,
+    handle_wait_until as _handle_wait_until,
+    handle_time_window as _handle_time_window,
+    handle_debounce as _handle_debounce,
+)
 
 LOGIC_HANDLERS: Dict[str, Callable] = {
     "CONTROL__start":      _handle_start,
     "LOGIC__delay":        _handle_delay,
+    "LOGIC__timer":        _handle_timer,
+    "LOGIC__wait_until":   _handle_wait_until,
+    "LOGIC__time_window":  _handle_time_window,
+    "LOGIC__debounce":     _handle_debounce,
     "LOGIC__set_variable": _handle_set_variable,
     "LOGIC__template":     _handle_template,
     "LOGIC__if_else":      _handle_if_else,

@@ -24,6 +24,10 @@
     setDisabled('mb-export', !hasFlow);
     setDisabled('mb-flow-settings', !hasFlow);
     setDisabled('mb-del-flow', !hasFlow);
+    setDisabled('mb-add-area', !hasFlow);
+    setDisabled('mb-group', !hasFlow);
+    setDisabled('mb-ungroup', !hasFlow);
+    setDisabled('mb-rearrange', !hasFlow);
     setDisabled('mb-reset-pack', !isOverriddenPack);
     setDisabled('mb-run', !hasFlow);
     setDisabled('mb-pause', !isRunningActive);
@@ -42,6 +46,20 @@
       ? Object.keys(_lastKnownRunning).length
       : 0;
     if (stopCnt) stopCnt.textContent = n > 0 ? `Panic Stop All (${n})` : 'Panic Stop All';
+
+    // Sync active checkmarks for engineering grid & rulers
+    const gp = window._flowsGridPrefs || { style: 'dots', size: 20, rulers: false, snap: false };
+    const mark = (id, active, base) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = (active ? '✓ ' : '') + base;
+    };
+    mark('mb-grid-dots-lbl', gp.style === 'dots', 'Grid: Dots');
+    mark('mb-grid-lines-lbl', gp.style === 'lines', 'Grid: Classic Lines');
+    mark('mb-grid-cross-lbl', gp.style === 'cross', 'Grid: Technical Cross (+)');
+    mark('mb-grid-blueprint-lbl', gp.style === 'blueprint', 'Grid: Blueprint (Major/Minor)');
+    mark('mb-grid-none-lbl', gp.style === 'none', 'Grid: None');
+    mark('mb-rulers-lbl', Boolean(gp.rulers), 'Rulers & Coordinates (X/Y)');
+    mark('mb-snap-lbl', Boolean(gp.snap), `Snap to Grid (${gp.size || 20}px)`);
   }
 
   function closeFlowsMenus() {
@@ -96,6 +114,63 @@
         break;
       case 'mode_hand':
         if (typeof window.setInteractionMode === 'function') window.setInteractionMode('hand');
+        break;
+      case 'undo':
+        if (window.HecosFlowsBridge && typeof window.HecosFlowsBridge._api?.undo === 'function') window.HecosFlowsBridge._api.undo();
+        break;
+      case 'redo':
+        if (window.HecosFlowsBridge && typeof window.HecosFlowsBridge._api?.redo === 'function') window.HecosFlowsBridge._api.redo();
+        break;
+      case 'add_area':
+        if (typeof window.addFlowArea === 'function') window.addFlowArea();
+        break;
+      case 'group_selected':
+        if (typeof window.groupSelected === 'function') window.groupSelected();
+        break;
+      case 'ungroup_selected':
+        if (typeof window.ungroupSelected === 'function') window.ungroupSelected();
+        break;
+      case 'rearrange_nodes':
+        if (typeof window.rearrangeFlowNodes === 'function') window.rearrangeFlowNodes();
+        break;
+      case 'chain_selected':
+        if (typeof window.chainSelectedFlowNodes === 'function') window.chainSelectedFlowNodes();
+        break;
+      case 'unlink_selected':
+        if (typeof window.unlinkSelectedFlowNodes === 'function') window.unlinkSelectedFlowNodes(false);
+        break;
+      case 'reverse_edge':
+        if (typeof window.reverseSelectedFlowEdges === 'function') window.reverseSelectedFlowEdges();
+        break;
+      case 'skin_compact':
+        if (typeof window.setFlowsNodeSkin === 'function') window.setFlowsNodeSkin('compact');
+        break;
+      case 'skin_debug':
+        if (typeof window.setFlowsNodeSkin === 'function') window.setFlowsNodeSkin('debug');
+        break;
+      case 'skin_instrument':
+        if (typeof window.setFlowsNodeSkin === 'function') window.setFlowsNodeSkin('instrument');
+        break;
+      case 'grid_dots':
+        if (typeof window.setFlowsGridStyle === 'function') window.setFlowsGridStyle('dots');
+        break;
+      case 'grid_lines':
+        if (typeof window.setFlowsGridStyle === 'function') window.setFlowsGridStyle('lines');
+        break;
+      case 'grid_cross':
+        if (typeof window.setFlowsGridStyle === 'function') window.setFlowsGridStyle('cross');
+        break;
+      case 'grid_blueprint':
+        if (typeof window.setFlowsGridStyle === 'function') window.setFlowsGridStyle('blueprint');
+        break;
+      case 'grid_none':
+        if (typeof window.setFlowsGridStyle === 'function') window.setFlowsGridStyle('none');
+        break;
+      case 'toggle_rulers':
+        if (typeof window.toggleFlowsRulers === 'function') window.toggleFlowsRulers();
+        break;
+      case 'toggle_snap':
+        if (typeof window.toggleFlowsSnap === 'function') window.toggleFlowsSnap();
         break;
       case 'flow_settings':
         if (typeof openFlowSettings === 'function') openFlowSettings();

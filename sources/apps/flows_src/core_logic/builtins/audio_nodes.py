@@ -2,13 +2,40 @@ from hecos.modules.flows.core_logic.registry import _REGISTRY, log
 import time
 
 def _setup_audio_wrappers():
-    def _audio_speak(text: str = "", **kwargs):
+    def _audio_speak(
+        text: str = "",
+        global_preset: str = "",
+        tts_engine: str = "inherit",
+        force_speak: bool = True,
+        **kwargs,
+    ):
         try:
             from hecos.core.audio import voice
-            voice.speak(text, _run_id=kwargs.get("_run_id"), _timeout=kwargs.get("_timeout_seconds"), _start=kwargs.get("_start_time"))
+            from hecos.modules.flows.core_logic.preset_resolver import resolve_voice_overrides
+
+            force_flag = str(force_speak).lower() not in ("false", "0", "no", "off")
+            ov, preset_lbl = resolve_voice_overrides(
+                node_preset=global_preset,
+                flow_default_preset=kwargs.get("_default_global_preset", ""),
+                tts_engine=tts_engine,
+                force_speak=force_flag,
+            )
+            eff_eng = ov.get("tts_engine") or "system"
+            eff_voice = ov.get("tts_voice") or "default"
+            log.info(
+                f"[Flows.Audio] Speaking via preset='{preset_lbl}' (engine={eff_eng}, voice={eff_voice}, force={force_flag}): {str(text)[:80]}"
+            )
+            voice.speak(
+                text,
+                _run_id=kwargs.get("_run_id"),
+                _timeout=kwargs.get("_timeout_seconds"),
+                _start=kwargs.get("_start_time"),
+                session_overrides=ov or None,
+            )
+            return f"[{preset_lbl} · {eff_eng}] {text}"
         except Exception as e:
             log.error(f"Cannot speak: {e}")
-        return text
+            return f"[speak error: {e}]"
 
     def _audio_play_alarm(sound: str = "default", **kwargs):
         import os
@@ -115,8 +142,13 @@ def _setup_audio_wrappers():
 
     _REGISTRY["AUDIO__speak"] = {
         "name": "AUDIO__speak",
-        "description": "Make Hecos speak a message aloud via TTS.",
-        "params": {"text": "string"},
+        "description": "Make Hecos speak aloud via TTS, inheriting the active Global Preset voice/engine (or override per node).",
+        "params": {
+            "text":          "string",
+            "global_preset": "global_preset (optional override; blank = Flow/Active Global Preset)",
+            "tts_engine":    "select:inherit|piper|kokoro|xtts2|fish_speech",
+            "force_speak":   "boolean (speak even if global Voice F6 toggle is OFF — default: true)",
+        },
         "category": "AUDIO",
         "icon": "🔊",
         "fn": _audio_speak,

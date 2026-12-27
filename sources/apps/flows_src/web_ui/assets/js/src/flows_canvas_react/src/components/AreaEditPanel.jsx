@@ -1,4 +1,5 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { getPalettes } from '../utils/palettes';
 
 // ── Color Picker with palette support ─────────────────────────────────────────
@@ -183,13 +184,37 @@ function AreaImagePicker({ value, onChange }) {
 }
 
 // ── Main panel ────────────────────────────────────────────────────────────────
-export default function AreaEditPanel({ node, allNodeIds, onSave, onClose }) {
+export default function AreaEditPanel({ node, allNodeIds, onSave, onPreview, onClose }) {
   const data = node.data || {};
+  const initialDataRef = useRef({ ...data });
   const [areaId,          setAreaId]          = useState(data.areaId || node.id || '');
   const [title,           setTitle]           = useState(data.title || '');
   const [description,     setDescription]     = useState(data.description || '');
   const [color,           setColor]           = useState(data.color || '#1a1a2e');
   const [backgroundImage, setBackgroundImage] = useState(data.backgroundImage || '');
+  const panelRef = useRef(null);
+
+  const bringToFront = () => {
+    if (panelRef.current && typeof window.flowsBringToFront === 'function') {
+      window.flowsBringToFront(panelRef.current);
+    }
+  };
+
+  useEffect(() => {
+    bringToFront();
+  }, [node?.id]);
+
+  // Live instant preview on canvas (without changing node.id until save/Enter)
+  useEffect(() => {
+    if (typeof onPreview !== 'function') return;
+    onPreview(node.id, {
+      ...data,
+      title,
+      description,
+      color,
+      backgroundImage,
+    });
+  }, [title, description, color, backgroundImage]);
 
   const handleSave = () => {
     const finalAreaId = areaId.trim() || node.id;
@@ -208,14 +233,38 @@ export default function AreaEditPanel({ node, allNodeIds, onSave, onClose }) {
     });
   };
 
-  return (
-    <div className="hc-edit-panel">
+  const handleCancel = () => {
+    if (typeof onPreview === 'function') {
+      onPreview(node.id, initialDataRef.current);
+    }
+    onClose();
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      handleCancel();
+      return;
+    }
+    if (e.key === 'Enter') {
+      const tag = e.target.tagName;
+      if (tag === 'TEXTAREA' && !(e.ctrlKey || e.metaKey)) return;
+      if (tag === 'BUTTON') return;
+      e.preventDefault();
+      e.stopPropagation();
+      handleSave();
+    }
+  };
+
+  const panelEl = (
+    <div ref={panelRef} className="hc-edit-panel" onMouseDown={bringToFront} onKeyDown={handleKeyDown} tabIndex={-1}>
       <div className="hc-edit-panel-header">
         <h3>
           <i className="fas fa-layer-group" style={{ marginRight: 6 }} />
           Edit Area
         </h3>
-        <button className="close-btn" onClick={onClose}>
+        <button className="close-btn" onClick={handleCancel} title="Cancel (Esc)">
           <i className="fas fa-times" />
         </button>
       </div>
@@ -259,11 +308,14 @@ export default function AreaEditPanel({ node, allNodeIds, onSave, onClose }) {
       </div>
 
       <div className="hc-edit-panel-footer">
-        <button className="hc-btn secondary" onClick={onClose}>Cancel</button>
-        <button className="hc-btn primary" onClick={handleSave}>
+        <button className="hc-btn secondary" onClick={handleCancel} title="Revert changes (Esc)">Cancel</button>
+        <button className="hc-btn primary" onClick={handleSave} title="Save &amp; Close (Enter)">
           <i className="fas fa-check" style={{ marginRight: 5 }} />Save Area
         </button>
       </div>
     </div>
   );
+
+  const portalHost = (typeof document !== 'undefined' && document.getElementById('canvas-wrap')) || (typeof document !== 'undefined' ? document.body : null);
+  return portalHost ? createPortal(panelEl, portalHost) : panelEl;
 }

@@ -346,6 +346,7 @@ def save_flow(flow_data: Dict[str, Any], raw_yaml: Optional[str] = None) -> str:
             parsed = yaml.safe_load(raw_yaml)
             if isinstance(parsed, dict):
                 _normalize_branch_aliases(parsed)
+                _sync_trigger_node_to_header(parsed)
                 parsed["_meta"] = meta
                 parsed["id"] = flow_id
                 with open(path, "w", encoding="utf-8") as f:
@@ -359,6 +360,7 @@ def save_flow(flow_data: Dict[str, Any], raw_yaml: Optional[str] = None) -> str:
                 f.write(raw_yaml)
     else:
         _normalize_branch_aliases(flow_data)
+        _sync_trigger_node_to_header(flow_data)
         with open(path, "w", encoding="utf-8") as f:
             yaml.dump(flow_data, f, allow_unicode=True, sort_keys=False, default_flow_style=False)
 
@@ -397,6 +399,48 @@ def update_flow_field(flow_id: str, field: str, value: Any) -> bool:
 
 
 # ── Internal helpers ────────────────────────────────────────────────────────────
+
+def _sync_trigger_node_to_header(data: Any) -> Any:
+    """Keep top-level `trigger:` synchronized with any TRIGGER__* node placed on the canvas."""
+    if not isinstance(data, dict):
+        return data
+    pipeline = data.get("pipeline")
+    if not isinstance(pipeline, list):
+        return data
+    for step in pipeline:
+        if not isinstance(step, dict):
+            continue
+        act = str(step.get("action") or "")
+        if not act.startswith("TRIGGER__"):
+            continue
+        params = step.get("params") if isinstance(step.get("params"), dict) else {}
+        if act == "TRIGGER__cron" and params.get("expression"):
+            data["trigger"] = {"type": "cron", "expression": str(params["expression"]).strip()}
+            break
+        if act == "TRIGGER__interval" and params.get("every") not in (None, ""):
+            data["trigger"] = {
+                "type": "interval",
+                "every": int(float(params["every"])),
+                "unit": str(params.get("unit") or "minutes").strip().lower(),
+            }
+            break
+        if act == "TRIGGER__event_bus" and params.get("topic"):
+            trig = {"type": "event", "topic": str(params["topic"]).strip()}
+            if params.get("match_field") and params.get("match_value") not in (None, ""):
+                trig["match_field"] = str(params["match_field"]).strip()
+                trig["match_operator"] = str(params.get("match_operator") or "contains").strip().lower()
+                trig["match_value"] = str(params["match_value"]).strip()
+            data["trigger"] = trig
+            break
+        if act == "TRIGGER__metric_watch" and params.get("metric"):
+            trig = {"type": "metric_watch", **{k: v for k, v in params.items() if v not in (None, "")}}
+            data["trigger"] = trig
+            break
+        if act == "TRIGGER__manual":
+            data["trigger"] = {"type": "manual"}
+            break
+    return data
+
 
 def _normalize_branch_aliases(data: Any) -> Any:
     """Normalize branch aliases (e.g. 'else'/'else_branch' -> 'false_branch') without altering pipeline structure."""

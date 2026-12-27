@@ -15,6 +15,7 @@ Public API:
 import concurrent.futures
 import datetime
 import threading
+import time
 import uuid
 from typing import Any, Callable, Dict, List, Optional
 
@@ -166,9 +167,11 @@ def _execute_step(
                 from ..registry import execute_action
                 clean_params = {k: v for k, v in params.items()
                                 if k not in ("timeout_seconds", "on_timeout_continue")}
-                clean_params["_run_id"]           = run_id
-                clean_params["_timeout_seconds"]  = timeout_seconds
-                clean_params["_start_time"]       = _time.time()
+                clean_params["_run_id"]                 = run_id
+                clean_params["_flow_id"]                = context.get("_flow_id", "")
+                clean_params["_timeout_seconds"]        = timeout_seconds
+                clean_params["_start_time"]             = _time.time()
+                clean_params["_default_global_preset"]  = context.get("_default_global_preset", "")
                 return execute_action(action, clean_params, context)
 
         if is_audio and not is_muted:
@@ -257,10 +260,47 @@ def _execute_step(
 
 # ── Flow orchestrator ─────────────────────────────────────────────────────────
 
+def _filter_subgraph_from(pipeline: List[Dict[str, Any]], start_step_id: str) -> List[Dict[str, Any]]:
+    """Keep only `start_step_id` and its downstream dependents, detaching upstream deps on root."""
+    adj: Dict[str, List[str]] = {}
+    for s in pipeline:
+        sid = s.get("id")
+        for dep in s.get("depends_on", []) or []:
+            parent = dep if isinstance(dep, str) else dep.get("node")
+            if parent and sid:
+                adj.setdefault(parent, []).append(sid)
+    reachable = set()
+    stack = [start_step_id]
+    while stack:
+        cur = stack.pop()
+        if cur in reachable:
+            continue
+        reachable.add(cur)
+        for nxt in adj.get(cur, []):
+            if nxt not in reachable:
+                stack.append(nxt)
+    out = []
+    for s in pipeline:
+        sid = s.get("id")
+        if sid not in reachable:
+            continue
+        s_copy = dict(s)
+        if sid == start_step_id:
+            s_copy["depends_on"] = []
+        else:
+            s_copy["depends_on"] = [
+                d for d in (s.get("depends_on") or [])
+                if (d if isinstance(d, str) else d.get("node")) in reachable
+            ]
+        out.append(s_copy)
+    return out
+
+
 def run_flow(
     flow_data: Dict[str, Any],
     run_id: Optional[str] = None,
     initial_vars: Optional[Dict[str, Any]] = None,
+    start_from_step_id: Optional[str] = None,
 ) -> str:
     """
     Execute a flow dictionary synchronously (blocking).
@@ -274,6 +314,11 @@ def run_flow(
 
     flow_id   = flow_data.get("id", "unknown")
     pipeline  = list(flow_data.get("pipeline", []))
+    partial_root = str(start_from_step_id or "").strip() or None
+    if partial_root and any(s.get("id") == partial_root for s in pipeline):
+        pipeline = _filter_subgraph_from(pipeline, partial_root)
+    else:
+        partial_root = None
     variables = dict(flow_data.get("variables", {}) or {})
     if isinstance(initial_vars, dict):
         variables.update(initial_vars)
@@ -304,9 +349,10 @@ def run_flow(
     log.info(f"[Flows.Engine] ▶ Starting flow '{flow_id}' (run={run_id})")
 
     context = dict(variables)
-    context["_run_id"]         = run_id
-    context["_flow_id"]        = flow_id
-    context["_branch_results"] = {}
+    context["_run_id"]                = run_id
+    context["_flow_id"]               = flow_id
+    context["_branch_results"]        = {}
+    context["_default_global_preset"] = str(flow_data.get("default_global_preset") or "").strip()
 
     try:
         # Sort start nodes by priority, then apply topological sort
@@ -319,7 +365,7 @@ def run_flow(
 
         has_start_nodes = any(s.get("action") == "CONTROL__start" for s in sorted_steps)
 
-        if not has_start_nodes and len(sorted_steps) > 0:
+        if not has_start_nodes and not partial_root and len(sorted_steps) > 0:
             emit(run_id, {
                 "type":    "toast",
                 "level":   "warning",
@@ -378,7 +424,7 @@ def run_flow(
                 step_id    = step["id"]
                 should_skip = False
 
-                if not step.get("depends_on") and step.get("action") != "CONTROL__start":
+                if not step.get("depends_on") and step.get("action") != "CONTROL__start" and step_id != partial_root:
                     should_skip = True
 
                 for dep in step.get("depends_on", []):
@@ -566,12 +612,13 @@ def run_flow(
 def run_flow_async(
     flow_data: Dict[str, Any],
     initial_vars: Optional[Dict[str, Any]] = None,
+    start_from_step_id: Optional[str] = None,
 ) -> str:
     """Start a flow in a background daemon thread. Returns the run_id immediately."""
     run_id = str(uuid.uuid4())[:8]
     t = threading.Thread(
         target=run_flow,
-        args=(flow_data, run_id, initial_vars),
+        args=(flow_data, run_id, initial_vars, start_from_step_id),
         daemon=True,
         name=f"HecosFlow-{run_id}",
     )

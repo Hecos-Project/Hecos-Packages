@@ -1,169 +1,10 @@
-import React, { useState, useEffect, useMemo } from 'react';
-
-/**
- * Custom sound selection field taking advantage of the system explorer APIs.
- */
-function SoundField({ label, value, onChange }) {
-  const [sounds, setSounds] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [isPicking, setIsPicking] = useState(false);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const audioRef = React.useRef(null);
-
-  useEffect(() => {
-    fetch('/api/system/explorer/ls', {
-      method: 'POST',
-      body: JSON.stringify({ path: 'C:\\Hecos\\hecos\\assets\\sounds' })
-    }).then(r => r.json()).then(data => {
-      if (data.ok && data.entries) {
-        setSounds(data.entries.filter(e => e.type === 'file' && e.name.match(/\.(wav|mp3|ogg)$/i)).map(e => e.name));
-      }
-      setLoading(false);
-    }).catch(() => setLoading(false));
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current = null;
-      }
-    };
-  }, []);
-
-  const handleBrowse = async () => {
-    setIsPicking(true);
-    try {
-      const res = await fetch("/api/system/explorer/pick-native", {
-        method: "POST",
-        body: JSON.stringify({
-          title: "Hecos — Select Sound File",
-          initialdir: "C:\\Hecos\\hecos\\assets\\sounds",
-          filetypes: [["Audio Files", "*.wav *.mp3 *.ogg"], ["All Files", "*.*"]]
-        })
-      });
-      const data = await res.json();
-      if (data.ok && data.path) {
-        const base = data.path.split('\\\\').pop().split('/').pop();
-        if (!sounds.includes(base)) setSounds(s => [...s, base]);
-        onChange(base);
-      }
-    } catch(e) { console.error(e); }
-    setIsPicking(false);
-  };
-
-  const togglePlay = () => {
-    if (isPlaying && audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current = null;
-      setIsPlaying(false);
-      return;
-    }
-    if (!value) return;
-    
-    if (audioRef.current) audioRef.current.pause();
-    
-    const audio = new Audio('/assets/sounds/' + value);
-    audio.onended = () => setIsPlaying(false);
-    audio.onerror = () => setIsPlaying(false);
-    audioRef.current = audio;
-    setIsPlaying(true);
-    audio.play().catch(() => setIsPlaying(false));
-  };
-
-  return (
-    <div className="hc-field">
-      <label>{label}</label>
-      <div style={{ display: 'flex', gap: '6px', marginTop: '4px' }}>
-        <select style={{ flex: 1, minWidth: 0 }} value={value || ''} onChange={e => onChange(e.target.value)}>
-          <option value="">-- Select a sound --</option>
-          {loading && <option disabled>Loading...</option>}
-          {sounds.map(s => <option key={s} value={s}>{s}</option>)}
-          {value && !sounds.includes(value) && <option value={value}>{value}</option>}
-        </select>
-        <button type="button" className="hc-btn secondary" style={{ flex: 'none', padding: '0 8px', color: isPlaying ? '#ef4444' : undefined }} title={isPlaying ? "Stop Audio" : "Preview Audio"} onClick={togglePlay}>
-          <i className={isPlaying ? "fas fa-stop" : "fas fa-play"} />
-        </button>
-        <button type="button" className="hc-btn secondary" style={{ flex: 'none', padding: '0 8px' }} onClick={handleBrowse} disabled={isPicking}>
-          {isPicking ? <i className="fas fa-spinner fa-spin" /> : <i className="fas fa-folder-open" />}
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function FlowPickerField({ label, value, onChange }) {
-  const [flows, setFlows] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    fetch('/api/flows/list')
-      .then(r => r.json())
-      .then(data => {
-        if (data.ok && data.flows) {
-          setFlows(data.flows.sort((a, b) => a.name.localeCompare(b.name)));
-        }
-        setLoading(false);
-      })
-      .catch(() => setLoading(false));
-  }, []);
-
-  return (
-    <div className="hc-field">
-      <label>{label}</label>
-      <select value={value || ''} onChange={e => onChange(e.target.value)}>
-        <option value="">-- Select a flow --</option>
-        {loading && <option disabled>Loading...</option>}
-        {flows.map(f => <option key={f.id} value={f.id}>{f.name} ({f.id})</option>)}
-        {value && !flows.find(f => f.id === value) && <option value={value}>{value} (Not found)</option>}
-      </select>
-    </div>
-  );
-}
-
-function LogicBuilderField({ label, value, onChange, allVariables }) {
-  const [v1, setV1] = useState('');
-  const [op, setOp] = useState('==');
-  const [v2, setV2] = useState('');
-
-  const handleUpdate = (newV1, newOp, newV2) => {
-    setV1(newV1); setOp(newOp); setV2(newV2);
-    if (!newV1) return;
-    
-    // Auto-detect if newV2 is a number or string
-    let formattedV2 = newV2;
-    if (newV2 && isNaN(Number(newV2))) {
-      formattedV2 = `'${newV2}'`;
-    }
-    
-    onChange(`{{ ${newV1} }} ${newOp} ${formattedV2}`);
-  };
-
-  return (
-    <div className="hc-field" style={{ marginBottom: 15 }}>
-      <label style={{ color: 'var(--accent)', fontWeight: 'bold' }}>
-        <i className="fas fa-magic" style={{ marginRight: 6 }}></i> Logic Builder
-      </label>
-      <div style={{ display: 'flex', gap: '6px', padding: '12px', background: 'rgba(0, 212, 255, 0.05)', border: '1px solid rgba(0, 212, 255, 0.2)', borderRadius: '6px', marginBottom: '8px' }}>
-        <select style={{ flex: 2, minWidth: '80px' }} value={v1} onChange={e => handleUpdate(e.target.value, op, v2)}>
-          <option value="">— Variable —</option>
-          {allVariables.map(v => <option key={v} value={v}>{v}</option>)}
-        </select>
-        <select style={{ flex: 1, minWidth: '45px' }} value={op} onChange={e => handleUpdate(v1, e.target.value, v2)}>
-          <option value="==">==</option>
-          <option value="!=">!=</option>
-          <option value=">">&gt;</option>
-          <option value="<">&lt;</option>
-          <option value=">=">&gt;=</option>
-          <option value="<=">&lt;=</option>
-        </select>
-        <input type="text" style={{ flex: 2, minWidth: '70px' }} value={v2} onChange={e => handleUpdate(v1, op, e.target.value)} placeholder="Value..." />
-      </div>
-      <label style={{ fontSize: '0.75rem', opacity: 0.8 }}>Generated Expression (Editable)</label>
-      <input type="text" value={value ?? ''} onChange={e => onChange(e.target.value)} placeholder="e.g. {{ var }} > 5" style={{ fontFamily: 'monospace' }} />
-    </div>
-  );
-}
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import SoundField from './node_fields/SoundField.jsx';
+import FlowPickerField from './node_fields/FlowPickerField.jsx';
+import ChannelPillsField from './node_fields/ChannelPillsField.jsx';
+import GlobalPresetField from './node_fields/GlobalPresetField.jsx';
+import LogicBuilderField from './node_fields/LogicBuilderField.jsx';
 
 /**
  * Node Edit Panel — slides in from right when a node is double-clicked.
@@ -171,12 +12,23 @@ function LogicBuilderField({ label, value, onChange, allVariables }) {
  */
 export default function NodeEditPanel({ node, catalog, allNodeIds, allVariables, onSave, onClose }) {
   const data = node.data || {};
-  const [stepId, setStepId]     = useState(data.stepId || node.id || '');
-  const [action, setAction]     = useState(data.action || '');
-  const [params, setParams]     = useState(data.params || {});
+  const [stepId, setStepId] = useState(data.stepId || node.id || '');
+  const [action, setAction] = useState(data.action || '');
+  const [params, setParams] = useState(data.params || {});
   const [outputAs, setOutputAs] = useState(data.outputAs || '');
   const [dependsOn, setDependsOn] = useState((data.dependsOn || []).join(', '));
   const [disableMode, setDisableMode] = useState(data.disableMode || (action === 'CONTROL__start' ? 'stop' : 'skip'));
+  const panelRef = useRef(null);
+
+  const bringToFront = () => {
+    if (panelRef.current && typeof window.flowsBringToFront === 'function') {
+      window.flowsBringToFront(panelRef.current);
+    }
+  };
+
+  useEffect(() => {
+    bringToFront();
+  }, [node?.id]);
 
   // Flat list of all actions
   const allActions = useMemo(() =>
@@ -190,13 +42,12 @@ export default function NodeEditPanel({ node, catalog, allNodeIds, allVariables,
     [allActions, action]
   );
 
-  // When action changes, reset params to defaults
+  // When action changes, reset params to defaults (preserving matching keys)
   useEffect(() => {
     if (!actionDef) return;
     const defaults = {};
     for (const [key, typeDesc] of Object.entries(actionDef.params || {})) {
       const t = String(typeDesc).toLowerCase();
-      // Preserve existing value if key already exists, otherwise use default
       if (params[key] !== undefined) { defaults[key] = params[key]; continue; }
       if (t.includes('number') || t.includes('integer') || t.includes('seconds')) defaults[key] = 0;
       else if (t.includes('bool')) defaults[key] = false;
@@ -225,7 +76,7 @@ export default function NodeEditPanel({ node, catalog, allNodeIds, allVariables,
       params,
       outputAs: outputAs.trim(),
       dependsOn: depsArray,
-      disableMode: disableMode,
+      disableMode,
       icon: actionDef?.icon || data.icon || '⚡',
       description: actionDef?.description || data.description || '',
     });
@@ -234,18 +85,18 @@ export default function NodeEditPanel({ node, catalog, allNodeIds, allVariables,
   const renderVarPicker = (key) => {
     const hasVars = allVariables && allVariables.length > 0;
     return (
-      <select 
-         style={{ 
-           width: 'auto', padding: '2px 4px', fontSize: '0.6rem', 
-           background: 'rgba(255,255,255,0.08)', color: 'rgba(0,212,255,0.8)', 
-           border: 'none', borderRadius: '4px', outline: 'none', 
-           cursor: hasVars ? 'pointer' : 'not-allowed', 
-           opacity: hasVars ? 1 : 0.4 
-         }}
-         value="" 
-         onChange={e => { if (e.target.value) { setParam(key, (params[key] || '') + `{{ ${e.target.value} }}`); } }}
-         title="Insert Variable"
-         disabled={!hasVars}
+      <select
+        style={{
+          width: 'auto', padding: '2px 4px', fontSize: '0.6rem',
+          background: 'rgba(255,255,255,0.08)', color: 'rgba(0,212,255,0.8)',
+          border: 'none', borderRadius: '4px', outline: 'none',
+          cursor: hasVars ? 'pointer' : 'not-allowed',
+          opacity: hasVars ? 1 : 0.4
+        }}
+        value=""
+        onChange={e => { if (e.target.value) { setParam(key, (params[key] || '') + `{{ ${e.target.value} }}`); } }}
+        title="Insert Variable"
+        disabled={!hasVars}
       >
         <option value="" disabled>+ {'{}'}</option>
         {hasVars ? (
@@ -270,18 +121,23 @@ export default function NodeEditPanel({ node, catalog, allNodeIds, allVariables,
       return <FlowPickerField key={key} label={label} value={val} onChange={(v) => setParam(key, v)} />;
     }
 
+    if (key === 'global_preset' || t.includes('global_preset')) {
+      return <GlobalPresetField key={key} label="Global Preset (Soul / Voice / AI)" value={val} onChange={(v) => setParam(key, v)} />;
+    }
 
+    if (key === 'channels' || t.startsWith('channels')) {
+      return <ChannelPillsField key={key} label="Delivery Channels" value={val} onChange={(v) => setParam(key, v)} />;
+    }
 
     if (t.includes('select:')) {
       const optionsStr = t.split('select:')[1].split(' ')[0];
       const options = optionsStr.split('|');
-      // If there's no current value, set it to the first option
       const currentVal = val ?? options[0];
       return (
         <div className="hc-field" key={key}>
           <label>{label}</label>
           <select value={currentVal} onChange={e => setParam(key, e.target.value)}>
-            {options.map(opt => <option key={opt} value={opt}>{opt}</option>)}
+            {options.map(opt => <option key={opt || '__empty__'} value={opt}>{opt || 'Inherit Default'}</option>)}
           </select>
         </div>
       );
@@ -324,7 +180,6 @@ export default function NodeEditPanel({ node, catalog, allNodeIds, allVariables,
         </div>
       );
     }
-    // Long strings (template, prompt)
     const isLong = ['template', 'prompt', 'body', 'text', 'message', 'description'].includes(key);
     return (
       <div className="hc-field" key={key}>
@@ -340,8 +195,8 @@ export default function NodeEditPanel({ node, catalog, allNodeIds, allVariables,
     );
   };
 
-  return (
-    <div className="hc-edit-panel">
+  const panelEl = (
+    <div ref={panelRef} className="hc-edit-panel" onMouseDown={bringToFront}>
       <div className="hc-edit-panel-header">
         <h3>
           <span style={{ marginRight: 6 }}>{actionDef?.icon || '⚡'}</span>
@@ -353,7 +208,6 @@ export default function NodeEditPanel({ node, catalog, allNodeIds, allVariables,
       </div>
 
       <div className="hc-edit-panel-body">
-        {/* Step ID */}
         <div className="hc-field">
           <label>Step ID</label>
           <input
@@ -364,7 +218,6 @@ export default function NodeEditPanel({ node, catalog, allNodeIds, allVariables,
           />
         </div>
 
-        {/* Action selector */}
         <div className="hc-field">
           <label>Action</label>
           <div className="hc-action-select">
@@ -395,7 +248,6 @@ export default function NodeEditPanel({ node, catalog, allNodeIds, allVariables,
           )}
         </div>
 
-        {/* Dynamic param fields */}
         {action === 'LOGIC__if_else' ? (
           <>
             <hr className="hc-divider" />
@@ -411,15 +263,14 @@ export default function NodeEditPanel({ node, catalog, allNodeIds, allVariables,
                       setParam('branches', newBranches);
                     }} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer' }}><i className="fas fa-trash"></i></button>
                   </div>
-                  <LogicBuilderField 
-                    label="Condition" 
-                    value={branchCond} 
+                  <LogicBuilderField
+                    value={branchCond}
                     onChange={(v) => {
                       const newBranches = [...(Array.isArray(params.branches) ? params.branches : [])];
                       newBranches[i] = v;
                       setParam('branches', newBranches);
-                    }} 
-                    allVariables={allVariables} 
+                    }}
+                    allVariables={allVariables}
                   />
                 </div>
               ))}
@@ -445,7 +296,6 @@ export default function NodeEditPanel({ node, catalog, allNodeIds, allVariables,
 
         <hr className="hc-divider" />
 
-        {/* Output As */}
         {action !== 'LOGIC__set_variable' && action !== 'CONTROL__start' && (
           <div className="hc-field">
             <label>Output As (variable)</label>
@@ -458,7 +308,6 @@ export default function NodeEditPanel({ node, catalog, allNodeIds, allVariables,
           </div>
         )}
 
-        {/* Disable Mode */}
         <div className="hc-field">
           <label>Disable Mode (when node is disabled)</label>
           <select value={disableMode} onChange={e => setDisableMode(e.target.value)}>
@@ -467,7 +316,6 @@ export default function NodeEditPanel({ node, catalog, allNodeIds, allVariables,
           </select>
         </div>
 
-        {/* Depends On */}
         <div className="hc-field">
           <label>Depends On (comma-separated IDs)</label>
           <input
@@ -514,4 +362,7 @@ export default function NodeEditPanel({ node, catalog, allNodeIds, allVariables,
       </div>
     </div>
   );
+
+  const portalHost = (typeof document !== 'undefined' && document.getElementById('canvas-wrap')) || (typeof document !== 'undefined' ? document.body : null);
+  return portalHost ? createPortal(panelEl, portalHost) : panelEl;
 }

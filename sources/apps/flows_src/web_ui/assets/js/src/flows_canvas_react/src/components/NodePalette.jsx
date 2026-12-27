@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 
 const CATEGORY_ICONS = {
   AUDIO:      'fa-volume-up',
@@ -26,6 +27,16 @@ export default function NodePalette({ catalog, onClose }) {
   const dragInfo = React.useRef(null);
   const paletteRef = React.useRef(null);
 
+  const bringToFront = () => {
+    if (paletteRef.current && typeof window.flowsBringToFront === 'function') {
+      window.flowsBringToFront(paletteRef.current);
+    }
+  };
+
+  useEffect(() => {
+    bringToFront();
+  }, []);
+
   const filtered = useMemo(() => {
     const q = query.toLowerCase().trim();
     if (!q) return catalog;
@@ -49,6 +60,7 @@ export default function NodePalette({ catalog, onClose }) {
   const sorted = Object.entries(filtered).sort(([a], [b]) => a.localeCompare(b));
 
   const onPointerDown = (e) => {
+    bringToFront();
     if (e.target.closest('.close-btn')) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     
@@ -85,8 +97,14 @@ export default function NodePalette({ catalog, onClose }) {
     }
   };
 
-  return (
-    <div key="palette" ref={paletteRef} className="hc-palette" style={{ position: 'absolute', top: pos.top, right: pos.right, left: pos.left }}>
+  const paletteEl = (
+    <div
+      key="palette"
+      ref={paletteRef}
+      className="hc-palette"
+      onMouseDown={bringToFront}
+      style={{ position: 'absolute', top: pos.top, right: pos.right, left: pos.left }}
+    >
       <div 
         className="hc-palette-header" 
         onPointerDown={onPointerDown} 
@@ -150,4 +168,7 @@ export default function NodePalette({ catalog, onClose }) {
       </div>
     </div>
   );
+
+  const portalHost = (typeof document !== 'undefined' && document.getElementById('canvas-wrap')) || (typeof document !== 'undefined' ? document.body : null);
+  return portalHost ? createPortal(paletteEl, portalHost) : paletteEl;
 }

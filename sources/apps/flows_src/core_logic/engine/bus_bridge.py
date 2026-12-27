@@ -38,7 +38,8 @@ def _on_hecos_bus_event(event: Dict[str, Any]) -> None:
     payload = dict(event.get("payload") or {})
     from hecos.core.proactive.policy_filters import evaluate_match_filter
     from ..storage import get_flow
-    from .runner import get_active_run, run_flow_async
+    from .event_bus import get_active_run
+    from .runner import run_flow_async
 
     for fid, spec in matches:
         try:

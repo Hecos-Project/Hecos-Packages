@@ -1,7 +1,31 @@
 import React from 'react';
 import { BaseNode } from './BaseNode.jsx';
+import { useNodeSkin } from './skins/NodeSkinContext.jsx';
+import { TimerInstrument } from './skins/TimerInstrument.jsx';
+import {
+  TimeWindowInstrument,
+  DebounceInstrument,
+  WaitUntilInstrument,
+  GateInstrument,
+  ActivityBarsInstrument,
+} from './skins/LogicInstruments.jsx';
+
+const CHANNEL_ICONS = {
+  voice_tts:      { icon: 'fa-volume-high',    label: 'Voice TTS' },
+  webui_toast:    { icon: 'fa-bell',           label: 'Toast' },
+  webui_chat:     { icon: 'fa-comment-dots',   label: 'Chat' },
+  presenter_feed: { icon: 'fa-chalkboard-user', label: 'Presenter' },
+  os_tray:        { icon: 'fa-desktop',        label: 'OS Tray' },
+};
 
 export function ActionNode({ data, selected }) {
+  const isCompanion = data.action === 'COMPANION__announce';
+  let chList = [];
+  if (isCompanion) {
+    const raw = data.params?.channels;
+    if (Array.isArray(raw)) chList = raw.map(x => String(x).trim()).filter(Boolean);
+    else if (typeof raw === 'string' && raw.trim()) chList = raw.split(',').map(x => x.trim()).filter(Boolean);
+  }
   return (
     <BaseNode
       data={data}
@@ -9,7 +33,31 @@ export function ActionNode({ data, selected }) {
       headerColor="#0c4a6e"
       showInputHandle={true}
       showOutputHandle={true}
-    />
+    >
+      {chList.length > 0 && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 6 }}>
+          {chList.map(cid => {
+            const meta = CHANNEL_ICONS[cid] || { icon: 'fa-paper-plane', label: cid };
+            return (
+              <span
+                key={cid}
+                title={meta.label}
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: 3,
+                  padding: '2px 5px', borderRadius: 999,
+                  fontSize: '0.55rem', fontWeight: 600,
+                  background: 'rgba(56,189,248,0.16)',
+                  border: '1px solid rgba(56,189,248,0.38)',
+                  color: '#7dd3fc',
+                }}
+              >
+                <i className={`fas ${meta.icon}`} />
+              </span>
+            );
+          })}
+        </div>
+      )}
+    </BaseNode>
   );
 }
 
@@ -26,8 +74,9 @@ export function TriggerNode({ data, selected }) {
 }
 
 export function LogicNode({ data, selected }) {
+  const skin = useNodeSkin();
   const method = data.action?.split('__')[1] || '';
-  
+
   if (method === 'if_else') {
     const branches = Array.isArray(data.params?.branches) ? data.params.branches : [];
     let customHandles = [];
@@ -58,7 +107,17 @@ export function LogicNode({ data, selected }) {
     );
   }
 
-  const hasBranches = ['switch', 'and_gate', 'or_gate'].includes(method);
+  const hasBranches = ['switch', 'and_gate', 'or_gate', 'wait_until', 'time_window', 'debounce'].includes(method);
+  let instChild = null;
+  if (skin === 'instrument') {
+    if (method === 'timer') instChild = <TimerInstrument data={data} />;
+    else if (method === 'time_window') instChild = <TimeWindowInstrument data={data} />;
+    else if (method === 'debounce') instChild = <DebounceInstrument data={data} />;
+    else if (method === 'wait_until') instChild = <WaitUntilInstrument data={data} />;
+    else if (method === 'and_gate') instChild = <GateInstrument data={data} isOr={false} />;
+    else if (method === 'or_gate') instChild = <GateInstrument data={data} isOr={true} />;
+  }
+
   return (
     <BaseNode
       data={data}
@@ -68,11 +127,14 @@ export function LogicNode({ data, selected }) {
       showOutputHandle={!hasBranches}
       showTrueOutput={hasBranches}
       showFalseOutput={hasBranches}
-    />
+    >
+      {instChild}
+    </BaseNode>
   );
 }
 
 export function AINode({ data, selected }) {
+  const skin = useNodeSkin();
   const promptPreview = data.params?.prompt
     ? String(data.params.prompt).slice(0, 40) + (data.params.prompt.length > 40 ? '…' : '')
     : null;
@@ -96,6 +158,13 @@ export function AINode({ data, selected }) {
         }}>
           "{promptPreview}"
         </div>
+      )}
+      {skin === 'instrument' && (
+        <ActivityBarsInstrument
+          active={data.execState === 'running'}
+          color="#c084fc"
+          label={data.execState === 'running' ? 'THINKING' : 'LLM READY'}
+        />
       )}
     </BaseNode>
   );
@@ -134,6 +203,7 @@ export function HttpNode({ data, selected }) {
 }
 
 export function DelayNode({ data, selected }) {
+  const skin = useNodeSkin();
   const secs = data.params?.seconds ?? '';
   return (
     <BaseNode
@@ -143,10 +213,14 @@ export function DelayNode({ data, selected }) {
       showInputHandle={true}
       showOutputHandle={true}
     >
-      {secs !== '' && (
-        <div style={{ marginTop: 4, color: 'rgba(129,140,248,0.8)', fontSize: '0.68rem', fontWeight: 600 }}>
-          {secs}s
-        </div>
+      {skin === 'instrument' ? (
+        <TimerInstrument data={data} />
+      ) : (
+        secs !== '' && (
+          <div style={{ marginTop: 4, color: 'rgba(129,140,248,0.8)', fontSize: '0.68rem', fontWeight: 600 }}>
+            {secs}s
+          </div>
+        )
       )}
     </BaseNode>
   );

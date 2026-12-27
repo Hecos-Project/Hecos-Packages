@@ -24,19 +24,31 @@ function toast(type, msg) {
   setTimeout(()=>el.remove(), 4000);
 }
 
+// ── Overlay Stacking Manager (shared across Log, Timeline, Palette) ──
+window._flowsHighestZ = window._flowsHighestZ || 9000;
+window.flowsBringToFront = function(el) {
+  if (!el) return 0;
+  window._flowsHighestZ = Math.min(9890, (window._flowsHighestZ || 9000) + 1);
+  el.style.zIndex = String(window._flowsHighestZ);
+  return window._flowsHighestZ;
+};
+
 // ── Overlay Panels (Canvas) ───────────────────────────────────────
 window.toggleLogPanel = function() {
   const p = document.getElementById('canvas-log-panel');
   if (p) {
     p.classList.toggle('closed');
+    const isOpen = !p.classList.contains('closed');
+    if (isOpen) window.flowsBringToFront(p);
     const btn = document.getElementById('btn-toggle-log');
-    if (btn) btn.style.background = p.classList.contains('closed') ? '' : 'rgba(255,255,255,0.15)';
+    if (btn) btn.style.background = isOpen ? 'rgba(255,255,255,0.15)' : '';
   }
 };
 window.openLogPanel = function() {
   const p = document.getElementById('canvas-log-panel');
   if (p) {
     p.classList.remove('closed');
+    window.flowsBringToFront(p);
     const btn = document.getElementById('btn-toggle-log');
     if (btn) btn.style.background = 'rgba(255,255,255,0.15)';
   }
@@ -46,7 +58,10 @@ const _TIMELINE_STORAGE_KEY = 'hecos_flows_timeline_open';
 
 function _applyTimelineState(isOpen, persist = true) {
   const p = document.getElementById('canvas-timeline-panel');
-  if (p) p.classList.toggle('closed', !isOpen);
+  if (p) {
+    p.classList.toggle('closed', !isOpen);
+    if (isOpen) window.flowsBringToFront(p);
+  }
   const btn = document.getElementById('btn-toggle-timeline');
   if (btn) {
     btn.style.background = isOpen ? 'rgba(255,255,255,0.15)' : '';
@@ -136,13 +151,10 @@ window.toggleCompactLogPanel = function() {
 
 // ── Overlay Dragging & Z-Index ────────────────────────────────────
 function initOverlaysInteraction() {
-  let highestZ = 9000;
-  
   document.querySelectorAll('.canvas-overlay').forEach(panel => {
     // Bring to front when clicked anywhere
     panel.addEventListener('mousedown', () => {
-      highestZ++;
-      panel.style.zIndex = highestZ;
+      window.flowsBringToFront(panel);
     });
 
     const header = panel.querySelector('.overlay-header, .tl-header');

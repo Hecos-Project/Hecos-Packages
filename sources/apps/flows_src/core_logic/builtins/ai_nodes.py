@@ -3,7 +3,12 @@ from typing import Optional
 import time
 
 def _setup_ai_wrappers():
-    def _ai_prompt(prompt: str = "", save_to_chat: bool = True, **kwargs):
+    def _ai_prompt(
+        prompt: str = "",
+        global_preset: str = "",
+        save_to_chat: bool = True,
+        **kwargs,
+    ):
         """
         Sends a prompt directly to the Hecos AI brain (AgentExecutor) and
         returns the full response text. The flow blocks here until the AI
@@ -41,15 +46,22 @@ def _setup_ai_wrappers():
                 log.error("[Flows.AI] Config manager not available — cannot call AI.")
                 return "[AI__prompt error: config_manager not found]"
 
+            from hecos.modules.flows.core_logic.preset_resolver import resolve_merged_config
+            merged_cfg, preset_id, preset_name = resolve_merged_config(
+                cfg_mgr.config,
+                node_preset=global_preset,
+                flow_default_preset=kwargs.get("_default_global_preset", ""),
+            )
+
             agent = AgentExecutor(
-                config=cfg_mgr.config,
+                config=merged_cfg,
                 config_manager=cfg_mgr,
                 state_manager=sm,
                 trace_callback=lambda msg, level="info": log.debug(f"[Flows.AI.trace] {msg}"),
                 current_user_id="admin",  # flows run outside HTTP context
             )
 
-            log.info(f"[Flows.AI] Sending prompt to AI: {prompt[:80]}...")
+            log.info(f"[Flows.AI] Sending prompt via preset='{preset_name}' ({preset_id or 'base'}): {prompt[:80]}...")
             
             full_text, _voice = agent.run_agentic_loop(prompt, voice_status=False)
                 
@@ -59,8 +71,8 @@ def _setup_ai_wrappers():
             if save_to_chat:
                 try:
                     from hecos.memory.brain_interface import save_message
-                    save_message(role="user",      message=f"[Flow] {prompt}", user_id="admin", session_id=None, persona_name="Flows", broadcast_sse=True)
-                    save_message(role="assistant", message=full_text,          user_id="admin", session_id=None, persona_name="Flows", broadcast_sse=True)
+                    save_message(role="user",      message=f"[Flow] {prompt}", user_id="admin", session_id=None, persona_name=preset_name or "Flows", broadcast_sse=True)
+                    save_message(role="assistant", message=full_text,          user_id="admin", session_id=None, persona_name=preset_name or "Flows", broadcast_sse=True)
                 except Exception as e:
                     log.warning(f"[Flows.AI] Could not save chat history: {e}")
 
@@ -81,6 +93,7 @@ def _setup_ai_wrappers():
         ),
         "params": {
             "prompt":              "string — the question or instruction to send to the AI",
+            "global_preset":       "global_preset (optional override; blank = Flow/Active Global Preset)",
             "save_to_chat":        "bool (optional, default true) — whether to write the prompt+response to the chat history",
             "timeout_seconds":     "integer (optional) — max time to wait before aborting the flow. 0 = infinite.",
             "on_timeout_continue": "bool (optional, default false) — if true, proceeds returning '[AI Timeout]' instead of stopping the flow",

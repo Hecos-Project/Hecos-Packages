@@ -66,7 +66,27 @@ def _setup_companion_wrappers() -> None:
             elif isinstance(channels, str) and channels.strip():
                 ch_list = [c.strip() for c in channels.split(",") if c.strip()]
             else:
-                ch_list = ["voice_tts", "webui_chat"]
+                # Inherit Central Hub `plugins.FLOWS.default_channels` when node leaves channels blank
+                flows_cfg: Dict[str, Any] = {}
+                try:
+                    from hecos.app.config import ConfigManager
+                    flows_cfg = dict(ConfigManager().config.get("plugins", {}).get("FLOWS", {}) or {})
+                except Exception:
+                    pass
+                if "default_channels" in flows_cfg:
+                    hub_ch = flows_cfg.get("default_channels")
+                    if isinstance(hub_ch, list):
+                        ch_list = [str(c).strip() for c in hub_ch if str(c).strip()]
+                    elif isinstance(hub_ch, str):
+                        ch_list = [c.strip() for c in hub_ch.split(",") if c.strip()]
+                    else:
+                        ch_list = []
+                else:
+                    ch_list = ["voice_tts", "webui_chat"]
+
+            if not ch_list:
+                log.info(f"[Flows.Companion] Skipped announce for '{flow_id}': no delivery channels selected.")
+                return "[No delivery channels enabled]"
 
             sev = str(severity or "info").strip().lower()
             if sev not in ("info", "important", "critical"):
@@ -124,10 +144,10 @@ def _setup_companion_wrappers() -> None:
         "description": "Announces a message via Proactive Companion using your active Soul, TTS Voice, Precision/Register, Quiet Hours, and 5 delivery channels.",
         "params": {
             "message": "string (message or Jinja2 template, e.g. '{{ action_output }}')",
-            "channels": "string or list (voice_tts, webui_chat, webui_toast, presenter_feed, os_tray)",
-            "severity": "string (info | important | critical)",
-            "precision_mode": "string (optional: operational | balanced | conversational)",
-            "style_mode": "string (optional: creative_live | persona_llm | template_fast)",
+            "channels": "channels (dynamic delivery channel pills from Proactive Companion)",
+            "severity": "select:info|important|critical",
+            "precision_mode": "select:|operational|balanced|conversational",
+            "style_mode": "select:|creative_live|persona_llm|template_fast",
         },
         "category": "COMPANION",
         "icon": "🤖",

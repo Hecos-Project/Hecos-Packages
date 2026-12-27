@@ -22,8 +22,8 @@ const bridge = {
     return null;
   },
 
-  setNodeState(stepId, state) {
-    if (this._api) this._api.setNodeState(stepId, state);
+  setNodeState(stepId, state, meta) {
+    if (this._api) this._api.setNodeState(stepId, state, meta);
   },
 
   setNodeAudioState(stepId, isPlaying) {

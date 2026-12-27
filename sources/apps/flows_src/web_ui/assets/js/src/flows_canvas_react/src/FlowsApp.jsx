@@ -18,16 +18,25 @@ import './styles/nodes.css';
 import './styles/audio_controls.css';
 import './styles/palette.css';
 import './styles/edit_panel.css';
+import './styles/node_skins.css';
+import './styles/grid_overlay.css';
 
 import bridge from './bridge.js';
 import { nodeTypes } from './nodes/index.jsx';
+import { NodeSkinContext } from './nodes/skins/NodeSkinContext.jsx';
+import CanvasGridOverlay from './components/CanvasGridOverlay.jsx';
+import FlowsTopToolbar from './components/FlowsTopToolbar.jsx';
 import NodePalette from './components/NodePalette.jsx';
 import NodeEditPanel from './components/NodeEditPanel.jsx';
 import AreaEditPanel from './components/AreaEditPanel.jsx';
 import ContextMenu from './components/ContextMenu.jsx';
-import { flowToRFNodes, rfNodesToFlow, autoLayoutNodes } from './utils/conversion.js';
+import { rfNodesToFlow, autoLayoutNodes } from './utils/conversion.js';
 import { ACTION_TYPE_MAP } from './nodes/nodeTypeMap.js';
 import { useUndoHistory } from './utils/useUndoHistory.js';
+import { connectNodesWithHandle } from './utils/keyboardWiring.js';
+import { useFlowsPreferences } from './hooks/useFlowsPreferences.js';
+import { useFlowsShortcuts } from './hooks/useFlowsShortcuts.js';
+import { useFlowsBridge } from './hooks/useFlowsBridge.js';
 
 const DEFAULT_EDGE_OPTIONS = {
   type: 'smoothstep',
@@ -46,18 +55,20 @@ export default function FlowsApp() {
   const [rfInstance, setRfInstance] = useState(null);
   const [menu, setMenu] = useState(null);
   const [interactionMode, setInteractionMode] = useState('hand');
+  const [cursorPos, setCursorPos] = useState(null);
+  const [pendingWire, setPendingWire] = useState(null);
   const execStateRef = useRef({});
+  const execStartTsRef = useRef({});
+  const selOrderRef = useRef([]);
 
-  // ── Undo/Redo history ────────────────────────────────────────────────────
+  const { nodeSkin, updateNodeSkin, gridPrefs, updateGridPrefs, toggleRulers, toggleSnap } = useFlowsPreferences();
   const { pushHistory, undo, redo, canUndo, canRedo } = useUndoHistory();
 
-  // Keep live refs to current nodes/edges so callbacks always see fresh state
   const nodesRef = useRef(nodes);
   const edgesRef = useRef(edges);
   useEffect(() => { nodesRef.current = nodes; }, [nodes]);
   useEffect(() => { edgesRef.current = edges; }, [edges]);
 
-  // ── Load catalog ──────────────────────────────────────────────────────────
   useEffect(() => {
     fetch('/api/flows/actions/catalog')
       .then(r => r.json())
@@ -65,43 +76,80 @@ export default function FlowsApp() {
       .catch(() => {});
   }, []);
 
-  // ── Export flow from canvas (always reads live state via refs) ────────────
   const exportFlow = useCallback(() => {
     return rfNodesToFlow(nodesRef.current, edgesRef.current);
   }, []);
 
-  // ── notifyChange: tells the bridge (→ CodeMirror) about a graph change ───
-  // Only call this AFTER a logical mutation is complete (not during drag frames).
   const notifyTimeoutRef = useRef(null);
   const notifyChange = useCallback((newNodes, newEdges) => {
     if (notifyTimeoutRef.current) clearTimeout(notifyTimeoutRef.current);
     notifyTimeoutRef.current = setTimeout(() => {
       const n = newNodes !== undefined ? newNodes : nodesRef.current;
-      const e = newEdges !== undefined ? newEdges  : edgesRef.current;
-      const flow = rfNodesToFlow(n, e);
-      bridge._notifyGraphChange(flow);
+      const e = newEdges !== undefined ? newEdges : edgesRef.current;
+      bridge._notifyGraphChange(rfNodesToFlow(n, e));
     }, 300);
   }, []);
 
-  // ── Standard ReactFlow change handlers (no sync during drag) ─────────────
-  const handleNodesChange = useCallback((changes) => {
-    onNodesChange(changes);
-  }, [onNodesChange]);
+  const deleteSelected = useCallback(() => {
+    setNodes(nds => {
+      const selectedIds = new Set(nds.filter(n => n.selected).map(n => n.id));
+      if (selectedIds.size === 0) return nds;
+      const updatedNodes = nds.filter(n => !selectedIds.has(n.id));
+      setEdges(eds => {
+        const remainingEdges = eds.filter(e =>
+          !e.selected && !selectedIds.has(e.source) && !selectedIds.has(e.target)
+        );
+        notifyChange(updatedNodes, remainingEdges);
+        pushHistory(updatedNodes, remainingEdges);
+        return remainingEdges;
+      });
+      return updatedNodes;
+    });
+  }, [setNodes, setEdges, notifyChange, pushHistory]);
 
-  const handleEdgesChange = useCallback((changes) => {
-    onEdgesChange(changes);
-  }, [onEdgesChange]);
+  const performUndo = useCallback(() => {
+    const snapshot = undo();
+    if (!snapshot) return;
+    setNodes(snapshot.nodes);
+    setEdges(snapshot.edges);
+    notifyChange(snapshot.nodes, snapshot.edges);
+  }, [undo, setNodes, setEdges, notifyChange]);
 
-  // ── Sync positions ONCE when drag ends (single event, not per-frame) ──────
-  const onNodeDragStop = useCallback((_event, _node, _draggedNodes) => {
-    // _draggedNodes contains ONLY the dragged nodes, not all nodes!
-    // Since useNodesState already updates nodes on every drag frame,
-    // nodesRef.current will have the updated positions.
+  const performRedo = useCallback(() => {
+    const snapshot = redo();
+    if (!snapshot) return;
+    setNodes(snapshot.nodes);
+    setEdges(snapshot.edges);
+    notifyChange(snapshot.nodes, snapshot.edges);
+  }, [redo, setNodes, setEdges, notifyChange]);
+
+  const { showWireToast, chainSelected, unlinkSelected, reverseSelected } = useFlowsShortcuts({
+    nodesRef,
+    edgesRef,
+    selOrderRef,
+    reactFlowWrapper,
+    rfInstance,
+    defaultEdgeOptions: DEFAULT_EDGE_OPTIONS,
+    setNodes,
+    setEdges,
+    setMenu,
+    setPendingWire,
+    setEditNode,
+    notifyChange,
+    pushHistory,
+    deleteSelected,
+    performUndo,
+    performRedo,
+  });
+
+  const handleNodesChange = useCallback((changes) => onNodesChange(changes), [onNodesChange]);
+  const handleEdgesChange = useCallback((changes) => onEdgesChange(changes), [onEdgesChange]);
+
+  const onNodeDragStop = useCallback(() => {
     notifyChange(undefined, undefined);
     pushHistory(nodesRef.current, edgesRef.current);
   }, [notifyChange, pushHistory]);
 
-  // ── Edge connection ───────────────────────────────────────────────────────
   const onConnect = useCallback((params) => {
     setEdges(eds => {
       const newEdges = addEdge({ ...params, ...DEFAULT_EDGE_OPTIONS }, eds);
@@ -109,13 +157,11 @@ export default function FlowsApp() {
       pushHistory(nodesRef.current, newEdges);
       return newEdges;
     });
-  }, [notifyChange, pushHistory]);
+  }, [setEdges, notifyChange, pushHistory]);
 
-  // ── Drop from palette ─────────────────────────────────────────────────────
   const onDrop = useCallback((event) => {
     event.preventDefault();
     if (!rfInstance || !reactFlowWrapper.current) return;
-
     const actionName = event.dataTransfer.getData('application/hecos-action');
     if (!actionName) return;
 
@@ -130,7 +176,7 @@ export default function FlowsApp() {
     const existingCount = nodesRef.current.filter(n => n.data.stepId?.startsWith(baseName)).length;
     const stepId = `${baseName}_${existingCount + 1}`;
 
-    let defaultParams = {};
+    const defaultParams = {};
     const catEntry = Object.values(catalog).flat().find(a => a.name === actionName);
     if (catEntry?.params) {
       for (const [key, typeDesc] of Object.entries(catEntry.params)) {
@@ -164,71 +210,77 @@ export default function FlowsApp() {
       pushHistory(updated, edgesRef.current);
       return updated;
     });
-  }, [rfInstance, reactFlowWrapper, catalog, notifyChange]);
+  }, [rfInstance, reactFlowWrapper, catalog, setNodes, notifyChange, pushHistory]);
 
   const onDragOver = useCallback((e) => {
     e.preventDefault();
     e.dataTransfer.dropEffect = 'copy';
   }, []);
 
-  // ── Node single-click / double-click ──────────────────────────────────────
-  const onNodeClick = useCallback((_, node) => {
-    if (editNode && editNode.id !== node.id) {
-      setEditNode(node);
+  const onNodeClick = useCallback((event, node) => {
+    if (pendingWire) {
+      if (node.id !== pendingWire.sourceId && node.type !== 'areaNode') {
+        setEdges(eds => {
+          const res = connectNodesWithHandle(eds, pendingWire.sourceId, node.id, pendingWire.handleId, DEFAULT_EDGE_OPTIONS);
+          if (res.added) {
+            notifyChange(undefined, res.edges);
+            pushHistory(nodesRef.current, res.edges);
+            showWireToast('ok', `Connected ${pendingWire.sourceId} [${pendingWire.label}] → ${node.id}`);
+          }
+          return res.edges;
+        });
+      }
+      setPendingWire(null);
+      return;
     }
-  }, [editNode]);
+
+    if (event.shiftKey || event.ctrlKey || event.metaKey) {
+      if (!selOrderRef.current.includes(node.id)) selOrderRef.current.push(node.id);
+    } else {
+      selOrderRef.current = [node.id];
+    }
+
+    if (editNode) {
+      if (editNode.id !== node.id) {
+        setEditNode(node);
+      } else if (typeof window.flowsBringToFront === 'function') {
+        const ep = document.querySelector('#canvas-wrap .hc-edit-panel');
+        if (ep) window.flowsBringToFront(ep);
+      }
+    }
+  }, [editNode, pendingWire, setEdges, notifyChange, pushHistory, showWireToast]);
 
   const onNodeDoubleClick = useCallback((_, node) => {
     setEditNode(node);
+    if (typeof window.flowsBringToFront === 'function') {
+      requestAnimationFrame(() => {
+        const ep = document.querySelector('#canvas-wrap .hc-edit-panel');
+        if (ep) window.flowsBringToFront(ep);
+      });
+    }
   }, []);
 
-  // ── Context Menu handlers ─────────────────────────────────────────────────
-  const onNodeContextMenu = useCallback(
-    (event, node) => {
-      event.preventDefault();
-      event.stopPropagation();
-      const rect = reactFlowWrapper.current.getBoundingClientRect();
-      const selectedCount = nodesRef.current.filter(n => n.selected && n.type !== 'areaNode').length;
-      setMenu({
-        node,
-        type: 'node',
-        top: event.clientY - rect.top,
-        left: event.clientX - rect.left,
-        selectedCount,
-      });
-    },
-    [reactFlowWrapper]
-  );
+  const onNodeContextMenu = useCallback((event, node) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const rect = reactFlowWrapper.current.getBoundingClientRect();
+    const selectedCount = nodesRef.current.filter(n => n.selected && n.type !== 'areaNode').length;
+    setMenu({ node, type: 'node', top: event.clientY - rect.top, left: event.clientX - rect.left, selectedCount });
+  }, [reactFlowWrapper]);
 
-  const onEdgeContextMenu = useCallback(
-    (event, edge) => {
-      event.preventDefault();
-      const rect = reactFlowWrapper.current.getBoundingClientRect();
-      setMenu({
-        edge,
-        type: 'edge',
-        top: event.clientY - rect.top,
-        left: event.clientX - rect.left,
-      });
-    },
-    [reactFlowWrapper]
-  );
+  const onEdgeContextMenu = useCallback((event, edge) => {
+    event.preventDefault();
+    const rect = reactFlowWrapper.current.getBoundingClientRect();
+    setMenu({ edge, type: 'edge', top: event.clientY - rect.top, left: event.clientX - rect.left });
+  }, [reactFlowWrapper]);
 
-  const onPaneContextMenu = useCallback(
-    (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      const rect = reactFlowWrapper.current.getBoundingClientRect();
-      const selectedCount = nodesRef.current.filter(n => n.selected && n.type !== 'areaNode').length;
-      setMenu({
-        type: 'pane',
-        top: event.clientY - rect.top,
-        left: event.clientX - rect.left,
-        selectedCount,
-      });
-    },
-    [reactFlowWrapper]
-  );
+  const onPaneContextMenu = useCallback((event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const rect = reactFlowWrapper.current.getBoundingClientRect();
+    const selectedCount = nodesRef.current.filter(n => n.selected && n.type !== 'areaNode').length;
+    setMenu({ type: 'pane', top: event.clientY - rect.top, left: event.clientX - rect.left, selectedCount });
+  }, [reactFlowWrapper]);
 
   const handleContextMenuAction = useCallback((action, payload) => {
     if (action === 'EDIT') {
@@ -280,21 +332,24 @@ export default function FlowsApp() {
       setPaletteOpen(true);
     } else if (action === 'ADD_AREA') {
       const areaId = 'area_' + Math.floor(Math.random() * 10000);
-      const pos = payload?.left !== undefined
-        ? rfInstance.screenToFlowPosition({ x: payload.left, y: payload.top })
-        : { x: 0, y: 0 };
+      let pos = { x: 60, y: 60 };
+      if (rfInstance) {
+        if (payload?.left !== undefined && payload?.top !== undefined) {
+          pos = rfInstance.screenToFlowPosition({ x: payload.left, y: payload.top });
+        } else if (reactFlowWrapper.current) {
+          const rect = reactFlowWrapper.current.getBoundingClientRect();
+          const c = rfInstance.screenToFlowPosition({
+            x: rect.left + rect.width / 2,
+            y: rect.top + rect.height / 2,
+          });
+          pos = { x: c.x - 200, y: c.y - 200 };
+        }
+      }
       const newArea = {
         id: areaId,
         type: 'areaNode',
         position: pos,
-        data: {
-          areaId: areaId,
-          title: 'New Area',
-          description: '',
-          color: '#1a1a2e',
-          width: 400,
-          height: 400
-        },
+        data: { areaId, title: 'New Area', description: '', color: '#1a1a2e', width: 400, height: 400 },
         style: { width: 400, height: 400, zIndex: -1 }
       };
       setNodes(nds => {
@@ -314,78 +369,52 @@ export default function FlowsApp() {
       setNodes(nds => {
         const selectedNodes = nds.filter(n => n.selected && n.type !== 'areaNode' && n.type !== 'groupNode');
         if (selectedNodes.length < 2) return nds;
-
         const childrenIds = selectedNodes.map(n => n.id);
         const minX = Math.min(...selectedNodes.map(n => n.position.x));
         const minY = Math.min(...selectedNodes.map(n => n.position.y));
         const maxX = Math.max(...selectedNodes.map(n => n.position.x + (n.width || 250)));
         const maxY = Math.max(...selectedNodes.map(n => n.position.y + (n.height || 100)));
-
-        const centerX = minX + (maxX - minX) / 2 - 125;
-        const centerY = minY + (maxY - minY) / 2 - 40;
-
         const groupId = 'group_' + Math.random().toString(36).substr(2, 9);
         const groupNode = {
           id: groupId,
           type: 'groupNode',
-          position: { x: centerX, y: centerY },
-          data: {
-            label: 'New Group',
-            color: '#0c4a6e',
-            collapsed: true,
-            children: childrenIds,
-          }
+          position: { x: minX + (maxX - minX) / 2 - 125, y: minY + (maxY - minY) / 2 - 40 },
+          data: { label: 'New Group', color: '#0c4a6e', collapsed: true, children: childrenIds }
         };
-
         const upNodes = nds.map(n => childrenIds.includes(n.id) ? { ...n, hidden: true, selected: false } : n);
         upNodes.push(groupNode);
-
         setEdges(eds => {
           const upEdges = eds.map(e => {
-            const sourceInGroup = childrenIds.includes(e.source);
-            const targetInGroup = childrenIds.includes(e.target);
-            
-            if (sourceInGroup && !targetInGroup) {
-              return { ...e, source: groupId, data: { ...e.data, originalSource: e.source } };
-            }
-            if (!sourceInGroup && targetInGroup) {
-              return { ...e, target: groupId, data: { ...e.data, originalTarget: e.target } };
-            }
+            const sIn = childrenIds.includes(e.source);
+            const tIn = childrenIds.includes(e.target);
+            if (sIn && !tIn) return { ...e, source: groupId, data: { ...e.data, originalSource: e.source } };
+            if (!sIn && tIn) return { ...e, target: groupId, data: { ...e.data, originalTarget: e.target } };
             return e;
           });
           notifyChange(upNodes, upEdges);
           pushHistory(upNodes, upEdges);
           return upEdges;
         });
-
         return upNodes;
       });
     } else if (action === 'UNGROUP') {
       if (!payload || payload.type !== 'groupNode') return;
       const childrenIds = payload.data.children || [];
       const groupId = payload.id;
-      
       setNodes(nds => {
-        const upNodes = nds.filter(n => n.id !== groupId).map(n => {
-          if (childrenIds.includes(n.id)) return { ...n, hidden: false, selected: true };
-          return n;
-        });
-
+        const upNodes = nds.filter(n => n.id !== groupId).map(n =>
+          childrenIds.includes(n.id) ? { ...n, hidden: false, selected: true } : n
+        );
         setEdges(eds => {
           const upEdges = eds.map(e => {
-            if (e.source === groupId && e.data?.originalSource) {
-              return { ...e, source: e.data.originalSource };
-            }
-            if (e.target === groupId && e.data?.originalTarget) {
-              return { ...e, target: e.data.originalTarget };
-            }
+            if (e.source === groupId && e.data?.originalSource) return { ...e, source: e.data.originalSource };
+            if (e.target === groupId && e.data?.originalTarget) return { ...e, target: e.data.originalTarget };
             return e;
           });
           notifyChange(upNodes, upEdges);
           pushHistory(upNodes, upEdges);
           return upEdges;
         });
-
         return upNodes;
       });
     } else if (action === 'TOGGLE_GROUP') {
@@ -393,54 +422,39 @@ export default function FlowsApp() {
       setNodes(nds => {
         const groupNode = nds.find(n => n.id === groupId);
         if (!groupNode) return nds;
-        
-        const isCollapsed = groupNode.data.collapsed !== false;
-        const newCollapsed = !isCollapsed;
+        const newCollapsed = !(groupNode.data.collapsed !== false);
         const childrenIds = groupNode.data.children || [];
-        
         const upNodes = nds.map(n => {
           if (n.id === groupId) return { ...n, data: { ...n.data, collapsed: newCollapsed } };
           if (childrenIds.includes(n.id)) return { ...n, hidden: newCollapsed };
           return n;
         });
-
         setEdges(eds => {
           const upEdges = eds.map(e => {
-            // When expanding (collapsed = false), we restore original endpoints so we see connections going to inner nodes.
-            // When collapsing (collapsed = true), we repoint endpoints to the group node.
-            
-            // Edges where source is the child
             if (childrenIds.includes(e.source) && !childrenIds.includes(e.target)) {
               if (newCollapsed) return { ...e, source: groupId, data: { ...e.data, originalSource: e.source } };
               else if (e.data?.originalSource) return { ...e, source: e.data.originalSource };
             }
-            
-            // Edges where target is the child
             if (!childrenIds.includes(e.source) && childrenIds.includes(e.target)) {
               if (newCollapsed) return { ...e, target: groupId, data: { ...e.data, originalTarget: e.target } };
               else if (e.data?.originalTarget) return { ...e, target: e.data.originalTarget };
             }
-            
-            // If the edge was currently pointing to the group node, we need to check if we are expanding
             if (!newCollapsed) {
               if (e.source === groupId && e.data?.originalSource) return { ...e, source: e.data.originalSource };
               if (e.target === groupId && e.data?.originalTarget) return { ...e, target: e.data.originalTarget };
             }
-
             return e;
           });
           notifyChange(upNodes, upEdges);
           pushHistory(upNodes, upEdges);
           return upEdges;
         });
-
         return upNodes;
       });
     }
     setMenu(null);
   }, [setNodes, setEdges, notifyChange, rfInstance, pushHistory]);
 
-  // ── Save from edit panel ──────────────────────────────────────────────────
   const onSaveNode = useCallback((nodeId, updatedData) => {
     setNodes(nds => {
       const updatedNodes = nds.map(n =>
@@ -463,6 +477,10 @@ export default function FlowsApp() {
     setEditNode(null);
   }, [setNodes, setEdges, notifyChange, pushHistory]);
 
+  const onPreviewArea = useCallback((nodeId, previewData) => {
+    setNodes(nds => nds.map(n => (n.id === nodeId ? { ...n, data: previewData } : n)));
+  }, [setNodes]);
+
   const onSaveArea = useCallback((nodeId, updatedData) => {
     setNodes(nds => {
       const updatedNodes = nds.map(n =>
@@ -475,321 +493,169 @@ export default function FlowsApp() {
     setEditNode(null);
   }, [setNodes, notifyChange, pushHistory]);
 
-  // ── Delete selected nodes/edges ───────────────────────────────────────────
-  const deleteSelected = useCallback(() => {
-    setNodes(nds => {
-      const selectedIds = new Set(nds.filter(n => n.selected).map(n => n.id));
-      if (selectedIds.size === 0) return nds;
-      const updatedNodes = nds.filter(n => !selectedIds.has(n.id));
-      setEdges(eds => {
-        const remainingEdges = eds.filter(e =>
-          !e.selected &&
-          !selectedIds.has(e.source) &&
-          !selectedIds.has(e.target)
-        );
-        notifyChange(updatedNodes, remainingEdges);
-        pushHistory(updatedNodes, remainingEdges);
-        return remainingEdges;
-      });
-      return updatedNodes;
-    });
-  }, [setNodes, setEdges, notifyChange, pushHistory]);
+  useFlowsBridge({
+    nodesRef,
+    execStateRef,
+    execStartTsRef,
+    rfInstance,
+    defaultEdgeOptions: DEFAULT_EDGE_OPTIONS,
+    setNodes,
+    setEdges,
+    setPaletteOpen,
+    setInteractionMode,
+    exportFlow,
+    deleteSelected,
+    performUndo,
+    performRedo,
+    chainSelected,
+    unlinkSelected,
+    reverseSelected,
+    handleContextMenuAction,
+    updateNodeSkin,
+    updateGridPrefs,
+    toggleRulers,
+    toggleSnap,
+  });
 
-  // ── Undo/Redo actions ────────────────────────────────────────────────────
-  const performUndo = useCallback(() => {
-    const snapshot = undo();
-    if (!snapshot) return;
-    setNodes(snapshot.nodes);
-    setEdges(snapshot.edges);
-    notifyChange(snapshot.nodes, snapshot.edges);
-  }, [undo, setNodes, setEdges, notifyChange]);
-
-  const performRedo = useCallback(() => {
-    const snapshot = redo();
-    if (!snapshot) return;
-    setNodes(snapshot.nodes);
-    setEdges(snapshot.edges);
-    notifyChange(snapshot.nodes, snapshot.edges);
-  }, [redo, setNodes, setEdges, notifyChange]);
-
-  // ── Keyboard shortcuts ────────────────────────────────────────────────────
-  useEffect(() => {
-    const handler = (e) => {
-      if (e.key === 'Escape') {
-        setMenu(null);
-        return;
-      }
-
-      // Undo: Ctrl+Z
-      if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) {
-        e.preventDefault();
-        performUndo();
-        return;
-      }
-      // Redo: Ctrl+Y or Ctrl+Shift+Z
-      if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || (e.key === 'z' && e.shiftKey))) {
-        e.preventDefault();
-        performRedo();
-        return;
-      }
-
-      if (['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
-
-      if (e.key === 'Delete' || e.key === 'Backspace') {
-        deleteSelected();
-      } else if (e.key.toLowerCase() === 'x' || e.key.toLowerCase() === 'd') {
-        setNodes(nds => {
-          const selectedNodes = nds.filter(n => n.selected);
-          if (!selectedNodes.length) return nds;
-          const anyEnabled = selectedNodes.some(n => !n.data.disabled);
-          const up = nds.map(n => n.selected ? { ...n, data: { ...n.data, disabled: anyEnabled } } : n);
-          notifyChange(up, undefined);
-          pushHistory(up, edgesRef.current);
-          return up;
-        });
-      }
-    };
-
-    const handleToggleMute = (e) => {
-      const stepId = e.detail?.id;
-      if (!stepId) return;
-      setNodes(nds => {
-        const up = nds.map(n => n.id === stepId ? { ...n, data: { ...n.data, muted: !n.data.muted } } : n);
-        notifyChange(up, undefined);
-        pushHistory(up, edgesRef.current);
-        return up;
-      });
-    };
-
-    window.addEventListener('keydown', handler);
-    window.addEventListener('hecos-node-toggle-mute', handleToggleMute);
-
-    // Fallback: catch contextmenu on the whole wrapper (handles drag-selection right-click)
-    const wrapperEl = reactFlowWrapper.current;
-    const handleWrapperContextMenu = (e) => {
-      // Only handle if not on a node (node's own handler takes priority)
-      const isOnNode = e.target.closest('.react-flow__node');
-      const isOnEdge = e.target.closest('.react-flow__edge');
-      const isOnMenu = e.target.closest('[class*="hc-cm"]');
-      if (isOnNode || isOnEdge || isOnMenu) return;
-      e.preventDefault();
-      e.stopPropagation();
-      const rect = wrapperEl.getBoundingClientRect();
-      const selectedCount = nodesRef.current.filter(n => n.selected && n.type !== 'areaNode').length;
-      setMenu({
-        type: 'pane',
-        top: e.clientY - rect.top,
-        left: e.clientX - rect.left,
-        selectedCount,
-      });
-    };
-    if (wrapperEl) wrapperEl.addEventListener('contextmenu', handleWrapperContextMenu);
-
-    return () => {
-      window.removeEventListener('keydown', handler);
-      window.removeEventListener('hecos-node-toggle-mute', handleToggleMute);
-      if (wrapperEl) wrapperEl.removeEventListener('contextmenu', handleWrapperContextMenu);
-    };
-  }, [deleteSelected, setNodes, notifyChange, performUndo, performRedo, pushHistory, reactFlowWrapper]);
-
-  // ── Wire HecosFlowsBridge ─────────────────────────────────────────────────
-  useEffect(() => {
-    bridge._api = {
-      renderCanvasFromFlow(flowObj) {
-        const { nodes: rNodes, edges: rEdges } = flowToRFNodes(flowObj);
-        setNodes(rNodes);
-        setEdges(rEdges);
-        execStateRef.current = {};
-        // fitView after React commits state — ensures all nodes are visible without refresh
-        setTimeout(() => {
-          if (rfInstance) rfInstance.fitView({ padding: 0.15, duration: 300 });
-        }, 80);
-      },
-      exportFlowFromCanvas: exportFlow,
-      setNodeState(stepId, state) {
-        execStateRef.current[stepId] = state;
-        setNodes(nds => nds.map(n => n.id === stepId
-          ? { ...n, data: { ...n.data, execState: state } }
-          : n
-        ));
-      },
-      setNodeAudioState(stepId, isPlaying) {
-        setNodes(nds => nds.map(n => n.id === stepId
-          ? { ...n, data: { ...n.data, audioPlaying: isPlaying } }
-          : n
-        ));
-      },
-      resetNodeStates() {
-        setNodes(nds => nds.map(n => ({ ...n, data: { ...n.data, state: 'idle' } })));
-      },
-      deleteSelectedNodes: deleteSelected,
-      undo: performUndo,
-      redo: performRedo,
-      setInteractionMode(mode) {
-        setInteractionMode(mode);
-      },
-    };
-
-    window.togglePalette = () => setPaletteOpen(p => !p);
-    window.toggleGroup = (id) => handleContextMenuAction('TOGGLE_GROUP', { id });
-    window.groupSelected = () => handleContextMenuAction('GROUP_SELECTED');
-    window.ungroupSelected = (id) => {
-      // Find selected group node if ID not provided
-      const nds = nodesRef.current;
-      const groupNode = id ? nds.find(n => n.id === id) : nds.find(n => n.selected && n.type === 'groupNode');
-      if (groupNode) handleContextMenuAction('UNGROUP', groupNode);
-    };
-
-    return () => { bridge._api = null; };
-  }, [setNodes, setEdges, exportFlow, deleteSelected, rfInstance, performUndo, performRedo, setInteractionMode]);
-
-  // ── Render ────────────────────────────────────────────────────────────────
   return (
-    <div ref={reactFlowWrapper} style={{ width: '100%', height: '100%', position: 'relative' }}>
-      <ReactFlow
-        className={interactionMode === 'select' ? 'rf-mode-select' : 'rf-mode-hand'}
-        nodes={nodes}
-        edges={edges}
-        onNodesChange={handleNodesChange}
-        onEdgesChange={handleEdgesChange}
-        onConnect={onConnect}
-        onInit={setRfInstance}
-        onDrop={onDrop}
-        onDragOver={onDragOver}
-        onNodeDragStop={onNodeDragStop}
-        onNodeClick={onNodeClick}
-        onNodeDoubleClick={onNodeDoubleClick}
-        onNodeContextMenu={onNodeContextMenu}
-        onEdgeContextMenu={onEdgeContextMenu}
-        onPaneContextMenu={onPaneContextMenu}
-        onPaneClick={() => setMenu(null)}
-        nodeTypes={nodeTypes}
-        defaultEdgeOptions={DEFAULT_EDGE_OPTIONS}
-        fitView
-        proOptions={{ hideAttribution: true }}
-        deleteKeyCode={null}
-        panOnDrag={interactionMode === 'hand'}
-        selectionOnDrag={interactionMode === 'select'}
-        selectionMode={SelectionMode.Partial}
+    <NodeSkinContext.Provider value={nodeSkin}>
+      <div
+        ref={reactFlowWrapper}
+        style={{ width: '100%', height: '100%', position: 'relative' }}
+        onPointerMove={(e) => {
+          if (!gridPrefs.rulers && gridPrefs.style !== 'blueprint') return;
+          const r = reactFlowWrapper.current?.getBoundingClientRect();
+          if (r) setCursorPos({ x: e.clientX - r.left, y: e.clientY - r.top });
+        }}
+        onPointerLeave={() => setCursorPos(null)}
       >
-        <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="#1a1a2e" />
-        <Controls showInteractive={false} />
+        <ReactFlow
+          className={interactionMode === 'select' ? 'rf-mode-select' : 'rf-mode-hand'}
+          nodes={nodes}
+          edges={edges}
+          onNodesChange={handleNodesChange}
+          onEdgesChange={handleEdgesChange}
+          onConnect={onConnect}
+          onInit={setRfInstance}
+          onDrop={onDrop}
+          onDragOver={onDragOver}
+          onNodeDragStop={onNodeDragStop}
+          onNodeClick={onNodeClick}
+          onNodeDoubleClick={onNodeDoubleClick}
+          onNodeContextMenu={onNodeContextMenu}
+          onEdgeContextMenu={onEdgeContextMenu}
+          onPaneContextMenu={onPaneContextMenu}
+          onPaneClick={() => setMenu(null)}
+          nodeTypes={nodeTypes}
+          defaultEdgeOptions={DEFAULT_EDGE_OPTIONS}
+          snapToGrid={gridPrefs.snap}
+          snapGrid={[gridPrefs.size, gridPrefs.size]}
+          fitView
+          proOptions={{ hideAttribution: true }}
+          deleteKeyCode={null}
+          panOnDrag={interactionMode === 'hand'}
+          selectionOnDrag={interactionMode === 'select'}
+          selectionMode={SelectionMode.Partial}
+        >
+          {gridPrefs.style !== 'none' && gridPrefs.style !== 'blueprint' && (
+            <Background
+              variant={
+                gridPrefs.style === 'lines' ? BackgroundVariant.Lines
+                : gridPrefs.style === 'cross' ? BackgroundVariant.Cross
+                : BackgroundVariant.Dots
+              }
+              gap={gridPrefs.size}
+              size={gridPrefs.style === 'cross' ? 6 : 1}
+              color={
+                gridPrefs.style === 'lines' ? 'rgba(56,189,248,0.08)'
+                : gridPrefs.style === 'cross' ? 'rgba(56,189,248,0.2)'
+                : '#1f2937'
+              }
+            />
+          )}
+          <CanvasGridOverlay
+            showRulers={gridPrefs.rulers}
+            gridStyle={gridPrefs.style}
+            gridSize={gridPrefs.size}
+            cursor={cursorPos}
+          />
+          <Controls showInteractive={false} />
 
-        {/* ── Undo/Redo Toolbar ─────────────────────────────────────── */}
-        <Panel position="top-left" style={{ display: 'flex', gap: '4px', marginTop: '6px', marginLeft: '6px' }}>
-          <button
-            id="flows-undo-btn"
-            onClick={performUndo}
-            disabled={!canUndo}
-            title="Undo (Ctrl+Z)"
-            style={{
-              background: canUndo ? 'rgba(0,212,255,0.12)' : 'rgba(255,255,255,0.04)',
-              border: `1px solid ${canUndo ? 'rgba(0,212,255,0.35)' : 'rgba(255,255,255,0.08)'}`,
-              color: canUndo ? 'rgba(0,212,255,0.9)' : 'rgba(255,255,255,0.2)',
-              borderRadius: '6px',
-              padding: '5px 10px',
-              cursor: canUndo ? 'pointer' : 'not-allowed',
-              fontSize: '0.75rem',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '5px',
-              transition: 'all 0.15s',
+          <FlowsTopToolbar
+            showRulers={gridPrefs.rulers}
+            canUndo={canUndo}
+            canRedo={canRedo}
+            onUndo={performUndo}
+            onRedo={performRedo}
+            nodeSkin={nodeSkin}
+            onChangeSkin={updateNodeSkin}
+            pendingWire={pendingWire}
+          />
+
+          <MiniMap
+            pannable
+            zoomable
+            nodeColor={(n) => {
+              const t = n.type || '';
+              if (t === 'triggerNode') return '#7c3aed';
+              if (t === 'aiNode') return '#c026d3';
+              if (t === 'logicNode') return '#f59e0b';
+              if (t === 'httpNode') return '#14b8a6';
+              if (t === 'delayNode') return '#818cf8';
+              if (t === 'varNode') return '#22c55e';
+              return '#0ea5e9';
             }}
-          >
-            <i className="fas fa-undo" style={{ fontSize: '0.7rem' }} /> Undo
-          </button>
-          <button
-            id="flows-redo-btn"
-            onClick={performRedo}
-            disabled={!canRedo}
-            title="Redo (Ctrl+Y)"
-            style={{
-              background: canRedo ? 'rgba(0,212,255,0.12)' : 'rgba(255,255,255,0.04)',
-              border: `1px solid ${canRedo ? 'rgba(0,212,255,0.35)' : 'rgba(255,255,255,0.08)'}`,
-              color: canRedo ? 'rgba(0,212,255,0.9)' : 'rgba(255,255,255,0.2)',
-              borderRadius: '6px',
-              padding: '5px 10px',
-              cursor: canRedo ? 'pointer' : 'not-allowed',
-              fontSize: '0.75rem',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '5px',
-              transition: 'all 0.15s',
-            }}
-          >
-            <i className="fas fa-redo" style={{ fontSize: '0.7rem' }} /> Redo
-          </button>
-        </Panel>
+            maskColor="rgba(0,0,0,0.4)"
+            style={{ bottom: 50, right: 12 }}
+          />
 
-        <MiniMap
-          pannable
-          zoomable
-          nodeColor={(n) => {
-            const t = n.type || '';
-            if (t === 'triggerNode') return '#7c3aed';
-            if (t === 'aiNode')      return '#c026d3';
-            if (t === 'logicNode')   return '#f59e0b';
-            if (t === 'httpNode')    return '#14b8a6';
-            if (t === 'delayNode')   return '#818cf8';
-            if (t === 'varNode')     return '#22c55e';
-            return '#0ea5e9';
-          }}
-          maskColor="rgba(0,0,0,0.4)"
-          style={{ bottom: 50, right: 12 }}
-        />
+          {nodes.length === 0 && (
+            <Panel position="center" style={{ pointerEvents: 'none', minWidth: '300px', marginTop: '60px' }}>
+              <div className="rf-empty-hint">
+                <i className="fas fa-project-diagram" />
+                <p>Select a flow from the sidebar<br />or drag a node from the Palette to start</p>
+              </div>
+            </Panel>
+          )}
+        </ReactFlow>
 
-        {nodes.length === 0 && (
-          <Panel position="center" style={{ pointerEvents: 'none', minWidth: '300px', marginTop: '60px' }}>
-            <div className="rf-empty-hint">
-              <i className="fas fa-project-diagram" />
-              <p>Select a flow from the sidebar<br />or drag a node from the Palette to start</p>
-            </div>
-          </Panel>
+        {paletteOpen && (
+          <NodePalette catalog={catalog} onClose={() => setPaletteOpen(false)} />
         )}
-      </ReactFlow>
 
-      {paletteOpen && (
-        <NodePalette
-          catalog={catalog}
-          onClose={() => setPaletteOpen(false)}
-        />
-      )}
+        {editNode && (() => {
+          if (editNode.type === 'areaNode') {
+            return (
+              <AreaEditPanel
+                key={editNode.id}
+                node={editNode}
+                allNodeIds={nodes.map(n => n.id).filter(id => id !== editNode.id)}
+                onPreview={onPreviewArea}
+                onSave={onSaveArea}
+                onClose={() => setEditNode(null)}
+              />
+            );
+          }
 
-      {editNode && (() => {
-        if (editNode.type === 'areaNode') {
+          const allVariables = Array.from(new Set([
+            ...nodes.map(n => n.data?.outputAs).filter(Boolean),
+            ...nodes.filter(n => n.data?.action === 'LOGIC__set_variable').map(n => n.data?.params?.name).filter(Boolean)
+          ])).sort();
           return (
-            <AreaEditPanel
+            <NodeEditPanel
               key={editNode.id}
               node={editNode}
+              catalog={catalog}
               allNodeIds={nodes.map(n => n.id).filter(id => id !== editNode.id)}
-              onSave={onSaveArea}
+              allVariables={allVariables}
+              onSave={onSaveNode}
               onClose={() => setEditNode(null)}
             />
           );
-        }
+        })()}
 
-        const allVariables = Array.from(new Set([
-          ...nodes.map(n => n.data?.outputAs).filter(Boolean),
-          ...nodes.filter(n => n.data?.action === 'LOGIC__set_variable').map(n => n.data?.params?.name).filter(Boolean)
-        ])).sort();
-        return (
-          <NodeEditPanel
-            key={editNode.id}
-            node={editNode}
-            catalog={catalog}
-            allNodeIds={nodes.map(n => n.id).filter(id => id !== editNode.id)}
-            allVariables={allVariables}
-            onSave={onSaveNode}
-            onClose={() => setEditNode(null)}
-          />
-        );
-      })()}
-
-      <ContextMenu
-        menu={menu}
-        onClose={() => setMenu(null)}
-        onAction={handleContextMenuAction}
-      />
-    </div>
+        <ContextMenu menu={menu} onClose={() => setMenu(null)} onAction={handleContextMenuAction} />
+      </div>
+    </NodeSkinContext.Provider>
   );
 }

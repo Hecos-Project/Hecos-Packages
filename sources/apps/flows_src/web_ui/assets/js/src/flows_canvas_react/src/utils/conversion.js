@@ -60,6 +60,7 @@ export function flowToRFNodes(flowObj) {
         disabled: step.disabled === true,
         muted: step.muted === true || String(step.muted).toLowerCase() === 'true' || step.params?.muted === true,
         disableMode: step.disable_mode || (step.action === 'CONTROL__start' ? 'stop' : 'skip'),
+        uiSkin: step.ui_skin || '',
         execState: null,
       },
     };
@@ -238,6 +239,7 @@ export function rfNodesToFlow(rfNodes, rfEdges) {
     if (d.note) step.note = d.note;
     if (d.disabled) step.disabled = true;
     if (d.muted) step.muted = true;
+    if (d.uiSkin) step.ui_skin = d.uiSkin;
     if (d.disableMode && d.disableMode !== 'skip') step.disable_mode = d.disableMode;
 
     const deps = incomingMap[node.id] || [];
