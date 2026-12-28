@@ -1,7 +1,7 @@
 id = "calendar"
 manifest_version = "1"
 name = "Calendar"
-version = "1.0.6"
+version = "1.1.0"
 hecos_min_version = "0.34.0"
 type = "app"
 pip_isolation = "shared"
@@ -26,7 +26,7 @@ api_routes_file = "calendar/main.py"
 widgets = [
     { id = "calendar", extension_path = "calendar/" },
 ]
-signature = "BbeOgI+AKUE46IuJ4rSBO2S1aMP7/R29Mrqjsi3DgbWVX+JODz2qeU6OKLf4H4zMIpyuPtn6NdSsUXrvmP9KCw=="
+signature = "7ch4ozPBz/hDyfmL4rbnWIWFZHNWe+OhuZoznVl3cvz3TUV+sRg8nrZP8IkpJB2xeL5GwV+1XnzHqITeyI96CA=="
 
 [backup]
 enabled = true
@@ -158,12 +158,13 @@ syscall_notes = ""
 notes = "Stores events in local SQLite DB. Includes shared datetime-picker UI component for other modules. Supports public holidays via 'holidays' library."
 
 [file_hashes]
-"main.py" = "e3d9d963c8d5397788f3b95c51073b609b26419070137fdcee7fd95d8cac52b4"
-"manifest.json" = "06aa5f9bea16a9bd2b996fe5caa931bed72d03e5bb09a162e1cc11dcc78f0fe8"
+"main.py" = "9b7ac1556c5119d804287fb0d835d4bc3055fb699421b895163a0838ba087e75"
+"manifest.json" = "c7be2beade3cc9ce94b88906700d1c15bd9cf14cdd9bad7ff72088c85a241c56"
 "preview.png" = "1aed99e03ca938590513e93fd7a9a71615c619857fdcdfd5adec9b05f393a4da"
 "README.md" = "5323a734d4b8622b7850e4236d9e927613c9963a90d921ceb261116a0708ff82"
 "store.py" = "eb58ead65132a00868f00126e0df3fa6f3c283ab3161787d228e1ee577c11895"
 "sync_manager.py" = "659549e7fcd3a4e01b4bf77a8f02cef21a89afee62ec543a8f9cef4735a05f55"
+"watcher.py" = "03ac8abda968f3885957d7573bb50d01fd444b735773424a3d78f9569e337202"
 "__init__.py" = "c7ddbbe9a141fc9c62c6b2f65a1ca3a30f8e4bd97f8ae06c367f6b1efdb643db"
 "calendar/backup_api.py" = "bfd69147090aeca2e792cb7002865023263492df033ee871543a8c848c7f8636"
 "calendar/main.py" = "40a6ca4aee8a089880c1b31cf17d0869872705e0d36273277b48ec264d15a366"
@@ -184,6 +185,8 @@ notes = "Stores events in local SQLite DB. Includes shared datetime-picker UI co
 "calendar_config/calendar.toml" = "cb9dbc23032c28a0b6c8b9cf4a95aa032b57184fa5bc0539bcf2a89c40a5aa30"
 "calendar_config/config_manager.py" = "26bebb45450ddc612fb9d3d03b9949cd822ff2c5acf3587ed53ec223fcc1115e"
 "calendar_config/__init__.py" = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+"flows/cmp_calendar_event_started.yaml" = "d9960dcc9732f34e8439926232c606c77430945f7987086e1f9140af179e385f"
+"flows/cmp_calendar_upcoming_alert.yaml" = "4608a253f8a3206897d4c9aa3094db68f03cb756457bacb17519a48397029eb0"
 "locales/en.json" = "d6ae51819d54d6400d9a59fc3dbcec47aaaa3f2047311f1bb1e7a69eee97693c"
 "locales/es.json" = "3421228d2ca282c84bf5990eb8d9055a33cb3f7a37ddba5ac67ddef762ec648f"
 "locales/it.json" = "1595287581ab34bd64ee113da1a327d925da3d9c4fe46618e44eb18899d650d1"

@@ -62,6 +62,23 @@ class CalendarTools:
                 color=color,
                 notes=notes
             )
+            try:
+                from hecos.core.events import bus as core_event_bus
+                core_event_bus.emit_async(
+                    "calendar.event.created",
+                    {
+                        "event_id": event["id"],
+                        "title": title,
+                        "start_iso": start_iso,
+                        "notes": notes or "",
+                        "all_day": bool(all_day),
+                    },
+                    source="CALENDAR",
+                    severity="info",
+                    offline_safe=True,
+                )
+            except Exception:
+                pass
             start_fmt = self._fmt_date(start_iso)
             return f"📅 Event added: **{title}** on {start_fmt}. (ID: `{event['id'][:8]}`)"
         except Exception as e:
@@ -226,6 +243,13 @@ def on_load(config):
     """Called by module_scanner when the plugin is loaded."""
     logger.debug("CALENDAR", "Plugin loaded.")
     
+    # Start Event Bus watcher for upcoming/starting calendar alerts
+    try:
+        from hecos.hpm.calendar import watcher
+        watcher.start()
+    except Exception as e:
+        logger.debug("CALENDAR", f"Calendar watcher start skipped: {e}")
+
     # Trigger an initial background sync
     try:
         import threading

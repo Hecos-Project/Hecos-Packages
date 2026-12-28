@@ -23,11 +23,11 @@ readme_url = "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/mai
 tag = "MESSENGER"
 target_dir = "hpm"
 type = "plugin"
-version = "2.4.4"
+version = "2.5.0"
 screenshots = [
     "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/sources/plugins/messenger_src/preview_1.png",
 ]
-signature = "02SMA6o6DUnG1ABUv5QyWmbpq3/DvZt6QShaDB1aARRu5Em1Ef7RHdRWcfhPbwq6zH6S4I80v4n0QOVDKMTsBA=="
+signature = "bzNxSs3w7N2Dl92DFYvtW7kxTGfeC3zxbV5Pj8Vby0UQCNEvT8Fkahe6GDoq5Lk+KoDnziwFh/ig2mU0GtkZCw=="
 
 [capabilities]
 llm_tools = [
@@ -225,8 +225,8 @@ enum = [
 description = "Optional platform to check ('whatsapp' or 'telegram'). Omit to check all."
 
 [file_hashes]
-"main.py" = "d27939c0683f08541ba5efd1f76b30053e091324bd32dc030b4a8a5992828707"
-"manifest.json" = "d9ed55260424c7bf7ef334e97192e61929abb7aa76afa3fa54a13fd69f8105e6"
+"main.py" = "2a41c7d35d77d3f7c3b05ecafab39d97d5a2abbadfdc1a153fe9795a49ced17a"
+"manifest.json" = "e60cd4fc1ca160e605d2ea4dcea8b4543a7614d36302b976615f4cd3cecd661e"
 "manifest_runtime_patch.json" = "9f88e6e9e2fc6b45396c7a8becc2503c89d88a689a74f4d85453370bf4af4868"
 "preview_1.png" = "60d7e4d177c96c0d7febe004419a8860570b765c0105e76389047e0a425eaf8c"
 "README.md" = "2f5920d4947547cd231fafeeb1d2083dbf40371fc09e82d61df230fdb3e761cf"
@@ -240,6 +240,8 @@ description = "Optional platform to check ('whatsapp' or 'telegram'). Omit to ch
 "core/session_memory.py" = "8029bdb8db306343e1bec396b3a6ebc5ea6178e23f6fb68b7d90eba057554b05"
 "core/templates_bridge.py" = "25bf29fc7174afd47423999d310fccf3580b482da749ff66b14b601ab931e07d"
 "core/__init__.py" = "137db4ec61b6f26efee72fbffcfc6abf839b3da4e4b322f328b5094fcacd10df"
+"flows/cmp_messenger_incoming_alert.yaml" = "49b96c8f16fd4d50516d1e5e997f4d347cf0cc9fd9d48ee442bcd3d6c458038c"
+"flows/cmp_messenger_urgent_triage.yaml" = "9222c39d3dc55901fed7599433e36c75faefa0dcad5e10227b98a4f3d2c1ff87"
 "locales/en.json" = "bb83feb408974023b3e78c0ddfcb01987b24fab65a3b15d82a5f75d2998ac38a"
 "locales/es.json" = "02ba6b372adb5c0d9e228218333c14811293b24c41aec5ce1b0102d93730c2d5"
 "locales/it.json" = "9ee787a56f48ff29bfd2a854fa8801107c10dba68dd795a6b2ad7810b29857bf"
@@ -248,14 +250,14 @@ description = "Optional platform to check ('whatsapp' or 'telegram'). Omit to ch
 "messenger_config/__init__.py" = "6bc3916cdcd1f082b3bd10e9feef7bf338023fdcf2335ff6fbf09c379988dde0"
 "providers/__init__.py" = "de0dcae58ad5a2ab7bc8906438c3453895e74ea55e0f4acfcdc3bc9f8b981f94"
 "providers/telegram/config.py" = "10768a8498321f78f042b086bd8240ffa7534d88ae3b5681b08b0a615c030729"
-"providers/telegram/listener.py" = "0b2ce08c6ae7954248853538004dab26ba4c14942cc99859eb925c1b696fb449"
+"providers/telegram/listener.py" = "048a21faf6e373fae65e747de1c9c7177f32eadf17f3fb70108920ba524a5659"
 "providers/telegram/provider.py" = "da00d1ed95672f82b701070d06ba56cd28133d3ca3834755d8358b7d8ef15940"
 "providers/telegram/voice_stt.py" = "895115bc7d66b49981eae59da8b23aa165c5eede92cca8fb78c331cba6f790a5"
 "providers/telegram/__init__.py" = "790722aeea9debaac689f212bf77efb0a520ea3e129cfca379c7c6bc3d81bcbd"
 "providers/whatsapp/cdp_worker.py" = "139e071b64f482b7fc7b55c15be732fc6412bddf4cb06d377c317eb46a0be501"
 "providers/whatsapp/config.py" = "8c370e56309b1662a1c5c0f48072596bb1b06da258aabe96ab671636e8222fe6"
 "providers/whatsapp/dom_driver.py" = "cee068eb12e7a8cc1e98e1360481e66157568a878097f12f657a355fdbeceb96"
-"providers/whatsapp/listener.py" = "b5943bb9c89e632b0da82702a02c7bec33849ed22019380fdae846e80b9c20c3"
+"providers/whatsapp/listener.py" = "76d1b40f585028f871c9755b9ea4938899c1ab81a63b719e90e3ad4245c84629"
 "providers/whatsapp/provider.py" = "9de63614a4ace904677fff277a8bf0b1e5fc85c5d16cacd9e94a3e87db6086d3"
 "providers/whatsapp/__init__.py" = "3fdb10b1631e522edb074856b14a1d8683f826eb8f7b8af29cbe49f7a198caca"
 "providers/whatsapp/dom/delivery.py" = "3d392f77f52fe13d879393580fb3231ec8d375ee3e239344aa8bc38eba07f3b8"

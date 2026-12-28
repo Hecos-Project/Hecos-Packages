@@ -11,11 +11,12 @@ import {
 } from './skins/LogicInstruments.jsx';
 
 const CHANNEL_ICONS = {
-  voice_tts:      { icon: 'fa-volume-high',    label: 'Voice TTS' },
-  webui_toast:    { icon: 'fa-bell',           label: 'Toast' },
-  webui_chat:     { icon: 'fa-comment-dots',   label: 'Chat' },
-  presenter_feed: { icon: 'fa-chalkboard-user', label: 'Presenter' },
-  os_tray:        { icon: 'fa-desktop',        label: 'OS Tray' },
+  voice_tts:         { icon: 'fa-volume-high',    label: 'Voice TTS' },
+  webui_toast:       { icon: 'fa-bell',           label: 'Toast' },
+  webui_chat:        { icon: 'fa-comment-dots',   label: 'Chat' },
+  presenter_feed:    { icon: 'fa-chalkboard-user', label: 'Presenter' },
+  os_tray:           { icon: 'fa-desktop',        label: 'OS Tray' },
+  notifications_ext: { icon: 'fa-paper-plane',    label: 'External' },
 };
 
 export function ActionNode({ data, selected }) {

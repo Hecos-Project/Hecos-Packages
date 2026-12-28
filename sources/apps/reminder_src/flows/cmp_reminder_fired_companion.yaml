@@ -1,0 +1,64 @@
+id: cmp_reminder_fired_companion
+_type: hecos_flow
+name: Reminder via Proactive Companion
+description: Routes fired reminders through Proactive Companion (Soul persona, Quiet Hours, Voice TTS, Chat, and Journal).
+group: Reminder
+tags:
+- flow_pack
+- reminder
+- proactive
+- routine
+version: 1
+enabled: false
+trigger:
+  type: event
+  topic: reminder.fired
+pipeline:
+- id: control__start_1
+  action: CONTROL__start
+  position:
+    x: 80
+    y: 180
+  params:
+    priority: 0
+- id: companion__announce_1
+  action: COMPANION__announce
+  params:
+    message: 'Reminder: {{ title }}'
+    channels: voice_tts,webui_toast,webui_chat
+    severity: important
+    precision_mode: operational
+    topic: reminder.fired
+  position:
+    x: 380
+    y: 180
+  depends_on:
+  - control__start_1
+companion:
+  managed_by: flow_pack
+  topic: reminder.fired
+  category: routine
+  severity: important
+  cooldown_sec: 10
+  channels:
+  - voice_tts
+  - webui_toast
+  - webui_chat
+  precision_mode: operational
+  style_mode: persona_llm
+  trigger_type: bus_event
+  trigger_config:
+    source_topic: reminder.fired
+    linked_flow_id: cmp_reminder_fired_companion
+  match_filter: {}
+  execution_action: none
+  execution_mode: after_append
+  suppress_if_empty: false
+  execution_params: {}
+  llm_directive: Deliver this reminder warmly and clearly right away.
+  templates:
+    it: 'Promemoria per {user}: {title}'
+    en: 'Reminder for {user}: {title}'
+    es: 'Recordatorio para {user}: {title}'
+  fallback_template: ''
+  params: {}

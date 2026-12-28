@@ -179,6 +179,25 @@ class MessengerTools:
                 bot_name=resolved.bot_name,
             )
 
+        if res.ok:
+            try:
+                from hecos.core.events import bus as core_event_bus
+                core_event_bus.emit_async(
+                    "messenger.message.sent",
+                    {
+                        "platform": resolved.platform,
+                        "recipient": res.recipient or resolved.recipient,
+                        "contact_name": resolved.contact_name or "",
+                        "text": effective_text[:400],
+                        "bot_name": resolved.bot_name or "",
+                    },
+                    source=f"MESSENGER:{resolved.platform}",
+                    severity="info",
+                    offline_safe=False,
+                )
+            except Exception:
+                pass
+
         return res.format_for_agent()
 
     def send_photo(

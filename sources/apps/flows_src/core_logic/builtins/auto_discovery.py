@@ -105,6 +105,47 @@ def _auto_register_hecos_modules():
             "DASHBOARD__get_full_dashboard": {},
         }
 
+        # Dynamically enrich parameter schemas from live module tool_schema
+        dynamic_params: dict[str, dict[str, str]] = {}
+        try:
+            for item in (module_loader.get_tools_schema() or []):
+                fn = item.get("function") if isinstance(item, dict) else None
+                if not isinstance(fn, dict):
+                    continue
+                fname = str(fn.get("name") or "")
+                props = (fn.get("parameters") or {}).get("properties") or {}
+                req = set((fn.get("parameters") or {}).get("required") or [])
+                if not fname or not isinstance(props, dict):
+                    continue
+                p_map: dict[str, str] = {}
+                for pk, pmeta in props.items():
+                    if not isinstance(pmeta, dict):
+                        p_map[str(pk)] = "string"
+                        continue
+                    enum_vals = pmeta.get("enum")
+                    ptype = str(pmeta.get("type") or "string")
+                    pdesc = str(pmeta.get("description") or "").strip()
+                    if isinstance(enum_vals, list) and enum_vals:
+                        spec = "select:" + "|".join(str(v) for v in enum_vals)
+                    elif ptype == "boolean":
+                        spec = "boolean"
+                    elif ptype in ("integer", "number"):
+                        spec = ptype
+                    elif ptype == "array":
+                        spec = "list"
+                    elif ptype == "object":
+                        spec = "dict"
+                    else:
+                        spec = "string"
+                    if pk not in req and "optional" not in pdesc.lower():
+                        hint = f"optional — {pdesc[:90]}" if pdesc else "optional"
+                    else:
+                        hint = pdesc[:90]
+                    p_map[str(pk)] = f"{spec} ({hint})" if hint else spec
+                dynamic_params[fname] = p_map
+        except Exception as schema_exc:
+            log.debug(f"[Flows.Registry] Dynamic schema enrichment skipped: {schema_exc}")
+
         for module_tag, module_info in reg.items():
             commands = module_info.get("commands", {})
             category = CATEGORY_MAP.get(module_tag, "PLUGINS")
@@ -113,10 +154,13 @@ def _auto_register_hecos_modules():
             for cmd_name, cmd_desc in commands.items():
                 action_name = f"{module_tag}__{cmd_name}"
                 if action_name not in _REGISTRY:
+                    # Prefer explicit KNOWN_PARAMS (rich Flow hints like template_vars),
+                    # otherwise use dynamically discovered tool_schema params.
+                    params_spec = KNOWN_PARAMS.get(action_name) or dynamic_params.get(action_name, {})
                     _REGISTRY[action_name] = {
                         "name":        action_name,
                         "description": cmd_desc,
-                        "params":      KNOWN_PARAMS.get(action_name, {}),
+                        "params":      params_spec,
                         "category":    category,
                         "icon":        icon,
                         "fn":          None,   # resolved at execute time via module_loader

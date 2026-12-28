@@ -141,7 +141,7 @@ def _setup_companion_wrappers() -> None:
 
     _REGISTRY["COMPANION__announce"] = {
         "name": "COMPANION__announce",
-        "description": "Announces a message via Proactive Companion using your active Soul, TTS Voice, Precision/Register, Quiet Hours, and 5 delivery channels.",
+        "description": "Announces a message via Proactive Companion using your active Soul, TTS Voice, Precision/Register, Quiet Hours, and 6 delivery channels (including External).",
         "params": {
             "message": "string (message or Jinja2 template, e.g. '{{ action_output }}')",
             "channels": "channels (dynamic delivery channel pills from Proactive Companion)",

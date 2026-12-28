@@ -28,12 +28,17 @@ def _call_internal(app, method: str, url: str, json_body=None) -> dict | None:
     Returns the parsed JSON body on 2xx, or None on error.
     """
     try:
+        from hecos.modules.web_ui.security_guards import get_internal_backup_token
+        _hdrs = {
+            "X-Hecos-Internal": "backup",
+            "X-Hecos-Internal-Token": get_internal_backup_token(),
+        }
         with app.test_request_context():
             with app.test_client() as client:
                 if method == "GET":
-                    resp = client.get(url, headers={"X-Hecos-Internal": "backup"})
+                    resp = client.get(url, headers=_hdrs)
                 else:
-                    resp = client.post(url, json=json_body or {}, headers={"X-Hecos-Internal": "backup"})
+                    resp = client.post(url, json=json_body or {}, headers=_hdrs)
         if resp.status_code in (200, 201):
             return json.loads(resp.data)
         else:
@@ -305,6 +310,19 @@ def run_full_backup(app, dest_path: str, modules_enabled: dict | None = None) ->
         if modules_enabled is None:
             modules_enabled = {k: True for k in backup_fns}
 
+        try:
+            from hecos.core.events import bus as event_bus
+            enabled_count = sum(1 for k in backup_fns if modules_enabled.get(k, True))
+            event_bus.emit_async(
+                "backup.started",
+                {"modules_count": enabled_count, "dest_path": str(dest_path or "")},
+                source="GLOBAL_BACKUP",
+                severity="info",
+                offline_safe=True,
+            )
+        except Exception:
+            pass
+
         results = {}
         bundle = {}
 
@@ -359,8 +377,35 @@ def run_full_backup(app, dest_path: str, modules_enabled: dict | None = None) ->
         ok = any(r.get("ok") for r in results.values())
         if ok:
             logger.info(f"[BACKUP] ✅ Backup completed → {filename} (Size: {len(zip_bytes)} bytes)")
+            try:
+                from hecos.core.events import bus as event_bus
+                event_bus.emit_async(
+                    "backup.completed",
+                    {
+                        "filename": filename,
+                        "size_bytes": len(zip_bytes),
+                        "modules_included": ", ".join(manifest.get("modules_included") or []),
+                        "path": zip_path if dest_path else "",
+                    },
+                    source="GLOBAL_BACKUP",
+                    severity="info",
+                    offline_safe=True,
+                )
+            except Exception:
+                pass
         else:
             logger.error(f"[BACKUP] ❌ Backup failed. Modules results: {results}")
+            try:
+                from hecos.core.events import bus as event_bus
+                event_bus.emit_async(
+                    "backup.failed",
+                    {"filename": filename, "error": str(results)[:240]},
+                    source="GLOBAL_BACKUP",
+                    severity="critical",
+                    offline_safe=True,
+                )
+            except Exception:
+                pass
         return {
             "ok": ok,
             "filename": filename,
@@ -372,6 +417,17 @@ def run_full_backup(app, dest_path: str, modules_enabled: dict | None = None) ->
 
     except Exception as e:
         logger.error(f"[BACKUP] run_full_backup error: {e}")
+        try:
+            from hecos.core.events import bus as event_bus
+            event_bus.emit_async(
+                "backup.failed",
+                {"filename": "", "error": str(e)[:240]},
+                source="GLOBAL_BACKUP",
+                severity="critical",
+                offline_safe=True,
+            )
+        except Exception:
+            pass
         return {"ok": False, "error": str(e)}
     finally:
         _run_lock.release()

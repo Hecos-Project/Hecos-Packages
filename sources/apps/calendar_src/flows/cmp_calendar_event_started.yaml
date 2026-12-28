@@ -1,0 +1,66 @@
+id: cmp_calendar_event_started
+_type: hecos_flow
+name: Calendar Event Started Alert
+description: Notifies via Companion and External (Mail/Telegram/WhatsApp when AFK) right when a calendar event begins.
+group: Calendar
+tags:
+- flow_pack
+- calendar
+- proactive
+- routine
+version: 1
+enabled: false
+trigger:
+  type: event
+  topic: calendar.event.started
+pipeline:
+- id: control__start_1
+  action: CONTROL__start
+  position:
+    x: 80
+    y: 180
+  params:
+    priority: 0
+- id: companion__announce_1
+  action: COMPANION__announce
+  params:
+    message: 'Starting now: {{ title }}'
+    channels: voice_tts,webui_toast,webui_chat,notifications_ext
+    severity: important
+    precision_mode: operational
+    topic: calendar.event.started
+  position:
+    x: 380
+    y: 180
+  depends_on:
+  - control__start_1
+companion:
+  managed_by: flow_pack
+  topic: calendar.event.started
+  category: routine
+  severity: important
+  cooldown_sec: 60
+  channels:
+  - voice_tts
+  - webui_toast
+  - webui_chat
+  - notifications_ext
+  precision_mode: operational
+  style_mode: template_fast
+  trigger_type: bus_event
+  trigger_config:
+    source_topic: calendar.event.started
+    linked_flow_id: cmp_calendar_event_started
+  match_filter: {}
+  execution_action: none
+  execution_mode: after_append
+  suppress_if_empty: false
+  execution_params: {}
+  llm_directive: Announce that this scheduled event is starting now.
+  templates:
+    it: 'Sta iniziando ora: {title}.'
+    en: 'Starting now: {title}.'
+    es: 'Comienza ahora: {title}.'
+  fallback_template: ''
+  params:
+    ext_only_when_afk: true

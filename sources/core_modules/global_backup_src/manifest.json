@@ -1,7 +1,7 @@
 {
     "tag": "HPM_BACKUP",
     "name": "Global Backup",
-    "version": "1.3.1",
+    "version": "1.3.2",
     "description": "Global Backup Orchestrator per Hecos.",
     "lazy_load": true,
     "is_class_based": false,
@@ -9,12 +9,50 @@
     "tool_schema": [],
     "slash_commands": [],
     "icon": "fas fa-save",
+    "emits": [
+        {
+            "topic": "backup.started",
+            "module": "backup",
+            "module_label": "Backups & Recovery",
+            "label_en": "Backup Started",
+            "label_it": "Backup Avviato",
+            "label_es": "Respaldo Iniciado",
+            "description": "Emitted when a Global Backup run begins.",
+            "severity": "info",
+            "payload_fields": ["modules_count", "dest_path"]
+        },
+        {
+            "topic": "backup.completed",
+            "module": "backup",
+            "module_label": "Backups & Recovery",
+            "label_en": "Backup Completed",
+            "label_it": "Backup Completato",
+            "label_es": "Respaldo Completado",
+            "description": "Emitted when a Global Backup archive completes successfully.",
+            "severity": "info",
+            "payload_fields": ["filename", "size_bytes", "modules_included", "path"]
+        },
+        {
+            "topic": "backup.failed",
+            "module": "backup",
+            "module_label": "Backups & Recovery",
+            "label_en": "Backup Failed",
+            "label_it": "Backup Fallito",
+            "label_es": "Respaldo Fallido",
+            "description": "Emitted when a Global Backup fails.",
+            "severity": "critical",
+            "payload_fields": ["filename", "error"]
+        }
+    ],
     "config_panel": {
         "tab_id": "backup_panel",
         "tab_label": "Backup",
         "tab_icon": "fas fa-save",
         "template_file": "web_ui/templates/config_global_backup.html",
         "js_file": "web_ui/assets/js/panel.js",
+        "js_files": [
+            "web_ui/assets/js/panel.js"
+        ],
         "css_file": null,
         "category": "SISTEMA",
         "api_routes_file": "core_logic/routes.py",

@@ -298,6 +298,27 @@ def _run_bot_worker(bcfg: TelegramBotConfig, inbound_callback: Optional[InboundC
 
             logger.info("MESSENGER/Telegram", f"[{bot_name}] From {chat_id} ({sender}): {text}")
 
+            try:
+                from hecos.core.events import bus as core_event_bus
+                core_event_bus.emit_async(
+                    "messenger.message.received",
+                    {
+                        "platform": "telegram",
+                        "chat_id": chat_id,
+                        "sender": sender,
+                        "text": text,
+                        "is_group": bool(is_group_chat),
+                        "is_admin": bool(bcfg.is_admin),
+                        "account_name": bot_name,
+                        "has_voice": bool(msg.voice),
+                    },
+                    source=f"MESSENGER:telegram:{bot_name}",
+                    severity="info",
+                    offline_safe=False,
+                )
+            except Exception:
+                pass
+
             # Enrich group speaker name & quoted reply envelope without triggering outbound keywords
             formatted_inbound = f"[{sender}]: {text}" if (is_group_chat and not text.startswith("/")) else text
             if reply_context_line and not text.startswith("/"):

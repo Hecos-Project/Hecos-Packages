@@ -353,6 +353,18 @@ def run_flow(
         "ts":      datetime.datetime.now().isoformat(),
     })
 
+    try:
+        from hecos.core.events import bus as core_event_bus
+        core_event_bus.emit_async(
+            "flows.run.started",
+            {"flow_id": flow_id, "flow_name": _fl_label, "run_id": run_id, "group": _fl_group},
+            source=f"FLOW:{flow_id}",
+            severity="info",
+            offline_safe=True,
+        )
+    except Exception:
+        pass
+
     log.info(f"[Flows.Engine] ▶ Starting flow '{flow_id}' (run={run_id})")
 
     context = dict(variables)
@@ -608,6 +620,42 @@ def run_flow(
             step_count = sum(1 for ev in events if ev.get("type") == "step_ok")
             
             save_run_to_archive(run_id, flow_id, flow_data.get("name", flow_id), started_at, ended_at, outcome, events, step_count, error_msg)
+
+            try:
+                from hecos.core.events import bus as core_event_bus
+                _dur_ms = int((time.perf_counter() - _fl_t0) * 1000)
+                if outcome == "done":
+                    core_event_bus.emit_async(
+                        "flows.run.completed",
+                        {
+                            "flow_id": flow_id,
+                            "flow_name": _fl_label,
+                            "run_id": run_id,
+                            "group": _fl_group,
+                            "duration_ms": _dur_ms,
+                            "step_count": step_count,
+                        },
+                        source=f"FLOW:{flow_id}",
+                        severity="info",
+                        offline_safe=True,
+                    )
+                elif outcome == "error":
+                    core_event_bus.emit_async(
+                        "flows.run.failed",
+                        {
+                            "flow_id": flow_id,
+                            "flow_name": _fl_label,
+                            "run_id": run_id,
+                            "group": _fl_group,
+                            "duration_ms": _dur_ms,
+                            "error": error_msg or "Unknown error",
+                        },
+                        source=f"FLOW:{flow_id}",
+                        severity="important",
+                        offline_safe=True,
+                    )
+            except Exception:
+                pass
         except Exception as e:
             log.error(f"[Flows.Engine] Failed to save run to archive: {e}")
 

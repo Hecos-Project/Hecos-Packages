@@ -1,0 +1,63 @@
+id: cmp_messenger_incoming_alert
+_type: hecos_flow
+name: Incoming Messenger Alert
+description: Announces new Telegram or WhatsApp messages through Proactive Companion (Voice, Toast, or Chat).
+group: Messenger
+tags:
+- flow_pack
+- messenger
+- proactive
+- messaging
+version: 1
+enabled: false
+trigger:
+  type: event
+  topic: messenger.message.received
+pipeline:
+- id: control__start_1
+  action: CONTROL__start
+  position:
+    x: 80
+    y: 180
+  params:
+    priority: 0
+- id: companion__announce_1
+  action: COMPANION__announce
+  params:
+    message: 'New {{ platform }} message from {{ sender }}: {{ text }}'
+    channels: webui_toast,webui_chat
+    severity: info
+    precision_mode: operational
+    topic: messenger.message.received
+  position:
+    x: 380
+    y: 180
+  depends_on:
+  - control__start_1
+companion:
+  managed_by: flow_pack
+  topic: messenger.message.received
+  category: messaging
+  severity: info
+  cooldown_sec: 15
+  channels:
+  - webui_toast
+  - webui_chat
+  precision_mode: operational
+  style_mode: template_fast
+  trigger_type: bus_event
+  trigger_config:
+    source_topic: messenger.message.received
+    linked_flow_id: cmp_messenger_incoming_alert
+  match_filter: {}
+  execution_action: none
+  execution_mode: after_append
+  suppress_if_empty: false
+  execution_params: {}
+  llm_directive: Briefly announce who sent the incoming message and summarize its text.
+  templates:
+    it: 'Nuovo messaggio {platform} da {sender}: {text}'
+    en: 'New {platform} message from {sender}: {text}'
+    es: 'Nuevo mensaje {platform} de {sender}: {text}'
+  fallback_template: ''
+  params: {}

@@ -1,0 +1,64 @@
+id: cmp_calendar_upcoming_alert
+_type: hecos_flow
+name: Upcoming Calendar Event (15m)
+description: Announces upcoming calendar appointments 15 minutes before they start via Proactive Companion.
+group: Calendar
+tags:
+- flow_pack
+- calendar
+- proactive
+- routine
+version: 1
+enabled: false
+trigger:
+  type: event
+  topic: calendar.event.upcoming
+pipeline:
+- id: control__start_1
+  action: CONTROL__start
+  position:
+    x: 80
+    y: 180
+  params:
+    priority: 0
+- id: companion__announce_1
+  action: COMPANION__announce
+  params:
+    message: 'Upcoming event in {{ minutes_until }} minutes: {{ title }}'
+    channels: voice_tts,webui_toast,webui_chat
+    severity: important
+    precision_mode: operational
+    topic: calendar.event.upcoming
+  position:
+    x: 380
+    y: 180
+  depends_on:
+  - control__start_1
+companion:
+  managed_by: flow_pack
+  topic: calendar.event.upcoming
+  category: routine
+  severity: important
+  cooldown_sec: 60
+  channels:
+  - voice_tts
+  - webui_toast
+  - webui_chat
+  precision_mode: operational
+  style_mode: template_fast
+  trigger_type: bus_event
+  trigger_config:
+    source_topic: calendar.event.upcoming
+    linked_flow_id: cmp_calendar_upcoming_alert
+  match_filter: {}
+  execution_action: none
+  execution_mode: after_append
+  suppress_if_empty: false
+  execution_params: {}
+  llm_directive: Give a friendly short heads-up about this upcoming calendar appointment.
+  templates:
+    it: 'Tra {minutes_until} minuti hai in calendario: {title}.'
+    en: 'In {minutes_until} minutes you have: {title}.'
+    es: 'En {minutes_until} minutos tienes en el calendario: {title}.'
+  fallback_template: ''
+  params: {}

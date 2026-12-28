@@ -130,6 +130,37 @@ def fire_reminder(reminder: dict) -> None:
 
     logger.info("REMINDER", f"🔔 FIRE: [{reminder_id}] '{title}'")
 
+    # Emit Event Bus signal so Proactive Companion / Flows can handle TTS,
+    # Quiet Hours, Soul persona, Journal, and external AFK forwarding.
+    companion_handles_tts = False
+    try:
+        from hecos.core.events import bus as core_event_bus
+        core_event_bus.emit_async(
+            "reminder.fired",
+            {
+                "reminder_id": reminder_id,
+                "title": title,
+                "mode": str(reminder.get("mode") or ""),
+                "interactive": bool(reminder.get("interactive")),
+                "is_repeat": is_repeat,
+                "when_iso": str(reminder.get("when_iso") or ""),
+            },
+            source="REMINDER",
+            severity="important",
+            offline_safe=True,
+        )
+        try:
+            from hecos.core.proactive import get_proactive_engine, load_companion_config
+            if get_proactive_engine().is_running():
+                _cmp_cfg = load_companion_config()
+                _rem_rule = (_cmp_cfg.rules or {}).get("reminder.fired")
+                if _cmp_cfg.enabled and not _cmp_cfg.session_paused and _rem_rule and _rem_rule.enabled and "voice_tts" in (_rem_rule.channels or []):
+                    companion_handles_tts = True
+        except Exception:
+            pass
+    except Exception:
+        pass
+
     def _alert_async():
         from hecos.hpm.reminder.reminder_config import get_reminder_config
         plugin_config = get_reminder_config()
@@ -155,8 +186,8 @@ def fire_reminder(reminder: dict) -> None:
         resolved = _resolve_ringtone(ringtone_path)
         logger.info("REMINDER", f"🎵 Ringtone: '{resolved}' | mode={mode} | snooze={snooze_enabled}")
 
-        # ── TTS: always plays exactly once ────────────────────────────────────
-        if mode in ("voice", "both"):
+        # ── TTS: skip direct speak() if Companion already handles voice_tts (prevents double-speak) ──
+        if mode in ("voice", "both") and not companion_handles_tts:
             try:
                 from hecos.core.audio.voice import speak
                 label = translator.t("ext_reminder_title")

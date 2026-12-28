@@ -222,6 +222,26 @@ def start_whatsapp_group_listener(
                                 "MESSENGER/WhatsApp",
                                 f"[Group: {gtitle}] From {sender} -> persona='{target_persona or 'active'}': {clean_txt}",
                             )
+                            try:
+                                from hecos.core.events import bus as core_event_bus
+                                core_event_bus.emit_async(
+                                    "messenger.message.received",
+                                    {
+                                        "platform": "whatsapp",
+                                        "chat_id": f"group:{gtitle}",
+                                        "sender": sender,
+                                        "text": clean_txt,
+                                        "is_group": True,
+                                        "is_admin": False,
+                                        "account_name": target_persona or "whatsapp",
+                                        "has_voice": False,
+                                    },
+                                    source=f"MESSENGER:whatsapp:{gtitle}",
+                                    severity="info",
+                                    offline_safe=False,
+                                )
+                            except Exception:
+                                pass
                             threading.Thread(
                                 target=inbound_callback,
                                 args=("whatsapp", f"group:{gtitle}", envelope, target_persona, False),

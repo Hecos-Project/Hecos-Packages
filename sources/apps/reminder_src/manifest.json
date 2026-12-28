@@ -1,7 +1,7 @@
 {
     "tag": "REMINDER",
     "name": "Reminder",
-    "version": "1.0.5",
+    "version": "1.1.0",
     "description": "Schedule time-based reminders with TTS alerts and WebUI notifications (Simple & Interactive modes). Supports natural language and recurring CRON expressions.",
     "lazy_load": false,
     "is_class_based": true,
@@ -112,9 +112,11 @@
             "id": "reminder",
             "manifest_version": "1",
             "method": "parse_and_set_reminder",
-            "args_schema": {"query": "str"},
             "requires_args": true,
-            "usage": "/reminder <titolo> [tra|fra|alle <tempo>] [--simple|--interactive]"
+            "usage": "/reminder <titolo> [tra|fra|alle <tempo>] [--simple|--interactive]",
+            "args_schema": {
+                "query": "str"
+            }
         },
         {
             "aliases": [
@@ -127,9 +129,11 @@
             "id": "reminder_simple",
             "manifest_version": "1",
             "method": "parse_and_set_reminder_simple",
-            "args_schema": {"query": "str"},
             "requires_args": true,
-            "usage": "/reminder_simple <titolo> [tra|fra|alle <tempo>]"
+            "usage": "/reminder_simple <titolo> [tra|fra|alle <tempo>]",
+            "args_schema": {
+                "query": "str"
+            }
         },
         {
             "aliases": [
@@ -143,9 +147,11 @@
             "id": "reminder_interactive",
             "manifest_version": "1",
             "method": "parse_and_set_reminder_interactive",
-            "args_schema": {"query": "str"},
             "requires_args": true,
-            "usage": "/reminder_interactive <titolo> [tra|fra|alle <tempo>]"
+            "usage": "/reminder_interactive <titolo> [tra|fra|alle <tempo>]",
+            "args_schema": {
+                "query": "str"
+            }
         },
         {
             "aliases": [
@@ -158,9 +164,9 @@
             "id": "reminders",
             "manifest_version": "1",
             "method": "list_reminders",
-            "args_schema": {},
             "requires_args": false,
-            "usage": "/reminders"
+            "usage": "/reminders",
+            "args_schema": {}
         },
         {
             "aliases": [
@@ -173,9 +179,11 @@
             "id": "reminder_cancel",
             "manifest_version": "1",
             "method": "cancel_reminder",
-            "args_schema": {"reminder_id": "str"},
             "requires_args": true,
-            "usage": "/reminder_cancel <id>"
+            "usage": "/reminder_cancel <id>",
+            "args_schema": {
+                "reminder_id": "str"
+            }
         },
         {
             "aliases": [
@@ -188,10 +196,38 @@
             "id": "reminder_snooze",
             "manifest_version": "1",
             "method": "slash_snooze_reminder",
-            "args_schema": {"raw_args": "str"},
             "requires_args": true,
-            "usage": "/reminder_snooze <id> [minuti]"
+            "usage": "/reminder_snooze <id> [minuti]",
+            "args_schema": {
+                "raw_args": "str"
+            }
         }
     ],
-    "icon": "fa-clock"
+    "icon": "fa-clock",
+    "emits": [
+        {
+            "topic": "reminder.fired",
+            "module": "routine",
+            "module_label": "Reminders",
+            "label_en": "Reminder Fired",
+            "label_it": "Promemoria Scattato",
+            "label_es": "Recordatorio Disparado",
+            "description": "Emitted whenever a scheduled reminder triggers.",
+            "severity": "important",
+            "payload_fields": ["reminder_id", "title", "mode", "interactive", "is_repeat", "when_iso"]
+        }
+    ],
+    "config_panel": {
+        "tab_id": "reminder",
+        "tab_label": "Reminder",
+        "tab_icon": "fa-clock",
+        "template_file": "templates/config/config_reminder.html",
+        "js_file": null,
+        "js_files": null,
+        "css_file": null,
+        "category": "RESOURCES",
+        "api_routes_file": "web/routes.py",
+        "config_api_get": "/hecos/api/plugins/reminder/config",
+        "config_api_post": "/hecos/api/plugins/reminder/config"
+    }
 }

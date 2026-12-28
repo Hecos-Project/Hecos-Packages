@@ -1,0 +1,73 @@
+id: cmp_messenger_urgent_triage
+_type: hecos_flow
+name: Urgent Messenger Keyword Alert
+description: Triggers a critical voice, toast, chat, and external alert when an incoming Telegram or WhatsApp message contains urgent keywords.
+group: Messenger
+tags:
+- flow_pack
+- messenger
+- proactive
+- messaging
+- urgent
+version: 1
+enabled: false
+trigger:
+  type: event
+  topic: messenger.message.received
+  match_filter:
+    field: text
+    operator: contains
+    value: urgent,urgente,emergency,emergenza,help,aiuto
+pipeline:
+- id: control__start_1
+  action: CONTROL__start
+  position:
+    x: 80
+    y: 180
+  params:
+    priority: 0
+- id: companion__announce_1
+  action: COMPANION__announce
+  params:
+    message: 'Urgent {{ platform }} message from {{ sender }}: {{ text }}'
+    channels: voice_tts,webui_toast,webui_chat,notifications_ext
+    severity: critical
+    precision_mode: operational
+    topic: messenger.message.urgent
+  position:
+    x: 380
+    y: 180
+  depends_on:
+  - control__start_1
+companion:
+  managed_by: flow_pack
+  topic: messenger.message.urgent
+  category: messaging
+  severity: critical
+  cooldown_sec: 30
+  channels:
+  - voice_tts
+  - webui_toast
+  - webui_chat
+  - notifications_ext
+  precision_mode: operational
+  style_mode: template_fast
+  trigger_type: bus_event
+  trigger_config:
+    source_topic: messenger.message.received
+    linked_flow_id: cmp_messenger_urgent_triage
+  match_filter:
+    field: text
+    operator: contains
+    value: urgent,urgente,emergency,emergenza,help,aiuto
+  execution_action: none
+  execution_mode: after_append
+  suppress_if_empty: false
+  execution_params: {}
+  llm_directive: Alert immediately and clearly about this urgent message.
+  templates:
+    it: 'Messaggio urgente su {platform} da {sender}: {text}'
+    en: 'Urgent {platform} message from {sender}: {text}'
+    es: 'Mensaje urgente en {platform} de {sender}: {text}'
+  fallback_template: ''
+  params: {}

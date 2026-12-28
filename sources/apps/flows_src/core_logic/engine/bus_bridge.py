@@ -43,6 +43,10 @@ def _on_hecos_bus_event(event: Dict[str, Any]) -> None:
 
     for fid, spec in matches:
         try:
+            # Anti-recursion guard: never let a flow trigger itself from its own lifecycle event
+            if ev_type.startswith("flows.run.") and str(payload.get("flow_id") or "").strip() == fid:
+                logger.debug(f"[Flows.BusBridge] Blocked self-recursive trigger for '{fid}' on '{ev_type}'.")
+                continue
             mf = spec.get("match_filter") or {}
             if mf and not evaluate_match_filter(mf, payload):
                 continue

@@ -182,11 +182,12 @@ def register_crud_routes(app, cfg_mgr, base_dir: str, _log):
         try:
             from hecos.core.proactive.presets.builtin_presets import ALL_DELIVERY_CHANNELS
             meta_map = {
-                "voice_tts":      ("Voice TTS", "fa-volume-high"),
-                "webui_toast":    ("Toast", "fa-bell"),
-                "webui_chat":     ("Chat", "fa-comment-dots"),
-                "presenter_feed": ("Presenter", "fa-chalkboard-user"),
-                "os_tray":        ("OS Tray", "fa-desktop"),
+                "voice_tts":         ("Voice TTS", "fa-volume-high"),
+                "webui_toast":       ("Toast", "fa-bell"),
+                "webui_chat":        ("Chat", "fa-comment-dots"),
+                "presenter_feed":    ("Presenter", "fa-chalkboard-user"),
+                "os_tray":           ("OS Tray", "fa-desktop"),
+                "notifications_ext": ("External", "fa-paper-plane"),
             }
             channels = []
             for cid in ALL_DELIVERY_CHANNELS:

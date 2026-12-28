@@ -90,6 +90,13 @@ def schedule_flow(flow_data: Dict[str, Any]) -> bool:
     if t_type == "metric_watch":
         return True  # Polled safely by Proactive MetricWatcherSensor
 
+    # Companion-managed linear rules are scheduled by Proactive DynamicTriggerScheduler
+    # (prevents double-firing cron/interval automations alongside Flows APScheduler).
+    comp = flow_data.get("companion") or {}
+    if isinstance(comp, dict) and comp.get("managed_by") == "companion":
+        log.debug(f"[Flows.Scheduler] Skipping APScheduler for Companion-managed flow '{flow_id}'.")
+        return True
+
     # Honor Central Hub `plugins.FLOWS.scheduler_enabled` toggle
     try:
         from hecos.app.config import ConfigManager

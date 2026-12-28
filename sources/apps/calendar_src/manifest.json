@@ -1,9 +1,44 @@
 {
     "tag": "CALENDAR",
     "name": "Calendar",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "description": "Core calendar module for Hecos. Stores, displays, and manages time-based events. Provides a shared datetime picker UI component, LLM tools, and REST API for other modules.",
-    "icon": "\ud83d\udcc5",
+    "icon": "<i class=\"far fa-calendar-alt\"></i>",
+    "emits": [
+        {
+            "topic": "calendar.event.upcoming",
+            "module": "routine",
+            "module_label": "Calendar",
+            "label_en": "Calendar Event Upcoming (15m)",
+            "label_it": "Evento Calendario Imminente (15m)",
+            "label_es": "Evento de Calendario Próximo (15m)",
+            "description": "Emitted 15 minutes before a scheduled calendar event starts.",
+            "severity": "important",
+            "payload_fields": ["event_id", "title", "start_iso", "end_iso", "minutes_until", "notes", "all_day"]
+        },
+        {
+            "topic": "calendar.event.started",
+            "module": "routine",
+            "module_label": "Calendar",
+            "label_en": "Calendar Event Started",
+            "label_it": "Evento Calendario Iniziato",
+            "label_es": "Evento de Calendario Iniciado",
+            "description": "Emitted when a scheduled calendar event begins.",
+            "severity": "important",
+            "payload_fields": ["event_id", "title", "start_iso", "end_iso", "notes", "all_day"]
+        },
+        {
+            "topic": "calendar.event.created",
+            "module": "routine",
+            "module_label": "Calendar",
+            "label_en": "Calendar Event Created",
+            "label_it": "Nuovo Evento Creato (Calendario)",
+            "label_es": "Evento de Calendario Creado",
+            "description": "Emitted whenever a new event is added to the calendar.",
+            "severity": "info",
+            "payload_fields": ["event_id", "title", "start_iso", "notes", "all_day"]
+        }
+    ],
     "lazy_load": true,
     "is_class_based": true,
     "on_load": true,
@@ -16,96 +51,84 @@
     },
     "tool_schema": [
         {
-            "type": "function",
-            "function": {
-                "name": "CALENDAR__add_event",
-                "description": "Adds a new event to the Hecos calendar. Use this when the user says 'add to calendar', 'schedule a meeting', 'remember that on [date]', 'crea un evento', 'segna sul calendario'. Accepts natural language dates.",
-                "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "title": {
-                            "type": "string",
-                            "description": "Title/label of the event (e.g. 'Doctor appointment', 'Team standup', 'Dentist')."
-                        },
-                        "start": {
-                            "type": "string",
-                            "description": "Start date/time in natural language or ISO format ('tomorrow at 10:00', 'next Monday at 14:30', '2026-06-01 09:00')."
-                        },
-                        "end": {
-                            "type": "string",
-                            "description": "Optional: End date/time. If omitted, the event defaults to 1 hour duration."
-                        },
-                        "all_day": {
-                            "type": "boolean",
-                            "description": "If true, the event spans the full day with no specific time. Default: false."
-                        },
-                        "notes": {
-                            "type": "string",
-                            "description": "Optional: Additional notes or description for the event."
-                        },
-                        "color": {
-                            "type": "string",
-                            "description": "Optional: Color code for the event (e.g. '#3498db', 'red', 'green'). Defaults to the system accent color."
-                        }
+            "name": "CALENDAR__add_event",
+            "description": "Adds a new event to the Hecos calendar. Use this when the user says 'add to calendar', 'schedule a meeting', 'remember that on [date]', 'crea un evento', 'segna sul calendario'. Accepts natural language dates.",
+            "parameters": {
+                "type": "object",
+                "required": [
+                    "title",
+                    "start"
+                ],
+                "properties": {
+                    "title": {
+                        "type": "string",
+                        "description": "Title/label of the event (e.g. 'Doctor appointment', 'Team standup', 'Dentist')."
                     },
-                    "required": [
-                        "title",
-                        "start"
-                    ]
-                }
-            }
-        },
-        {
-            "type": "function",
-            "function": {
-                "name": "CALENDAR__list_events",
-                "description": "Returns a formatted list of upcoming calendar events. Use when the user asks 'what do I have scheduled?', 'show my calendar', 'cosa ho sul calendario', 'eventi di questa settimana'.",
-                "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "n": {
-                            "type": "integer",
-                            "description": "Max number of events to return. Default: 10."
-                        }
+                    "start": {
+                        "type": "string",
+                        "description": "Start date/time in natural language or ISO format ('tomorrow at 10:00', 'next Monday at 14:30', '2026-06-01 09:00')."
+                    },
+                    "end": {
+                        "type": "string",
+                        "description": "Optional: End date/time. If omitted, the event defaults to 1 hour duration."
+                    },
+                    "all_day": {
+                        "type": "boolean",
+                        "description": "If true, the event spans the full day with no specific time. Default: false."
+                    },
+                    "notes": {
+                        "type": "string",
+                        "description": "Optional: Additional notes or description for the event."
+                    },
+                    "color": {
+                        "type": "string",
+                        "description": "Optional: Color code for the event (e.g. '#3498db', 'red', 'green'). Defaults to the system accent color."
                     }
                 }
             }
         },
         {
-            "type": "function",
-            "function": {
-                "name": "CALENDAR__delete_event",
-                "description": "Deletes a calendar event. Use when the user says 'cancel that appointment', 'remove the event', 'elimina l'evento'. Ask for the event title or ID first using list_events if unsure.",
-                "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "event_id": {
-                            "type": "string",
-                            "description": "The ID (full UUID or first 8 chars) of the event to delete."
-                        }
-                    },
-                    "required": [
-                        "event_id"
-                    ]
+            "name": "CALENDAR__list_events",
+            "description": "Returns a formatted list of upcoming calendar events. Use when the user asks 'what do I have scheduled?', 'show my calendar', 'cosa ho sul calendario', 'eventi di questa settimana'.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "n": {
+                        "type": "integer",
+                        "description": "Max number of events to return. Default: 10."
+                    }
                 }
             }
         },
         {
-            "type": "function",
-            "function": {
-                "name": "CALENDAR__get_date_info",
-                "description": "Returns robust temporal awareness containing the current date/time natively translated, checks if today is a public holiday, and lists upcoming public holidays in a specified country. Crucial for understanding relative dates ('il prossimo ponte', 'oggi \u00e8 festa?', 'when is christmas?').",
-                "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "country": {
-                            "type": "string",
-                            "description": "The ISO country code (e.g., 'IT' for Italy, 'US' for USA). Default: 'IT'."
-                        },
-                        "year": {
-                            "type": "integer",
-                            "description": "Optional year to check holidays for. Defaults to current year."
-                        }
+            "name": "CALENDAR__delete_event",
+            "description": "Deletes a calendar event. Use when the user says 'cancel that appointment', 'remove the event', 'elimina l'evento'. Ask for the event title or ID first using list_events if unsure.",
+            "parameters": {
+                "type": "object",
+                "required": [
+                    "event_id"
+                ],
+                "properties": {
+                    "event_id": {
+                        "type": "string",
+                        "description": "The ID (full UUID or first 8 chars) of the event to delete."
+                    }
+                }
+            }
+        },
+        {
+            "name": "CALENDAR__get_date_info",
+            "description": "Returns robust temporal awareness containing the current date/time natively translated, checks if today is a public holiday, and lists upcoming public holidays in a specified country. Crucial for understanding relative dates ('il prossimo ponte', 'oggi è festa?', 'when is christmas?').",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "country": {
+                        "type": "string",
+                        "description": "The ISO country code (e.g., 'IT' for Italy, 'US' for USA). Default: 'IT'."
+                    },
+                    "year": {
+                        "type": "integer",
+                        "description": "Optional year to check holidays for. Defaults to current year."
                     }
                 }
             }
@@ -114,6 +137,7 @@
     "slash_commands": [
         {
             "id": "calendar",
+            "manifest_version": "1",
             "aliases": [
                 "/calendar",
                 "/calendario",
@@ -122,10 +146,22 @@
             "description": "Lists the upcoming events in the calendar",
             "usage": "/calendar",
             "example": "/calendar",
-            "icon": "\ud83d\udcc5",
+            "icon": "📅",
             "method": "list_events",
-            "args_schema": {},
             "requires_args": false
         }
-    ]
+    ],
+    "config_panel": {
+        "tab_id": "calendar",
+        "tab_label": "Calendar",
+        "tab_icon": "<i class=\"far fa-calendar-alt\"></i>",
+        "template_file": "web_ui/templates/config_calendar.html",
+        "js_file": null,
+        "js_files": null,
+        "css_file": null,
+        "category": "RESOURCES",
+        "api_routes_file": null,
+        "config_api_get": null,
+        "config_api_post": null
+    }
 }
