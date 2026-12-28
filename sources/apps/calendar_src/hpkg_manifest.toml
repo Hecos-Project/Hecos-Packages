@@ -26,7 +26,7 @@ api_routes_file = "calendar/main.py"
 widgets = [
     { id = "calendar", extension_path = "calendar/" },
 ]
-signature = "7ch4ozPBz/hDyfmL4rbnWIWFZHNWe+OhuZoznVl3cvz3TUV+sRg8nrZP8IkpJB2xeL5GwV+1XnzHqITeyI96CA=="
+signature = "TOfapbzaES+ZRamRJ9OiAKsOwIvxp7nqPu68fhQU9MRSuJyw7MVYS423hgDVh3L+qAa/g8W1KunXgJ3LVycoCQ=="
 
 [backup]
 enabled = true
@@ -164,7 +164,7 @@ notes = "Stores events in local SQLite DB. Includes shared datetime-picker UI co
 "README.md" = "5323a734d4b8622b7850e4236d9e927613c9963a90d921ceb261116a0708ff82"
 "store.py" = "eb58ead65132a00868f00126e0df3fa6f3c283ab3161787d228e1ee577c11895"
 "sync_manager.py" = "659549e7fcd3a4e01b4bf77a8f02cef21a89afee62ec543a8f9cef4735a05f55"
-"watcher.py" = "03ac8abda968f3885957d7573bb50d01fd444b735773424a3d78f9569e337202"
+"watcher.py" = "7f5c14e4d230b28332760a64b012798b082bf9553fa1ff82a696a0b5f358c057"
 "__init__.py" = "c7ddbbe9a141fc9c62c6b2f65a1ca3a30f8e4bd97f8ae06c367f6b1efdb643db"
 "calendar/backup_api.py" = "bfd69147090aeca2e792cb7002865023263492df033ee871543a8c848c7f8636"
 "calendar/main.py" = "40a6ca4aee8a089880c1b31cf17d0869872705e0d36273277b48ec264d15a366"

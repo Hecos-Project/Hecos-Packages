@@ -38,19 +38,28 @@ def _execute_branch(branch: Any, step_id_prefix: str, context: Dict, run_id: str
         for i, b in enumerate(branch):
             if isinstance(b, dict):
                 sub_step = {
-                    "id":     f"{step_id_prefix}_{i}",
+                    "id":     str(b.get("id") or f"{step_id_prefix}_{i}"),
                     "action": b.get("action", ""),
                     "params": b.get("params", {}),
                 }
+                if b.get("output_as"):
+                    sub_step["output_as"] = b["output_as"]
                 res = _execute_step(sub_step, context, run_id, emit)
+                if sub_step.get("output_as"):
+                    context[sub_step["output_as"]] = res
         return res
     elif isinstance(branch, dict):
         sub_step = {
-            "id":     step_id_prefix,
+            "id":     str(branch.get("id") or step_id_prefix),
             "action": branch.get("action", ""),
             "params": branch.get("params", {}),
         }
-        return _execute_step(sub_step, context, run_id, emit)
+        if branch.get("output_as"):
+            sub_step["output_as"] = branch["output_as"]
+        res = _execute_step(sub_step, context, run_id, emit)
+        if sub_step.get("output_as"):
+            context[sub_step["output_as"]] = res
+        return res
     return None
 
 
@@ -96,18 +105,28 @@ def _handle_if_else(step: Dict, context: Dict, run_id: str, emit: Callable) -> A
         branch = step["params"].get(branch_key)
         return _execute_branch(branch, f"{step['id']}_{branch_key}", context, run_id, emit)
     
-    # New schema: branches list
+    # New schema: branches list (DAG `depends_on` OR inline `branch_steps` / `else_steps`)
     branches = step["params"].get("branches", [])
+    branch_steps = step["params"].get("branch_steps") if isinstance(step["params"].get("branch_steps"), list) else None
+    else_steps = step["params"].get("else_steps") if "else_steps" in step["params"] else step["params"].get("false_branch")
     
     if isinstance(branches, list):
         for i, condition in enumerate(branches):
             if eval_condition(str(condition), context):
                 branch_key = f"branch_{i}"
                 context["_branch_results"][step["id"]] = branch_key
+                if branch_steps is not None:
+                    log.debug(f"[Flows.Engine] Inline if_else '{step['id']}' matched {branch_key}: {condition!r}")
+                    sub = branch_steps[i] if i < len(branch_steps) else []
+                    return _execute_branch(sub, f"{step['id']}_{branch_key}", context, run_id, emit)
                 return None  # Node purely routes execution via depends_on in visual builder
     
     # Fallback to default/false
     context["_branch_results"][step["id"]] = "false_branch"
+    if branch_steps is not None or else_steps is not None:
+        if branch_steps is not None:
+            log.debug(f"[Flows.Engine] Inline if_else '{step['id']}' took false_branch (else).")
+            return _execute_branch(else_steps, f"{step['id']}_false_branch", context, run_id, emit)
     return None
 
 
@@ -126,18 +145,34 @@ def _handle_switch(step: Dict, context: Dict, run_id: str, emit: Callable) -> An
 
 def _handle_loop(step: Dict, context: Dict, run_id: str, emit: Callable) -> List:
     from .event_bus import FlowAbortException, is_run_aborted, wait_if_paused
-    over_ref = render(step["params"].get("over", ""), context)
+    raw_over = step["params"].get("over", "")
     as_var   = step["params"].get("as_var", "item")
     body     = step["params"].get("body", {})
     flow_id  = str(context.get("_flow_id") or "")
     step_id  = str(step.get("id") or "")
 
-    if isinstance(over_ref, (list, tuple)):
-        iterable = list(over_ref)
+    if isinstance(raw_over, (list, tuple)):
+        iterable = list(raw_over)
     else:
-        key = str(over_ref).replace("{{", "").replace("}}", "").strip()
-        val = context.get(key, [])
-        iterable = list(val) if isinstance(val, (list, tuple)) else []
+        raw_str = str(raw_over or "").strip()
+        key = raw_str.replace("{{", "").replace("}}", "").strip()
+        if key in context and isinstance(context[key], (list, tuple)):
+            iterable = list(context[key])
+        else:
+            over_ref = render(raw_str, context)
+            if isinstance(over_ref, (list, tuple)):
+                iterable = list(over_ref)
+            else:
+                val = context.get(str(over_ref).replace("{{", "").replace("}}", "").strip())
+                if isinstance(val, (list, tuple)):
+                    iterable = list(val)
+                else:
+                    try:
+                        import ast
+                        parsed = ast.literal_eval(str(over_ref))
+                        iterable = list(parsed) if isinstance(parsed, (list, tuple)) else []
+                    except Exception:
+                        iterable = []
 
     results = []
     for i, item in enumerate(iterable):

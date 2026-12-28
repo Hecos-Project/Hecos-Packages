@@ -46,7 +46,8 @@ def check_upcoming_events(*, now_dt: Optional[datetime] = None, lead_minutes: in
             start_dt = datetime.fromisoformat(start_iso)
             if start_dt.tzinfo is not None:
                 start_dt = start_dt.replace(tzinfo=None)
-        except Exception:
+        except Exception as exc:
+            logger.debug("CALENDAR", f"Watcher skipped event '{eid}' with invalid start_iso='{start_iso}': {exc}")
             continue
 
         delta_sec = (start_dt - now).total_seconds()
@@ -69,6 +70,10 @@ def check_upcoming_events(*, now_dt: Optional[datetime] = None, lead_minutes: in
                 else:
                     do_emit = False
             if do_emit:
+                logger.debug(
+                    "CALENDAR",
+                    f"Emitting calendar.event.started (id={eid}, title='{payload['title']}', delta_sec={delta_sec:.1f})",
+                )
                 core_event_bus.emit_async(
                     "calendar.event.started",
                     payload,
@@ -87,9 +92,14 @@ def check_upcoming_events(*, now_dt: Optional[datetime] = None, lead_minutes: in
                 else:
                     do_emit = False
             if do_emit:
+                mins_until = max(1, int(round(delta_sec / 60.0)))
+                logger.debug(
+                    "CALENDAR",
+                    f"Emitting calendar.event.upcoming (id={eid}, title='{payload['title']}', minutes_until={mins_until})",
+                )
                 core_event_bus.emit_async(
                     "calendar.event.upcoming",
-                    {**payload, "minutes_until": max(1, int(round(delta_sec / 60.0)))},
+                    {**payload, "minutes_until": mins_until},
                     source="CALENDAR",
                     severity="important",
                     offline_safe=True,
@@ -98,7 +108,10 @@ def check_upcoming_events(*, now_dt: Optional[datetime] = None, lead_minutes: in
 
     with _lock:
         if len(_fired_markers) > 2000:
+            logger.debug("CALENDAR", f"Clearing fired markers cache (size={len(_fired_markers)}).")
             _fired_markers.clear()
+    if emitted:
+        logger.debug("CALENDAR", f"Watcher tick emitted {emitted} calendar event(s) (scanned={len(events)}).")
     return emitted
 
 
@@ -130,3 +143,4 @@ def stop() -> None:
     with _lock:
         _running = False
         _stop_event.set()
+    logger.debug("CALENDAR", "Event Bus watcher stopped.")
