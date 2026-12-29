@@ -176,6 +176,7 @@
                     if (this._interactionTool === 'auto_mask') {
                         this._interactionTool = 'normal';
                         stage.classList.remove('is-masking');
+                        this.renderFrame();
                     }
                     return;
                 }
@@ -372,7 +373,7 @@
                         this.setTripwireLine([td.startNorm, td.curNorm]);
                         if (window.webcamFeedSfx) window.webcamFeedSfx.play('mask_add');
                         if (typeof window.showToast === 'function') {
-                            window.showToast('⚡ Laser Tripwire armed — alerts will trigger when crossed.', 2800, 'info');
+                            window.showToast('Saving Laser Tripwire to server...', 1800, 'info');
                         }
                     } else {
                         this.renderFrame(null, null);

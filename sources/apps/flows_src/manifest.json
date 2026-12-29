@@ -1,7 +1,7 @@
 {
   "tag": "FLOWS",
   "name": "Flows",
-  "version": "1.6.5",
+  "version": "1.6.8",
   "description": "Visual automation engine for Hecos. Build, schedule and run multi-step flows from a node-based canvas.",
   "lazy_load": false,
   "is_class_based": false,

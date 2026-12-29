@@ -69,6 +69,108 @@
 
   let _cachedHubFlows = [];
   const _HUB_GRP_KEY = 'hecos_flows_hub_collapsed_groups';
+  const _HUB_CAT_KEY = 'hecos_flows_hub_cat_filter';
+  const _HUB_SRC_KEY = 'hecos_flows_hub_source_filter';
+  const _HUB_ST_KEY  = 'hecos_flows_hub_status_filter';
+
+  function _readLS(k, fb = '') {
+    try { const v = localStorage.getItem(k); return v === null ? fb : v; } catch (_) { return fb; }
+  }
+  function _writeLS(k, v) {
+    try { localStorage.setItem(k, String(v || '')); } catch (_) {}
+  }
+
+  let _catFilter = _readLS(_HUB_CAT_KEY, '');
+  let _srcFilter = _readLS(_HUB_SRC_KEY, '');
+  let _statusFilter = _readLS(_HUB_ST_KEY, 'all'); // 'all' | 'active' | 'disabled'
+
+  function _isCompanionFlow(f) {
+    return (f.group === 'Proactive Companion')
+      || String(f.group || '').startsWith('Companion ·')
+      || (Array.isArray(f.tags) && f.tags.includes('proactive'));
+  }
+
+  function _matchesSource(f, src) {
+    if (!src) return true;
+    if (src === 'companion') return _isCompanionFlow(f);
+    if (src === 'pack') return Boolean(f.is_pack_flow && !(f.is_core_builtin && !f.is_overridden_pack));
+    if (src === 'core') return Boolean(f.is_core_builtin && !f.is_overridden_pack);
+    if (src === 'custom') return !f.is_pack_flow && !f.is_core_builtin;
+    return true;
+  }
+
+  function _syncFilterControls(baseFlows) {
+    // 1. Category dropdown (many choices -> <select>)
+    const catSel = document.getElementById('flows-hub-cat-select');
+    if (catSel) {
+      const counts = new Map();
+      baseFlows.forEach((f) => {
+        const g = String(f.group || 'General').trim() || 'General';
+        counts.set(g, (counts.get(g) || 0) + 1);
+      });
+      if (_catFilter && !counts.has(_catFilter)) {
+        _catFilter = '';
+        _writeLS(_HUB_CAT_KEY, '');
+      }
+      const opts = [`<option value="">All Categories (${baseFlows.length})</option>`];
+      Array.from(counts.keys()).sort((a, b) => a.localeCompare(b)).forEach((g) => {
+        const sel = g === _catFilter ? ' selected' : '';
+        opts.push(`<option value="${_esc(g)}"${sel}>${_esc(g)} (${counts.get(g)})</option>`);
+      });
+      catSel.innerHTML = opts.join('');
+    }
+
+    // 2. Source dropdown (many choices -> <select>)
+    const srcSel = document.getElementById('flows-hub-source-select');
+    if (srcSel) srcSel.value = _srcFilter;
+
+    // 3. Status button chips (3 choices -> rectangular Hecos .type-filter-chip buttons)
+    const chipsEl = document.getElementById('flows-hub-status-chips');
+    if (chipsEl) {
+      const activeCnt = baseFlows.filter((f) => f.enabled !== false).length;
+      const disabledCnt = baseFlows.length - activeCnt;
+      const qVal = (document.getElementById('flows-hub-search')?.value || '').trim();
+      const hasAnyFilter = Boolean(_catFilter || _srcFilter || (_statusFilter && _statusFilter !== 'all') || qVal);
+      chipsEl.innerHTML = [
+        `<button type="button" class="type-filter-chip ${_statusFilter === 'all' ? 'active' : ''}" onclick="window.setFlowsHubStatus('all')">All (${baseFlows.length})</button>`,
+        `<button type="button" class="type-filter-chip ${_statusFilter === 'active' ? 'active' : ''}" onclick="window.setFlowsHubStatus('active')"><i class="fas fa-circle" style="font-size:6px;color:#22c55e;"></i> Active (${activeCnt})</button>`,
+        `<button type="button" class="type-filter-chip ${_statusFilter === 'disabled' ? 'active' : ''}" onclick="window.setFlowsHubStatus('disabled')"><i class="fas fa-circle" style="font-size:6px;color:#64748b;"></i> Disabled (${disabledCnt})</button>`,
+        hasAnyFilter
+          ? `<button type="button" class="btn btn-sm btn-secondary" style="margin-left:auto;padding:3px 9px;font-size:11px;" onclick="window.resetFlowsHubFilters()"><i class="fas fa-rotate-left"></i> Reset Filters</button>`
+          : '',
+      ].join('');
+    }
+  }
+
+  window.setFlowsHubCategory = function (cat) {
+    _catFilter = String(cat || '');
+    _writeLS(_HUB_CAT_KEY, _catFilter);
+    window.renderFlowsHubGroups();
+  };
+
+  window.setFlowsHubSource = function (src) {
+    _srcFilter = String(src || '');
+    _writeLS(_HUB_SRC_KEY, _srcFilter);
+    window.renderFlowsHubGroups();
+  };
+
+  window.setFlowsHubStatus = function (st) {
+    _statusFilter = (st === 'active' || st === 'disabled') ? st : 'all';
+    _writeLS(_HUB_ST_KEY, _statusFilter);
+    window.renderFlowsHubGroups();
+  };
+
+  window.resetFlowsHubFilters = function () {
+    _catFilter = '';
+    _srcFilter = '';
+    _statusFilter = 'all';
+    _writeLS(_HUB_CAT_KEY, '');
+    _writeLS(_HUB_SRC_KEY, '');
+    _writeLS(_HUB_ST_KEY, 'all');
+    const inp = document.getElementById('flows-hub-search');
+    if (inp) inp.value = '';
+    window.renderFlowsHubGroups();
+  };
 
   function _getCollapsedHubGroups() {
     try { return new Set(JSON.parse(localStorage.getItem(_HUB_GRP_KEY) || '[]')); }
@@ -98,19 +200,31 @@
     const list = document.getElementById('flows-config-list');
     if (!list) return;
     if (!_cachedHubFlows.length) {
+      _syncFilterControls([]);
       list.innerHTML = '<p style="color:var(--muted);font-size:13px;margin:6px 0;">No flows saved yet. <a href="/flows" target="_blank">Create your first flow →</a></p>';
       return;
     }
+
     const q = (document.getElementById('flows-hub-search')?.value || '').trim().toLowerCase();
-    const filtered = q
-      ? _cachedHubFlows.filter(f => {
-          const hay = `${f.name || ''} ${f.id || ''} ${f.group || ''} ${f.trigger_type || ''}`.toLowerCase();
-          return hay.includes(q);
-        })
-      : _cachedHubFlows;
+    // Apply source + search first so category & status counts stay accurate
+    const baseFlows = _cachedHubFlows.filter((f) => {
+      if (!_matchesSource(f, _srcFilter)) return false;
+      if (!q) return true;
+      const hay = `${f.name || ''} ${f.id || ''} ${f.group || ''} ${f.trigger_type || ''}`.toLowerCase();
+      return hay.includes(q);
+    });
+    _syncFilterControls(baseFlows);
+
+    const filtered = baseFlows.filter((f) => {
+      const g = String(f.group || 'General').trim() || 'General';
+      if (_catFilter && g !== _catFilter) return false;
+      if (_statusFilter === 'active' && f.enabled === false) return false;
+      if (_statusFilter === 'disabled' && f.enabled !== false) return false;
+      return true;
+    });
 
     if (!filtered.length) {
-      list.innerHTML = `<p style="color:var(--muted);font-size:12.5px;margin:6px 0;">No flows match "${_esc(q)}".</p>`;
+      list.innerHTML = `<p style="color:var(--muted);font-size:12.5px;margin:6px 0;">No flows match the active filters${q ? ` ("${_esc(q)}")` : ''}.</p>`;
       return;
     }
 
@@ -127,7 +241,7 @@
     list.innerHTML = '<div style="display:flex; flex-direction:column; gap:9px;">' + groupNames.map((gName) => {
       const items = byGroup.get(gName).sort((a, b) => String(a.name || a.id).localeCompare(String(b.name || b.id)));
       const enabledCount = items.filter(x => x.enabled !== false).length;
-      const isCollapsed = !q && collapsedSet.has(gName);
+      const isCollapsed = !q && !_catFilter && collapsedSet.has(gName);
       const rowsHtml = items.map((f) => {
         const dotColor = f.enabled ? '#22c55e' : '#64748b';
         const trigger = `${f.trigger_type || 'manual'}${f.trigger_expr ? ` (${f.trigger_expr})` : ''}`;

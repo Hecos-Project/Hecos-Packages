@@ -187,7 +187,7 @@
         <div style="display:flex; gap:10px;">
             <div class="field" style="flex:1;">
                 <label><i class="fas fa-gift" style="color:#f472b6; width:14px;"></i> {{ t('ext_contacts_birthday') }}</label>
-                <input type="date" id="c-birthday" class="form-control">
+                <input type="text" readonly data-hecos-picker="date" data-hwp-clear="1" data-hwp-min-year="1920" data-hwp-max-year="current" data-hwp-title="Birthday" id="c-birthday" class="form-control" placeholder="YYYY-MM-DD" style="width:100%;">
             </div>
             <div class="field" style="flex:1;">
                 <label><i class="fas fa-tags" style="color:#fbbf24; width:14px;"></i> {{ t('ext_contacts_tags') }}</label>

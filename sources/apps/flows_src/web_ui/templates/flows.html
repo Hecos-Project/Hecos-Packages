@@ -178,6 +178,9 @@
           <option value="">All Tags</option>
         </select>
       </div>
+      <select id="flows-category-filter" style="width: 100%; padding: 5px; border-radius: 4px; border: 1px solid var(--flows-border); background: var(--flows-bg); color: var(--flows-text); font-size:0.74rem;" onchange="setFlowsSidebarCategory(this.value)" title="Filter by category / group">
+        <option value="">All Categories</option>
+      </select>
       <select id="flows-sort-order" style="width: 100%; padding: 5px; border-radius: 4px; border: 1px solid var(--flows-border); background: var(--flows-bg); color: var(--flows-text); font-size:0.74rem;" onchange="filterFlowsList()">
         <option value="custom">Sort: Custom Order</option>
         <option value="name">Sort: Name (A-Z)</option>
@@ -467,7 +470,7 @@ window.t = k => window.I18N[k] || k;
 <script src="/hpm_plugin/flows/web_ui/assets/js/flows_api.js?v={{ version }}.15"></script>
 <script src="/hpm_plugin/flows/web_ui/assets/js/flows_sidebar_groups.js?v={{ version }}.3"></script>
 <script src="/hpm_plugin/flows/web_ui/assets/js/flows_settings_modal.js?v={{ version }}.2"></script>
-<script src="/hpm_plugin/flows/web_ui/assets/js/flows_sidebar.js?v={{ version }}.32"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/flows_sidebar.js?v={{ version }}.33"></script>
 <script src="/hpm_plugin/flows/web_ui/assets/js/flows_archive.js?v={{ version }}"></script>
 <script src="/hpm_plugin/flows/web_ui/assets/js/flows_execution.js?v={{ version }}.30"></script>
 <script src="/hpm_plugin/flows/web_ui/assets/js/flows_timeline.js?v={{ version }}.1"></script>

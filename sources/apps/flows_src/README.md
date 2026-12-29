@@ -1,25 +1,23 @@
 # Hecos Flows
 
-Visual automation engine for Hecos. Build, schedule, and run multi-step flows from a node-based canvas.
+Visual automation engine for Hecos. Build, schedule, filter, and run multi-step flows from a node-based canvas or YAML pipelines.
 
-## Features
+## Key Features
 
-- **Visual Canvas:** Drag-and-drop nodes to create complex automation logic.
-- **Natural Language Compilation:** Create flows simply by describing what you want to achieve using AI.
-- **Triggers:** Schedule flows via Cron, Intervals, or execute them manually.
-- **Live Logs:** Real-time execution streaming (SSE).
-- **Hecos Integration:** Seamlessly integrates with Hecos Core capabilities (Files, Drive, Network, Audio, etc).
+- **Unified Event Bus & Companion Sync**: Shares the same runtime pipeline as **Proactive Companion** — rules and installed **Flow Packs** appear together in **Saved Flows**.
+- **Saved Flows Filters (Hub)**: Filter by **Category** dropdown, **Source** dropdown (`Companion`, `Flow Packs`, `Core Built-in`, `Custom`), **Status** buttons (`All` / `Active` / `Disabled`), and live search.
+- **Visual Canvas & AI Compiler**: Drag-and-drop nodes (triggers, conditionals, tools, notifications) or describe a flow in natural language.
+- **Triggers & Live Radar**: Cron, intervals, Event Bus topics, or manual runs with live SSE logs.
+- **Backup & Restore**: Export/import saved flows as JSON directly from the Hub panel.
 
 ## Requirements
 
 - Hecos Core v0.42.0+
-- **`sounds_pack`** (library package) — provides the shared sci-fi sound effects (`high-tech-bleep-2521.wav`, `sci-fi-sweep-2522.wav`, `bleep-confirmation-2520.wav`, `electric-buzz-glitch-2594.wav`, etc.) used by **Live Radar** (`Feed` / `Lamp` / `Brain` / `Bridge`) and audio flow nodes. If `sounds_pack` is not installed or audio is muted, Flows continues to operate silently without errors.
+- **`sounds_pack`** (library package) — optional sci-fi SFX for **Live Radar** and audio nodes (falls back silently if absent).
 
-## Usage
+## Quick Commands
 
-Once installed, a new `Flows` navigation button will appear in the Hecos Web UI. You can also use HDCS commands:
 - `/flow list`
 - `/flow run <name>`
 - `/flow trigger <name>`
 - `/flow status <name>`
-

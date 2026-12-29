@@ -81,6 +81,7 @@
                 interactionTool: this._interactionTool || 'normal',
                 hoveredZoneId: this._hoveredZoneId,
                 tripwireLine: this.getTripwireLine(),
+                tripwireStatus: (this._lastSnapshot && this._lastSnapshot.tripwire_status) || null,
                 onTripwireCrossed: (info) => this._onTripwireCrossed(info),
                 showVlmSync: this._serverHudCfg ? (this._serverHudCfg.show_vlm_sync_banner !== false) : true,
                 maxLines: Number((this._serverHudCfg && this._serverHudCfg.max_log_lines) || 80),
@@ -121,7 +122,29 @@
             const autoBtn = document.getElementById('webcam-feed-automask-btn');
             if (autoBtn) autoBtn.classList.toggle('is-active', opts.interactionTool === 'auto_mask');
             const twBtn = document.getElementById('webcam-feed-tripwire-btn');
-            if (twBtn) twBtn.classList.toggle('is-active', opts.interactionTool === 'tripwire' || Boolean(opts.tripwireLine));
+            if (twBtn) {
+                const twStatus = opts.tripwireStatus || null;
+                const hasLine = Boolean(opts.tripwireLine);
+                const isLive = Boolean(hasLine && twStatus && twStatus.server_active);
+                const isPaused = Boolean(hasLine && twStatus && !twStatus.server_active);
+                twBtn.classList.toggle('is-active', opts.interactionTool === 'tripwire' || hasLine);
+                twBtn.classList.toggle('is-armed-live', isLive);
+                twBtn.classList.toggle('is-armed-paused', isPaused);
+                if (opts.interactionTool === 'tripwire') {
+                    twBtn.title = 'Tripwire drawing mode: drag a line across the frame';
+                } else if (isLive) {
+                    const srcs = [];
+                    if (twStatus.yolo_active) srcs.push('YOLO');
+                    if (twStatus.faces_active) srcs.push('Faces');
+                    twBtn.title = `Laser Tripwire: ARMED 24/7 (Server · ${srcs.join('+') || 'Active'}) — works even with browser closed. Click to clear.`;
+                } else if (isPaused) {
+                    const r = twStatus.reason || 'paused';
+                    const why = r === 'shutter_closed' ? 'Optical Shutter CLOSED' : (r === 'incognito' ? 'Incognito mode' : (r === 'vision_disabled' ? 'Vision Core OFF' : 'Enable YOLO or Face Tracking'));
+                    twBtn.title = `Laser Tripwire: ARMED but PAUSED (${why}). Click to clear.`;
+                } else {
+                    twBtn.title = 'Laser Tripwire (24/7 Server): drag a line across the frame to detect perimeter crossings (Shift+Drag anytime)';
+                }
+            }
             const opticBtn = document.getElementById('webcam-feed-optic-btn');
             if (opticBtn) opticBtn.classList.toggle('is-active', opts.opticalMode !== 'normal');
             this._applyOpticalClass(opts.opticalMode);
@@ -231,28 +254,99 @@
                 if (this._interactionTool === 'auto_mask') {
                     window.showToast('🪄 Auto-Mask active — click any mirror, TV, or object to auto-trace its contour (or Middle-Click anytime).', 3600, 'info');
                 } else if (this._interactionTool === 'tripwire') {
-                    window.showToast('⚡ Tripwire mode — drag a line across the frame to set a virtual laser perimeter.', 3400, 'info');
+                    window.showToast('Tripwire mode — drag a line across the frame (saved on server for 24/7 monitoring).', 3400, 'info');
                 }
             }
             this.renderFrame();
         },
 
+        _getActiveServerTripwire() {
+            const list = (this._lastSnapshot && Array.isArray(this._lastSnapshot.tripwires))
+                ? this._lastSnapshot.tripwires
+                : null;
+            if (!list || !list.length) return null;
+            const camId = String((this._wfHost && this._wfHost._getActiveCameraId ? this._wfHost._getActiveCameraId() : '') || '').trim().toLowerCase();
+            return list.find((tw) => tw && tw.enabled !== false && (
+                !String(tw.camera_id || '').trim() || String(tw.camera_id || '').trim().toLowerCase() === camId
+            )) || null;
+        },
+
         getTripwireLine() {
+            const srv = this._getActiveServerTripwire();
+            if (srv && Array.isArray(srv.p1) && Array.isArray(srv.p2)) {
+                return [srv.p1, srv.p2];
+            }
             try {
                 const camKey = (this._wfHost && this._wfHost.camInstanceId) || 'webcam_feed_pro';
                 const raw = localStorage.getItem(`${LS_KEYS.TRIPWIRE}_${camKey}`);
                 if (!raw) return null;
                 const parsed = JSON.parse(raw);
-                return (Array.isArray(parsed) && parsed.length === 2) ? parsed : null;
-            } catch (_) {
-                return null;
-            }
+                if (Array.isArray(parsed) && parsed.length === 2) {
+                    // One-time migration from legacy localStorage to server-side vision.yaml
+                    if (this._lastSnapshot && Array.isArray(this._lastSnapshot.tripwires) && !this._twMigrated) {
+                        this._twMigrated = true;
+                        this.setTripwireLine(parsed, true);
+                    }
+                    return parsed;
+                }
+            } catch (_) {}
+            return null;
         },
 
-        setTripwireLine(line) {
+        async setTripwireLine(line, silent = false) {
             const camKey = (this._wfHost && this._wfHost.camInstanceId) || 'webcam_feed_pro';
-            if (!line) localStorage.removeItem(`${LS_KEYS.TRIPWIRE}_${camKey}`);
-            else localStorage.setItem(`${LS_KEYS.TRIPWIRE}_${camKey}`, JSON.stringify(line));
+            const camId = String((this._wfHost && this._wfHost._getActiveCameraId ? this._wfHost._getActiveCameraId() : '') || '').trim();
+            const camLabel = String((this._wfHost && this._wfHost.camCode) || 'CAM-01').trim();
+            if (!line) {
+                const existing = this._getActiveServerTripwire();
+                localStorage.removeItem(`${LS_KEYS.TRIPWIRE}_${camKey}`);
+                if (existing && existing.id) {
+                    try {
+                        const res = await fetch(`/api/ext/vision_core/tripwires/${encodeURIComponent(existing.id)}`, { method: 'DELETE' });
+                        const data = await res.json();
+                        if (res.ok && data.ok) {
+                            this._lastSnapshot = this._lastSnapshot || { ok: true };
+                            this._lastSnapshot.tripwires = data.tripwires || [];
+                            this._lastSnapshot.tripwire_status = data.tripwire_status || null;
+                        }
+                    } catch (_) {}
+                }
+                this.renderFrame();
+                return;
+            }
+            localStorage.removeItem(`${LS_KEYS.TRIPWIRE}_${camKey}`);
+            try {
+                const res = await fetch('/api/ext/vision_core/tripwires/set', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        id: `tw_${camKey}`,
+                        camera_id: camId,
+                        label: `${camLabel} Tripwire`,
+                        p1: line[0],
+                        p2: line[1],
+                        enabled: true,
+                    }),
+                });
+                const data = await res.json();
+                if (res.ok && data.ok) {
+                    this._lastSnapshot = this._lastSnapshot || { ok: true };
+                    this._lastSnapshot.tripwires = data.tripwires || [];
+                    this._lastSnapshot.tripwire_status = data.tripwire_status || null;
+                    if (!silent && typeof window.showToast === 'function') {
+                        const st = data.tripwire_status || {};
+                        if (st.server_active) {
+                            window.showToast('Laser Tripwire armed 24/7 on server (active even if browser closes).', 3200, 'info');
+                        } else {
+                            const why = st.reason === 'shutter_closed' ? 'Optical Shutter is closed'
+                                : (st.reason === 'incognito' ? 'Incognito mode is active'
+                                : (st.reason === 'vision_disabled' ? 'Vision Core is disabled'
+                                : 'enable Track Objects (YOLO) or Face Tracking'));
+                            window.showToast(`Tripwire saved on server, currently paused (${why}).`, 3800, 'warning');
+                        }
+                    }
+                }
+            } catch (_) {}
             this.renderFrame();
         },
 
@@ -261,6 +355,9 @@
             if (now - this._tripwireLastTriggerTs < 3500) return;
             this._tripwireLastTriggerTs = now;
             if (window.webcamFeedSfx) window.webcamFeedSfx.play('tripwire');
+            // Avoid duplicate event emission when server-side 24/7 evaluator is already active
+            const twSt = this._lastSnapshot && this._lastSnapshot.tripwire_status;
+            if (twSt && twSt.server_active) return;
             fetch('/api/ext/vision_core/tripwire/trigger', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },

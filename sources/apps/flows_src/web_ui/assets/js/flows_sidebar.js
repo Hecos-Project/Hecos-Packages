@@ -3,6 +3,12 @@
 // Single-flow settings modal lives in flows_settings_modal.js.
 
 const FLOWS_ORDER_KEY = 'hecos_flows_order';
+const FLOWS_CAT_FILTER_KEY = 'hecos_flows_sidebar_cat_filter';
+
+window.setFlowsSidebarCategory = function(cat) {
+  try { localStorage.setItem(FLOWS_CAT_FILTER_KEY, String(cat || '')); } catch (_) {}
+  filterFlowsList();
+};
 
 function getSavedOrder() {
   try { return JSON.parse(localStorage.getItem(FLOWS_ORDER_KEY)) || []; }
@@ -89,7 +95,8 @@ async function loadFlowsList() {
     const d = await res.json();
     if (!d.ok) throw new Error(d.error);
     _allFlows = d.flows || [];
-    renderSidebar(_allFlows);
+    _syncCategoryFilterOptions();
+    filterFlowsList();
   } catch(e) { toast('error','Could not load flows: '+e.message); }
 }
 
@@ -136,7 +143,7 @@ function renderSidebar(flows) {
   }
 
   const tagFilter = document.getElementById('flows-tag-filter');
-  if (tagFilter && flows === _allFlows) {
+  if (tagFilter && tagFilter.options.length <= 1 && _allFlows.length) {
     const currentVal = tagFilter.value;
     const allTags = new Set();
     _allFlows.forEach(f => (f.tags || []).forEach(t => allTags.add(t)));
@@ -146,6 +153,9 @@ function renderSidebar(flows) {
     });
     tagFilter.value = currentVal;
   }
+
+  const catFilterEl = document.getElementById('flows-category-filter');
+  const activeCat = catFilterEl ? catFilterEl.value : '';
 
   const groups = {};
   sorted.forEach(f => {
@@ -160,7 +170,7 @@ function renderSidebar(flows) {
     groupContainer.className = 'flow-group';
     groupContainer.dataset.group = gName;
     const isCoreGroup = gName.startsWith('Companion ·');
-    groupContainer.open = savedGroupState[gName] !== undefined ? Boolean(savedGroupState[gName]) : !isCoreGroup;
+    groupContainer.open = activeCat ? true : (savedGroupState[gName] !== undefined ? Boolean(savedGroupState[gName]) : !isCoreGroup);
     groupContainer.style.marginBottom = '6px';
     groupContainer.addEventListener('toggle', () => _setGroupState(gName, groupContainer.open));
 
@@ -344,17 +354,46 @@ function renderSidebar(flows) {
   initSidebarDragSort();
 }
 
+function _syncCategoryFilterOptions() {
+  const catFilter = document.getElementById('flows-category-filter');
+  if (!catFilter) return;
+  let savedCat = '';
+  try { savedCat = localStorage.getItem(FLOWS_CAT_FILTER_KEY) || ''; } catch (_) {}
+  const curVal = catFilter.value || savedCat;
+  const counts = new Map();
+  (_allFlows || []).forEach(f => {
+    const g = f.group || 'General';
+    counts.set(g, (counts.get(g) || 0) + 1);
+  });
+  catFilter.innerHTML = `<option value="">All Categories (${(_allFlows || []).length})</option>`;
+  Array.from(counts.keys()).sort((a, b) => a.localeCompare(b)).forEach(g => {
+    const opt = document.createElement('option');
+    opt.value = g;
+    opt.textContent = `${g} (${counts.get(g)})`;
+    catFilter.appendChild(opt);
+  });
+  if (curVal && counts.has(curVal)) {
+    catFilter.value = curVal;
+  } else {
+    catFilter.value = '';
+    if (savedCat) { try { localStorage.removeItem(FLOWS_CAT_FILTER_KEY); } catch (_) {} }
+  }
+}
+
 function filterFlowsList() {
   const query = (document.getElementById('flows-search-input')?.value || '').toLowerCase();
   const tag = document.getElementById('flows-tag-filter')?.value || '';
   const state = document.getElementById('flows-state-filter')?.value || '';
+  const category = document.getElementById('flows-category-filter')?.value || '';
   const runningMap = (typeof _lastKnownRunning !== 'undefined' && _lastKnownRunning) || {};
   const actObj = (typeof _lastKnownActivity !== 'undefined' && _lastKnownActivity) || {};
   const byFlow = actObj.by_flow || {};
   const byTopic = actObj.by_topic || {};
 
   let filtered = _allFlows.filter(f => {
-    const matchQuery = !query || (f.name && f.name.toLowerCase().includes(query)) || (f.id && f.id.toLowerCase().includes(query)) || (f.group && f.group.toLowerCase().includes(query));
+    const fGroup = f.group || 'General';
+    const matchCategory = !category || fGroup === category;
+    const matchQuery = !query || (f.name && f.name.toLowerCase().includes(query)) || (f.id && f.id.toLowerCase().includes(query)) || (fGroup.toLowerCase().includes(query));
     const matchTag = !tag || (f.tags && f.tags.includes(tag));
     let matchState = true;
     if (state === 'running') {
@@ -368,7 +407,7 @@ function filterFlowsList() {
     else if (state === 'pack') matchState = Boolean(f.is_pack_flow && !f.is_core_builtin);
     else if (state === 'core') matchState = Boolean(f.is_core_builtin);
     else if (state === 'companion') matchState = (f.group === 'Proactive Companion') || String(f.group || '').startsWith('Companion ·') || (Array.isArray(f.tags) && f.tags.includes('proactive'));
-    return matchQuery && matchTag && matchState;
+    return matchCategory && matchQuery && matchTag && matchState;
   });
   renderSidebar(filtered);
 }

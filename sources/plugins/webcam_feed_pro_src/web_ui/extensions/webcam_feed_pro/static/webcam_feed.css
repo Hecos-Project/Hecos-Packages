@@ -306,9 +306,10 @@ button.wf-resizer-btn:hover {
     z-index: 2;
     display: flex !important;
     flex-direction: row !important;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 6px;
+    gap: 5px 6px;
     width: 100%;
     flex-shrink: 0;
     padding-top: 2px;
@@ -337,6 +338,28 @@ button.wf-resizer-btn:hover {
     background: var(--glass-b, rgba(108, 140, 255, 0.12)) !important;
     color: var(--accent, #6c8cff) !important;
 }
+#webcam-feed-widget button#webcam-feed-tripwire-btn {
+    position: relative;
+}
+#webcam-feed-widget button#webcam-feed-tripwire-btn.is-armed-live::after,
+#webcam-feed-widget button#webcam-feed-tripwire-btn.is-armed-paused::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    border: 1px solid var(--bg2, #141726);
+}
+#webcam-feed-widget button#webcam-feed-tripwire-btn.is-armed-live::after {
+    background: #34d399;
+    box-shadow: 0 0 6px rgba(52, 211, 153, 0.85);
+}
+#webcam-feed-widget button#webcam-feed-tripwire-btn.is-armed-paused::after {
+    background: #fbbf24;
+    box-shadow: 0 0 6px rgba(251, 191, 36, 0.75);
+}
 #webcam-feed-widget button#webcam-feed-toggle-btn { min-width: 66px; flex-shrink: 0; }
 #webcam-feed-widget button#webcam-feed-toggle-btn.wf-live {
     border-color: rgba(var(--red-rgb, 248, 113, 113), 0.45) !important;
@@ -348,11 +371,11 @@ button.wf-resizer-btn:hover {
     background: rgba(var(--red-rgb, 248, 113, 113), 0.18) !important;
 }
 #webcam-feed-widget .wf-zoom-group {
-    display: inline-flex !important; align-items: center; gap: 2px;
+    display: inline-flex !important; align-items: center; flex-wrap: wrap; gap: 2px;
     padding: 2px; border-radius: 7px;
     background: var(--bg2, #141726);
     border: 1px solid var(--border, #252b46);
-    margin-left: auto; flex-shrink: 0;
+    margin-left: auto; max-width: 100%; flex-shrink: 1;
 }
 #webcam-feed-widget button.wf-btn-sq {
     width: 22px !important; min-width: 22px !important;

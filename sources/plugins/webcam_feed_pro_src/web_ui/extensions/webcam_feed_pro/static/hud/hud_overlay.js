@@ -349,19 +349,23 @@
                 }
             }
 
-            // 0c. Laser Tripwire (saved or draft)
+            // 0c. Laser Tripwire (server-persisted or draft)
             const activeLine = draftTripwire || tripwireLine;
             if (activeLine && activeLine.length >= 2) {
                 const [lx1, ly1] = _mapPoint(activeLine[0][0], activeLine[0][1], rect);
                 const [lx2, ly2] = _mapPoint(activeLine[1][0], activeLine[1][1], rect);
-                const flashing = Date.now() < _tripwireFlashUntil;
-                const lineCol = flashing ? '#ff2a2a' : (draftTripwire ? '#fde047' : pal.tripwire);
+                const srvBreachTs = Number((snapshot && snapshot.tripwire_breach && snapshot.tripwire_breach.ts) || 0) * 1000;
+                const flashing = (Date.now() < _tripwireFlashUntil) || (srvBreachTs > 0 && (Date.now() - srvBreachTs) < 2200);
+                const twSt = (opts && opts.tripwireStatus) || (snapshot && snapshot.tripwire_status) || null;
+                const isLive24 = Boolean(twSt && twSt.server_active);
+                const isPaused = Boolean(!draftTripwire && twSt && !twSt.server_active);
+                const lineCol = flashing ? '#ff2a2a' : (draftTripwire ? '#fde047' : (isPaused ? '#fbbf24' : pal.tripwire));
                 ctx.save();
                 ctx.strokeStyle = lineCol;
                 ctx.lineWidth = flashing ? 3.5 : 2;
                 ctx.shadowColor = lineCol;
                 ctx.shadowBlur = flashing ? 16 : 8;
-                ctx.setLineDash(draftTripwire ? [6, 4] : [10, 4]);
+                ctx.setLineDash(draftTripwire ? [6, 4] : (isPaused ? [4, 5] : [10, 4]));
                 ctx.beginPath();
                 ctx.moveTo(lx1, ly1);
                 ctx.lineTo(lx2, ly2);
@@ -374,7 +378,17 @@
                     ctx.fill();
                 });
                 ctx.restore();
-                _drawTag(ctx, sw, Math.min(lx1, lx2), Math.min(ly1, ly2), 14, lineCol, flashing ? '⚠ TRIPWIRE BREACH' : (draftTripwire ? 'RELEASE TO SET TRIPWIRE' : '⚡ LASER TRIPWIRE'));
+                const pausedLbl = (() => {
+                    const r = (twSt && twSt.reason) || '';
+                    if (r === 'shutter_closed') return '○ TRIPWIRE PAUSED (SHUTTER)';
+                    if (r === 'incognito') return '○ TRIPWIRE PAUSED (INCOGNITO)';
+                    if (r === 'vision_disabled') return '○ TRIPWIRE PAUSED (VISION OFF)';
+                    return '○ TRIPWIRE (NO DETECTOR)';
+                })();
+                const tagTxt = flashing
+                    ? '⚠ TRIPWIRE BREACH'
+                    : (draftTripwire ? 'RELEASE TO SET TRIPWIRE' : (isLive24 ? '● TRIPWIRE 24/7' : (isPaused ? pausedLbl : 'TRIPWIRE')));
+                _drawTag(ctx, sw, Math.min(lx1, lx2), Math.min(ly1, ly2), 14, lineCol, tagTxt);
             }
 
             // 1. CPU Motion Regions
@@ -480,8 +494,8 @@
             const targetCnt = faces.length + (showObjects ? objects.length : 0);
             const resStr = dims.w ? `${dims.w}×${dims.h}` : 'STANDBY';
             const modeStr = (opts && opts.interactionTool === 'auto_mask')
-                ? '🪄 AUTO-MASK ACTIVE'
-                : ((opts && opts.interactionTool === 'tripwire') ? '⚡ DRAW TRIPWIRE' : `OPTIC:${opticLbl}`);
+                ? 'AUTO-MASK ACTIVE'
+                : ((opts && opts.interactionTool === 'tripwire') ? 'DRAW TRIPWIRE' : `OPTIC:${opticLbl}`);
 
             ctx.save();
             ctx.font = '700 9.5px "JetBrains Mono", monospace';

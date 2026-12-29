@@ -1,6 +1,6 @@
 <!-- HECOS FLOWS — CENTRAL HUB CONFIGURATION PANEL (Modern Style) -->
 <div id="tab-flows" class="panel">
-  <link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/config_flows.css?v={{ version | default('1.6.4') }}.1">
+  <link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/config_flows.css?v={{ version | default('1.6.6') }}.2">
 
   <div class="flw-wrap">
     <!-- Header Card -->
@@ -92,6 +92,16 @@
         </div>
         <div class="flw-search-row">
           <input type="search" id="flows-hub-search" name="hecos_flows_hub_filter" placeholder="Filter flows by name, ID, group or trigger…" autocomplete="new-password" data-lpignore="true" data-form-type="other" spellcheck="false" readonly onfocus="this.removeAttribute('readonly');" oninput="window.renderFlowsHubGroups()">
+          <select id="flows-hub-cat-select" class="flw-filter-select" aria-label="Filter by category" title="Filter flows by category / group" onchange="window.setFlowsHubCategory(this.value)">
+            <option value="">All Categories</option>
+          </select>
+          <select id="flows-hub-source-select" class="flw-filter-select" aria-label="Filter by source" title="Filter flows by origin / source" onchange="window.setFlowsHubSource(this.value)">
+            <option value="">All Sources</option>
+            <option value="companion">Companion</option>
+            <option value="pack">Flow Packs</option>
+            <option value="core">Core Built-in</option>
+            <option value="custom">Custom</option>
+          </select>
           <button type="button" class="btn btn-sm btn-secondary" onclick="window.toggleAllFlowsHubGroups(true)" title="Expand all groups">
             <i class="fas fa-plus"></i> Expand
           </button>
@@ -99,6 +109,7 @@
             <i class="fas fa-minus"></i> Collapse
           </button>
         </div>
+        <div class="flw-status-chips-row" id="flows-hub-status-chips" role="group" aria-label="Filter flows by status"></div>
         <div id="flows-config-list" style="margin-top: 10px;">
           <div style="color:var(--muted); font-size:12.5px;">Loading flows...</div>
         </div>
@@ -282,6 +293,6 @@
   </div>
 </div>
 
-<script src="/hpm_plugin/flows/web_ui/assets/js/flows_modal.js?v={{ version | default('1.6.4') }}.1"></script>
-<script src="/hpm_plugin/flows/web_ui/assets/js/config_flows_sounds.js?v={{ version | default('1.6.4') }}.2"></script>
-<script src="/hpm_plugin/flows/web_ui/assets/js/config_flows_hub.js?v={{ version | default('1.6.4') }}.2"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/flows_modal.js?v={{ version | default('1.6.6') }}.1"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/config_flows_sounds.js?v={{ version | default('1.6.6') }}.2"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/config_flows_hub.js?v={{ version | default('1.6.6') }}.3"></script>

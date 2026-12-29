@@ -36,7 +36,7 @@
         const tip = on
             ? 'HUD Sound Effects: ON (Click to mute)'
             : 'HUD Sound Effects: MUTED (Click to enable)';
-        ['webcam-feed-sfx-btn', 'webcam-feed-sfx-hdr-btn'].forEach((id) => {
+        ['webcam-feed-sfx-hdr-btn'].forEach((id) => {
             const btn = document.getElementById(id);
             if (!btn) return;
             btn.classList.toggle('is-active', on);

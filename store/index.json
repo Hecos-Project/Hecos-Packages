@@ -1,7 +1,7 @@
 {
   "version": "1",
   "catalog_url": "https://hecos-project.github.io/store/index.json",
-  "generated_at": "2026-12-29T09:03:00Z",
+  "generated_at": "2026-12-29T11:53:40Z",
   "packages": [
     {
       "id": "builder_studio",
@@ -165,13 +165,13 @@
       "name": "Flows",
       "type": "system_app",
       "level": 5,
-      "version": "1.6.5",
+      "version": "1.6.8",
       "author": "Antonio Meloni",
       "description": "Visual automation engine for Hecos. Build, schedule and run multi-step flows from a node-based canvas.",
       "tags": [],
-      "download_url": "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/packages/apps/flows-1.6.5.hpkg",
-      "size_bytes": 2873581,
-      "sha256": "ea126daa6f4408c528076aa3b3e6ddeaff9b0ba52a3288e871c5cafbb319ef1e",
+      "download_url": "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/packages/apps/flows-1.6.8.hpkg",
+      "size_bytes": 2875580,
+      "sha256": "140eceeef9fcc4f8f845049c047da6d0eb8744f80ba6d8a085ed8614e033dcec",
       "screenshots": [
         "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/sources/apps/flows_src/preview_1.png"
       ],
@@ -1871,17 +1871,17 @@
       "name": "Webcam Feed Pro",
       "type": "plugin",
       "level": 5,
-      "version": "1.6.3",
+      "version": "1.6.5",
       "author": "Antonio Meloni",
       "description": "Pro multi-camera WebRTC & NVR widget with Smart Masking 2.0 (OpenCV auto-contour, drag/resize, privacy blackout), Sci-Fi Optical Vision Modes (Tactical Red, Thermal, NVG, Cyber Noir), Target Trails, Laser Tripwire, Tactical SFX, VLOG/MP4 recording, AI tools (`WEBCAM_PRO__*`) and HDCS slash commands.",
       "tags": [],
-      "download_url": "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/packages/plugins/webcam_feed_pro-1.6.3.hpkg",
-      "size_bytes": 2616358,
-      "sha256": "2f7f57a430f6257ffeff49d9fb04d2f236185a33a04196040a280990519d4b61",
+      "download_url": "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/packages/plugins/webcam_feed_pro-1.6.5.hpkg",
+      "size_bytes": 2617899,
+      "sha256": "e4f69a21cc7c4c89c22d1269af116a2dcd269d0a38b61331d9ec2ad84d4252ea",
       "screenshots": [
         "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/sources/PLUGINS/webcam_feed_pro_src/preview_1.png"
       ],
-      "changelog": "v1.6.3: Added quick audio mute/unmute toggle button in the widget header right next to the settings cog (Font Awesome 6 `fa-volume-high`/`fa-volume-xmark`), synchronized across header button, bottom toolbar, settings checkbox, and persisted state.",
+      "changelog": "v1.6.5: Upgraded Laser Tripwire to server-side 24/7 persistence & monitoring in Vision Core (`vision.yaml` + background YOLO/Face evaluator even when browser is closed), with live status badge on button and video line (`TRIPWIRE 24/7` vs `PAUSED`).",
       "homepage": "https://hecos-project.github.io/store/#webcam_feed_pro",
       "fa_icon": "fa-box",
       "featured": false,
