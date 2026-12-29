@@ -164,6 +164,9 @@ class NetworkWatchdog:
     def trust_device(self, mac: str) -> str:
         return self._arp_guard.trust_mac(mac)
 
+    def untrust_device(self, mac: str) -> str:
+        return self._arp_guard.untrust_mac(mac)
+
     def is_running(self) -> bool:
         with self._lock:
             return self._thread is not None and self._thread.is_alive()

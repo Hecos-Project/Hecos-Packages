@@ -125,13 +125,73 @@ class SysNetTools:
                 "description": "Measure current internet download/upload speed.",
                 "usage": "/speedtest",
                 "example": "/speedtest",
-                "icon": "🚀",
+                "icon": "fas fa-gauge-high",
                 "category": "PLUGINS",
                 "plugin_tag": "SYS_NET",
                 "method": "slash_speedtest",
                 "args_schema": {"raw_args": "str?"},
                 "requires_auth": "any",
                 "requires_args": False,
+                "output_target": "chat",
+            },
+            {
+                "id": "lan_devices",
+                "aliases": ["/lan_devices", "/dispositivi_lan"],
+                "description": "List detected LAN devices with name, IP, MAC, and trusted status.",
+                "usage": "/lan_devices",
+                "example": "/lan_devices",
+                "icon": "fas fa-network-wired",
+                "category": "PLUGINS",
+                "plugin_tag": "SYS_NET",
+                "method": "slash_lan_devices",
+                "args_schema": {"raw_args": "str?"},
+                "requires_auth": "any",
+                "requires_args": False,
+                "output_target": "chat",
+            },
+            {
+                "id": "lan_trust",
+                "aliases": ["/lan_trust", "/trust_device", "/lan_allow"],
+                "description": "Mark a LAN device as trusted (allowlisted) by name, IP, or MAC. Optional alias with 'as <name>'.",
+                "usage": "/lan_trust <name|ip|mac> [as <alias>]",
+                "example": "/lan_trust TV Lab",
+                "icon": "fas fa-shield-halved",
+                "category": "PLUGINS",
+                "plugin_tag": "SYS_NET",
+                "method": "slash_lan_trust",
+                "args_schema": {"raw_args": "str"},
+                "requires_auth": "any",
+                "requires_args": True,
+                "output_target": "chat",
+            },
+            {
+                "id": "lan_untrust",
+                "aliases": ["/lan_untrust", "/untrust_device"],
+                "description": "Remove a LAN device from the trusted allowlist by name, IP, or MAC.",
+                "usage": "/lan_untrust <name|ip|mac>",
+                "example": "/lan_untrust TV Lab",
+                "icon": "fas fa-shield",
+                "category": "PLUGINS",
+                "plugin_tag": "SYS_NET",
+                "method": "slash_lan_untrust",
+                "args_schema": {"raw_args": "str"},
+                "requires_auth": "any",
+                "requires_args": True,
+                "output_target": "chat",
+            },
+            {
+                "id": "lan_rename",
+                "aliases": ["/lan_rename", "/rename_device"],
+                "description": "Assign a friendly alias to a LAN device (e.g. /lan_rename 192.168.1.6 TV Lab).",
+                "usage": "/lan_rename <ip|mac|old_name> <new_name>",
+                "example": "/lan_rename 192.168.1.6 TV Lab",
+                "icon": "fas fa-tag",
+                "category": "PLUGINS",
+                "plugin_tag": "SYS_NET",
+                "method": "slash_lan_rename",
+                "args_schema": {"raw_args": "str"},
+                "requires_auth": "any",
+                "requires_args": True,
                 "output_target": "chat",
             },
         ]
@@ -488,6 +548,31 @@ class SysNetTools:
     def slash_speedtest(self, raw_args: str = "") -> str:
         return self.check_internet_speed()
 
+    def slash_lan_devices(self, raw_args: str = "") -> str:
+        return self.list_lan_known_devices()
+
+    def slash_lan_trust(self, raw_args: str = "") -> str:
+        txt = str(raw_args or "").strip().strip("\"'")
+        if not txt:
+            return "Usage: /lan_trust <name|ip|mac> [as <alias>]"
+        m = re.match(r"^(.*?)\s+(?:as|come)\s+(.+)$", txt, re.I)
+        if m:
+            return self.trust_lan_device(m.group(1).strip(), name=m.group(2).strip())
+        return self.trust_lan_device(txt)
+
+    def slash_lan_untrust(self, raw_args: str = "") -> str:
+        txt = str(raw_args or "").strip().strip("\"'")
+        if not txt:
+            return "Usage: /lan_untrust <name|ip|mac>"
+        return self.untrust_lan_device(txt)
+
+    def slash_lan_rename(self, raw_args: str = "") -> str:
+        txt = str(raw_args or "").strip()
+        parts = txt.split(None, 1)
+        if len(parts) < 2:
+            return "Usage: /lan_rename <ip|mac|old_name> <new_name>"
+        return self.rename_lan_device(parts[0].strip(), parts[1].strip().strip("\"'"))
+
     # --- PROACTIVE NETWORK WATCHDOG HELPERS ---
 
     def _get_watchdog(self):
@@ -497,6 +582,74 @@ class SysNetTools:
         except Exception:
             from hecos.hpm.sys_net.watchdog import get_network_watchdog
             return get_network_watchdog()
+
+    @staticmethod
+    def _norm_mac(val: str) -> str:
+        return str(val or "").strip().lower().replace("-", ":")
+
+    def _resolve_lan_device(self, target: str):
+        """Find a LAN device by MAC, IP, alias, hostname, or device_name."""
+        raw = str(target or "").strip()
+        if not raw:
+            return None, "Missing device target (name, IP, or MAC)."
+        low = raw.lower()
+        norm_mac = self._norm_mac(raw)
+        is_mac_like = bool(re.fullmatch(r"[0-9a-f]{2}(?::[0-9a-f]{2}){5}", norm_mac))
+
+        devs = []
+        try:
+            devs = list(self._get_watchdog().get_known_devices() or [])
+        except Exception:
+            devs = []
+
+        alias_map = {}
+        try:
+            from hecos.core.proactive import load_companion_config
+            cfg = load_companion_config()
+            alias_map = {self._norm_mac(k): str(v).strip() for k, v in (cfg.network_watchdog.device_names or {}).items()}
+        except Exception:
+            pass
+
+        # 1. Exact MAC match
+        if is_mac_like:
+            for d in devs:
+                if self._norm_mac(d.get("mac", "")) == norm_mac:
+                    return d, ""
+            return {"mac": norm_mac, "ip": "", "device_name": alias_map.get(norm_mac, "")}, ""
+
+        # 2. Exact IP match
+        for d in devs:
+            if str(d.get("ip") or "").strip().lower() == low:
+                return d, ""
+
+        # 3. Exact name / alias / hostname match
+        for d in devs:
+            names = [d.get("alias"), d.get("device_name"), d.get("hostname")]
+            if any(str(n or "").strip().lower() == low for n in names if n):
+                return d, ""
+        for mac, alias in alias_map.items():
+            if alias.lower() == low:
+                return {"mac": mac, "ip": "", "device_name": alias}, ""
+
+        # 4. Partial substring match on name / alias / hostname
+        matches = [
+            d for d in devs
+            if any(low in str(n or "").lower() for n in (d.get("alias"), d.get("device_name"), d.get("hostname")) if n)
+        ]
+        if len(matches) == 1:
+            return matches[0], ""
+        if len(matches) > 1:
+            opts = ", ".join(f"{m.get('device_name') or m.get('ip')} ({m.get('mac')})" for m in matches[:5])
+            return None, f"Multiple LAN devices match '{raw}': {opts}. Specify IP or MAC."
+        return None, f"No LAN device found matching '{raw}'. Run /lan_devices to see detected devices."
+
+    def _sync_companion_lan_config(self, cfg) -> None:
+        from hecos.core.proactive import save_companion_config, get_proactive_engine
+        save_companion_config(cfg)
+        try:
+            get_proactive_engine().sync_sensors_with_config(cfg)
+        except Exception as exc:
+            logger.debug(f"[SysNet] Sensor sync skipped: {exc}")
 
     def get_watchdog_status(self) -> str:
         """Returns the live status of the Sys Net proactive network sentinel and LAN ARP guard."""
@@ -515,25 +668,110 @@ class SysNetTools:
             return f"[SYS_NET] Watchdog status unavailable: {e}"
 
     def list_lan_known_devices(self) -> str:
-        """Lists LAN devices tracked by the Sys Net ARP guard."""
+        """Lists LAN devices tracked by the Sys Net ARP guard with names, IP, MAC, and trust status."""
         try:
             wd = self._get_watchdog()
             devs = wd.get_known_devices()
             if not devs:
                 return "No LAN devices recorded by ARP guard yet."
-            lines = [f"- {d['ip']} | {d['mac']} | trusted={d['trusted']}" for d in devs]
-            return "Known LAN Devices:\n" + "\n".join(lines)
+            lines = ["### Detected LAN Devices", "", "| Name | IP | MAC | Status | Source |", "|------|----|-----|--------|--------|"]
+            for d in devs:
+                name = str(d.get("device_name") or d.get("alias") or d.get("hostname") or "—").strip()
+                if d.get("is_random_mac"):
+                    name = f"{name} *(private MAC)*" if name != "—" else "*(private MAC)*"
+                status_txt = "Trusted" if d.get("trusted") else "Untrusted"
+                src = str(d.get("name_source") or "—")
+                lines.append(f"| {name} | `{d.get('ip') or '-'}` | `{d.get('mac') or '-'}` | {status_txt} | {src} |")
+            return "\n".join(lines)
         except Exception as e:
             return f"[SYS_NET] Could not list LAN devices: {e}"
 
-    def trust_lan_device(self, mac: str) -> str:
-        """Adds a MAC address to the trusted LAN whitelist."""
+    def trust_lan_device(self, target: str, name: str = "") -> str:
+        """Marks a LAN device as trusted (persisted in companion.yaml) by name, IP, or MAC. Optional friendly alias."""
         try:
+            dev, err = self._resolve_lan_device(target)
+            if not dev:
+                return f"[SYS_NET] {err}"
+            mac = self._norm_mac(dev.get("mac", ""))
+            clean_name = str(name or "").strip()[:80]
+            label = clean_name or str(dev.get("device_name") or dev.get("hostname") or mac).strip()
+
             wd = self._get_watchdog()
-            norm = wd.trust_device(mac)
-            return f"Trusted LAN MAC address: {norm}"
+            wd.trust_device(mac)
+            if clean_name and hasattr(wd, "set_device_name"):
+                wd.set_device_name(mac, clean_name)
+
+            try:
+                from hecos.core.proactive import load_companion_config
+                cfg = load_companion_config()
+                if mac not in [self._norm_mac(m) for m in cfg.network_watchdog.trusted_macs]:
+                    cfg.network_watchdog.trusted_macs.append(mac)
+                if clean_name:
+                    cfg.network_watchdog.device_names[mac] = clean_name
+                self._sync_companion_lan_config(cfg)
+            except Exception as exc:
+                logger.warning(f"[SysNet] Could not persist trusted MAC in companion.yaml: {exc}")
+
+            return f"Trusted LAN device: **{label}** (`{mac}`){' (saved as alias)' if clean_name else ''}."
         except Exception as e:
-            return f"[SYS_NET] Could not trust MAC '{mac}': {e}"
+            return f"[SYS_NET] Could not trust device '{target}': {e}"
+
+    def untrust_lan_device(self, target: str) -> str:
+        """Removes a LAN device from the trusted allowlist (persisted in companion.yaml) by name, IP, or MAC."""
+        try:
+            dev, err = self._resolve_lan_device(target)
+            if not dev:
+                return f"[SYS_NET] {err}"
+            mac = self._norm_mac(dev.get("mac", ""))
+            label = str(dev.get("device_name") or dev.get("hostname") or mac).strip()
+
+            wd = self._get_watchdog()
+            if hasattr(wd, "untrust_device"):
+                wd.untrust_device(mac)
+
+            try:
+                from hecos.core.proactive import load_companion_config
+                cfg = load_companion_config()
+                cfg.network_watchdog.trusted_macs = [
+                    m for m in cfg.network_watchdog.trusted_macs if self._norm_mac(m) != mac
+                ]
+                self._sync_companion_lan_config(cfg)
+            except Exception as exc:
+                logger.warning(f"[SysNet] Could not persist untrusted MAC in companion.yaml: {exc}")
+
+            return f"Removed from trusted LAN devices: **{label}** (`{mac}`)."
+        except Exception as e:
+            return f"[SYS_NET] Could not untrust device '{target}': {e}"
+
+    def rename_lan_device(self, target: str, name: str) -> str:
+        """Assigns or clears a friendly alias for a LAN device (persisted in companion.yaml)."""
+        try:
+            dev, err = self._resolve_lan_device(target)
+            if not dev:
+                return f"[SYS_NET] {err}"
+            mac = self._norm_mac(dev.get("mac", ""))
+            clean_name = str(name or "").strip()[:80]
+
+            wd = self._get_watchdog()
+            if hasattr(wd, "set_device_name"):
+                wd.set_device_name(mac, clean_name)
+
+            try:
+                from hecos.core.proactive import load_companion_config
+                cfg = load_companion_config()
+                if clean_name:
+                    cfg.network_watchdog.device_names[mac] = clean_name
+                else:
+                    cfg.network_watchdog.device_names.pop(mac, None)
+                self._sync_companion_lan_config(cfg)
+            except Exception as exc:
+                logger.warning(f"[SysNet] Could not persist device alias in companion.yaml: {exc}")
+
+            if clean_name:
+                return f"Renamed LAN device `{mac}` to **{clean_name}**."
+            return f"Cleared custom alias for LAN device `{mac}`."
+        except Exception as e:
+            return f"[SYS_NET] Could not rename device '{target}': {e}"
 
 
 # Export the tools

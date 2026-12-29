@@ -70,6 +70,7 @@ class LanArpGuard:
         trusted_macs: Optional[List[str]] = None,
         auto_trust_initial_lan: bool = True,
         re_alert_cooldown_sec: float = 600.0,
+        known_rejoin_absence_sec: float = 120.0,
         device_names: Optional[Dict[str, str]] = None,
     ) -> None:
         self._lock = threading.RLock()
@@ -81,9 +82,12 @@ class LanArpGuard:
         }
         self._auto_trust_initial = bool(auto_trust_initial_lan)
         self._re_alert_cooldown_sec = max(0.0, float(re_alert_cooldown_sec))
+        self._known_rejoin_absence_sec = max(0.0, float(known_rejoin_absence_sec))
         self._initialized = False
         self._alerted_macs: Set[str] = set()
+        self._present_macs: Set[str] = set()
         self._last_alert_ts_by_mac: Dict[str, float] = {}
+        self._last_seen_by_mac: Dict[str, float] = {}
         self._devices: Dict[str, Dict[str, Any]] = {}
         self._resolver = LanDeviceResolver()
 
@@ -145,6 +149,15 @@ class LanArpGuard:
                     self._devices[norm]["trusted"] = True
         return norm
 
+    def untrust_mac(self, mac: str) -> str:
+        norm = normalize_mac(mac)
+        with self._lock:
+            if norm:
+                self._trusted_macs.discard(norm)
+                if norm in self._devices:
+                    self._devices[norm]["trusted"] = False
+        return norm
+
     def refresh_device_names(self, *, force: bool = True) -> List[Dict[str, Any]]:
         """Actively refresh SSDP/rDNS/NetBIOS names for currently known devices."""
         with self._lock:
@@ -199,10 +212,13 @@ class LanArpGuard:
         arp_output_override: Optional[str] = None,
         emit_events: bool = True,
         resolve_names: Optional[bool] = None,
+        now_override: Optional[float] = None,
     ) -> List[Dict[str, Any]]:
         """
-        Scan ARP table once and return a list of newly discovered unknown devices.
-        If `emit_events=True`, emits `net.lan.unknown_device` on the Core Event Bus.
+        Scan ARP table once and return a list of newly discovered untrusted devices.
+        If `emit_events=True`:
+          - emits `net.lan.unknown_device` (critical) for untrusted MAC addresses
+          - emits `net.lan.known_device_joined` (info) when a trusted MAC returns after absence
         """
         try:
             raw = arp_output_override if arp_output_override is not None else self._run_arp_command()
@@ -216,21 +232,27 @@ class LanArpGuard:
             # Refresh SSDP (cached 180s) outside lock so Smart TV friendlyNames are ready immediately
             self._resolver.refresh_ssdp_if_needed(sample_ip=entries[0]["ip"], force=False)
 
-        now = time.time()
+        now = float(now_override) if now_override is not None else time.time()
         new_unknowns: List[Dict[str, Any]] = []
+        known_joined: List[Dict[str, Any]] = []
         devices_to_probe: List[Dict[str, str]] = []
+        seen_this_pass: Set[str] = set()
 
         with self._lock:
             is_first_pass = not self._initialized
+            prev_present = set(self._present_macs)
             for item in entries:
                 mac = item["mac"]
                 ip = item["ip"]
+                seen_this_pass.add(mac)
                 if is_first_pass and self._auto_trust_initial:
                     self._trusted_macs.add(mac)
 
                 is_trusted = mac in self._trusted_macs
                 alias = self._device_names.get(mac, "")
                 resolved = self._resolver.resolve(ip, mac, alias=alias, active_probe=False)
+                prev_seen = self._last_seen_by_mac.get(mac, 0.0)
+                self._last_seen_by_mac[mac] = now
                 self._devices[mac] = {
                     "ip": ip,
                     "mac": mac,
@@ -241,7 +263,12 @@ class LanArpGuard:
                 if not resolved.get("device_name") and do_probe:
                     devices_to_probe.append({"ip": ip, "mac": mac})
 
-                if not is_trusted and mac not in self._alerted_macs:
+                if is_trusted:
+                    if not is_first_pass and mac not in prev_present:
+                        absent_for = (now - prev_seen) if prev_seen > 0.0 else self._known_rejoin_absence_sec
+                        if absent_for >= self._known_rejoin_absence_sec:
+                            known_joined.append({"ip": ip, "mac": mac, **resolved})
+                elif mac not in self._alerted_macs:
                     last_alert = self._last_alert_ts_by_mac.get(mac, 0.0)
                     if last_alert > 0.0 and (now - last_alert) < self._re_alert_cooldown_sec:
                         continue
@@ -253,12 +280,14 @@ class LanArpGuard:
                         **resolved,
                     })
 
+            self._present_macs = seen_this_pass
             self._initialized = True
 
-        # Active rDNS/NetBIOS/SSDP resolution for newly unknown devices BEFORE emitting alert
-        if do_probe and new_unknowns:
-            self._resolver.refresh_ssdp_if_needed(sample_ip=new_unknowns[0]["ip"], force=True)
-            for dev in new_unknowns:
+        # Active rDNS/NetBIOS/SSDP resolution for newly appearing devices BEFORE emitting events
+        to_enrich = new_unknowns + known_joined
+        if do_probe and to_enrich:
+            self._resolver.refresh_ssdp_if_needed(sample_ip=to_enrich[0]["ip"], force=True)
+            for dev in to_enrich:
                 if not dev.get("alias"):
                     enriched = self._resolver.resolve(
                         dev["ip"], dev["mac"], alias=dev.get("alias", ""), active_probe=True, force_probe=False
@@ -270,7 +299,8 @@ class LanArpGuard:
 
         # Warm names for other unnamed devices gently in background (non-blocking)
         if do_probe and devices_to_probe:
-            remaining = [x for x in devices_to_probe if all(u["mac"] != x["mac"] for u in new_unknowns)]
+            handled_macs = {u["mac"] for u in to_enrich}
+            remaining = [x for x in devices_to_probe if x["mac"] not in handled_macs]
             if remaining:
                 threading.Thread(
                     target=self._background_resolve_batch,
@@ -279,17 +309,16 @@ class LanArpGuard:
                     name="SysNetLanNames",
                 ).start()
 
-        if emit_events and new_unknowns:
+        if emit_events and (new_unknowns or known_joined):
             try:
                 from hecos.core.events import bus as event_bus
                 for dev in new_unknowns:
-                    dname = str(dev.get("device_name") or "").strip()
                     event_bus.emit(
                         "net.lan.unknown_device",
                         payload={
                             "ip": dev["ip"],
                             "mac": dev["mac"],
-                            "device_name": dname,
+                            "device_name": str(dev.get("device_name") or "").strip(),
                             "hostname": str(dev.get("hostname") or ""),
                             "alias": str(dev.get("alias") or ""),
                             "manufacturer": str(dev.get("manufacturer") or ""),
@@ -299,6 +328,24 @@ class LanArpGuard:
                         },
                         source="HPM_SYS_NET",
                         severity="critical",
+                        offline_safe=True,
+                    )
+                for dev in known_joined:
+                    event_bus.emit(
+                        "net.lan.known_device_joined",
+                        payload={
+                            "ip": dev["ip"],
+                            "mac": dev["mac"],
+                            "device_name": str(dev.get("device_name") or "").strip(),
+                            "hostname": str(dev.get("hostname") or ""),
+                            "alias": str(dev.get("alias") or ""),
+                            "manufacturer": str(dev.get("manufacturer") or ""),
+                            "name_source": str(dev.get("name_source") or ""),
+                            "is_random_mac": bool(dev.get("is_random_mac")),
+                            "known_count": len(self._devices),
+                        },
+                        source="HPM_SYS_NET",
+                        severity="info",
                         offline_safe=True,
                     )
             except Exception as exc:

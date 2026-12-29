@@ -1,7 +1,7 @@
 id = "sys_net"
 manifest_version = "1"
 name = "Sys Net"
-version = "2.2.0"
+version = "2.3.0"
 hecos_min_version = "0.42.0"
 type = "core_module"
 author = "Hecos Ecosystem"
@@ -14,7 +14,7 @@ tag = "SYS_NET"
 icon_url = "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/Hecos_module_Image_preview_square.png"
 readme = "README.md"
 on_load = true
-signature = "4oWNgeTXzRrSks7u8NADPflS+CDb9J7Tgp5IeGydqMDuzrhKStu2APeNnHAYg3KM7FlBA3fdwih3J4UYn9EsCw=="
+signature = "lVaLqmXOKKx+lPINwzGJm158eYyUfcycXwvAIVGzvJ3sR0hxIZ7OoOpTfydDjnuezvu9AYTeOsbzgspDespDDA=="
 
 [ui]
 main_panel = "sys_net_panel"
@@ -37,6 +37,10 @@ llm_tools = [
     "traceroute",
     "check_internet_speed",
     "get_watchdog_status",
+    "list_lan_known_devices",
+    "trust_lan_device",
+    "untrust_lan_device",
+    "rename_lan_device",
 ]
 slash_commands = [
     "/ip",
@@ -52,6 +56,15 @@ slash_commands = [
     "/arp_scan",
     "/speedtest",
     "/internet_speed",
+    "/lan_devices",
+    "/dispositivi_lan",
+    "/lan_trust",
+    "/trust_device",
+    "/lan_allow",
+    "/lan_untrust",
+    "/untrust_device",
+    "/lan_rename",
+    "/rename_device",
 ]
 has_widget = false
 has_config_panel = true
@@ -155,12 +168,81 @@ aliases = [
 description = "Measure current internet download/upload speed."
 usage = "/speedtest"
 example = "/speedtest"
-icon = "🚀"
+icon = "fas fa-gauge-high"
 category = "PLUGINS"
 plugin_tag = "SYS_NET"
 method = "slash_speedtest"
 requires_auth = "any"
 requires_args = false
+output_target = "chat"
+
+[[slash_commands]]
+id = "lan_devices"
+aliases = [
+    "/lan_devices",
+    "/dispositivi_lan",
+]
+description = "List detected LAN devices with name, IP, MAC, and trusted status."
+usage = "/lan_devices"
+example = "/lan_devices"
+icon = "fas fa-network-wired"
+category = "PLUGINS"
+plugin_tag = "SYS_NET"
+method = "slash_lan_devices"
+requires_auth = "any"
+requires_args = false
+output_target = "chat"
+
+[[slash_commands]]
+id = "lan_trust"
+aliases = [
+    "/lan_trust",
+    "/trust_device",
+    "/lan_allow",
+]
+description = "Mark a LAN device as trusted (allowlisted) by name, IP, or MAC. Optional alias with 'as <name>'."
+usage = "/lan_trust <name|ip|mac> [as <alias>]"
+example = "/lan_trust TV Lab"
+icon = "fas fa-shield-halved"
+category = "PLUGINS"
+plugin_tag = "SYS_NET"
+method = "slash_lan_trust"
+requires_auth = "any"
+requires_args = true
+output_target = "chat"
+
+[[slash_commands]]
+id = "lan_untrust"
+aliases = [
+    "/lan_untrust",
+    "/untrust_device",
+]
+description = "Remove a LAN device from the trusted allowlist by name, IP, or MAC."
+usage = "/lan_untrust <name|ip|mac>"
+example = "/lan_untrust TV Lab"
+icon = "fas fa-shield"
+category = "PLUGINS"
+plugin_tag = "SYS_NET"
+method = "slash_lan_untrust"
+requires_auth = "any"
+requires_args = true
+output_target = "chat"
+
+[[slash_commands]]
+id = "lan_rename"
+aliases = [
+    "/lan_rename",
+    "/rename_device",
+]
+description = "Assign a friendly alias to a LAN device (e.g. /lan_rename 192.168.1.6 TV Lab)."
+usage = "/lan_rename <ip|mac|old_name> <new_name>"
+example = "/lan_rename 192.168.1.6 TV Lab"
+icon = "fas fa-tag"
+category = "PLUGINS"
+plugin_tag = "SYS_NET"
+method = "slash_lan_rename"
+requires_auth = "any"
+requires_args = true
 output_target = "chat"
 
 [[tool_schema]]
@@ -239,18 +321,77 @@ description = "Returns the live status of the Sys Net proactive network watchdog
 type = "object"
 required = []
 
+[[tool_schema]]
+name = "SYS_NET__list_lan_known_devices"
+description = "Lists LAN devices detected by the Sys Net ARP guard with friendly names, IP, MAC, and trusted status."
+
+[tool_schema.parameters]
+type = "object"
+required = []
+
+[[tool_schema]]
+name = "SYS_NET__trust_lan_device"
+description = "Marks a LAN device as trusted (allowlisted) in companion.yaml by friendly name (e.g. 'TV Lab'), IP, or MAC address. Optionally assigns a friendly alias."
+
+[tool_schema.parameters]
+type = "object"
+required = [
+    "target",
+]
+
+[tool_schema.parameters.properties.target]
+type = "string"
+description = "Device name (e.g. 'TV Lab'), IP address, or MAC address."
+
+[tool_schema.parameters.properties.name]
+type = "string"
+description = "Optional friendly alias to save for the device."
+
+[[tool_schema]]
+name = "SYS_NET__untrust_lan_device"
+description = "Removes a LAN device from the trusted allowlist in companion.yaml by name, IP, or MAC."
+
+[tool_schema.parameters]
+type = "object"
+required = [
+    "target",
+]
+
+[tool_schema.parameters.properties.target]
+type = "string"
+description = "Device name, IP address, or MAC address."
+
+[[tool_schema]]
+name = "SYS_NET__rename_lan_device"
+description = "Assigns or clears a friendly alias for a LAN device in companion.yaml."
+
+[tool_schema.parameters]
+type = "object"
+required = [
+    "target",
+    "name",
+]
+
+[tool_schema.parameters.properties.target]
+type = "string"
+description = "Current device name, IP address, or MAC address."
+
+[tool_schema.parameters.properties.name]
+type = "string"
+description = "New friendly alias (empty string clears it)."
+
 [file_hashes]
 "main.py" = "05f8f9b8f29709e5050ed04aefe172223028d908f23d75ff54bef59fdb4114be"
-"manifest.json" = "8f6bc427537268bc515ae3579795828e2646109392f09d5b37a61da98c7b2fb9"
+"manifest.json" = "c0203eb5f2c1306af56ed4a0db60572b9c96bd6c2db7ca0fc4d6bb7b329c3e02"
 "README.md" = "dbfa4f75b1cc89dc85afee30385c3791134517ff94cc65974bc20684a673e09f"
 "__init__.py" = "c4e67dbe696c4477f0e0369d731cdb7121c574e7a52343bd3a2784bf5bd9ee83"
-"core_logic/main.py" = "30130c8d7595da6bd95f110e10fcf7a1811ac93f9bdc094a3b51d270c01a4337"
+"core_logic/main.py" = "989da533e80c0133e23ffeae651f699fafbea6b4508a8c765c335c7fb42e7e50"
 "locales/en.json" = "91c265ef945646dec0f9517a255ad5c8947bf00536226b5ce0c56dc3037f9877"
 "locales/es.json" = "431a967b0e812821fcfb00ffbd6c2250cac571a521e58ef8210e4e818748e934"
 "locales/it.json" = "ec35b7d39dae93c3d0dfec125a2326dae5d38143a2d2fbee0e4b6dd14bea56b0"
-"watchdog/lan_arp_guard.py" = "9f6e2869b6ff4566e028760b691d1228354ba73e476427b0aaabebde0b2e4ded"
+"watchdog/lan_arp_guard.py" = "434b16b8be4690cc896e56fa0c1aec6308f18988237f48739516dd47e3bb4434"
 "watchdog/lan_device_resolver.py" = "816a8ad9465846fa3f66153f6649a1f7c54de308f25440ca51cefbf16655c138"
-"watchdog/net_watchdog.py" = "0408a70e83a30763412913a2afd7b1a2653fc8034e7a3b7d48849ebdfd0272ea"
+"watchdog/net_watchdog.py" = "c3c1187d5ccab858d19f6fdc5ecd77855a01287cf4c72fbf0ba34196f259e9e6"
 "watchdog/__init__.py" = "f5ecabb5e2af5a2ea4a716995cadd9f3f5f6bd729f9c9224b6581d2ba8d075b0"
 "web_ui/assets/js/panel.js" = "cfb558e15ff3ce72e71463a294a2476d34b0d6aa89ea690e864d11821ca6fb58"
 "web_ui/templates/panel.html" = "53d49f3b9a97d04589e91f159b2a8174d1b28be349db297ba9116e53f4bc1d64"
