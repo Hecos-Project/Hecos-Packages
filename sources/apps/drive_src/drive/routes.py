@@ -235,7 +235,7 @@ def drive_quick_links():
 @drive_bp.route("/drive/api/list")
 @login_required
 def drive_list():
-    """Returns JSON list of files and folders."""
+    """Returns JSON list of files and folders using fast single-syscall os.scandir()."""
     from hecos_drive_main import get_plugin
     plugin = get_plugin()
     root = plugin.get_root()
@@ -248,25 +248,41 @@ def drive_list():
         return jsonify({"ok": False, "error": "Path not found."}), 404
 
     try:
+        root_norm = os.path.abspath(root)
+        target_drive = os.path.splitdrive(os.path.abspath(target))[0].lower()
+        root_drive = os.path.splitdrive(root_norm)[0].lower()
+        same_drive = (not sys.platform == "win32") or (target_drive == root_drive)
+
         entries = []
-        for name in sorted(os.listdir(target)):
-            full = os.path.join(target, name)
-            try:
-                rel_entry = os.path.relpath(full, root).replace("\\", "/")
-            except ValueError:
-                rel_entry = full.replace("\\", "/")
-            
-            stat = os.stat(full)
-            entries.append({
-                "name": name,
-                "path": rel_entry,
-                "is_dir": os.path.isdir(full),
-                "size": stat.st_size if os.path.isfile(full) else None,
-                "modified": int(stat.st_mtime)
-            })
-        
+        with os.scandir(target) as it:
+            for de in it:
+                try:
+                    full = de.path
+                    is_dir = de.is_dir(follow_symlinks=False)
+                    st = de.stat(follow_symlinks=False)
+                    if same_drive:
+                        try:
+                            rel_entry = os.path.relpath(full, root_norm).replace("\\", "/")
+                            if rel_entry.startswith(".."):
+                                rel_entry = full.replace("\\", "/")
+                        except ValueError:
+                            rel_entry = full.replace("\\", "/")
+                    else:
+                        rel_entry = full.replace("\\", "/")
+                    entries.append({
+                        "name": de.name,
+                        "path": rel_entry,
+                        "is_dir": is_dir,
+                        "size": None if is_dir else st.st_size,
+                        "modified": int(st.st_mtime),
+                    })
+                except OSError:
+                    # Skip locked/unreadable Windows system entries (e.g. System Volume Information)
+                    continue
+
+        entries.sort(key=lambda e: (not e["is_dir"], e["name"].lower()))
+
         abs_target = os.path.abspath(target).replace("\\", "/")
-        import sys
         if sys.platform == "win32":
             slash_parts = abs_target.split("/")
             root_display = slash_parts[0] + "/"
@@ -285,8 +301,48 @@ def drive_list():
             "ok": True, "path": rel, "abs_path": abs_target,
             "root_label": root_display, "entries": entries, "breadcrumb": crumbs
         })
+    except PermissionError as e:
+        logger.warning(f"[Drive] Permission denied listing '{target}': {e}")
+        return jsonify({"ok": False, "error": "Permission denied for this folder."}), 403
     except Exception as e:
         logger.error(f"[Drive] List error: {e}")
+        return jsonify({"ok": False, "error": str(e)}), 500
+
+
+# ─── REAL-TIME SIGNATURE (ULTRA-LIGHTWEIGHT WATCH) ─────────────────────────
+
+@drive_bp.route("/drive/api/sig")
+@login_required
+def drive_sig():
+    """GET /drive/api/sig?path=<p> - Tiny folder fingerprint for near-real-time UI sync."""
+    import hashlib
+    from hecos_drive_main import get_plugin
+    plugin = get_plugin()
+    root = plugin.get_root()
+    rel = request.args.get("path", "")
+    target = _safe_path(root, rel)
+
+    if target is None:
+        return jsonify({"ok": False, "error": "Forbidden path."}), 403
+    if not os.path.isdir(target):
+        return jsonify({"ok": False, "missing": True, "error": "Path not found."}), 404
+
+    try:
+        items = []
+        with os.scandir(target) as it:
+            for de in it:
+                try:
+                    is_dir = 1 if de.is_dir(follow_symlinks=False) else 0
+                    st = de.stat(follow_symlinks=False)
+                    items.append(f"{de.name}|{is_dir}|{0 if is_dir else st.st_size}|{st.st_mtime_ns}")
+                except OSError:
+                    continue
+        items.sort()
+        sig = hashlib.sha1("\n".join(items).encode("utf-8", "ignore")).hexdigest()
+        return jsonify({"ok": True, "sig": sig, "count": len(items)})
+    except PermissionError:
+        return jsonify({"ok": False, "error": "Permission denied."}), 403
+    except Exception as e:
         return jsonify({"ok": False, "error": str(e)}), 500
 
 
@@ -338,6 +394,21 @@ def drive_upload():
                 out.write(chunk)
 
         logger.info(f"[Drive] Upload: {dest} ({total} bytes) by {current_user.username}")
+        try:
+            from hecos.core.events import bus as event_bus
+            event_bus.emit(
+                "drive.file.uploaded",
+                payload={
+                    "filename": str(fname),
+                    "path": str(dest),
+                    "size_bytes": int(total),
+                },
+                source="MOD_DRIVE",
+                severity="info",
+                offline_safe=False,
+            )
+        except Exception:
+            pass
         uploaded.append(fname)
 
     return jsonify({"ok": True, "uploaded": uploaded})
@@ -380,6 +451,59 @@ def drive_view():
     return send_file(target, as_attachment=False)
 
 
+# ─── THUMBNAIL (FAST CACHED MOBILE PREVIEWS) ───────────────────────────────
+@drive_bp.route("/drive/api/thumb")
+@login_required
+def drive_thumb():
+    """GET /drive/api/thumb?path=<p>&size=240 - Serves cached resized JPEG thumbnails."""
+    import hashlib
+    import tempfile
+    from hecos_drive_main import get_plugin
+    plugin = get_plugin()
+    root = plugin.get_root()
+    rel = request.args.get("path", "")
+    try:
+        size = max(96, min(512, int(request.args.get("size", 240))))
+    except Exception:
+        size = 240
+    target = _safe_path(root, rel)
+    if target is None:
+        abort(403)
+    if not os.path.isfile(target):
+        abort(404)
+
+    ext = os.path.splitext(target)[1].lower()
+    if ext == ".svg":
+        resp = send_file(target, as_attachment=False)
+        resp.headers["Cache-Control"] = "private, max-age=86400"
+        return resp
+
+    try:
+        st = os.stat(target)
+        key = hashlib.sha1(f"{os.path.abspath(target)}|{st.st_mtime_ns}|{size}".encode("utf-8", "ignore")).hexdigest()
+        cache_dir = os.path.join(tempfile.gettempdir(), "hecos_drive_thumbs")
+        os.makedirs(cache_dir, exist_ok=True)
+        cache_path = os.path.join(cache_dir, f"{key}.jpg")
+        if not os.path.isfile(cache_path):
+            from PIL import Image, ImageOps
+            with Image.open(target) as img:
+                img = ImageOps.exif_transpose(img)
+                if img.mode not in ("RGB", "L"):
+                    img = img.convert("RGB")
+                elif img.mode == "L":
+                    img = img.convert("RGB")
+                img.thumbnail((size, size))
+                tmp_path = cache_path + ".tmp"
+                img.save(tmp_path, format="JPEG", quality=76, optimize=True)
+                os.replace(tmp_path, cache_path)
+        resp = send_file(cache_path, mimetype="image/jpeg", as_attachment=False)
+        resp.headers["Cache-Control"] = "private, max-age=86400"
+        return resp
+    except Exception as exc:
+        logger.debug(f"[Drive] Thumb fallback for '{target}': {exc}")
+        return send_file(target, as_attachment=False)
+
+
 # ─── DELETE ────────────────────────────────────────────────────────────────
 
 @drive_bp.route("/drive/api/delete", methods=["DELETE"])
@@ -407,6 +531,19 @@ def drive_delete():
         if not res.get("ok"):
             return jsonify({"ok": False, "error": res.get("error", "Delete failed.")}), 500
         logger.info(f"[Drive] Delete: {target} by {current_user.username} (stopped_pids={res.get('stopped_pids')})")
+        try:
+            from hecos.core.events import bus as event_bus
+            event_bus.emit(
+                "drive.file.deleted",
+                payload={
+                    "path": str(target),
+                },
+                source="MOD_DRIVE",
+                severity="info",
+                offline_safe=False,
+            )
+        except Exception:
+            pass
         return jsonify({"ok": True, "stopped_pids": res.get("stopped_pids") or []})
     except Exception as e:
         return jsonify({"ok": False, "error": str(e)}), 500
@@ -482,92 +619,119 @@ def drive_list_drives():
 
 # ─── SEARCH ────────────────────────────────────────────────────────────────
 
+_SEARCH_SKIP_DIRS = {
+    "$recycle.bin", "system volume information", "windows", "program files",
+    "program files (x86)", "node_modules", ".git", "__pycache__",
+    "python_env", ".venv", "venv", ".cache", "recovery", "perflogs",
+}
+
+
 @drive_bp.route("/drive/api/search")
 @login_required
 def drive_search():
     """
     GET /drive/api/search?q=<query>&path=<rel_path>&limit=<n>
-    Recursive case-insensitive filename search within the allowed root.
-    Returns up to `limit` (default 100) matching entries.
+    Fast iterative os.scandir() filename search with system/junk dir pruning,
+    time budget (6s), max_dirs cap (4000), and full OSError safety for external drives.
     """
+    import time as _time
     from hecos_drive_main import get_plugin
-    plugin  = get_plugin()
-    root    = plugin.get_root()
-    q       = (request.args.get("q", "")).strip().lower()
-    rel     = request.args.get("path", "")
-    limit   = min(int(request.args.get("limit", 100)), 500)
+    plugin = get_plugin()
+    root = plugin.get_root()
+    q = (request.args.get("q", "")).strip().lower()
+    rel = request.args.get("path", "")
+    try:
+        limit = max(1, min(int(request.args.get("limit", 100)), 500))
+    except Exception:
+        limit = 100
 
     if not q:
-        return jsonify({"ok": True, "results": [], "query": q})
+        return jsonify({"ok": True, "results": [], "query": q, "count": 0, "truncated": False})
 
     start = _safe_path(root, rel)
     if start is None:
         return jsonify({"ok": False, "error": "Forbidden path."}), 403
     if not os.path.isdir(start):
-        # Fallback to root if the given path is not a directory
         start = root
 
+    root_norm = os.path.abspath(root)
+    start_norm = os.path.abspath(start)
+    start_drive = os.path.splitdrive(start_norm)[0].lower()
+    root_drive = os.path.splitdrive(root_norm)[0].lower()
+    same_drive = (not sys.platform == "win32") or (start_drive == root_drive)
+
     results = []
+    truncated = False
+    scanned_dirs = 0
+    max_dirs = 4000
+    t0 = _time.monotonic()
+    deadline = t0 + 6.0
+    stack = [start_norm]
+
     try:
-        # Determine the allowed boundary for this search
-        allowed_boundary = os.path.abspath(start)
-        
-        for dirpath, dirnames, filenames in os.walk(start):
-            # Safety: ensure we never escape the start directory (e.g. via symlinks)
-            if not os.path.abspath(dirpath).startswith(allowed_boundary):
-                dirnames.clear()
+        while stack and len(results) < limit:
+            if scanned_dirs >= max_dirs or _time.monotonic() >= deadline:
+                truncated = True
+                break
+            cur_dir = stack.pop()
+            scanned_dirs += 1
+            try:
+                it_cm = os.scandir(cur_dir)
+            except OSError:
                 continue
-
-            # Search in folder names
-            for dname in dirnames:
-                if q in dname.lower():
-                    full = os.path.join(dirpath, dname)
+            with it_cm as it:
+                subdirs = []
+                for de in it:
                     try:
-                        rel_entry = os.path.relpath(full, root).replace("\\", "/")
-                    except ValueError:
-                        rel_entry = full.replace("\\", "/")
-                    results.append({
-                        "name": dname,
-                        "path": rel_entry,
-                        "is_dir": True,
-                        "size": None,
-                        "modified": int(os.stat(full).st_mtime)
-                    })
-                    if len(results) >= limit:
-                        break
-
-            if len(results) >= limit:
-                break
-
-            # Search in file names
-            for fname in filenames:
-                if q in fname.lower():
-                    full = os.path.join(dirpath, fname)
-                    try:
-                        rel_entry = os.path.relpath(full, root).replace("\\", "/")
-                    except ValueError:
-                        rel_entry = full.replace("\\", "/")
-                    try:
-                        stat = os.stat(full)
-                        size = stat.st_size
-                        mtime = int(stat.st_mtime)
-                    except Exception:
-                        size, mtime = None, 0
-                    results.append({
-                        "name": fname,
-                        "path": rel_entry,
-                        "is_dir": False,
-                        "size": size,
-                        "modified": mtime
-                    })
-                    if len(results) >= limit:
-                        break
-
-            if len(results) >= limit:
-                break
-
+                        name = de.name
+                        is_dir = de.is_dir(follow_symlinks=False)
+                        if is_dir and name.lower() in _SEARCH_SKIP_DIRS:
+                            continue
+                        if q in name.lower():
+                            full = de.path
+                            if same_drive:
+                                try:
+                                    rel_entry = os.path.relpath(full, root_norm).replace("\\", "/")
+                                    if rel_entry.startswith(".."):
+                                        rel_entry = full.replace("\\", "/")
+                                except ValueError:
+                                    rel_entry = full.replace("\\", "/")
+                            else:
+                                rel_entry = full.replace("\\", "/")
+                            try:
+                                st = de.stat(follow_symlinks=False)
+                                size = None if is_dir else st.st_size
+                                mtime = int(st.st_mtime)
+                            except OSError:
+                                size, mtime = None, 0
+                            results.append({
+                                "name": name,
+                                "path": rel_entry,
+                                "is_dir": is_dir,
+                                "size": size,
+                                "modified": mtime,
+                            })
+                            if len(results) >= limit:
+                                truncated = True
+                                break
+                        if is_dir:
+                            subdirs.append(de.path)
+                    except OSError:
+                        continue
+                # Breadth/shallow-first feels much snappier on large external drives
+                if subdirs and len(results) < limit:
+                    stack.extend(reversed(subdirs))
     except Exception as e:
         logger.error(f"[Drive] Search error: {e}")
         return jsonify({"ok": False, "error": str(e)}), 500
 
-    return jsonify({"ok": True, "query": q, "count": len(results), "results": results})
+    elapsed_ms = int((_time.monotonic() - t0) * 1000)
+    return jsonify({
+        "ok": True,
+        "query": q,
+        "count": len(results),
+        "results": results,
+        "truncated": truncated,
+        "scanned_dirs": scanned_dirs,
+        "elapsed_ms": elapsed_ms,
+    })

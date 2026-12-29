@@ -1,7 +1,7 @@
 id = "remote_access_pro"
 manifest_version = "1"
 name = "Remote Access Pro"
-version = "1.0.0"
+version = "1.1.0"
 author = "Antonio Meloni"
 license = "GPL-3.0"
 description = "Controllo e monitoraggio remoto del server Hecos via Telegram. Risponde a comandi rapidi (/status, /ip, /cpu, /ram, /disco, /uptime) direttamente in chat, scavalcando l'AI per risposte istantanee."
@@ -19,7 +19,7 @@ optional_dependencies = []
 tag = "REMOTE_ACCESS_PRO"
 lazy_load = false
 is_class_based = true
-signature = "O32YcNlU7UnVfmy8U7veH1RBWVY0wdBI8OHS/64fPdsrJ+PUIPPTBaJLuXrOWwDp1SZjy6fNgIuxJEsYjIbpBw=="
+signature = "AzgZwrlwLp/C0ek7C/vqeBYelCB0w3yXbggCshH0syO/VHKTzJOgGVp4ZXfzBNUmpbjvd0OhixrdMucnqOZwAg=="
 
 [capabilities]
 llm_tools = []
@@ -43,6 +43,8 @@ tips = [
 
 [file_hashes]
 "extrapolator.py" = "8e324f80ab9614b1223a6066cec114af72c7489aee98879dc9d6c1dd57ef0839"
-"main.py" = "13aac2e735f07e3e95ec3e5b790bc4757165cd4064792a88f360a9fc44e4fbb9"
+"main.py" = "c9285b195475a092642e22343f52eb53035359d303d835348231b0a214f83b5c"
+"manifest.json" = "d77666006a71965c0157770a4c99feb2105d5787fd062bf96d03eb4235867059"
 "README.md" = "e2deae7b4ce04daab4e371eea0ae93ce87f992b1f8499083bebc7857f49c26c6"
 "requirements.txt" = "8023619f9ef0ce4b038d20084a680c2746a25f342e964d062616f6f81032620c"
+"flows/cmp_remote_access_command.yaml" = "a766169ec730d3b9936353257c8f667609259c17bce9e84fdf1c0cc4b1d8a008"

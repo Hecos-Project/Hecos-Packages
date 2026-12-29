@@ -1,7 +1,7 @@
 id = "map"
 manifest_version = "1"
 name = "Simple Maps"
-version = "1.4.3"
+version = "1.5.0"
 author = "Antonio Meloni"
 license = "GPL-3.0"
 description = "Local-first interactive GPS Map plugin & widget with bundled MapLibre GL + offline vector GeoJSON/gazetteer, persistent disk cache, and opt-in online 3D OpenFreeMap / Satellite / Nominatim layers."
@@ -24,7 +24,7 @@ is_class_based = true
 widgets = [
     { id = "map_widget", extension_path = "map_widget/" },
 ]
-signature = "A+39ZrAvIIBYM/gVgCGH63+JvUHrQIk9RHgJA7e01M7E1gpvcA1+mpqYLRerWlz2w7LOv2jr0N5SH+GHIhIIDw=="
+signature = "weDTF8/gZZ687YKDTNKmcAENhTr5Iv3skXUBQNI2yV44OMMPF5lqQv3q+aMiDcnkVBl2fsZx8t0ieXUzqQb1AA=="
 
 [commands]
 get_home_location = "Get the lat/lon coordinates of the user's home location"
@@ -314,7 +314,8 @@ syscall_notes = ""
 notes = "Local-first by default: bundled MapLibre/Leaflet + offline vector world GeoJSON + local city/coordinate resolver, persistent pins, geodesic/OSRM distance routing, technical HUD, slash commands, and SSE widget control."
 
 [file_hashes]
-"main.py" = "b81fb17e11c067500e7e90649caaf468d75d95c132a72662a323621715ce0672"
+"main.py" = "4c3d1dadb1b0f2aeb68f28cdf5eec71e28f4caa6d1e2aba48ebe1efa04a14cbe"
+"manifest.json" = "d5d1a70f98362a958dae94fef0ebe37c1bd19906cbae5d75cd05a8304f6e3191"
 "map_geocoder.py" = "109439a07218a62ae5932842416b732a8f4363926bef3a6bae1a9e7607771bce"
 "map_geo_math.py" = "39232ff93dd4c28f6a06afc96cfba4cf38ff4bf281ca43e391c437be0eac8483"
 "map_offline_regions.py" = "5d4048edd908b8053014f11d1137a0e1130100824d06de6dd5dd65008a95b908"
@@ -324,6 +325,7 @@ notes = "Local-first by default: bundled MapLibre/Leaflet + offline vector world
 "preview.png" = "2852089317c2a46e1ad673efb52f98a83ae0c0f40362fbe956f8b09c4415a350"
 "README.md" = "b90a3d8227ef0d3f691c51ff6e8dcf0e9875e4afbf9e72691d03b4240975567e"
 "__init__.py" = "97c09d77fc4be9376eb6389cc4df25e2e500c2a961575f5a9f78424a4a16e584"
+"flows/cmp_map_offline_download_started.yaml" = "ca1838811fbffb16feb21727619838bf34744c018e7e8e5a9c6b76a3d901aceb"
 "locales/en.json" = "b87ed24a98d796f554351abbde3a975257af6469b3a956bdf00024f1436aade0"
 "locales/es.json" = "f618a8ae0e6e9f36df80be649cdfcfa7b09e5085da02d6ca3cede6e211a3e72b"
 "locales/it.json" = "d9d292af2f9fab696d944a1348412dc57f100b7ce3b761add10fb84d9abaad71"

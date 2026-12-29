@@ -111,6 +111,20 @@ class QuickLinksPlugin(QuickLinksSlashHandlersMixin):
         if err or not link:
             return f"❌ Could not add Quick Link: {err or 'unknown error'}"
         logger.info("QuickLinks", f"Tool added link: {link['label']} -> {link['url']}")
+        try:
+            from hecos.core.events import bus as event_bus
+            event_bus.emit(
+                "quick_links.link.added",
+                payload={
+                    "label": str(link.get("label") or ""),
+                    "url": str(link.get("url") or ""),
+                },
+                source="HPM_QUICK_LINKS",
+                severity="info",
+                offline_safe=False,
+            )
+        except Exception:
+            pass
         return (
             f"✅ Quick Link saved: {self._display_icon(link['icon'])} **{link['label']}** → `{link['url']}` "
             f"(`{link['id'][:8]}`)"
@@ -151,6 +165,20 @@ class QuickLinksPlugin(QuickLinksSlashHandlersMixin):
             opened = bool(webbrowser.open(open_url, new=2))
             if opened:
                 logger.info("QuickLinks", f"Opened link: {label} -> {open_url}")
+                try:
+                    from hecos.core.events import bus as event_bus
+                    event_bus.emit(
+                        "quick_links.link.opened",
+                        payload={
+                            "label": str(label or ""),
+                            "url": str(open_url or ""),
+                        },
+                        source="HPM_QUICK_LINKS",
+                        severity="info",
+                        offline_safe=False,
+                    )
+                except Exception:
+                    pass
                 return f"🌐 Opened **{label}** → `{open_url}`"
             return f"⚠️ Browser did not confirm launch for **{label}** — URL: `{open_url}`"
         except Exception as exc:

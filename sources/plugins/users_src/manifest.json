@@ -1,0 +1,73 @@
+{
+    "tag": "USERS",
+    "name": "Users Profile Tools",
+    "version": "1.1.0",
+    "description": "User information and preferences management (LLM Tools)",
+    "lazy_load": true,
+    "is_class_based": true,
+    "emits": [
+        {
+            "topic": "users.profile.updated",
+            "module": "system",
+            "module_label": "Users",
+            "label_en": "User Profile Updated",
+            "label_it": "Profilo Utente Aggiornato",
+            "label_es": "Perfil de Usuario Actualizado",
+            "description": "Emitted when a user profile is updated via the Users tool.",
+            "severity": "info",
+            "payload_fields": ["username", "fields"]
+        }
+    ],
+    "commands": {},
+    "tool_schema": [
+        {
+            "type": "function",
+            "function": {
+                "name": "USERS__get_profile",
+                "description": "Retrieves the full profile of a user, including contact details, biography, preferred language and personal information. Use this when you need to know who the user is.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "username": {
+                            "type": "string",
+                            "description": "The username to retrieve (default: 'admin')."
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "USERS__update_profile",
+                "description": "Updates one or more fields in the user's profile (display_name, email, phone, address, city, bio_notes, preferred_language, real_name, age, birthday, job_main, interests, etc.).",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "username": {
+                            "type": "string",
+                            "description": "The username to update (default: 'admin')."
+                        },
+                        "display_name": {
+                            "type": "string",
+                            "description": "User's display name."
+                        },
+                        "email": {
+                            "type": "string",
+                            "description": "User's email address."
+                        },
+                        "bio_notes": {
+                            "type": "string",
+                            "description": "Short biography or personal notes."
+                        },
+                        "preferred_language": {
+                            "type": "string",
+                            "description": "User's preferred language (e.g. 'it', 'en', 'es')."
+                        }
+                    }
+                }
+            }
+        }
+    ],
+    "slash_commands": []
+}

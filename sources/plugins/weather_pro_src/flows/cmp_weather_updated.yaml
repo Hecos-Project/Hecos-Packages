@@ -1,0 +1,62 @@
+id: cmp_weather_updated
+_type: hecos_flow
+name: Weather Data Updated Notification
+description: Announces via Proactive Companion when fresh weather data is fetched.
+group: Weather Pro
+tags:
+- flow_pack
+- weather_pro
+- proactive
+- routine
+version: 1
+enabled: false
+trigger:
+  type: event
+  topic: weather.updated
+pipeline:
+- id: control__start_1
+  action: CONTROL__start
+  position:
+    x: 80
+    y: 180
+  params:
+    priority: 0
+- id: companion__announce_1
+  action: COMPANION__announce
+  params:
+    message: 'Weather updated for {{ location }}: {{ temperature }} ({{ condition }})'
+    channels: webui_toast
+    severity: info
+    precision_mode: operational
+    topic: weather.updated
+  position:
+    x: 380
+    y: 180
+  depends_on:
+  - control__start_1
+companion:
+  managed_by: flow_pack
+  topic: weather.updated
+  category: routine
+  severity: info
+  cooldown_sec: 300
+  channels:
+  - webui_toast
+  precision_mode: operational
+  style_mode: template_fast
+  trigger_type: bus_event
+  trigger_config:
+    source_topic: weather.updated
+    linked_flow_id: cmp_weather_updated
+  match_filter: {}
+  execution_action: none
+  execution_mode: after_append
+  suppress_if_empty: false
+  execution_params: {}
+  llm_directive: Share the refreshed weather snapshot concisely.
+  templates:
+    it: 'Meteo aggiornato per {location}: {temperature} ({condition}).'
+    en: 'Weather updated for {location}: {temperature} ({condition}).'
+    es: 'Clima actualizado para {location}: {temperature} ({condition}).'
+  fallback_template: ''
+  params: {}

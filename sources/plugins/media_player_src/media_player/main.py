@@ -77,6 +77,26 @@ class MediaPlayerTools:
 
     # ── Engine (lazy) ──────────────────────────────────────────────────────────────
 
+    def _emit_playback_event(self, topic: str, title: str = "", path_or_url: str = "") -> None:
+        try:
+            from hecos.core.events import bus as event_bus
+            backend = ""
+            if self._engine is not None:
+                backend = type(self._engine).__name__
+            event_bus.emit(
+                topic,
+                payload={
+                    "title": str(title or ""),
+                    "path": str(path_or_url or ""),
+                    "backend": str(backend),
+                },
+                source="HPM_MEDIA_PLAYER",
+                severity="info",
+                offline_safe=False,
+            )
+        except Exception:
+            pass
+
     def _get_engine(self):
         if self._engine is None:
             self._engine = create_engine()
@@ -124,12 +144,15 @@ class MediaPlayerTools:
                     self._queue_index = 0
                 else:
                     logger.info("[MediaPlayer] Playlist finished.")
+                    last_item = self._queue[-1] if self._queue else {}
                     self._get_engine().stop()
                     self._queue = []
                     self._queue_index = 0
+                    self._emit_playback_event("media.playback.stopped", title=last_item.get("name", ""), path_or_url=last_item.get("path", ""))
                     return
         item = self._queue[self._queue_index]
         self._get_engine().play(item["path"])
+        self._emit_playback_event("media.playback.started", title=item.get("name", ""), path_or_url=item.get("path", ""))
         logger.info(f"[MediaPlayer] Auto-advanced to: {item['name']}")
 
     # ── LLM TOOLS ─────────────────────────────────────────────────────────────────
@@ -180,6 +203,7 @@ class MediaPlayerTools:
             self._get_engine().play(path_or_url)
             self._start_watchdog()
             name = os.path.basename(path_or_url)
+            self._emit_playback_event("media.playback.started", title=name, path_or_url=path_or_url)
             logger.info(f"[MediaPlayer] Playing: {name}")
             return f"Now playing: **{name}**"
 
@@ -198,8 +222,10 @@ class MediaPlayerTools:
         """
         self._get_engine().stop()
         with self._lock:
+            prev_item = self._queue[self._queue_index] if (self._queue and 0 <= self._queue_index < len(self._queue)) else {}
             self._queue = []
             self._queue_index = 0
+        self._emit_playback_event("media.playback.stopped", title=prev_item.get("name", ""), path_or_url=prev_item.get("path", ""))
         return "Playback stopped."
 
     def next_track(self) -> str:
@@ -360,6 +386,7 @@ class MediaPlayerTools:
             item = self._queue[self._queue_index]
             self._get_engine().play(item["path"])
             self._start_watchdog()
+            self._emit_playback_event("media.playback.started", title=item.get("name", ""), path_or_url=item.get("path", ""))
 
         suffix = " (shuffled)" if shuffle else ""
         return f"Playing playlist **{name}**{suffix} — {len(self._queue)} tracks."
@@ -378,6 +405,7 @@ class MediaPlayerTools:
             item = self._queue[index]
             self._get_engine().play(item["path"])
             self._start_watchdog()
+            self._emit_playback_event("media.playback.started", title=item.get("name", ""), path_or_url=item.get("path", ""))
         return f"Now playing: **{item['name']}**"
 
     def scan_folder(self, folder: str, save_as: str = "", recursive: bool = True, auto_play: bool = True) -> str:

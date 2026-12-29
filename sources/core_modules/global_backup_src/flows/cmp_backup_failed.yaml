@@ -1,0 +1,65 @@
+id: cmp_backup_failed
+_type: hecos_flow
+name: Backup Failed Alert
+description: Critical alert via Proactive Companion (and optional External Notifications) when a Global Backup fails.
+group: Global Backup
+tags:
+- flow_pack
+- backup
+- proactive
+- critical
+version: 1
+enabled: false
+trigger:
+  type: event
+  topic: backup.failed
+pipeline:
+- id: control__start_1
+  action: CONTROL__start
+  position:
+    x: 80
+    y: 180
+  params:
+    priority: 0
+- id: companion__announce_1
+  action: COMPANION__announce
+  params:
+    message: 'Backup failed ({{ filename }}): {{ error }}'
+    channels: voice_tts,webui_toast,webui_chat,notifications_ext
+    severity: critical
+    precision_mode: operational
+    topic: backup.failed
+  position:
+    x: 380
+    y: 180
+  depends_on:
+  - control__start_1
+companion:
+  managed_by: flow_pack
+  topic: backup.failed
+  category: backup
+  severity: critical
+  cooldown_sec: 30
+  channels:
+  - voice_tts
+  - webui_toast
+  - webui_chat
+  - notifications_ext
+  precision_mode: operational
+  style_mode: template_fast
+  trigger_type: bus_event
+  trigger_config:
+    source_topic: backup.failed
+    linked_flow_id: cmp_backup_failed
+  match_filter: {}
+  execution_action: none
+  execution_mode: after_append
+  suppress_if_empty: false
+  execution_params: {}
+  llm_directive: Warn clearly about the backup failure and mention the error.
+  templates:
+    it: 'Backup fallito ({filename}): {error}.'
+    en: 'Backup failed ({filename}): {error}.'
+    es: 'Respaldo fallido ({filename}): {error}.'
+  fallback_template: ''
+  params: {}

@@ -3,7 +3,7 @@
   "tag": "DOCUMENT_READER",
   "name": "Document Reader",
   "display_name": "Document Reader",
-  "version": "1.3.6",
+  "version": "1.4.0",
   "type": "plugin",
   "description": "Universal document, Markdown, DOCX, source code, and system-wide text reader with TTS, direct Monaco link, floating Always-on-Top Mini-Player, and global OS hotkeys.",
   "author": "Hecos Team / Antonio Meloni",
@@ -12,6 +12,19 @@
   "on_load": true,
   "is_class_based": true,
   "icon": "<i class=\"fas fa-book-reader\"></i>",
+  "emits": [
+    {
+      "topic": "document_reader.read",
+      "module": "documents",
+      "module_label": "Document Reader",
+      "label_en": "Document Opened for Reading",
+      "label_it": "Documento Aperto in Lettura",
+      "label_es": "Documento Abierto para Lectura",
+      "description": "Emitted when a document is opened in Hecos Document Reader.",
+      "severity": "info",
+      "payload_fields": ["title", "filename", "path"]
+    }
+  ],
   "commands": {
     "list_documents": "List readable documents, Markdown, DOCX, and source code files available in the library.",
     "read_document": "Open any document, Markdown, DOCX, source code, or text file in the Document Reader with TTS.",

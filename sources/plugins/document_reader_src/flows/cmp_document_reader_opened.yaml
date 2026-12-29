@@ -1,0 +1,62 @@
+id: cmp_document_reader_opened
+_type: hecos_flow
+name: Document Opened Notice
+description: Notifies via Proactive Companion when a document is opened in Document Reader.
+group: Document Reader
+tags:
+- flow_pack
+- document_reader
+- proactive
+- documents
+version: 1
+enabled: false
+trigger:
+  type: event
+  topic: document_reader.read
+pipeline:
+- id: control__start_1
+  action: CONTROL__start
+  position:
+    x: 80
+    y: 180
+  params:
+    priority: 0
+- id: companion__announce_1
+  action: COMPANION__announce
+  params:
+    message: 'Document opened: {{ filename }}'
+    channels: webui_toast
+    severity: info
+    precision_mode: operational
+    topic: document_reader.read
+  position:
+    x: 380
+    y: 180
+  depends_on:
+  - control__start_1
+companion:
+  managed_by: flow_pack
+  topic: document_reader.read
+  category: documents
+  severity: info
+  cooldown_sec: 5
+  channels:
+  - webui_toast
+  precision_mode: operational
+  style_mode: template_fast
+  trigger_type: bus_event
+  trigger_config:
+    source_topic: document_reader.read
+    linked_flow_id: cmp_document_reader_opened
+  match_filter: {}
+  execution_action: none
+  execution_mode: after_append
+  suppress_if_empty: false
+  execution_params: {}
+  llm_directive: Briefly note the document opened in Document Reader.
+  templates:
+    it: 'Documento aperto in lettura: {filename}.'
+    en: 'Opened document for reading: {filename}.'
+    es: 'Documento abierto para lectura: {filename}.'
+  fallback_template: ''
+  params: {}

@@ -526,6 +526,24 @@ class WeatherProPlugin:
             data["fetched_time"] = datetime.now().strftime("%H:%M")
             data["cached"] = False
             self._weather_cache[cache_key] = (time.monotonic(), dict(data))
+            try:
+                from hecos.core.events import bus as event_bus
+                cur = data.get("current") or {}
+                w_desc = self._wmo_description(cur.get("weather_code", 0))
+                event_bus.emit(
+                    "weather.updated",
+                    payload={
+                        "location": str(data.get("location") or loc.get("name") or ""),
+                        "temperature": cur.get("temperature_2m"),
+                        "condition": str(w_desc),
+                        "units": str(units_param),
+                    },
+                    source="HPM_WEATHER_PRO",
+                    severity="info",
+                    offline_safe=False,
+                )
+            except Exception:
+                pass
             return data
         except Exception as e:
             logger.warning("WEATHER_PRO", f"Open-Meteo fetch failed: {e}")

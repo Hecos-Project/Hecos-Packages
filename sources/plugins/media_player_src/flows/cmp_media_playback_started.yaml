@@ -1,0 +1,62 @@
+id: cmp_media_playback_started
+_type: hecos_flow
+name: Media Playback Started Notice
+description: Shows a compact notification when Media Player starts playing audio or video.
+group: Media Player
+tags:
+- flow_pack
+- media_player
+- proactive
+- multimedia
+version: 1
+enabled: false
+trigger:
+  type: event
+  topic: media.playback.started
+pipeline:
+- id: control__start_1
+  action: CONTROL__start
+  position:
+    x: 80
+    y: 180
+  params:
+    priority: 0
+- id: companion__announce_1
+  action: COMPANION__announce
+  params:
+    message: 'Now playing: {{ title }}'
+    channels: webui_toast
+    severity: info
+    precision_mode: operational
+    topic: media.playback.started
+  position:
+    x: 380
+    y: 180
+  depends_on:
+  - control__start_1
+companion:
+  managed_by: flow_pack
+  topic: media.playback.started
+  category: multimedia
+  severity: info
+  cooldown_sec: 5
+  channels:
+  - webui_toast
+  precision_mode: operational
+  style_mode: template_fast
+  trigger_type: bus_event
+  trigger_config:
+    source_topic: media.playback.started
+    linked_flow_id: cmp_media_playback_started
+  match_filter: {}
+  execution_action: none
+  execution_mode: after_append
+  suppress_if_empty: false
+  execution_params: {}
+  llm_directive: Briefly announce the media track now playing.
+  templates:
+    it: 'In riproduzione: {title}.'
+    en: 'Now playing: {title}.'
+    es: 'Reproduciendo ahora: {title}.'
+  fallback_template: ''
+  params: {}

@@ -1,7 +1,7 @@
 id = "mail"
 manifest_version = "1"
 name = "Mail"
-version = "1.4.3"
+version = "1.5.0"
 author = "Antonio Meloni"
 license = "GPL-3.0"
 description = "Integrated mail client for Hecos. Reads SMTP/IMAP profiles, manages drafts, sending, and syncing with automatic provider support and Address Book integration."
@@ -20,7 +20,7 @@ tag = "MAIL"
 lazy_load = true
 is_class_based = true
 api_routes_file = "web/routes.py"
-signature = "o+qFeDNWCrNqQMNRB4ZpZ2hYJyrBXdcAnjtZUvLLp48CTn1mMqbTaVIRRPjbvT3xw6xS9zHxc/2/iKgFXBz/BA=="
+signature = "TnmepnDjTfWk/apX8dp/V6Mq4mKZVnYcz9bQLwRnn2KaDQSYCRgQtJNZ0vdKj7xPxcjzO+dNYD7DV+Y+/2TwCg=="
 
 [commands]
 sync_emails = "Synchronizes the mailbox by fetching new messages via IMAP."
@@ -166,14 +166,15 @@ prompt_template = "I want to send an email. Please help me draft and send it usi
 [file_hashes]
 "api.py" = "65c05d98eb7a72966f8ba12e1523348a27f926e8b9193df0a6b11d566788cfc1"
 "credential_helper.py" = "a65eb124c4caa689a46ff92d8ab2569a3bcf0a80050a203575ce91b60ee0cf1c"
-"hooks.py" = "0d5aaf7a1fa86835a22dee2ca63f8a330bdc9b1dbab69bee04737b57768c0f7a"
+"hooks.py" = "edc58de7160ec519abd02b74b7ac37df556940b0ae2b1576df1a683ff6704135"
 "imap_client.py" = "2cfe42e6ecf2a777c09c2efed00ec745e59ff47a8042eb632af55737c4d68292"
-"main.py" = "8f67963d5afef4951624cff632eeeb3af3652488c5c9f5eea1fc81646f77ac9c"
-"manifest.json" = "244f1208170f5c04a50367d75fee716e9980fdecabc7033c6f83ace94815b101"
+"main.py" = "af71bdaad67cb719d6142819dc1f3fb40dab639fd94553a510deaeeb5a8907b8"
+"manifest.json" = "8981b39dedf0529b6ac1adad0af3954ef18bb53f3b26a5ec5060f6784bad9875"
 "models.py" = "5bcba5f1a4bfde5333b1f002da538a71a08b3985679eef749208603e4900e416"
 "README.md" = "77e82e50f6e712dca0d16bcd86c0a664d33b49ca547828e717eceb1d1e8849f8"
 "smtp_client.py" = "bdd7afe673206fb58d889a92894bda99bd9f2f33aea1fc999ce1f75091e21d1e"
 "store.py" = "1f067306c4ec7056b02b0af6523f397b1de9631635914a96351ccbf230d2a836"
+"flows/cmp_mail_send_failed.yaml" = "fc520fe53e13c6a7e5265951019fe8e0934b47b009135cdafd308cb50b33e7fd"
 "mail_config/config_manager.py" = "84469e4d8e5bc34f91f72e6b322aa555020c380f5f11de4edadb5ae65ac7543b"
 "mail_config/defaults.toml" = "fbc3c41f82c1d2882133b680d9407a5c9dec12bddf4e1d164cf7c1ffc04a97fe"
 "mail_config/__init__.py" = "2fe4669d493e101f39f18fe3ce75c9ce6d0c9cd5be252d825efb8e44f82e18b1"

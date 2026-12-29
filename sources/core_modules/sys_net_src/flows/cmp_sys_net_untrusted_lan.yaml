@@ -1,0 +1,65 @@
+id: cmp_sys_net_untrusted_lan
+_type: hecos_flow
+name: Untrusted LAN Device Alert
+description: Announces immediately when an untrusted MAC address joins the local network, leading with device name when known.
+group: Sys Net
+tags:
+- flow_pack
+- sys_net
+- proactive
+- security
+version: 1
+enabled: false
+trigger:
+  type: event
+  topic: net.lan.unknown_device
+pipeline:
+- id: control__start_1
+  action: CONTROL__start
+  position:
+    x: 80
+    y: 180
+  params:
+    priority: 0
+- id: companion__announce_1
+  action: COMPANION__announce
+  params:
+    message: 'Untrusted LAN device: {{ device_name }} (IP {{ ip }}, MAC {{ mac }})'
+    channels: voice_tts,webui_toast,webui_chat,os_tray
+    severity: critical
+    precision_mode: operational
+    topic: net.lan.unknown_device
+  position:
+    x: 380
+    y: 180
+  depends_on:
+  - control__start_1
+companion:
+  managed_by: flow_pack
+  topic: net.lan.unknown_device
+  category: security
+  severity: critical
+  cooldown_sec: 120
+  channels:
+  - voice_tts
+  - webui_toast
+  - webui_chat
+  - os_tray
+  precision_mode: operational
+  style_mode: template_fast
+  trigger_type: bus_event
+  trigger_config:
+    source_topic: net.lan.unknown_device
+    linked_flow_id: cmp_sys_net_untrusted_lan
+  match_filter: {}
+  execution_action: none
+  execution_mode: after_append
+  suppress_if_empty: false
+  execution_params: {}
+  llm_directive: Report the untrusted LAN device name first, then IP and MAC.
+  templates:
+    it: 'Avviso sicurezza: {device_name} si è collegato alla rete ma non è autorizzato (IP {ip}, MAC {mac}).'
+    en: 'Security alert: {device_name} joined your LAN and is not trusted yet (IP {ip}, MAC {mac}).'
+    es: 'Alerta de seguridad: {device_name} se unió a tu LAN y no está autorizado (IP {ip}, MAC {mac}).'
+  fallback_template: ''
+  params: {}

@@ -1,7 +1,7 @@
 id = "users"
 manifest_version = "1"
 name = "Users Profile Tools"
-version = "1.0.0"
+version = "1.1.0"
 hecos_min_version = "0.34.0"
 type = "plugin"
 author = "Antonio Meloni"
@@ -13,7 +13,7 @@ is_class_based = true
 tag = "USERS"
 icon_url = "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/Hecos_module_Image_preview_square.png"
 readme = "README.md"
-signature = "HYRdWeLbb59EiGi4uGjApK69R88lIbm2mg3JY8RIm4kpbIOw2mm/B0vxn20SAF9M7wgGuJTqIOYn3xdWPo6cDQ=="
+signature = "BwABD0KEFoC+8S/FYu4gONItamo8KHFYjSh8wiHVNx975FsqT2orEcfg6kmhjz/ZWC8T4Qi4ywrERTgmNhrlAQ=="
 
 [capabilities]
 llm_tools = [
@@ -84,5 +84,7 @@ tips = [
 ]
 
 [file_hashes]
-"main.py" = "13fea74682cbd0787d28412937f2a067cdddf0e81e92b6d204ad8338a5b2c22c"
+"main.py" = "483b41f7f3645097f7f9e14de67d21566dbf433cd74f776a58fd246c60b9e20f"
+"manifest.json" = "1069b2e0e5bfe205108dbc745eb527a2f2a92cbdc04c3a310a5c733e4acd22c5"
 "README.md" = "a00035f87be959f0a5e1cb58f626f70bf49cf41e27f23a212a26960415a99bc2"
+"flows/cmp_users_profile_updated.yaml" = "d258ab82edf80b98d3f928173086e7643b7f503885b04c9515f6af4fa3d35428"

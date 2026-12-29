@@ -1,0 +1,63 @@
+id: cmp_remote_trigger_fired
+_type: hecos_flow
+name: Remote Trigger Fired Alert
+description: Notifies via Proactive Companion when a hardware remote PTT trigger fires.
+group: Remote Triggers
+tags:
+- flow_pack
+- remote_triggers
+- proactive
+- system
+version: 1
+enabled: false
+trigger:
+  type: event
+  topic: remote_trigger.fired
+pipeline:
+- id: control__start_1
+  action: CONTROL__start
+  position:
+    x: 80
+    y: 180
+  params:
+    priority: 0
+- id: companion__announce_1
+  action: COMPANION__announce
+  params:
+    message: 'Remote trigger fired from {{ source }} ({{ key }})'
+    channels: webui_toast,webui_chat
+    severity: important
+    precision_mode: operational
+    topic: remote_trigger.fired
+  position:
+    x: 380
+    y: 180
+  depends_on:
+  - control__start_1
+companion:
+  managed_by: flow_pack
+  topic: remote_trigger.fired
+  category: system
+  severity: important
+  cooldown_sec: 5
+  channels:
+  - webui_toast
+  - webui_chat
+  precision_mode: operational
+  style_mode: template_fast
+  trigger_type: bus_event
+  trigger_config:
+    source_topic: remote_trigger.fired
+    linked_flow_id: cmp_remote_trigger_fired
+  match_filter: {}
+  execution_action: none
+  execution_mode: after_append
+  suppress_if_empty: false
+  execution_params: {}
+  llm_directive: Briefly notify which hardware remote trigger activated PTT.
+  templates:
+    it: 'Trigger remoto attivato da {source} ({key}).'
+    en: 'Remote trigger fired from {source} ({key}).'
+    es: 'Disparador remoto activado desde {source} ({key}).'
+  fallback_template: ''
+  params: {}

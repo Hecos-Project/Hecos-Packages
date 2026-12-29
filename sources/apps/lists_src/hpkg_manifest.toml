@@ -1,7 +1,7 @@
 id = "lists"
 manifest_version = "1"
 name = "Lists Manager"
-version = "2.2.1"
+version = "2.3.0"
 author = "Antonio Meloni"
 license = "GPL-3.0"
 description = "Create and manage multiple lists (e.g. groceries, todos) with Hecos. Supports custom colors, archived lists, item states, and LLM autonomous management."
@@ -23,7 +23,7 @@ widgets = [
     { id = "lists_widget", extension_path = "lists_widget/" },
 ]
 update_date = "2026-12-05T09:48:26Z"
-signature = "AtHv14VGiorBUSC8dh1/1xAJ5pOj7CviSsq8UyEclz/qliV6VrtYH8CPsTONwVM3jF2iUXlU2H90Hl9imWBJCw=="
+signature = "PhuuoV73az3aIDk9zWjFSTzwW9G/29rWwhw0+k16MMF/x8qwccDJ47E5rwqZNieTBJAHzWfhDr9qI/v7xDC4Bg=="
 
 [backup]
 enabled = true
@@ -464,13 +464,14 @@ notes = "Universal list manager: shopping, to-do, blacklists, any type. Supports
 [file_hashes]
 "api.py" = "9fc96e9573f5b3b2de5dacf8042f52dc36713fc6c7ab462e199d712e2865f6c2"
 "defaults.py" = "b36bb1ef04ddd5eb87abce71ef1a32fe4a2c77f854ddd717450ee4d8aca77b68"
-"main.py" = "9faf6c4a593d800883a3ecae3e0b1db4c39139e9384a43e7feed5c370a6091f2"
-"manifest.json" = "346a0992d2d82ef137064370a8595902b8da9cbbe6e969b8170a9e8d819269db"
+"main.py" = "7f9311f0aacd2e6fc6927a62e7d1e10a19df3c9d2f4ade00ba8cd8e08462c76e"
+"manifest.json" = "75f6632897715f17d85ad78128fa6f58eea9554e005550d2ec17d63248fe527e"
 "preview.png" = "2944f17517a4f92344db59ff4962e4a8e970130d424203a9169bfe0c5b495606"
 "README.md" = "3f7f5cdcc41321ae059cce8feffec6cd79df07ec08a05af2d0b8013c8fbc3ad2"
 "routing_override.yaml" = "14de0f6fc2a40e3911df49117b28e041a3719271ac050baa4cd27a77e2cdda6a"
 "store.py" = "3a923b388c1ecf495fb362ad343471c1c1ec1ffa234d6c11aece6aec43253023"
 "__init__.py" = "4a9287339ec05fa025eb687ec2b67d6638b0cca86d94c1f71a8f7ecad27d08f1"
+"flows/cmp_lists_item_completed.yaml" = "a2388625ca132edf426c4402d07bb41612e78b6815b15d54adc39cc1ff2e1972"
 "lists_config/config_manager.py" = "e5cfc406356fa21293a0bd35b8193fba1cd4d9a30c1c733845d60474fdc5dc42"
 "lists_config/lists.toml" = "cce6876efb8afadacaa800bb6bb7cbb86165850ebdaef9b1818f42088c3582e4"
 "lists_widget/main.py" = "fa6221a04dff5c5c85110fac59d1d0bfe7f39cc3c3608cb40dc02ed4812b23d0"

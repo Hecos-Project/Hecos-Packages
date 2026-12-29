@@ -50,7 +50,7 @@
                 <input type="text" id="c-display" class="form-control" placeholder="e.g. Mario Rossi">
             </div>
             <div class="field" style="flex:1;">
-                <label><i class="fas fa-heart" style="color:var(--muted); width:14px;"></i> Relationship</label>
+                <label><i class="fas fa-heart" style="color:#f472b6; width:14px;"></i> Relationship</label>
                 <div class="contacts-rel-row">
                     <select id="c-relationship" class="form-control" onchange="contactsUI._syncRelDeleteBtn()">
                         <option value="">-- None --</option>
@@ -75,7 +75,7 @@
             <div class="contacts-flags-grid">
                 <label class="contacts-flag-item" title="Mark as Emergency / ICE contact (automatically available to Proactive Companion and AI tools)">
                     <span class="contacts-flag-text">
-                        <strong><i class="fas fa-triangle-exclamation" style="color:var(--red, #ef4444);"></i> Emergency (ICE)</strong>
+                        <strong><i class="fas fa-triangle-exclamation" style="color:#f87171;"></i> Emergency (ICE)</strong>
                         <small>Shown in Companion emergency cards</small>
                     </span>
                     <span class="switch">
@@ -86,7 +86,7 @@
 
                 <label class="contacts-flag-item" title="Pin contact to the top of your Address Book">
                     <span class="contacts-flag-text">
-                        <strong><i class="fas fa-star" style="color:var(--yellow, #f59e0b);"></i> Favorite</strong>
+                        <strong><i class="fas fa-star" style="color:#fbbf24;"></i> Favorite</strong>
                         <small>Pinned first in lists &amp; search</small>
                     </span>
                     <span class="switch">
@@ -97,7 +97,7 @@
 
                 <label class="contacts-flag-item" title="Mark as official public helpline (112, 118, Pharmacy, etc.)">
                     <span class="contacts-flag-text">
-                        <strong><i class="fas fa-landmark" style="color:var(--accent);"></i> Public Service</strong>
+                        <strong><i class="fas fa-landmark" style="color:#38bdf8;"></i> Public Service</strong>
                         <small>Official emergency / public line</small>
                     </span>
                     <span class="switch">
@@ -118,7 +118,7 @@
         <!-- Phone List -->
         <div style="margin-bottom:16px;">
             <label style="font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; margin-bottom:8px; display:block;">
-                <i class="fas fa-phone" style="width:14px;"></i> {{ t('ext_contacts_phone') }}
+                <i class="fas fa-phone" style="color:#34d399; width:14px;"></i> {{ t('ext_contacts_phone') }}
             </label>
             <div id="c-phones-container" style="display:flex; flex-direction:column; gap:6px; margin-bottom:8px;"></div>
             <button type="button" class="btn btn-sm btn-secondary" onclick="contactsUI.addPhoneField()" style="width:100%; border-style:dashed;">
@@ -129,7 +129,7 @@
         <!-- Email List -->
         <div style="margin-bottom:16px;">
             <label style="font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; margin-bottom:8px; display:block;">
-                <i class="fas fa-envelope" style="width:14px;"></i> {{ t('ext_contacts_email') }}
+                <i class="fas fa-envelope" style="color:#a78bfa; width:14px;"></i> {{ t('ext_contacts_email') }}
             </label>
             <div id="c-emails-container" style="display:flex; flex-direction:column; gap:6px; margin-bottom:8px;"></div>
             <button type="button" class="btn btn-sm btn-secondary" onclick="contactsUI.addEmailField()" style="width:100%; border-style:dashed;">
@@ -140,7 +140,7 @@
         <!-- Address List -->
         <div style="margin-bottom:16px;">
             <label style="font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; margin-bottom:8px; display:block;">
-                <i class="fas fa-map-marker-alt" style="width:14px;"></i> {{ t('ext_contacts_address') }}
+                <i class="fas fa-map-marker-alt" style="color:#fb923c; width:14px;"></i> {{ t('ext_contacts_address') }}
             </label>
             <div id="c-addresses-container" style="display:flex; flex-direction:column; gap:6px; margin-bottom:8px;"></div>
             <button type="button" class="btn btn-sm btn-secondary" onclick="contactsUI.addAddressField()" style="width:100%; border-style:dashed;">
@@ -151,7 +151,7 @@
         <!-- Custom Fields List -->
         <div style="margin-bottom:16px;">
             <label style="font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; margin-bottom:8px; display:block;">
-                <i class="fas fa-cube" style="width:14px;"></i> {{ t('ext_contacts_custom_fields') }}
+                <i class="fas fa-cube" style="color:#94a3b8; width:14px;"></i> {{ t('ext_contacts_custom_fields') }}
             </label>
             <div id="c-customs-container" style="display:flex; flex-direction:column; gap:6px; margin-bottom:8px;"></div>
             <button type="button" class="btn btn-sm btn-secondary" onclick="contactsUI.addCustomField()" style="width:100%; border-style:dashed;">
@@ -162,7 +162,7 @@
         <!-- Gallery -->
         <div style="margin-bottom:16px;">
             <label style="font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; margin-bottom:8px; display:block;">
-                <i class="fas fa-images" style="width:14px;"></i> {{ t('ext_contacts_gallery') or 'Photo Gallery' }}
+                <i class="fas fa-images" style="color:#f472b6; width:14px;"></i> {{ t('ext_contacts_gallery') or 'Photo Gallery' }}
             </label>
             <div id="c-gallery-container" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px; align-items:center;"></div>
             <input type="file" id="c-gallery-input" accept="image/*" multiple style="display:none;" onchange="contactsUI.addGalleryPhotos(this)">
@@ -174,11 +174,11 @@
         <!-- Company / Role -->
         <div style="display:flex; gap:10px;">
             <div class="field" style="flex:1;">
-                <label><i class="fas fa-building" style="color:var(--muted); width:14px;"></i> {{ t('ext_contacts_company') }}</label>
+                <label><i class="fas fa-building" style="color:#60a5fa; width:14px;"></i> {{ t('ext_contacts_company') }}</label>
                 <input type="text" id="c-company" class="form-control">
             </div>
             <div class="field" style="flex:1;">
-                <label><i class="fas fa-user-tag" style="color:var(--muted); width:14px;"></i> {{ t('ext_contacts_role') }}</label>
+                <label><i class="fas fa-user-tag" style="color:#38bdf8; width:14px;"></i> {{ t('ext_contacts_role') }}</label>
                 <input type="text" id="c-role" class="form-control">
             </div>
         </div>
@@ -186,24 +186,24 @@
         <!-- Birthday / Tags -->
         <div style="display:flex; gap:10px;">
             <div class="field" style="flex:1;">
-                <label><i class="fas fa-gift" style="color:var(--muted); width:14px;"></i> {{ t('ext_contacts_birthday') }}</label>
+                <label><i class="fas fa-gift" style="color:#f472b6; width:14px;"></i> {{ t('ext_contacts_birthday') }}</label>
                 <input type="date" id="c-birthday" class="form-control">
             </div>
             <div class="field" style="flex:1;">
-                <label><i class="fas fa-tags" style="color:var(--muted); width:14px;"></i> {{ t('ext_contacts_tags') }}</label>
+                <label><i class="fas fa-tags" style="color:#fbbf24; width:14px;"></i> {{ t('ext_contacts_tags') }}</label>
                 <input type="text" id="c-tags" class="form-control" placeholder="family, medical, emergency, vip">
             </div>
         </div>
 
         <!-- Notes -->
         <div class="field">
-            <label><i class="fas fa-sticky-note" style="color:var(--muted); width:14px;"></i> {{ t('ext_contacts_notes') }}</label>
+            <label><i class="fas fa-sticky-note" style="color:#fbbf24; width:14px;"></i> {{ t('ext_contacts_notes') }}</label>
             <textarea id="c-notes" class="form-control" rows="2" style="resize:vertical;"></textarea>
         </div>
 
         <!-- Label Color -->
         <div class="field">
-            <label><i class="fas fa-palette" style="color:var(--muted); width:14px;"></i> {{ t('ext_contacts_color') }}</label>
+            <label><i class="fas fa-palette" style="color:#c084fc; width:14px;"></i> {{ t('ext_contacts_color') }}</label>
             <select id="c-color-select" class="form-control" onchange="contactsUI._setColor(this.value)">
                 <option value="">{{ t('option_auto') or 'Default' }}</option>
                 <option value="#ef4444">Red</option>

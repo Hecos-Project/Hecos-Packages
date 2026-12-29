@@ -1,102 +1,135 @@
 {
-    "tag": "IMAGE_GEN",
-    "name": "Image Generation",
-    "version": "2.2.8",
-    "description": "AI Image Generation - Generates images from text prompts with priority support for local backends (SwarmUI/ComfyUI on port 7801). Additionally supports cloud AI providers including Pollinations, Gemini, OpenAI DALL-E, Stability AI, and HuggingFace. Fully autonomous package with its own TOML configuration.",
-    "lazy_load": true,
-    "is_class_based": true,
-    "commands": {},
-    "tool_schema": [
-        {
-            "description": "Generates an image from a text description. Uses the configured provider.",
-            "name": "IMAGE_GEN__generate_image",
-            "parameters": {
-                "required": [
-                    "prompt"
-                ],
-                "type": "object",
-                "properties": {
-                    "hf_server": {
-                        "description": "Optional: HuggingFace target server. Values: 'hf-inference', 'fal-ai', 'together', 'replicate', 'nebius', 'black-forest-labs'. Only used when provider is 'huggingface'.",
-                        "type": "string"
-                    },
-                    "model": {
-                        "description": "Optional: override the model for this call only. For HuggingFace use full repo IDs like 'black-forest-labs/FLUX.1-schnell'.",
-                        "type": "string"
-                    },
-                    "prompt": {
-                        "description": "Detailed description of the image or photo to generate. Translate to English if needed.",
-                        "type": "string"
-                    },
-                    "provider": {
-                        "description": "Optional: override the configured provider for this call only. Values: 'swarmui' (local SwarmUI backend), 'huggingface', 'pollinations', 'gemini', 'openai', 'stability', 'airforce', 'horde'. Leave empty to use the provider configured by the user.",
-                        "type": "string"
-                    }
-                }
-            }
-        },
-        {
-            "description": "Tests all image generation providers and HuggingFace servers to see which ones are working. Returns a diagnostic report. Use when the user asks to check, test or diagnose providers, or when image generation keeps failing.",
-            "name": "IMAGE_GEN__probe_providers",
-            "parameters": {
-                "required": [],
-                "type": "object",
-                "properties": {
-                    "api_key": {
-                        "description": "Optional HuggingFace API key to use for the probe. Leave empty to use the one from configuration.",
-                        "type": "string"
-                    }
-                }
-            }
-        },
-        {
-            "description": "Checks the status of the local image generation backend (SwarmUI). Returns a diagnostic report including connectivity, version, available models, and supported samplers/schedulers. Use when the user asks about local generation status, wants to list local models, or troubleshoot local issues.",
-            "name": "IMAGE_GEN__check_local_status",
-            "parameters": {
-                "required": [],
-                "type": "object"
-            }
-        }
-    ],
-    "slash_commands": [
-        {
-            "aliases": [
-                "/img",
-                "/image",
-                "/photo",
-                "/foto"
-            ],
-            "description": "Generates an AI image from a text description",
-            "example": "/img photorealistic photo of a cat on Mars",
-            "icon": "ðŸ–¼ï¸",
-            "id": "img",
-            "manifest_version": "1",
-            "method": "generate_image",
-            "requires_args": true,
-            "usage": "/img <description>"
-        }
-    ],
-    "icon": "<i class=\"fas fa-image\"></i>",
-    "config_panel": {
-        "tab_id": "igen",
-        "tab_label": "Image Gen",
-        "tab_icon": "<i class=\"fas fa-image\"></i>",
-        "template_file": "web/templates/config_panel.html",
-        "js_file": null,
-        "js_files": [
-            "web/static/js/igen_core.js",
-            "web/static/js/igen_providers.js",
-            "web/static/js/igen_config.js",
-            "web/static/js/igen_presets.js",
-            "web/static/js/igen_hf.js",
-            "web/static/js/igen_probe.js",
-            "web/static/js/igen_horde.js",
-            "web/static/js/igen_loras.js"
+  "tag": "IMAGE_GEN",
+  "name": "Image Generation",
+  "version": "2.3.0",
+  "description": "AI Image Generation - Generates images from text prompts with priority support for local backends (SwarmUI/ComfyUI on port 7801). Additionally supports cloud AI providers including Pollinations, Gemini, OpenAI DALL-E, Stability AI, and HuggingFace. Fully autonomous package with its own TOML configuration.",
+  "lazy_load": true,
+  "is_class_based": true,
+  "commands": {},
+  "tool_schema": [
+    {
+      "description": "Generates an image from a text description. Uses the configured provider.",
+      "name": "IMAGE_GEN__generate_image",
+      "parameters": {
+        "required": [
+          "prompt"
         ],
-        "css_file": "web/static/css/image_gen.css",
-        "category": "MULTIMEDIA",
-        "api_routes_file": "web/routes.py",
-        "config_api_get": "/hecos/api/plugins/image_gen/config",
-        "config_api_post": "/hecos/api/plugins/image_gen/config"
+        "type": "object",
+        "properties": {
+          "hf_server": {
+            "description": "Optional: HuggingFace target server. Values: 'hf-inference', 'fal-ai', 'together', 'replicate', 'nebius', 'black-forest-labs'. Only used when provider is 'huggingface'.",
+            "type": "string"
+          },
+          "model": {
+            "description": "Optional: override the model for this call only. For HuggingFace use full repo IDs like 'black-forest-labs/FLUX.1-schnell'.",
+            "type": "string"
+          },
+          "prompt": {
+            "description": "Detailed description of the image or photo to generate. Translate to English if needed.",
+            "type": "string"
+          },
+          "provider": {
+            "description": "Optional: override the configured provider for this call only. Values: 'swarmui' (local SwarmUI backend), 'huggingface', 'pollinations', 'gemini', 'openai', 'stability', 'airforce', 'horde'. Leave empty to use the provider configured by the user.",
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "description": "Tests all image generation providers and HuggingFace servers to see which ones are working. Returns a diagnostic report. Use when the user asks to check, test or diagnose providers, or when image generation keeps failing.",
+      "name": "IMAGE_GEN__probe_providers",
+      "parameters": {
+        "required": [],
+        "type": "object",
+        "properties": {
+          "api_key": {
+            "description": "Optional HuggingFace API key to use for the probe. Leave empty to use the one from configuration.",
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "description": "Checks the status of the local image generation backend (SwarmUI). Returns a diagnostic report including connectivity, version, available models, and supported samplers/schedulers. Use when the user asks about local generation status, wants to list local models, or troubleshoot local issues.",
+      "name": "IMAGE_GEN__check_local_status",
+      "parameters": {
+        "required": [],
+        "type": "object"
+      }
     }
+  ],
+  "slash_commands": [
+    {
+      "aliases": [
+        "/img",
+        "/image",
+        "/photo",
+        "/foto"
+      ],
+      "description": "Generates an AI image from a text description",
+      "example": "/img photorealistic photo of a cat on Mars",
+      "icon": "fas fa-image",
+      "id": "img",
+      "manifest_version": "1",
+      "method": "generate_image",
+      "requires_args": true,
+      "usage": "/img <description>"
+    }
+  ],
+  "icon": "<i class=\"fas fa-image\"></i>",
+  "config_panel": {
+    "tab_id": "igen",
+    "tab_label": "Image Gen",
+    "tab_icon": "<i class=\"fas fa-image\"></i>",
+    "template_file": "web/templates/config_panel.html",
+    "js_file": null,
+    "js_files": [
+      "web/static/js/igen_core.js",
+      "web/static/js/igen_providers.js",
+      "web/static/js/igen_config.js",
+      "web/static/js/igen_presets.js",
+      "web/static/js/igen_hf.js",
+      "web/static/js/igen_probe.js",
+      "web/static/js/igen_horde.js",
+      "web/static/js/igen_loras.js"
+    ],
+    "css_file": "web/static/css/image_gen.css",
+    "category": "MULTIMEDIA",
+    "api_routes_file": "web/routes.py",
+    "config_api_get": "/hecos/api/plugins/image_gen/config",
+    "config_api_post": "/hecos/api/plugins/image_gen/config"
+  },
+  "emits": [
+    {
+      "topic": "image_gen.generated",
+      "module": "multimedia",
+      "module_label": "Image Generation",
+      "label_en": "Image Generated",
+      "label_it": "Immagine Generata",
+      "label_es": "Imagen Generada",
+      "description": "Emitted when an AI image is successfully generated.",
+      "severity": "info",
+      "payload_fields": [
+        "filename",
+        "provider",
+        "model",
+        "prompt"
+      ]
+    },
+    {
+      "topic": "image_gen.failed",
+      "module": "multimedia",
+      "module_label": "Image Generation",
+      "label_en": "Image Generation Failed",
+      "label_it": "Generazione Immagine Fallita",
+      "label_es": "Error al Generar Imagen",
+      "description": "Emitted when AI image generation fails on local or cloud backends.",
+      "severity": "important",
+      "payload_fields": [
+        "provider",
+        "model",
+        "error"
+      ]
+    }
+  ]
 }

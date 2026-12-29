@@ -1,0 +1,61 @@
+{
+    "tag": "MAP",
+    "name": "Simple Maps",
+    "version": "1.5.0",
+    "description": "Simple Map Module based on Leaflet and Nominatim.",
+    "lazy_load": true,
+    "is_class_based": true,
+    "emits": [
+        {
+            "topic": "map.offline_download.started",
+            "module": "ecosystem",
+            "module_label": "Simple Maps",
+            "label_en": "Offline Map Download Started",
+            "label_it": "Download Mappa Offline Avviato",
+            "label_es": "Descarga de Mapa Sin Conexión Iniciada",
+            "description": "Emitted when an offline map tile region download starts.",
+            "severity": "info",
+            "payload_fields": ["region", "region_id", "provider"]
+        }
+    ],
+    "commands": {
+        "get_home_location": "Get the lat/lon coordinates of the user's home location",
+        "geocode": "Geocode an address or city into lat/lon coordinates"
+    },
+    "tool_schema": [
+        {
+            "function": {
+                "name": "MAP__get_home_location",
+                "description": "Returns the geographic coordinates (lat/lon) of the user's home address. Use this when the user asks where they live, their home location, or to show their home on a map.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "username": {
+                            "type": "string",
+                            "default": "admin"
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "function": {
+                "name": "MAP__geocode",
+                "description": "Converts a city name or address string into geographic coordinates (lat/lon). Use when you need to locate a place mentioned by the user.",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "query"
+                    ],
+                    "properties": {
+                        "query": {
+                            "type": "string",
+                            "description": "Address, city name, or place to geocode (e.g. 'Rome, Italy', 'Via Roma 1, Milano')"
+                        }
+                    }
+                }
+            }
+        }
+    ],
+    "slash_commands": []
+}

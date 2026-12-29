@@ -30,6 +30,8 @@
     currentMermaidTitle: '',
     currentNodeLinks: {},
     currentLabelLinks: {},
+    currentNodeDetails: {},
+    currentLabelDetails: {},
     currentStatusKind: '',
     currentStatusText: '',
     activeRenderSeq: 0,
@@ -96,6 +98,10 @@
       getActiveFileStem: _getActiveFileStem,
       renderLivePreview,
       onNodeLinkClick: _handleNodeLinkClick,
+      onGoToLine: (line) => {
+        const path = _getActiveFilePath();
+        if (path && line) _ide?.openFileAt?.(path, line, 1);
+      },
       updateBackButtons: () => NAV?.updateBackButtons(),
       canGoBack: () => Boolean(NAV?.canGoBack()),
       onGoBack: () => NAV?.navigateBack(_ide),
@@ -172,6 +178,8 @@
         renderSeq,
         nodeLinks: structDiag.nodeLinks || {},
         labelLinks: structDiag.labelLinks || {},
+        nodeDetails: structDiag.nodeDetails || {},
+        labelDetails: structDiag.labelDetails || {},
       });
       return;
     }

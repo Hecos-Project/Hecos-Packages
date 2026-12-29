@@ -943,26 +943,27 @@
         if (!el || !info) return;
         const st = info.state || "UNKNOWN";
         const map = {
-            "ONLINE":      { icon: "✅", bg: "rgba(37,211,102,0.18)", color: "#25d366" },
-            "READY":       { icon: "🟢", bg: "rgba(0,212,255,0.16)",  color: "#00d4ff" },
-            "DEGRADED":    { icon: "🟡", bg: "rgba(255,204,0,0.18)",  color: "#ffcc00" },
-            "DISABLED":    { icon: "⛔", bg: "rgba(150,150,150,0.15)", color: "#aaa" },
-            "OFFLINE":     { icon: "❌", bg: "rgba(255,80,80,0.18)",  color: "#ff6b6b" },
-            "MISSING_DEP": { icon: "⚠️", bg: "rgba(255,140,0,0.2)",   color: "#ffa500" },
-            "ERROR":       { icon: "❌", bg: "rgba(255,80,80,0.18)",  color: "#ff6b6b" }
+            "ONLINE":      { icon: "fas fa-circle-check", bg: "rgba(37,211,102,0.18)", color: "#25d366" },
+            "READY":       { icon: "fas fa-circle", bg: "rgba(0,212,255,0.16)",  color: "#00d4ff" },
+            "DEGRADED":    { icon: "fas fa-circle-exclamation", bg: "rgba(255,204,0,0.18)",  color: "#ffcc00" },
+            "DISABLED":    { icon: "fas fa-ban", bg: "rgba(150,150,150,0.15)", color: "#aaa" },
+            "OFFLINE":     { icon: "fas fa-circle-xmark", bg: "rgba(255,80,80,0.18)",  color: "#ff6b6b" },
+            "MISSING_DEP": { icon: "fas fa-triangle-exclamation", bg: "rgba(255,140,0,0.2)",   color: "#ffa500" },
+            "ERROR":       { icon: "fas fa-circle-xmark", bg: "rgba(255,80,80,0.18)",  color: "#ff6b6b" }
         };
-        const style = map[st] || { icon: "❓", bg: "rgba(255,255,255,0.1)", color: "var(--text)" };
+        const style = map[st] || { icon: "fas fa-circle-question", bg: "rgba(255,255,255,0.1)", color: "var(--text)" };
+        const esc = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
         el.style.background = style.bg;
         el.style.color = style.color;
-        el.textContent = `${style.icon} ${st}: ${info.summary || ""}`;
+        el.innerHTML = `<i class="${style.icon}" style="margin-right:5px;" aria-hidden="true"></i>${esc(st)}: ${esc(info.summary || "")}`;
         el.title = info.summary || st;
     }
 
     async function refreshMessengerLiveStatus() {
         const waPill = document.getElementById("whatsapp-live-pill");
         const tgPill = document.getElementById("telegram-live-pill");
-        if (waPill) waPill.textContent = "⏳ Checking...";
-        if (tgPill) tgPill.textContent = "⏳ Checking...";
+        if (waPill) waPill.innerHTML = '<i class="fas fa-spinner fa-spin" style="margin-right:4px;"></i>Checking...';
+        if (tgPill) tgPill.innerHTML = '<i class="fas fa-spinner fa-spin" style="margin-right:4px;"></i>Checking...';
         try {
             const res = await fetch("/hecos/api/plugins/messenger/status");
             const data = await res.json();

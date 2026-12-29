@@ -2,11 +2,35 @@
   "tag": "DRIVE",
   "display_name": "Hecos Drive",
   "description": "Native file manager and editor for Hecos. Provides Web UI interface to browse, upload, download, and edit files on the server.",
-  "version": "1.5.3",
+  "version": "1.5.7",
   "author": "Hecos Team",
   "lazy_load": false,
   "is_class_based": false,
   "status": "ONLINE",
+  "emits": [
+    {
+      "topic": "drive.file.uploaded",
+      "module": "documents",
+      "module_label": "Hecos Drive",
+      "label_en": "Drive File Uploaded",
+      "label_it": "File Caricato su Drive",
+      "label_es": "Archivo Subido a Drive",
+      "description": "Emitted when a file is uploaded to Hecos Drive.",
+      "severity": "info",
+      "payload_fields": ["filename", "path", "size_bytes"]
+    },
+    {
+      "topic": "drive.file.deleted",
+      "module": "documents",
+      "module_label": "Hecos Drive",
+      "label_en": "Drive File Deleted",
+      "label_it": "File Eliminato da Drive",
+      "label_es": "Archivo Eliminado de Drive",
+      "description": "Emitted when a file or folder is deleted from Hecos Drive.",
+      "severity": "info",
+      "payload_fields": ["path"]
+    }
+  ],
   "config_schema": {
     "root_dir": {
       "type": "str",

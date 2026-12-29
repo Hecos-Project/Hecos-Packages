@@ -1,0 +1,63 @@
+id: cmp_image_gen_failed
+_type: hecos_flow
+name: Image Generation Failure Alert
+description: Warns via Proactive Companion when local or cloud image generation fails.
+group: Image Generation
+tags:
+- flow_pack
+- image_gen
+- proactive
+- multimedia
+version: 1
+enabled: false
+trigger:
+  type: event
+  topic: image_gen.failed
+pipeline:
+- id: control__start_1
+  action: CONTROL__start
+  position:
+    x: 80
+    y: 180
+  params:
+    priority: 0
+- id: companion__announce_1
+  action: COMPANION__announce
+  params:
+    message: 'Image generation failed on {{ provider }}: {{ error }}'
+    channels: webui_toast,webui_chat
+    severity: important
+    precision_mode: operational
+    topic: image_gen.failed
+  position:
+    x: 380
+    y: 180
+  depends_on:
+  - control__start_1
+companion:
+  managed_by: flow_pack
+  topic: image_gen.failed
+  category: multimedia
+  severity: important
+  cooldown_sec: 15
+  channels:
+  - webui_toast
+  - webui_chat
+  precision_mode: operational
+  style_mode: template_fast
+  trigger_type: bus_event
+  trigger_config:
+    source_topic: image_gen.failed
+    linked_flow_id: cmp_image_gen_failed
+  match_filter: {}
+  execution_action: none
+  execution_mode: after_append
+  suppress_if_empty: false
+  execution_params: {}
+  llm_directive: Briefly report the image generation failure with provider and error.
+  templates:
+    it: 'Generazione immagine fallita su {provider} ({model}): {error}.'
+    en: 'Image generation failed on {provider} ({model}): {error}.'
+    es: 'Error al generar imagen en {provider} ({model}): {error}.'
+  fallback_template: ''
+  params: {}

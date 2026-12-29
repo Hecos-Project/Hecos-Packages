@@ -321,7 +321,7 @@
         contacts.forEach(c => {
             const dname = (c.display_name || `${c.first_name || ''} ${c.last_name || ''}`.trim() || '#');
             if (!activeFilter && (c.is_favorite || c.is_emergency)) {
-                addToGroup('★ Pinned & Emergency (ICE)', c);
+                addToGroup('PINNED_ICE', c);
             } else {
                 const first = dname.charAt(0).toUpperCase();
                 const letter = /[A-Z]/.test(first) ? first : '#';
@@ -331,8 +331,8 @@
 
         // Sort group keys: Pinned first, then A-Z, then #
         const keys = Array.from(groups.keys()).sort((a, b) => {
-            if (a.startsWith('★')) return -1;
-            if (b.startsWith('★')) return 1;
+            if (a === 'PINNED_ICE') return -1;
+            if (b === 'PINNED_ICE') return 1;
             if (a === '#') return 1;
             if (b === '#') return -1;
             return a.localeCompare(b);
@@ -345,7 +345,10 @@
 
             const header = document.createElement('div');
             header.className = 'contacts-alpha-header';
-            header.innerHTML = `<span>${_esc(key)}</span><span class="badge-pill">${list.length}</span>`;
+            const hdrHtml = key === 'PINNED_ICE'
+                ? '<span><i class="fas fa-star" style="color:#fbbf24;margin-right:6px;"></i>Pinned &amp; Emergency (ICE)</span>'
+                : `<span>${_esc(key)}</span>`;
+            header.innerHTML = `${hdrHtml}<span class="badge-pill">${list.length}</span>`;
             section.appendChild(header);
 
             list.forEach(c => {

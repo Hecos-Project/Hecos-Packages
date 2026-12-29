@@ -69,6 +69,20 @@ def init_routes(app, root_dir: str = None):
             status = 500 if err and "persist" in err.lower() else 400
             return jsonify({"ok": False, "error": err or "Invalid link"}), status
         logger.info("QuickLinks", f"Added link: {new_link['label']} -> {new_link['url']}")
+        try:
+            from hecos.core.events import bus as event_bus
+            event_bus.emit(
+                "quick_links.link.added",
+                payload={
+                    "label": str(new_link.get("label") or ""),
+                    "url": str(new_link.get("url") or ""),
+                },
+                source="EXT_QUICK_LINKS",
+                severity="info",
+                offline_safe=False,
+            )
+        except Exception:
+            pass
         return jsonify({"ok": True, "link": new_link})
 
     @app.route("/api/ext/quick_links/<link_id>", methods=["DELETE"])

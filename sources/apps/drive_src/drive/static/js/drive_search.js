@@ -6,10 +6,12 @@
 (function () {
   "use strict";
 
-  const DEBOUNCE_MS = 350;
+  const DEBOUNCE_MS = 400;
   let _debounceTimer = null;
   let _lastQuery = "";
   let _active = false;
+  let _abortCtrl = null;
+  let _reqSeq = 0;
 
   /* ── DOM refs (resolved after DOMContentLoaded) ─────────── */
   let inp, panel, body, countEl, scopeLabel, clearBtn;
@@ -44,13 +46,19 @@
   function _updateScopeLabel() {
     if (!scopeLabel) return;
     const cur = typeof currentPath !== "undefined" ? currentPath : "";
-    scopeLabel.textContent = cur ? `in: /${cur}` : "in: / (root)";
+    const disp = cur ? (/^[a-zA-Z]:/.test(cur) || cur.startsWith("/") ? cur : `/${cur}`) : "/ (root)";
+    scopeLabel.textContent = `in: ${disp}`;
   }
 
   async function _run(q) {
     if (q === _lastQuery && _active) return;
     _lastQuery = q;
     _active = true;
+    const mySeq = ++_reqSeq;
+    if (_abortCtrl) {
+      try { _abortCtrl.abort(); } catch (_) {}
+    }
+    _abortCtrl = new AbortController();
 
     const cur = typeof currentPath !== "undefined" ? currentPath : "";
     const url = `/drive/api/search?q=${encodeURIComponent(q)}&path=${encodeURIComponent(cur)}&limit=100`;
@@ -61,8 +69,9 @@
     countEl.textContent = "";
 
     try {
-      const res  = await fetch(url);
+      const res  = await fetch(url, { signal: _abortCtrl.signal });
       const data = await res.json();
+      if (mySeq !== _reqSeq) return;
 
       if (!data.ok) {
         body.innerHTML = `<div class="search-error"><i class="fas fa-exclamation-triangle"></i> ${data.error || "Error"}</div>`;
@@ -70,11 +79,16 @@
       }
 
       _renderResults(data.results, q);
-      countEl.textContent = data.count === 100
+      const baseCount = data.count === 100
         ? "100+ results"
         : `${data.count} result${data.count !== 1 ? "s" : ""}`;
+      countEl.textContent = data.truncated
+        ? `${baseCount} (partial · open a subfolder to narrow)`
+        : baseCount;
 
     } catch (err) {
+      if (err && err.name === "AbortError") return;
+      if (mySeq !== _reqSeq) return;
       body.innerHTML = `<div class="search-error"><i class="fas fa-wifi-slash"></i> Network error</div>`;
     }
   }
@@ -172,6 +186,11 @@
   function _hide() {
     _active = false;
     _lastQuery = "";
+    _reqSeq++;
+    if (_abortCtrl) {
+      try { _abortCtrl.abort(); } catch (_) {}
+      _abortCtrl = null;
+    }
     if (panel) panel.classList.add("hidden");
     if (body)  body.innerHTML = "";
   }

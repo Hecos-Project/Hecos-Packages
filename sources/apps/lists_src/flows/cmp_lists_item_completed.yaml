@@ -1,0 +1,62 @@
+id: cmp_lists_item_completed
+_type: hecos_flow
+name: List Item Completed Notice
+description: Sends a brief confirmation toast when an item is checked off in Lists Manager.
+group: Lists
+tags:
+- flow_pack
+- lists
+- proactive
+- routine
+version: 1
+enabled: false
+trigger:
+  type: event
+  topic: lists.item.completed
+pipeline:
+- id: control__start_1
+  action: CONTROL__start
+  position:
+    x: 80
+    y: 180
+  params:
+    priority: 0
+- id: companion__announce_1
+  action: COMPANION__announce
+  params:
+    message: 'Completed in {{ list_name }}: {{ item_text }}'
+    channels: webui_toast
+    severity: info
+    precision_mode: operational
+    topic: lists.item.completed
+  position:
+    x: 380
+    y: 180
+  depends_on:
+  - control__start_1
+companion:
+  managed_by: flow_pack
+  topic: lists.item.completed
+  category: routine
+  severity: info
+  cooldown_sec: 5
+  channels:
+  - webui_toast
+  precision_mode: operational
+  style_mode: template_fast
+  trigger_type: bus_event
+  trigger_config:
+    source_topic: lists.item.completed
+    linked_flow_id: cmp_lists_item_completed
+  match_filter: {}
+  execution_action: none
+  execution_mode: after_append
+  suppress_if_empty: false
+  execution_params: {}
+  llm_directive: Acknowledge briefly that the list item was completed.
+  templates:
+    it: 'Completato in {list_name}: {item_text}.'
+    en: 'Completed in {list_name}: {item_text}.'
+    es: 'Completado en {list_name}: {item_text}.'
+  fallback_template: ''
+  params: {}

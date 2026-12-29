@@ -59,6 +59,20 @@ def _on_press(key):
                     logger.info("SMARTWATCH", "Hardware voice button triggered (F24). Toggling PTT...")
                     # Since it pulses (down then instantly up), we use a TOGGLE!
                     ptt_bus.fire_ptt("toggle", "watch_button")
+                    try:
+                        from hecos.core.events import bus as event_bus
+                        event_bus.emit(
+                            "remote_trigger.fired",
+                            payload={
+                                "source": "watch_button",
+                                "key": "f24",
+                            },
+                            source="HPM_REMOTE_TRIGGERS",
+                            severity="important",
+                            offline_safe=False,
+                        )
+                    except Exception:
+                        pass
 
     except Exception as e:
         logger.error(f"[SMARTWATCH-BUS] Error processing key: {e}")

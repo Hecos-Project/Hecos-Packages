@@ -1,0 +1,62 @@
+id: cmp_users_profile_updated
+_type: hecos_flow
+name: User Profile Updated Notice
+description: Notifies via Proactive Companion when a user profile is modified.
+group: Users
+tags:
+- flow_pack
+- users
+- proactive
+- system
+version: 1
+enabled: false
+trigger:
+  type: event
+  topic: users.profile.updated
+pipeline:
+- id: control__start_1
+  action: CONTROL__start
+  position:
+    x: 80
+    y: 180
+  params:
+    priority: 0
+- id: companion__announce_1
+  action: COMPANION__announce
+  params:
+    message: 'Profile updated for {{ username }}: {{ fields }}'
+    channels: webui_toast
+    severity: info
+    precision_mode: operational
+    topic: users.profile.updated
+  position:
+    x: 380
+    y: 180
+  depends_on:
+  - control__start_1
+companion:
+  managed_by: flow_pack
+  topic: users.profile.updated
+  category: system
+  severity: info
+  cooldown_sec: 10
+  channels:
+  - webui_toast
+  precision_mode: operational
+  style_mode: template_fast
+  trigger_type: bus_event
+  trigger_config:
+    source_topic: users.profile.updated
+    linked_flow_id: cmp_users_profile_updated
+  match_filter: {}
+  execution_action: none
+  execution_mode: after_append
+  suppress_if_empty: false
+  execution_params: {}
+  llm_directive: Briefly confirm which user profile fields were updated.
+  templates:
+    it: 'Profilo di {username} aggiornato ({fields}).'
+    en: 'User profile updated for {username} ({fields}).'
+    es: 'Perfil de usuario actualizado para {username} ({fields}).'
+  fallback_template: ''
+  params: {}

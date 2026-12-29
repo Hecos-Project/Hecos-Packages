@@ -1,7 +1,7 @@
 id = "mermaid_diagrams"
 manifest_version = "1"
 name = "Mermaid Diagrams"
-version = "1.2.0"
+version = "1.2.1"
 hecos_min_version = "0.50.0"
 type = "extension"
 category = "extensions"
@@ -32,7 +32,7 @@ keywords = [
     "drive",
     "markdown",
 ]
-signature = "kAFkmGdsCxUpweWV94J5A9pe6WgSftFWd3+Zh3dN/vdsb8Z5NJaTJ74v1HnzO8HfrLeCsjfTP6x4yn7o4YIKAw=="
+signature = "dtX5YG8bCIcRh7JAlI87kpMbnq08SNNcr3GQYFLUXCBHiNFjGrHrp2meqj4XtS8zNxiqjrj58B6M2WnW+egqCQ=="
 
 [commands]
 render_diagram = "Render an interactive Mermaid diagram in Chat from Mermaid DSL syntax."
@@ -142,8 +142,8 @@ notes = "Provides offline Mermaid v11.17.2 runtime, interactive renderer, autono
 
 [file_hashes]
 "README.md" = "eb8838421ed6674f85005b23ab2c1ec118eb1600bbd50f8c7fe6e22aa6c21ba5"
-"assets/vendor/mermaid/hecos_mermaid.css" = "3821ae7d40cdf356d377d28488ab5e9d1fe41bca0f106ba3c33982f97b3c44a0"
-"assets/vendor/mermaid/hecos_mermaid.js" = "f13c3576a7776e7df731d7e3edcd4571157f901bdff743bf8f14b0c4356ec147"
+"assets/vendor/mermaid/hecos_mermaid.css" = "747922f885bddf9e01e0bfa93a73fc8322f1c5a4110b77525e8bdcb01563edad"
+"assets/vendor/mermaid/hecos_mermaid.js" = "e8e771efb1ea155da0722105cf0116f194fac74768398b46ac575568f3492d6e"
 "assets/vendor/mermaid/mermaid.min.js" = "581ed7d74bd9048d0e3a91363927d72ef22942d7722546b27f7cc29e35390eb8"
 "mermaid_diagrams/main.py" = "6943002095a5662148dbd392d3d47c74616be12d1222ee7db526cba4309dba5d"
 "mermaid_diagrams/manifest.json" = "80aa1c996fe288fbde8eea21a0bd03abd492e1ac2155e9a60f0b5d12ce040018"

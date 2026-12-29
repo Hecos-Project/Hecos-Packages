@@ -104,7 +104,10 @@
       reframe: extra.reframe !== false,
       nodeLinks: state.currentNodeLinks,
       labelLinks: state.currentLabelLinks,
+      nodeDetails: state.currentNodeDetails,
+      labelDetails: state.currentLabelDetails,
       onNodeLinkClick: ctx.onNodeLinkClick,
+      onGoToLine: ctx.onGoToLine,
       canGoBack: ctx.canGoBack(),
       onGoBack: ctx.onGoBack,
     };
@@ -195,6 +198,8 @@
       : {};
     state.currentNodeLinks = Object.assign({}, explicitLinks, opts.nodeLinks || {});
     state.currentLabelLinks = Object.assign({}, opts.labelLinks || {});
+    state.currentNodeDetails = Object.assign({}, opts.nodeDetails || {});
+    state.currentLabelDetails = Object.assign({}, opts.labelDetails || {});
     ctx.updateBackButtons();
 
     if (!cleanCode) {
@@ -232,6 +237,12 @@
         }
         if (typeof mm.attachNodeLinkHandlers === 'function') {
           linkedCount = mm.attachNodeLinkHandlers(svgWrap, state.currentNodeLinks, ctx.onNodeLinkClick, state.currentLabelLinks);
+        }
+        if (typeof mm.attachNodeDetailsHandlers === 'function') {
+          mm.attachNodeDetailsHandlers(svgWrap, state.currentNodeDetails, state.currentLabelDetails, {
+            onNodeLinkClick: ctx.onNodeLinkClick,
+            onGoToLine: ctx.onGoToLine,
+          });
         }
         if (shouldReframe) {
           state.needsReframe = false;

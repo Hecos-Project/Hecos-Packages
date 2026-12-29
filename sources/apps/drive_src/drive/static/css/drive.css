@@ -158,7 +158,16 @@ input[type="file"] { display:none; }
 }
 #location-bar .loc-left { color:var(--muted); }
 #location-bar .loc-path { color:var(--accent); font-weight:600; }
-#location-bar .loc-right { display:flex; gap:8px; }
+#location-bar .loc-right { display:flex; align-items:center; gap:6px; }
+.loc-icon-btn,
+.mobile-only-btn {
+  padding: 2px 7px !important;
+  font-size: 11px !important;
+  border-radius: 6px !important;
+  line-height: 1.4;
+}
+.mobile-only-btn { display: none; }
+.mobile-recents-drawer { display: none; }
 
 /* Drop zone */
 #dropzone {
@@ -452,6 +461,38 @@ td.actions-cell button:hover { background:rgba(255,75,75,.15); }
     flex-direction: column;
   }
   #sidebar-header, #tree-root, #sidebar-resizer, #quick-links-section { display: none !important; } /* Hide folder tree and quick links on mobile */
+  .mobile-only-btn { display: inline-flex; align-items: center; justify-content: center; }
+  .mobile-only-btn.active { border-color: rgba(var(--accent-rgb), 0.5); color: #fbbf24; background: rgba(251, 191, 36, 0.12); }
+  .mobile-recents-drawer {
+    display: block;
+    flex-shrink: 0;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+  }
+  .mobile-recents-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 10px;
+    border-bottom: 1px solid var(--border);
+    background: var(--glass);
+  }
+  .mobile-recents-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--text);
+  }
+  .mobile-recents-actions { display: flex; align-items: center; gap: 4px; }
+  .mobile-recents-list {
+    max-height: 150px;
+    overflow-y: auto;
+    padding: 3px 0;
+  }
 
   header {
     height: auto;
@@ -547,8 +588,11 @@ td.actions-cell button:hover { background:rgba(255,75,75,.15); }
 #quick-links-body::-webkit-scrollbar { width: 3px; }
 #quick-links-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
 
-.ql-group { margin-bottom: 4px; }
+.ql-group { margin-bottom: 6px; }
 .ql-group-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   padding: 6px 12px;
   font-size: 10px;
   font-weight: 700;
@@ -556,8 +600,70 @@ td.actions-cell button:hover { background:rgba(255,75,75,.15); }
   text-transform: uppercase;
   letter-spacing: 0.3px;
   background: var(--glass);
+  border-bottom: 1px solid var(--border);
   cursor: default;
 }
+.ql-section-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  background: var(--glass);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.ql-toggle-btn {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  padding: 4px 8px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.ql-toggle-btn:hover { border-color: rgba(var(--accent-rgb), 0.45); color: var(--accent); }
+.ql-toggle-btn .ql-chevron { font-size: 9px; color: var(--muted); width: 10px; text-align: center; }
+.ql-toggle-btn .ql-count { margin-left: auto; color: var(--muted); font-weight: 600; }
+.ql-hdr-action {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: #f87171;
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.15s;
+}
+.ql-hdr-action:hover { background: rgba(248, 113, 113, 0.15); border-color: rgba(248, 113, 113, 0.4); }
+.ql-recents-list { padding-top: 2px; }
+.ql-remove-btn {
+  background: none;
+  border: none;
+  color: #f87171;
+  cursor: pointer;
+  padding: 1px 4px;
+  font-size: 10px;
+  opacity: 0.5;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+.ql-item:hover .ql-remove-btn { opacity: 0.9; }
+.ql-remove-btn:hover { background: rgba(248, 113, 113, 0.15); opacity: 1 !important; }
 
 .ql-item {
   display: flex;

@@ -26,12 +26,36 @@ document.addEventListener("DOMContentLoaded", () => {
     loadQuickLinks(); // Load quick links on startup
   }
 
+  let _watchTimer = null;
+  const _scheduleWatch = (delayMs) => {
+    if (_watchTimer) clearTimeout(_watchTimer);
+    _watchTimer = setTimeout(_runWatchTick, delayMs);
+  };
+  const _nextWatchDelay = () => {
+    const isMobile = window.matchMedia && window.matchMedia("(max-width: 768px)").matches;
+    const slow = typeof window._lastDriveListMs === "number" && window._lastDriveListMs > 800;
+    if (slow) return 12000;
+    return isMobile ? 6000 : 2500;
+  };
+  const _runWatchTick = async () => {
+    if (document.visibilityState === "visible") {
+      if (typeof checkDirSignatureAndSync === "function") {
+        await checkDirSignatureAndSync();
+      } else if (typeof silentRefreshCurrentDir === "function") {
+        await silentRefreshCurrentDir();
+      }
+    }
+    _scheduleWatch(_nextWatchDelay());
+  };
   const _silentSync = () => {
-    if (document.visibilityState === "visible" && typeof silentRefreshCurrentDir === "function") {
+    if (document.visibilityState !== "visible") return;
+    if (typeof checkDirSignatureAndSync === "function") {
+      checkDirSignatureAndSync();
+    } else if (typeof silentRefreshCurrentDir === "function") {
       silentRefreshCurrentDir();
     }
   };
-  setInterval(_silentSync, 3000);
+  _scheduleWatch(_nextWatchDelay());
   window.addEventListener("focus", _silentSync);
   document.addEventListener("visibilitychange", _silentSync);
 

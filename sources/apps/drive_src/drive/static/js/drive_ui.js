@@ -205,9 +205,23 @@ function sortBy(key) {
   renderTable();
 }
 
-// ── Render ───────────────────────────────────────────────────────────────────
+// ── Render (progressive chunking for smooth mobile scrolling on huge folders) ──
+const DRIVE_RENDER_STEP = 120;
+let _driveRenderLimit = DRIVE_RENDER_STEP;
+let _driveLastSortSig = '';
 
-function renderTable() {
+window.driveShowMore = function () {
+  _driveRenderLimit += DRIVE_RENDER_STEP;
+  renderTable(true);
+};
+
+function renderTable(keepLimit) {
+  const sig = `${currentPath}|${sortKey}|${sortAsc}|${currentDriveViewMode}`;
+  if (!keepLimit && sig !== _driveLastSortSig) {
+    _driveRenderLimit = DRIVE_RENDER_STEP;
+    _driveLastSortSig = sig;
+  }
+
   const entries = [...allEntries].sort((a, b) => {
     if (a.is_dir !== b.is_dir) return a.is_dir ? -1 : 1;
     let va = (a[sortKey] ?? ''), vb = (b[sortKey] ?? '');
@@ -219,15 +233,18 @@ function renderTable() {
   if (!entries.length) {
     const msg = window.t ? window.t('webui_drive_empty') : 'Folder empty';
     document.getElementById('file-scroll').innerHTML =
-      `<table><tbody><tr class="empty-row"><td colspan="4">📂 ${msg}</td></tr></tbody></table>`;
+      `<table><tbody><tr class="empty-row"><td colspan="4"><i class="fas fa-folder-open" style="color:#fbbf24;margin-right:6px;"></i>${msg}</td></tr></tbody></table>`;
     updateStatusBar();
     return;
   }
 
+  const slice = entries.slice(0, _driveRenderLimit);
+  const remaining = entries.length - slice.length;
+
   if (currentDriveViewMode !== 'list') {
-    _renderGrid(entries);
+    _renderGrid(slice, remaining);
   } else {
-    _renderList(entries);
+    _renderList(slice, remaining);
   }
 
   updateStatusBar();
@@ -235,19 +252,29 @@ function renderTable() {
 
 function _fileExt(name) { return name.split('.').pop().toLowerCase(); }
 
-function _renderGrid(entries) {
+function _moreButtonHtml(remaining) {
+  if (remaining <= 0) return '';
+  return `<div style="display:flex;justify-content:center;padding:14px;">
+    <button type="button" class="btn btn-sm" onclick="window.driveShowMore()" style="min-width:200px;">
+      <i class="fas fa-chevron-down" style="margin-right:6px;"></i>Show ${Math.min(DRIVE_RENDER_STEP, remaining)} more (${remaining} remaining)
+    </button>
+  </div>`;
+}
+
+function _renderGrid(entries, remaining = 0) {
   const isLg = currentDriveViewMode === 'grid-lg';
   const gridClass = isLg ? 'drive-grid-lg' : 'drive-grid-sm';
+  const thumbSize = isLg ? 320 : 180;
 
   const html = '<div class="' + gridClass + '">' + entries.map(e => {
     const ext = _fileExt(e.name);
     let preview = '';
     if (e.is_dir) {
-      preview = '<div class="grid-icon">📁</div>';
+      preview = '<div class="grid-icon"><i class="fas fa-folder" style="color:#fbbf24;"></i></div>';
     } else if (IMG_EXTS.has(ext)) {
-      preview = `<img src="/drive/api/view?path=${encodeURIComponent(e.path)}" loading="lazy" style="width:100%;height:100%;object-fit:cover;" onerror="this.parentElement.innerHTML='<div class=grid-icon>${fileIcon(e.name)}</div>'" />`;
+      preview = `<img src="/drive/api/thumb?path=${encodeURIComponent(e.path)}&size=${thumbSize}" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:cover;" onerror="this.parentElement.innerHTML='<div class=grid-icon>${fileIcon(e.name)}</div>'" />`;
     } else if (VIDEO_EXTS.has(ext)) {
-      preview = `<video src="/drive/api/view?path=${encodeURIComponent(e.path)}" preload="none" muted style="width:100%;height:100%;object-fit:cover;"></video><div class="play-overlay">▶</div>`;
+      preview = `<div class="grid-icon"><i class="fas fa-file-video" style="color:#f472b6;"></i></div><div class="play-overlay"><i class="fas fa-play"></i></div>`;
     } else {
       preview = `<div class="grid-icon">${fileIcon(e.name)}</div>`;
     }
@@ -263,18 +290,18 @@ function _renderGrid(entries) {
       <div class="grid-thumb">${preview}</div>
       <div class="grid-label">${esc(e.name)}</div>
       <div class="grid-actions">
-        ${e.is_dir ? `<button class="drive-btn-open" data-path="${esc(e.path)}" title="${window.t ? window.t('webui_drive_root_hint') : 'Open'}">📂</button>` : ''}
-        ${!e.is_dir ? `<button class="drive-btn-dl" data-path="${esc(e.path)}" data-name="${esc(e.name)}" title="Download">⬇️</button>` : ''}
-        ${!e.is_dir && isEditable(e.name) ? `<button class="drive-btn-edit" data-path="${esc(e.path)}" title="${window.t ? window.t('webui_drive_edit') : 'Edit'}" style="color:var(--accent)">✏️</button>` : ''}
-        <button class="drive-btn-del" data-path="${esc(e.path)}" data-name="${esc(e.name)}" title="${window.t ? window.t('webui_conf_logs_delete') : 'Delete'}">🗑️</button>
+        ${e.is_dir ? `<button class="drive-btn-open" data-path="${esc(e.path)}" title="${window.t ? window.t('webui_drive_root_hint') : 'Open'}"><i class="fas fa-folder-open" style="color:#fbbf24;"></i></button>` : ''}
+        ${!e.is_dir ? `<button class="drive-btn-dl" data-path="${esc(e.path)}" data-name="${esc(e.name)}" title="Download"><i class="fas fa-download" style="color:#38bdf8;"></i></button>` : ''}
+        ${!e.is_dir && isEditable(e.name) ? `<button class="drive-btn-edit" data-path="${esc(e.path)}" title="${window.t ? window.t('webui_drive_edit') : 'Edit'}" style="color:var(--accent)"><i class="fas fa-pen"></i></button>` : ''}
+        <button class="drive-btn-del" data-path="${esc(e.path)}" data-name="${esc(e.name)}" title="${window.t ? window.t('webui_conf_logs_delete') : 'Delete'}"><i class="fas fa-trash" style="color:#f87171;"></i></button>
       </div>
     </div>`;
-  }).join('') + '</div>';
+  }).join('') + '</div>' + _moreButtonHtml(remaining);
 
   document.getElementById('file-scroll').innerHTML = html;
 }
 
-function _renderList(entries) {
+function _renderList(entries, remaining = 0) {
   const colName = window.t ? window.t('webui_chat_name') : 'Name';
   const colSize = (window.t && window.t('webui_sysnet_proxy_port') === 'Porta') ? 'Dimensione' : 'Size';
   const colMod  = (window.t && window.t('webui_sysnet_proxy_port') === 'Porta') ? 'Modificato' : 'Modified';
@@ -297,25 +324,25 @@ function _renderList(entries) {
           data-drive-action="${type}"
           data-path="${esc(e.path)}"
           data-name="${esc(e.name)}">
-        <span class="icon">${e.is_dir ? '📁' : fileIcon(e.name)}</span>
+        <span class="icon">${e.is_dir ? '<i class="fas fa-folder" style="color:#fbbf24;"></i>' : fileIcon(e.name)}</span>
         <span class="fname" title="${esc(e.name)}">${esc(e.name)}</span>
-        ${e.is_dir ? '<span style="font-size:10px;color:var(--muted);margin-left:6px;">▶</span>' : ''}
+        ${e.is_dir ? '<span style="font-size:10px;color:var(--muted);margin-left:6px;"><i class="fas fa-chevron-right"></i></span>' : ''}
       </td>
       <td class="size-cell">${e.is_dir ? '—' : formatSize(e.size)}</td>
       <td class="date-cell">${e.modified ? new Date(e.modified * 1000).toLocaleString() : '—'}</td>
       <td class="actions-cell">
         ${e.is_dir
-          ? `<button class="drive-btn-open" data-path="${esc(e.path)}" title="Open">📂</button>`
-          : `<button class="drive-btn-dl" data-path="${esc(e.path)}" data-name="${esc(e.name)}" title="Download">⬇️</button>`}
+          ? `<button class="drive-btn-open" data-path="${esc(e.path)}" title="Open"><i class="fas fa-folder-open" style="color:#fbbf24;"></i></button>`
+          : `<button class="drive-btn-dl" data-path="${esc(e.path)}" data-name="${esc(e.name)}" title="Download"><i class="fas fa-download" style="color:#38bdf8;"></i></button>`}
         ${!e.is_dir && isEditable(e.name)
-          ? `<button class="drive-btn-edit" data-path="${esc(e.path)}" title="${window.t ? window.t('webui_drive_edit') : 'Edit'}" style="color:var(--accent)">✏️</button>`
+          ? `<button class="drive-btn-edit" data-path="${esc(e.path)}" title="${window.t ? window.t('webui_drive_edit') : 'Edit'}" style="color:var(--accent)"><i class="fas fa-pen"></i></button>`
           : ''}
-        <button class="drive-btn-del" data-path="${esc(e.path)}" data-name="${esc(e.name)}" title="Delete">🗑️</button>
+        <button class="drive-btn-del" data-path="${esc(e.path)}" data-name="${esc(e.name)}" title="Delete"><i class="fas fa-trash" style="color:#f87171;"></i></button>
       </td>
     </tr>`;
   }).join('');
 
-  html += '</tbody></table>';
+  html += '</tbody></table>' + _moreButtonHtml(remaining);
   document.getElementById('file-scroll').innerHTML = html;
 }
 

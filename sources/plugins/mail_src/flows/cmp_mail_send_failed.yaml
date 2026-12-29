@@ -1,0 +1,63 @@
+id: cmp_mail_send_failed
+_type: hecos_flow
+name: Email Send Failure Alert
+description: Warns via Proactive Companion when an outgoing email fails to send.
+group: Mail
+tags:
+- flow_pack
+- mail
+- proactive
+- messaging
+version: 1
+enabled: false
+trigger:
+  type: event
+  topic: mail.send_failed
+pipeline:
+- id: control__start_1
+  action: CONTROL__start
+  position:
+    x: 80
+    y: 180
+  params:
+    priority: 0
+- id: companion__announce_1
+  action: COMPANION__announce
+  params:
+    message: 'Email to {{ to }} failed: {{ error }}'
+    channels: webui_toast,webui_chat
+    severity: important
+    precision_mode: operational
+    topic: mail.send_failed
+  position:
+    x: 380
+    y: 180
+  depends_on:
+  - control__start_1
+companion:
+  managed_by: flow_pack
+  topic: mail.send_failed
+  category: messaging
+  severity: important
+  cooldown_sec: 15
+  channels:
+  - webui_toast
+  - webui_chat
+  precision_mode: operational
+  style_mode: template_fast
+  trigger_type: bus_event
+  trigger_config:
+    source_topic: mail.send_failed
+    linked_flow_id: cmp_mail_send_failed
+  match_filter: {}
+  execution_action: none
+  execution_mode: after_append
+  suppress_if_empty: false
+  execution_params: {}
+  llm_directive: Briefly notify that the outgoing email failed and include the error.
+  templates:
+    it: 'Invio email a {to} fallito: {error}.'
+    en: 'Failed sending email to {to}: {error}.'
+    es: 'Error al enviar correo a {to}: {error}.'
+  fallback_template: ''
+  params: {}

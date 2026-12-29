@@ -2,10 +2,34 @@
     "extension_id": "quick_links",
     "parent_plugin": "WEB_UI",
     "display_name": "ext_quick_links_title",
-    "icon": "fas fa-bolt",
-    "version": "1.1.0",
+    "icon": "fas fa-link",
+    "version": "1.2.0",
     "description": "ext_quick_links_desc",
     "sidebar_widget": true,
     "eager_load": true,
+    "emits": [
+        {
+            "topic": "quick_links.link.added",
+            "module": "ecosystem",
+            "module_label": "Quick Links",
+            "label_en": "Quick Link Added",
+            "label_it": "Quick Link Aggiunto",
+            "label_es": "Enlace Rápido Añadido",
+            "description": "Emitted when a new Quick Link bookmark is saved.",
+            "severity": "info",
+            "payload_fields": ["label", "url"]
+        },
+        {
+            "topic": "quick_links.link.opened",
+            "module": "ecosystem",
+            "module_label": "Quick Links",
+            "label_en": "Quick Link Opened",
+            "label_it": "Quick Link Aperto",
+            "label_es": "Enlace Rápido Abierto",
+            "description": "Emitted when a Quick Link bookmark is opened via tool or slash command.",
+            "severity": "info",
+            "payload_fields": ["label", "url"]
+        }
+    ],
     "config_schema": {}
 }

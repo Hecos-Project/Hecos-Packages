@@ -133,6 +133,16 @@
     opacity: 1;
 }
 
+.contacts-filter-btn i.fa-users { color: #38bdf8; }
+.contacts-filter-btn i.fa-user { color: #60a5fa; }
+.contacts-filter-btn i.fa-star { color: #fbbf24; }
+.contacts-filter-btn i.fa-triangle-exclamation { color: #f87171; }
+.contacts-filter-btn i.fa-landmark { color: #38bdf8; }
+.contacts-filter-btn i.fa-house-user { color: #c084fc; }
+.contacts-filter-btn i.fa-stethoscope { color: #34d399; }
+.contact-card-info-row i.fa-phone { color: #34d399; }
+.contact-card-info-row i.fa-envelope { color: #a78bfa; }
+
 /* ── Contacts: Grid Layout ── */
 .contacts-grid-layout {
     display: grid;

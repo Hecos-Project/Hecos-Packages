@@ -1,23 +1,62 @@
 // ─── API & Core Actions ──────────────────────────────────────────────────────
 
-async function loadDir(path) {
+let _loadDirAbort = null;
+let _currentDirSig = "";
+window._lastDriveListMs = 0;
+
+function _parentPathOf(p) {
+  const clean = String(p || "").replace(/\\/g, "/");
+  if (!clean || clean === "/" || /^[a-zA-Z]:\/?$/.test(clean)) return "";
+  const parts = clean.split("/").filter(Boolean);
+  parts.pop();
+  if (clean.includes(":/")) {
+    return parts.length === 1 ? parts[0] + "/" : parts.join("/");
+  }
+  return parts.join("/");
+}
+
+async function loadDir(path, opts) {
+  const _opts = opts || {};
   currentPath = path;
+  if (_loadDirAbort) {
+    try { _loadDirAbort.abort(); } catch (_) {}
+  }
+  _loadDirAbort = new AbortController();
+  const signal = _loadDirAbort.signal;
   // Show loading state that works in both list and grid modes
   const msgLoading = window.t ? window.t('webui_conf_msg_loading') : 'Loading...';
   document.getElementById('file-scroll').innerHTML =
-    `<table><tbody><tr class="empty-row"><td colspan="4">⏳ ${msgLoading}</td></tr></tbody></table>`;
+    `<table><tbody><tr class="empty-row"><td colspan="4"><i class="fas fa-spinner fa-spin" style="margin-right:6px;"></i>${msgLoading}</td></tr></tbody></table>`;
 
+  const t0 = performance.now();
   try {
-    const res  = await fetch(`/drive/api/list?path=${encodeURIComponent(path)}`);
+    const res  = await fetch(`/drive/api/list?path=${encodeURIComponent(path)}`, { signal });
     const data = await res.json();
+    window._lastDriveListMs = Math.round(performance.now() - t0);
 
-    if (!data.ok) { showMsg("❌ " + (data.error || "Error"), "err"); return; }
+    if (!data.ok) {
+      if (res.status === 404 && _opts.fromRecent && typeof removeRecentFolder === "function") {
+        removeRecentFolder(path);
+      }
+      showMsg(data.error || "Error", "err");
+      if (res.status === 404 && path) {
+        const parent = _parentPathOf(path);
+        if (parent !== path) loadDir(parent);
+      }
+      return;
+    }
 
     allEntries = data.entries;
+    _currentDirSig = "";
 
     // Store absolute path context
     currentAbsPath   = data.abs_path   || "";
     currentRootLabel = data.root_label || "";
+
+    // Track in Recent Folders
+    if (typeof recordRecentFolder === "function" && currentAbsPath) {
+      recordRecentFolder(path, currentAbsPath, currentRootLabel);
+    }
 
     // Store dirs in tree cache for this path
     treeData[path] = data.entries.filter(e => e.is_dir);
@@ -45,41 +84,99 @@ async function loadDir(path) {
     if (window.searchUpdateScope) window.searchUpdateScope();
 
   } catch (e) {
+    if (e && e.name === 'AbortError') return;
     showMsg("Errore di rete: " + e, "err");
-    setTbody(`<tr class="empty-row"><td colspan="4">❌ ${e}</td></tr>`);
+    setTbody(`<tr class="empty-row"><td colspan="4">${e}</td></tr>`);
   }
 }
 
 let _isSilentRefreshingDrive = false;
+let _isCheckingDriveSig = false;
 
 function _computeEntriesSig(entries) {
   if (!Array.isArray(entries)) return '';
   return entries
-    .map((e) => `${e.name}|${e.is_dir ? 1 : 0}|${e.size ?? ''}|${e.mtime ?? ''}`)
+    .map((e) => `${e.name}|${e.is_dir ? 1 : 0}|${e.size ?? ''}|${e.modified ?? ''}`)
     .sort()
     .join('\n');
 }
 
-async function silentRefreshCurrentDir() {
+async function checkDirSignatureAndSync() {
+  if (_isCheckingDriveSig || _isSilentRefreshingDrive) return;
+  const searchPanel = document.getElementById('search-results-panel');
+  if (searchPanel && !searchPanel.classList.contains('hidden')) return;
+  _isCheckingDriveSig = true;
+  const watchedPath = currentPath;
+  const t0 = performance.now();
+  try {
+    const res = await fetch(`/drive/api/sig?path=${encodeURIComponent(watchedPath)}`, { cache: 'no-store' });
+    window._lastDriveListMs = Math.round(performance.now() - t0);
+    if (watchedPath !== currentPath) return;
+
+    if (res.status === 404) {
+      showMsg("Folder moved or deleted externally — returning to parent.", "err");
+      if (typeof removeRecentFolder === "function") removeRecentFolder(currentAbsPath || watchedPath);
+      const parent = _parentPathOf(watchedPath);
+      loadDir(parent);
+      return;
+    }
+    if (!res.ok) return;
+    const data = await res.json();
+    if (!data || !data.ok || !data.sig) return;
+    if (!_currentDirSig) {
+      _currentDirSig = data.sig;
+      return;
+    }
+    if (data.sig !== _currentDirSig) {
+      _currentDirSig = data.sig;
+      await silentRefreshCurrentDir();
+    }
+  } catch (e) {
+  } finally {
+    _isCheckingDriveSig = false;
+  }
+}
+
+async function manualRefreshDrive() {
+  const btn = document.getElementById("btn-drive-refresh");
+  const icon = btn ? btn.querySelector("i") : null;
+  if (icon) icon.classList.add("fa-spin");
+  try {
+    _currentDirSig = "";
+    await silentRefreshCurrentDir(true);
+    await checkDirSignatureAndSync();
+  } finally {
+    if (icon) setTimeout(() => icon.classList.remove("fa-spin"), 280);
+  }
+}
+
+async function silentRefreshCurrentDir(force = false) {
   if (_isSilentRefreshingDrive) return;
   const searchPanel = document.getElementById('search-results-panel');
   if (searchPanel && !searchPanel.classList.contains('hidden')) return;
   _isSilentRefreshingDrive = true;
+  const watchedPath = currentPath;
   try {
-    const res = await fetch(`/drive/api/list?path=${encodeURIComponent(currentPath)}`);
+    const res = await fetch(`/drive/api/list?path=${encodeURIComponent(watchedPath)}`, { cache: 'no-store' });
+    if (watchedPath !== currentPath) return;
+    if (res.status === 404) {
+      showMsg("Folder moved or deleted externally — returning to parent.", "err");
+      loadDir(_parentPathOf(watchedPath));
+      return;
+    }
     if (!res.ok) return;
     const data = await res.json();
     if (!data || !data.ok || !Array.isArray(data.entries)) return;
-    if (_computeEntriesSig(data.entries) === _computeEntriesSig(allEntries)) return;
+    if (!force && _computeEntriesSig(data.entries) === _computeEntriesSig(allEntries)) return;
 
     allEntries = data.entries;
     currentAbsPath = data.abs_path || currentAbsPath;
     currentRootLabel = data.root_label || currentRootLabel;
-    treeData[currentPath] = data.entries.filter((e) => e.is_dir);
+    treeData[watchedPath] = data.entries.filter((e) => e.is_dir);
 
     renderBreadcrumb(data.breadcrumb || [], data.root_label || "");
     renderTable();
-    updateLocationBar(currentPath, data.entries, data.abs_path, data.root_label);
+    updateLocationBar(watchedPath, data.entries, data.abs_path, data.root_label);
     renderTree();
   } catch (e) {
   } finally {
@@ -87,7 +184,7 @@ async function silentRefreshCurrentDir() {
   }
 }
 
-function navigateTo(path) { loadDir(path); }
+function navigateTo(path, opts) { loadDir(path, opts); }
 
 function goUp() {
   if (!currentPath) return; // already at default root

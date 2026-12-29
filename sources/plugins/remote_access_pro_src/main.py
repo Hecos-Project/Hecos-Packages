@@ -46,6 +46,21 @@ def handle_remote_command(text: str) -> str | None:
         return None  # Non è un comando remoto → passa all'AI
 
     try:
+        from hecos.core.events import bus as event_bus
+        event_bus.emit(
+            "remote_access.command.received",
+            payload={
+                "command": str(stripped),
+                "action": str(action),
+            },
+            source="HPM_REMOTE_ACCESS_PRO",
+            severity="important",
+            offline_safe=False,
+        )
+    except Exception:
+        pass
+
+    try:
         from .extrapolator import get_system_info, format_status_message
         info = get_system_info()
     except Exception as e:

@@ -264,6 +264,17 @@ class LISTSTools:
             lst = store.create_list(name=clean_name, icon=icon, color=color)
             if lst:
                 self._notify_widget_refresh()
+                try:
+                    from hecos.core.events import bus as event_bus
+                    event_bus.emit(
+                        "lists.list.created",
+                        payload={"list_id": str(lst.get("id") or ""), "list_name": clean_name},
+                        source="HPM_LISTS",
+                        severity="info",
+                        offline_safe=True,
+                    )
+                except Exception:
+                    pass
                 msg = f"✅ Lista **{icon} {clean_name}** creata con successo (ID: `{lst['id']}`)."
                 if items:
                     add_msg = self.add_to_list(clean_name, items)
@@ -339,6 +350,22 @@ class LISTSTools:
             if added == 0:
                 return "⚠️ Nessun elemento aggiunto."
             self._notify_widget_refresh()
+            try:
+                from hecos.core.events import bus as event_bus
+                event_bus.emit(
+                    "lists.item.added",
+                    payload={
+                        "list_id": str(lst.get("id") or ""),
+                        "list_name": str(lst.get("name") or ""),
+                        "added_count": added,
+                        "items_preview": ", ".join(item_list[:5]),
+                    },
+                    source="HPM_LISTS",
+                    severity="info",
+                    offline_safe=True,
+                )
+            except Exception:
+                pass
             return f"✅ Aggiunti {added} element{'o' if added == 1 else 'i'} alla lista **{lst['name']}**."
         except Exception as e:
             logger.error(f"[LISTS] add_to_list error: {e}")
@@ -365,6 +392,21 @@ class LISTSTools:
             
             if store.update_item(target['id'], status='done'):
                 self._notify_widget_refresh()
+                try:
+                    from hecos.core.events import bus as event_bus
+                    event_bus.emit(
+                        "lists.item.completed",
+                        payload={
+                            "list_id": str(lst.get("id") or ""),
+                            "list_name": str(lst.get("name") or ""),
+                            "item_text": str(target.get("text") or ""),
+                        },
+                        source="HPM_LISTS",
+                        severity="info",
+                        offline_safe=True,
+                    )
+                except Exception:
+                    pass
                 return f"✅ Completato: ~~{target['text']}~~"
             return "⚠️ Errore durante l'aggiornamento dell'elemento."
         except Exception as e:

@@ -1,7 +1,7 @@
 id = "weather_pro"
 manifest_version = "1"
 name = "Weather Pro"
-version = "1.0.11"
+version = "1.1.0"
 readme = "README.md"
 hecos_min_version = "0.34.0"
 type = "plugin"
@@ -19,7 +19,7 @@ widgets = [
     { id = "weather_pro_widget", extension_path = "web_ui/extensions/weather_pro_widget/" },
 ]
 update_date = "2026-12-06T08:42:23Z"
-signature = "FvXmaCz/l25HQDiioiAELrE2B/vkIZQabRT4KvwV8dYy/atAEzvrNCB1tGTo+AAGt72CPvirX548O4bhNMnfBA=="
+signature = "8OaN74GczeKRWrj1W7SYMQuZNpv/reBzR7FRR8b6eMv4m+wGC5A9BNkZe58BlU24B6x8djfncc/6qbIzlHKZDg=="
 changelog = "v1.0.11: Fixed invalid double-comma JSON syntax in weather_pro and weather_pro_widget manifest.json files that prevented Control Room widget registration."
 
 [commands]
@@ -124,11 +124,12 @@ notes = "Hybrid plugin+widget. Uses Open-Meteo & Nominatim (free, no key needed)
 
 [file_hashes]
 "defaults.py" = "af049e9dfdc3677c52d42019062d956b3e2bf2526bf9b1261bcb972dee0cfbc9"
-"main.py" = "0916ace81a65e529287942117cc9693d6d66b8ebb3ce03dbe0ddc0f280c4e72a"
-"manifest.json" = "34272732005b9963b8df0b6c3bd504bc08d2338959c9d180e960605ecc8925d0"
+"main.py" = "a792efd4d3474b501d48697e71fe4d3a5e4cdd7ee988730692b425d343341ad9"
+"manifest.json" = "6cb3fca76bd96be965220f8ab49636549d98b32c9bc2c276401082ab3bf086ff"
 "README.md" = "a95a9d1cc883027fb4af18accb64d60d58ab8fdfceb9aa9ae2eb4b4b38015493"
 "routing_override.yaml" = "eecbd3f32c671b6f7397aeeb6bcbd22e3c9e28bb4d779a202caf05d00b6c91b2"
 "__init__.py" = "b96a9851a81f8bc97b55fc7dc8df339d0273c3feab0950a4ba21fecbbdf142f2"
+"flows/cmp_weather_updated.yaml" = "3576fc2749019e89d0750dc5e7167c2c4c061d5f40a7e56c6c896a06e5da0762"
 "locales/ar.json" = "a074c93c923a7075ed8d75b1463e0c53c751b250a73230b036d2998b6ff66c71"
 "locales/de.json" = "25a9266bfb471d7c9351f444bfeee7b55ffe9836987554fa06463622ce8bfbaa"
 "locales/en.json" = "805cfcf31ec58cd7ee95ee0358e5273ed0e57e87f44a87b1aeb3e2be891df363"

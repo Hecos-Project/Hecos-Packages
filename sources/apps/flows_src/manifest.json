@@ -1,73 +1,73 @@
 {
-    "tag": "FLOWS",
-    "name": "Flows",
-    "version": "1.5.1",
-    "description": "Visual automation engine for Hecos. Build, schedule and run multi-step flows from a node-based canvas.",
-    "lazy_load": false,
-    "is_class_based": false,
-    "commands": {},
-    "tool_schema": [
-        {
-            "type": "function",
-            "function": {
-                "description": "Returns a list of all defined flows. Use when the user asks 'what flows do I have?', 'show my automations', 'lista flussi'.",
-                "name": "FLOWS__list_flows",
-                "parameters": {
-                    "type": "object",
-                    "properties": {}
-                }
-            }
-        },
-        {
-            "type": "function",
-            "function": {
-                "description": "Starts execution of a flow by its ID or name. Use when the user says 'run flow X', 'esegui il flusso X', 'avvia X'.",
-                "name": "FLOWS__run_flow",
-                "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "flow_id": {
-                            "description": "The ID or name of the flow to execute.",
-                            "type": "string"
-                        }
-                    }
-                }
-            }
-        },
-        {
-            "type": "function",
-            "function": {
-                "description": "Creates a new flow from a natural language description. Use when the user says 'create a flow that...', 'crea un flusso che...'.",
-                "name": "FLOWS__create_flow",
-                "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "description": {
-                            "description": "Natural language description of what the flow should do.",
-                            "type": "string"
-                        },
-                        "flow_name": {
-                            "description": "Optional name for the new flow.",
-                            "type": "string"
-                        }
-                    }
-                }
-            }
+  "tag": "FLOWS",
+  "name": "Flows",
+  "version": "1.6.5",
+  "description": "Visual automation engine for Hecos. Build, schedule and run multi-step flows from a node-based canvas.",
+  "lazy_load": false,
+  "is_class_based": false,
+  "commands": {},
+  "tool_schema": [
+    {
+      "type": "function",
+      "function": {
+        "description": "Returns a list of all defined flows. Use when the user asks 'what flows do I have?', 'show my automations', 'lista flussi'.",
+        "name": "FLOWS__list_flows",
+        "parameters": {
+          "type": "object",
+          "properties": {}
         }
-    ],
-    "slash_commands": [],
-    "icon": "fas fa-project-diagram",
-    "config_panel": {
-        "tab_id": "flows",
-        "tab_label": "Flows",
-        "tab_icon": "fas fa-project-diagram",
-        "template_file": "web_ui/templates/modules/config_flows.html",
-        "js_file": null,
-        "js_files": null,
-        "css_file": null,
-        "category": "SISTEMA",
-        "api_routes_file": "api.py",
-        "config_api_get": null,
-        "config_api_post": null
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "description": "Starts execution of a flow by its ID or name. Use when the user says 'run flow X', 'esegui il flusso X', 'avvia X'.",
+        "name": "FLOWS__run_flow",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "flow_id": {
+              "description": "The ID or name of the flow to execute.",
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "description": "Creates a new flow from a natural language description. Use when the user says 'create a flow that...', 'crea un flusso che...'.",
+        "name": "FLOWS__create_flow",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "description": {
+              "description": "Natural language description of what the flow should do.",
+              "type": "string"
+            },
+            "flow_name": {
+              "description": "Optional name for the new flow.",
+              "type": "string"
+            }
+          }
+        }
+      }
     }
+  ],
+  "slash_commands": [],
+  "icon": "fas fa-project-diagram",
+  "config_panel": {
+    "tab_id": "flows",
+    "tab_label": "Flows",
+    "tab_icon": "fas fa-project-diagram",
+    "template_file": "web_ui/templates/modules/config_flows.html",
+    "js_file": null,
+    "js_files": null,
+    "css_file": null,
+    "category": "SISTEMA",
+    "api_routes_file": "api.py",
+    "config_api_get": null,
+    "config_api_post": null
+  }
 }

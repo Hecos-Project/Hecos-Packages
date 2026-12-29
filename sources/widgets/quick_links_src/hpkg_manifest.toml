@@ -1,7 +1,7 @@
 id = "quick_links"
 manifest_version = "1"
 name = "Quick Links"
-version = "1.1.0"
+version = "1.2.0"
 readme = "README.md"
 hecos_min_version = "0.35.0"
 type = "plugin"
@@ -19,7 +19,7 @@ changelog = "v1.1.0: Converted to hybrid Widget + HPM AI Plugin (`QUICK_LINKS`) 
 widgets = [
     { id = "quick_links", extension_path = "web_ui/extensions/quick_links" },
 ]
-signature = "M14+t7rW7LYJa0DFNZnmLIQwmBPdlyrsMamk8Blk8hVoc4QfmhfFpm+lFSp9el0Ngg8PaaVOEWQ3WpV4yFF2BQ=="
+signature = "0etZaRgwnPf0Bt0Zo9zHBdasHSkOlv0A6bwlG4iBRpIw+hoFG/iwUZ8OMte3Jwt/rT3ALdMd1B4g0LIOyWskAQ=="
 
 [routing]
 instructions = "QUICK_LINKS CONTROL RULE: When the user asks to list, save/pin, add, delete/remove, or open a Quick Link / bookmark (e.g. 'salva google.it nei quick links', 'aggiungi un link rapido', 'apri il link docs', 'mostra i miei link salvati', 'togli il link google'), ALWAYS call `QUICK_LINKS__list_links`, `QUICK_LINKS__add_link`, `QUICK_LINKS__remove_link`, or `QUICK_LINKS__open_link`. Never claim a link was added, deleted, or opened without actually invoking the corresponding `QUICK_LINKS__*` tool."
@@ -122,7 +122,7 @@ aliases = [
 description = "Manage Quick Links widget (list, add, open, del)"
 usage = "/links [list [q]|add <url> [label] [icon]|open <target>|del <target>|help]"
 example = "/links add www.google.it Google"
-icon = "🔗"
+icon = "fas fa-link"
 method = "_slash_links"
 requires_args = false
 
@@ -169,16 +169,17 @@ tips = [
 
 [file_hashes]
 "README.md" = "4b3a2725d3446891b84b1679f865b016cbc281f66609cf0a372668f226146dcb"
+"flows/cmp_quick_links_added.yaml" = "775a2ba43d06bb7b9e7bb03b5284b0ff3f0c2be53543cc5e723d545946ab10ce"
 "locales/en.json" = "6d5c73e24c8034b26706f54aadf1c172a9483c67dfbe92a4ec75d4b09dabb736"
 "locales/es.json" = "1563dadd6dc653b98887e90851685c0d2b5a9287fa6b7dada10013b98c6612d9"
 "locales/it.json" = "daf8f5931ca7a6e8f73f0c94d899dedb077f6c20d8a54925478ee55400f354f4"
-"quick_links/main.py" = "15e224d735ddfd4c98f0024aff1d20a530c11bc32b49a0b4ade7bff9eb187727"
-"quick_links/manifest.json" = "cfdf637ae0d84e47a15cba7f162be77a03ffae74d4e32919332fec6902a08ea4"
+"quick_links/main.py" = "2406b7a78f1759d1d87f6f0473bc62e3cc77c6a9e771fc39e16e5f58fe16477c"
+"quick_links/manifest.json" = "746340f991f21bba1e79c7e966c2503e064c33f1be66723422619eadd1a5f662"
 "quick_links/slash_handlers.py" = "b494fc27664f5a3734595b27acfa8ab815a45482d1654d0057ea86a5e744f427"
 "quick_links/store.py" = "ee99b6b06a9504855a689ab1b6bb3b7890f009e4246629d3bea2c99c94d6113f"
 "quick_links/__init__.py" = "fe63fbd0e0e8db945fef95411d5bbc63654e91136b83d56025b6d0ff5c53b278"
-"web_ui/extensions/quick_links/main.py" = "490cde513a5028cfa0871947f30c9961f98a886bdfee0957cf1001bd094d9a22"
-"web_ui/extensions/quick_links/manifest.json" = "592c0cbc96a559f0bbc1da9b9efdb663fd35a17080557200a4bff33a803dee0f"
+"web_ui/extensions/quick_links/main.py" = "0d3bd8835001a6c1cf230d86d4e10d17b95badede9a16bccfb6f2fb8849c8ab2"
+"web_ui/extensions/quick_links/manifest.json" = "0624e9faf5fdb0760b0e428eda7b50044b7f71cf32dd8666d90a09a86a8a62c9"
 "web_ui/extensions/quick_links/README.md" = "2371497902ae3728d326e7c54d6b31e7eede76e3338696dee0b84074ae149268"
 "web_ui/extensions/quick_links/__init__.py" = "ad1c5dac327041e241b601c3dd0a379d2278636eabbb81d20acd54094bbacdf4"
 "web_ui/extensions/quick_links/locales/en.json" = "6d5c73e24c8034b26706f54aadf1c172a9483c67dfbe92a4ec75d4b09dabb736"

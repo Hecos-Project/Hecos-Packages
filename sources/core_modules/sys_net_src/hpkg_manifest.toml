@@ -1,7 +1,7 @@
 id = "sys_net"
 manifest_version = "1"
 name = "Sys Net"
-version = "2.3.0"
+version = "2.4.0"
 hecos_min_version = "0.42.0"
 type = "core_module"
 author = "Hecos Ecosystem"
@@ -14,7 +14,7 @@ tag = "SYS_NET"
 icon_url = "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/Hecos_module_Image_preview_square.png"
 readme = "README.md"
 on_load = true
-signature = "lVaLqmXOKKx+lPINwzGJm158eYyUfcycXwvAIVGzvJ3sR0hxIZ7OoOpTfydDjnuezvu9AYTeOsbzgspDespDDA=="
+signature = "v+n2iok4iAZ2SJtRhcraA2a4kjxEXYB4nz9AdiD6vSD3oSOzAi6ix7iH94I3nIfP4+VjuLOOrGqFxvaA5dmBCw=="
 
 [ui]
 main_panel = "sys_net_panel"
@@ -382,10 +382,12 @@ description = "New friendly alias (empty string clears it)."
 
 [file_hashes]
 "main.py" = "05f8f9b8f29709e5050ed04aefe172223028d908f23d75ff54bef59fdb4114be"
-"manifest.json" = "c0203eb5f2c1306af56ed4a0db60572b9c96bd6c2db7ca0fc4d6bb7b329c3e02"
+"manifest.json" = "00e7c33f6baae6abe3323fa30c5166c3bc5973af516ad24f6adb0d3231a04d3a"
 "README.md" = "dbfa4f75b1cc89dc85afee30385c3791134517ff94cc65974bc20684a673e09f"
 "__init__.py" = "c4e67dbe696c4477f0e0369d731cdb7121c574e7a52343bd3a2784bf5bd9ee83"
 "core_logic/main.py" = "989da533e80c0133e23ffeae651f699fafbea6b4508a8c765c335c7fb42e7e50"
+"flows/cmp_sys_net_trusted_rejoin.yaml" = "c9eab95f32ea425fb7e48d1ac57771e86954c4f706d6f09ca1f96e4e3d89b47f"
+"flows/cmp_sys_net_untrusted_lan.yaml" = "e9ff8aba8d872d3e2d3a2ffe955f4e09cffc6e8518ff2180315f3f3aaa02e6fe"
 "locales/en.json" = "91c265ef945646dec0f9517a255ad5c8947bf00536226b5ce0c56dc3037f9877"
 "locales/es.json" = "431a967b0e812821fcfb00ffbd6c2250cac571a521e58ef8210e4e818748e934"
 "locales/it.json" = "ec35b7d39dae93c3d0dfec125a2326dae5d38143a2d2fbee0e4b6dd14bea56b0"

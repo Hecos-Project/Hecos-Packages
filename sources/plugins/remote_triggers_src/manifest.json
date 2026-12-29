@@ -1,0 +1,40 @@
+{
+    "tag": "REMOTE_TRIGGERS",
+    "name": "Remote Triggers",
+    "version": "1.1.0",
+    "description": "Experimental module to trigger Hecos Push-to-Talk from remote sources: smartwatch hardware button (F24), Bluetooth media keys, HTTP webhooks (Arduino, ESP32), and custom hotkeys.",
+    "lazy_load": false,
+    "is_class_based": true,
+    "emits": [
+        {
+            "topic": "remote_trigger.fired",
+            "module": "system",
+            "module_label": "Remote Triggers",
+            "label_en": "Remote Trigger Fired",
+            "label_it": "Trigger Remoto Attivato",
+            "label_es": "Disparador Remoto Activado",
+            "description": "Emitted when a remote hardware PTT trigger (e.g. smartwatch F24 button) fires.",
+            "severity": "important",
+            "payload_fields": ["source", "key"]
+        }
+    ],
+    "commands": {
+        "status": "Returns the current status of the Remote Triggers module and PTT bus."
+    },
+    "tool_schema": [],
+    "slash_commands": [],
+    "icon": "fa-mobile-alt",
+    "config_panel": {
+        "tab_id": "remote-triggers",
+        "tab_label": "Remote Triggers",
+        "tab_icon": "fa-mobile-alt",
+        "template_file": "web/templates/config_remote_triggers.html",
+        "js_file": null,
+        "js_files": null,
+        "css_file": null,
+        "category": "CONNETTIVITÀ",
+        "api_routes_file": "web/routes.py",
+        "config_api_get": "/hecos/api/plugins/remote_triggers/config",
+        "config_api_post": "/hecos/api/plugins/remote_triggers/config"
+    }
+}

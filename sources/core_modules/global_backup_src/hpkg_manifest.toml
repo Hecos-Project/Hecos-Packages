@@ -1,7 +1,7 @@
 id = "global_backup"
 manifest_version = "1"
 name = "Global Backup"
-version = "1.3.2"
+version = "1.3.3"
 hecos_min_version = "0.42.0"
 type = "core_module"
 author = "Hecos Ecosystem"
@@ -14,7 +14,7 @@ tag = "HPM_BACKUP"
 icon_url = "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/Hecos_module_Image_preview_square.png"
 readme = "README.md"
 on_load = true
-signature = "gVRrFsx5pAPgfLNa8QHl37IWrk0Zp/4EgnBC6ulFJOHeXlI23SnvpdAxAeyldrPwjsPhtb9s2mOvKtzN9ECbAg=="
+signature = "YWWes6IgjBeX/LDAsJVgvnVBPaTXaOAztqIZp30bi77ZsdmLS9kwN9ndkD2imSxQRPMpeLU1Kv4jLO5Rk9zuBQ=="
 
 [ui]
 main_panel = "backup_panel"
@@ -39,7 +39,7 @@ syscall_notes = ""
 notes = ""
 
 [file_hashes]
-"manifest.json" = "a6dfda321352c2105b6e6549e4aefbadb7dbd807ce1c0a0ef9f732d8ef9d229f"
+"manifest.json" = "ce11c85e4c16344b3944d1caba19f36368d28c5cbe06a290483f85bdf542f2ad"
 "README.md" = "1f3417cf2120adbc250a97210ac083bfe2a026ccbbbf01fc31cb089132f1330e"
 "__init__.py" = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 "core_logic/api.py" = "1345fbf5be8db08dc3a779fce3b40ab98e01340f97d03199c9b6e6feac75df78"
@@ -50,6 +50,8 @@ notes = ""
 "core_logic/scheduler.py" = "add38d4e6886df0758f11c5549388ac94e45e383da90a19d3daa649c709e7a6e"
 "core_logic/store.py" = "923dd63155fc0877f63c9f50b4c22977ec3bff9ac575c78f7576a6b94fd857d3"
 "core_logic/__init__.py" = "03ac809a75e4c2a3f862ff8be8c960d2c36ec92221d5ba22a61c6be1da2846a6"
+"flows/cmp_backup_completed.yaml" = "ff548a0576f06e64e1e7ddcfd78f5d0b681ae0da0bd877d7e1394053bd55160e"
+"flows/cmp_backup_failed.yaml" = "e491f08b6a94c376e8139e0d4fea87e296724d411f734b6c8eaa7e93b8717095"
 "web_ui/assets/js/panel.js" = "c180589607f18d9d5680d8ba1a4dc4d92d1189caf92946c9d344e26f6732ff13"
 "web_ui/templates/config_global_backup.html" = "c18cce6f367c8c19f60a7f776288a8a6fc14c28cf59a2c03e612c2fd26a7e187"
 

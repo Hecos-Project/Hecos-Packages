@@ -73,7 +73,22 @@ class UserTools:
                 # If language was updated, sync it immediately
                 if "preferred_language" in fields:
                     translator.set_language(fields["preferred_language"])
-                    
+
+                try:
+                    from hecos.core.events import bus as event_bus
+                    event_bus.emit(
+                        "users.profile.updated",
+                        payload={
+                            "username": str(username),
+                            "fields": ", ".join(str(k) for k in fields.keys()),
+                        },
+                        source="HPM_USERS",
+                        severity="info",
+                        offline_safe=False,
+                    )
+                except Exception:
+                    pass
+
                 return f"Successfully updated profile for '{username}': {', '.join(fields.keys())}."
             else:
                 return f"Failed to update profile for '{username}'. Field might not be in whitelist."

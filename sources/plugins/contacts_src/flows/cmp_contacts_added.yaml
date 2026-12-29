@@ -1,0 +1,61 @@
+id: cmp_contacts_added
+_type: hecos_flow
+name: New Contact Added Notice
+description: Shows a toast when a new contact is saved in the Address Book.
+group: Contacts
+tags:
+- flow_pack
+- contacts
+- proactive
+version: 1
+enabled: false
+trigger:
+  type: event
+  topic: contacts.contact.added
+pipeline:
+- id: control__start_1
+  action: CONTROL__start
+  position:
+    x: 80
+    y: 180
+  params:
+    priority: 0
+- id: companion__announce_1
+  action: COMPANION__announce
+  params:
+    message: 'New contact added: {{ display_name }}'
+    channels: webui_toast
+    severity: info
+    precision_mode: operational
+    topic: contacts.contact.added
+  position:
+    x: 380
+    y: 180
+  depends_on:
+  - control__start_1
+companion:
+  managed_by: flow_pack
+  topic: contacts.contact.added
+  category: contacts
+  severity: info
+  cooldown_sec: 5
+  channels:
+  - webui_toast
+  precision_mode: operational
+  style_mode: template_fast
+  trigger_type: bus_event
+  trigger_config:
+    source_topic: contacts.contact.added
+    linked_flow_id: cmp_contacts_added
+  match_filter: {}
+  execution_action: none
+  execution_mode: after_append
+  suppress_if_empty: false
+  execution_params: {}
+  llm_directive: Briefly confirm that the new contact was saved.
+  templates:
+    it: 'Nuovo contatto salvato in rubrica: {display_name}.'
+    en: 'New contact saved to Address Book: {display_name}.'
+    es: 'Nuevo contacto guardado en la agenda: {display_name}.'
+  fallback_template: ''
+  params: {}

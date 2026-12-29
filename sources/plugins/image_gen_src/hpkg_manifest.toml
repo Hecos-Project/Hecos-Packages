@@ -2,7 +2,7 @@ author = "Antonio Meloni"
 category = "PLUGINS"
 dependencies = []
 description = "AI Image Generation - Generates images from text prompts with priority support for local backends (SwarmUI/ComfyUI on port 7801). Additionally supports cloud AI providers including Pollinations, Gemini, OpenAI DALL-E, Stability AI, and HuggingFace. Fully autonomous package with its own TOML configuration."
-icon = "ðŸŽ¨"
+icon = "fas fa-images"
 icon_url = "https://raw.githubusercontent.com/Hecos-Project/.github/main/profile/Urania_9800_Logo.png"
 id = "image_gen"
 is_class_based = true
@@ -27,9 +27,9 @@ readme_url = "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/mai
 screenshots = [
     "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/sources/plugins/image_gen_src/preview_1.png",
 ]
-signature = "bvzcCQM/VGF9hWiOztH4yJ9zWNLOE+QOhjQ5TbydNLLtjjBHPrMYTRRH2nNBLvKJS5WsztOip6wLWFVs0xJ8Dw=="
+signature = "7VF6/njp54x7t4YYb9Ex6gOkS07KMAbIw8fgzZA90vOqGVfFLrqKZb9zfmJvKD4pH9swMtWCdCG8hQycCjTqDA=="
 type = "plugin"
-version = "2.2.8"
+version = "2.3.0"
 date = ""
 creation_date = "2026-10-15T04:58:25Z"
 build_date = "2026-10-15T04:58:25Z"
@@ -76,11 +76,12 @@ template_file = "web/templates/config_panel.html"
 
 [file_hashes]
 "main.py" = "f7b5bec89f3e1e62eea6395cb98aee6e95dcaea33fa1e904e554acab024b5667"
-"manifest.json" = "b88fc5c7222973e2140c864206cb45f62f88ab031576401494d3b709235a3195"
+"manifest.json" = "3a61b52ac888bac3dc8b561ec8f3e4127df0470d19699d1cb42892d289c5b194"
 "preview.png" = "f6a55570c8c0298b9b655cd248e95e49f018fcc6b193a8ff179e88fa02a844fd"
 "preview_1.png" = "f6a55570c8c0298b9b655cd248e95e49f018fcc6b193a8ff179e88fa02a844fd"
 "README.md" = "b7d9e46e88f825428194982f1a6e9a9a62b8b2df3fa2cc627e6fee67a57ebc35"
 "routing_override.yaml" = "9865d756c731ab82297ce301c030b2cda66ea8cc7ddb230f6d2ff7a2aa5ab640"
+"flows/cmp_image_gen_failed.yaml" = "ae627a541b0cc63a03574c66e72a904b4b5df6d7ce6dc291ba2011e3a3772f2a"
 "igen_config/config_manager.py" = "3200a1e403848d62813c5de743c9863c1ac0f6b265c21e66ffe3ed17abb24b65"
 "igen_config/image_gen.toml" = "722489b0879c6bb827b73f4453f6205ff0ff8d434a7f128d1dc9e8296b574643"
 "igen_config/__init__.py" = "e3300b082c5f4b2cce28d981fd8f91d40d225213e908eaca6e4275b2b256cb1a"
@@ -88,7 +89,7 @@ template_file = "web/templates/config_panel.html"
 "locales/es.json" = "affc8c16b74fc10f29c07e64151123f1ab18af07434932ce2fd5e26d4541ac31"
 "locales/it.json" = "228f46a9b882de0a05409c5bada7640afb96eb2fd74bc5552aa1d05241857ee8"
 "plugin/dimensions.py" = "71541b87455caa1c9cde6e8a3d5cf96cb2a21dee6d159a423935e58d2bd62bff"
-"plugin/generator.py" = "9b4be313c5d01b69d0f38ad8a36897e5d69e450434b9d7da57f42419e8c63778"
+"plugin/generator.py" = "10695a7591ed1f336798b47aaebdc72a182ec1f9c8a2040b52a3e1f5bc0bc7e0"
 "plugin/main.py" = "732422fda9efa6fd387c9609d5580828c6aafc0988bae8dc0062bbbb25841478"
 "plugin/presets.py" = "4e1f777cc57da26ab195e1128e2386b8132dd40ede5599e0283fb165ce65edda"
 "plugin/prompt_engine.py" = "c98542253990cc34a166809e26db3ffdad3d28e62d663ec4b847e3ba5e88b0e8"
@@ -121,7 +122,7 @@ template_file = "web/templates/config_panel.html"
 "web/static/js/igen_presets.js" = "57a94ca2e3ac02ffc2239ac973b93259dc569a6c8cb7b119e844c0c33a9e8500"
 "web/static/js/igen_probe.js" = "61a96af05f86a8baf6e9dd5b6c7430b8aa8060e6e6d3a958ae73e7b8a290f3b4"
 "web/static/js/igen_providers.js" = "a593aa194e18d59536ddf88f379c0554302503526b65214e15bca355f4ce2dd2"
-"web/templates/config_panel.html" = "9d2efdfdb58705d025e0c12c8c7bd8b2977dbc4b5f1c74204da0a8504598def4"
+"web/templates/config_panel.html" = "6f8ac27dc4a1d1e3b38003cdbb28455b7af5b8b5c94a93a8c944e15da5dea9d4"
 
 [routing]
 instructions = "[IMAGE_GEN: generate_image:description] - Generate an image from a textual prompt. Only use this if the user explicitly asks to create, draw, or generate an image. IMPORTANT: Do NOT pass provider or model overrides â€” always leave provider and model parameters empty so the user's configured defaults are used automatically."

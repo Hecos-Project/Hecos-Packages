@@ -5,11 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Hecos Drive</title>
   <link rel="icon" type="image/png" href="/assets/Hecos_Logo_SQR_NBG_LogoOnly.png?v={{ version }}">
+  <script src="/static/js/hecos_instance_guard.js?v={{ version }}&t=20261226_ig1"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/css/core/variables.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="/drive_static/css/drive.css?v=7">
+  <link rel="stylesheet" href="/drive_static/css/drive.css?v=20261229_rt1">
   <link rel="stylesheet" href="/ext/calendar/static/css/hecos_wheel_picker.css?v={{ version }}">
 </head>
 <body>
@@ -111,8 +112,13 @@
       </div>
       <div class="loc-right">
         <span id="loc-count" style="color:var(--muted)">—</span>
+        <button id="btn-recents-mobile" type="button" class="btn btn-sm mobile-only-btn" onclick="toggleRecentsSection()" title="Recent folders"><i class="fas fa-clock-rotate-left" style="color:#fbbf24"></i></button>
+        <button id="btn-drive-refresh" type="button" class="btn btn-sm loc-icon-btn" onclick="manualRefreshDrive()" title="Refresh folder"><i class="fas fa-sync-alt"></i></button>
       </div>
     </div>
+
+    <!-- mobile collapsible recent folders strip -->
+    <div id="mobile-recents-drawer" class="mobile-recents-drawer" style="display:none;"></div>
 
     <!-- upload drop target -->
     <div id="dropzone" class="hide-on-mobile">{{ t('webui_drive_dropzone') }}</div>
@@ -200,11 +206,11 @@
 </script>
 <script src="/drive_static/js/drive_utils.js"></script>
 <script src="/drive_static/js/drive_state.js"></script>
-<script src="/drive_static/js/drive_ui.js?v=8"></script>
-<script src="/drive_static/js/drive_search.js"></script>
-<script src="/drive_static/js/drive_core.js?v=7"></script>
-<script src="/drive_static/js/drive_quicklinks.js"></script>
-<script src="/drive_static/js/drive_main.js?v=7"></script>
+<script src="/drive_static/js/drive_ui.js?v=20261229_perf1"></script>
+<script src="/drive_static/js/drive_search.js?v=20261229_perf1"></script>
+<script src="/drive_static/js/drive_core.js?v=20261229_rt1"></script>
+<script src="/drive_static/js/drive_quicklinks.js?v=20261229_rt1"></script>
+<script src="/drive_static/js/drive_main.js?v=20261229_rt1"></script>
 
 <!-- Global Events (Reminders & Backend Sync) -->
 <script src="/static/js/chat_events.js?v={{ version }}"></script>

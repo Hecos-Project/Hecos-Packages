@@ -1,10 +1,23 @@
 {
     "tag": "WEATHER_PRO",
     "name": "Weather Pro",
-    "version": "1.0.11",
+    "version": "1.1.0",
     "description": "Hybrid weather module: AI plugin (current weather + 10/14-day & hourly forecasts via Open-Meteo & Nominatim) + interactive multi-day sidebar/Control Room widget. Supports user profile street addresses and live refresh.",
     "lazy_load": false,
     "is_class_based": true,
+    "emits": [
+        {
+            "topic": "weather.updated",
+            "module": "routine",
+            "module_label": "Weather Pro",
+            "label_en": "Weather Updated",
+            "label_it": "Meteo Aggiornato",
+            "label_es": "Clima Actualizado",
+            "description": "Emitted when fresh weather data is fetched from Open-Meteo.",
+            "severity": "info",
+            "payload_fields": ["location", "temperature", "condition", "units"]
+        }
+    ],
     "commands": {
         "get_current_weather": "Get current weather for a city, street address, or user's profile location.",
         "get_weather_forecast": "Get multi-day weather forecast (up to 14 days) for a city, street address, or user's location."
@@ -61,10 +74,10 @@
             "example": "/weather",
             "icon": "⛅",
             "method": "get_current_weather",
+            "requires_args": false,
             "args_schema": {
                 "city": "str?"
-            },
-            "requires_args": false
+            }
         },
         {
             "id": "forecast",
@@ -78,10 +91,10 @@
             "example": "/forecast Rome",
             "icon": "📅",
             "method": "get_weather_forecast",
+            "requires_args": false,
             "args_schema": {
                 "city": "str?"
-            },
-            "requires_args": false
+            }
         }
     ],
     "icon": "fa-cloud-sun",

@@ -1,12 +1,36 @@
 {
   "tag": "QUICK_LINKS",
   "name": "Quick Links",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Manage Quick Links sidebar bookmarks with a 3-mode visual picker (Icons, Emoji, Text), clipboard paste, URL normalization, AI tools (`QUICK_LINKS__*`), and `/links` slash commands.",
   "lazy_load": true,
   "is_class_based": true,
-  "icon": "⚡",
+  "icon": "fas fa-link",
   "category": "PLUGINS",
+  "emits": [
+    {
+      "topic": "quick_links.link.added",
+      "module": "ecosystem",
+      "module_label": "Quick Links",
+      "label_en": "Quick Link Added",
+      "label_it": "Quick Link Aggiunto",
+      "label_es": "Enlace Rápido Añadido",
+      "description": "Emitted when a new Quick Link bookmark is saved.",
+      "severity": "info",
+      "payload_fields": ["label", "url"]
+    },
+    {
+      "topic": "quick_links.link.opened",
+      "module": "ecosystem",
+      "module_label": "Quick Links",
+      "label_en": "Quick Link Opened",
+      "label_it": "Quick Link Aperto",
+      "label_es": "Enlace Rápido Abierto",
+      "description": "Emitted when a Quick Link bookmark is opened via tool or slash command.",
+      "severity": "info",
+      "payload_fields": ["label", "url"]
+    }
+  ],
   "routing_instructions": "QUICK_LINKS CONTROL RULE: When the user asks to list, save/pin, add, delete/remove, or open a Quick Link / bookmark (e.g. 'salva google.it nei quick links', 'aggiungi un link rapido', 'apri il link docs', 'mostra i miei link salvati', 'togli il link google'), ALWAYS call `QUICK_LINKS__list_links`, `QUICK_LINKS__add_link`, `QUICK_LINKS__remove_link`, or `QUICK_LINKS__open_link`. Never claim a link was added, deleted, or opened without actually invoking the corresponding `QUICK_LINKS__*` tool.",
   "commands": {
     "list_links": "List saved Quick Links bookmarks, optionally filtered by keyword.",

@@ -311,6 +311,22 @@ class DocumentReaderTools:
         filename = os.path.basename(resolved_path)
         safe_path = resolved_path.replace("\\", "/")
 
+        try:
+            from hecos.core.events import bus as event_bus
+            event_bus.emit(
+                "document_reader.read",
+                payload={
+                    "title": str(filename),
+                    "filename": str(filename),
+                    "path": str(safe_path),
+                },
+                source="HPM_DOCUMENT_READER",
+                severity="info",
+                offline_safe=False,
+            )
+        except Exception:
+            pass
+
         return (
             f"📖 Opening **{filename}** in Document Reader.\n\n"
             f"<docreader-open path=\"{safe_path}\"></docreader-open>\n"

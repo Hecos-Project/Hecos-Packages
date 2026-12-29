@@ -1,0 +1,63 @@
+id: cmp_remote_access_command
+_type: hecos_flow
+name: Remote Access Command Alert
+description: Alerts via Proactive Companion whenever a Telegram remote control command is executed.
+group: Remote Access Pro
+tags:
+- flow_pack
+- remote_access_pro
+- proactive
+- security
+version: 1
+enabled: false
+trigger:
+  type: event
+  topic: remote_access.command.received
+pipeline:
+- id: control__start_1
+  action: CONTROL__start
+  position:
+    x: 80
+    y: 180
+  params:
+    priority: 0
+- id: companion__announce_1
+  action: COMPANION__announce
+  params:
+    message: 'Remote command received: {{ command }} ({{ action }})'
+    channels: webui_toast,webui_chat
+    severity: important
+    precision_mode: operational
+    topic: remote_access.command.received
+  position:
+    x: 380
+    y: 180
+  depends_on:
+  - control__start_1
+companion:
+  managed_by: flow_pack
+  topic: remote_access.command.received
+  category: security
+  severity: important
+  cooldown_sec: 10
+  channels:
+  - webui_toast
+  - webui_chat
+  precision_mode: operational
+  style_mode: template_fast
+  trigger_type: bus_event
+  trigger_config:
+    source_topic: remote_access.command.received
+    linked_flow_id: cmp_remote_access_command
+  match_filter: {}
+  execution_action: none
+  execution_mode: after_append
+  suppress_if_empty: false
+  execution_params: {}
+  llm_directive: Report the remote Telegram command executed on Hecos.
+  templates:
+    it: 'Comando remoto ricevuto: {command} ({action}).'
+    en: 'Remote command received: {command} ({action}).'
+    es: 'Comando remoto recibido: {command} ({action}).'
+  fallback_template: ''
+  params: {}

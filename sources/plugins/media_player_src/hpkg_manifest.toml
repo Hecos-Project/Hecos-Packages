@@ -1,7 +1,7 @@
 id = "media_player"
 manifest_version = "1"
 name = "Hecos Media Player"
-version = "1.1.5"
+version = "1.2.0"
 author = "Antonio Meloni"
 license = "GPL-3.0"
 description = "Universal media player for Hecos. OS-level playback (VLC/mpv), gallery for Drive and Chat, AI-driven playlist management."
@@ -23,7 +23,7 @@ api_routes_file = "media_player/routes.py"
 widgets = [
     { id = "media_player_widget", extension_path = "media_player_widget/" },
 ]
-signature = "91PsuKUxxsOddMLy0/6n2HuIcuSqf7aMhdL88ZZsb5wiSQGfM6m1uZjY3fD6Hh12ciGDv6jryZkoE0F598yvBA=="
+signature = "1C64O+eGOA5VrrTphlaPO5XMZLUKteEyNmQYuLXL6T01MhIGp3ErSituv0pJtQZqL6e+KReVuiw9MzhAlsZSDg=="
 
 [commands]
 play = "Play a media file or URL"
@@ -388,13 +388,15 @@ notes = ""
 
 [file_hashes]
 "main.py" = "208683a93c0e1f441eb33c924cc18ef6bc92a23652db1e9d5bd66c5a72c12add"
+"manifest.json" = "f9f3c17564626a04e549b4637145f285b153520cc251e65a8b393e3d5dffb13d"
 "preview.png" = "c4f3ed48aedc54c2e2bdb839b69eda6d570e11abb1a24f5bc717cee30249a851"
 "README.md" = "dd49ad85b1a085a3a0b307bafb343d585a255bee39a03cbbc1020a2e27f337e4"
 "__init__.py" = "63dec1a794569e0f59108bd599a2a44bd80f00935534c484db2c1a134245e27c"
+"flows/cmp_media_playback_started.yaml" = "3042a4c76bc74d360f9ae085692c66750d812922c3a9b0dc997b9ecafca9420d"
 "locales/en.json" = "5c78f432b7f837b959431f93857be1d35702891f2073bb21d6b61de9d2e8e5ce"
 "locales/es.json" = "71080972274b636a51da512f2d3349962bceee151a48080a4fdc365222fdad72"
 "locales/it.json" = "08816aebe9782acd4eea6bdb45eb2fa7b9e647662eee496d9fa385505bf5a4fd"
-"media_player/main.py" = "29d0bf13f7a817ded7d7dd0bdec4e041185962972134c1ea4d6c492ca9f1b8ab"
+"media_player/main.py" = "fe0efe977c584b71b8eb91d9143cc9ab4e3e6d2c00f66e4381c81af38554351c"
 "media_player/manifest.json" = "459a367bf570c9b687e8ab7e63f6889c2950f21ab17b56637dc9dffbf186cd23"
 "media_player/player_engine.py" = "ff3931dc3718b01d8b77a5868308c9bd476eea5057c8f2f4dd79dde7c8844421"
 "media_player/playlist_store.py" = "1242ddc5e4f28407b2e9ffd8b00b10c343b7d8e516f799e914537c5aff96e6a7"

@@ -142,10 +142,52 @@ class MailTools:
                 attach_paths=attach_paths
             )
             if ok:
+                try:
+                    from hecos.core.events import bus as event_bus
+                    event_bus.emit(
+                        "mail.sent",
+                        payload={
+                            "to": str(resolved_to),
+                            "subject": str(subject or ""),
+                            "account_id": str(account_id or self._default_sender_account_id() or ""),
+                        },
+                        source="HPM_MAIL",
+                        severity="info",
+                        offline_safe=False,
+                    )
+                except Exception:
+                    pass
                 return f"📮 {msg}"
+            try:
+                from hecos.core.events import bus as event_bus
+                event_bus.emit(
+                    "mail.send_failed",
+                    payload={
+                        "to": str(resolved_to),
+                        "subject": str(subject or ""),
+                        "error": str(msg),
+                        "account_id": str(account_id or self._default_sender_account_id() or ""),
+                    },
+                    source="HPM_MAIL",
+                    severity="important",
+                    offline_safe=True,
+                )
+            except Exception:
+                pass
             return f"⚠️ {msg}"
         except Exception as e:
             logger.error(f"[MAIL] send_email error: {e}")
+            try:
+                from hecos.core.events import bus as event_bus
+                event_bus.emit(
+                    "mail.send_failed",
+                    payload={"to": str(to or ""), "subject": str(subject or ""), "error": str(e)},
+                    source="HPM_MAIL",
+                    severity="important",
+                    offline_safe=True,
+                )
+            except Exception:
+                pass
             return f"⚠️ Error sending email: {e}"
 
     def read_inbox(self, folder: str = "INBOX", limit: int = 10,

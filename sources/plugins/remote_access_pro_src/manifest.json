@@ -1,0 +1,24 @@
+{
+    "tag": "REMOTE_ACCESS_PRO",
+    "name": "Remote Access Pro",
+    "version": "1.1.0",
+    "description": "Controllo e monitoraggio remoto del server Hecos via Telegram. Risponde a comandi rapidi (/status, /ip, /cpu, /ram, /disco, /uptime) direttamente in chat, scavalcando l'AI per risposte istantanee.",
+    "lazy_load": false,
+    "is_class_based": true,
+    "emits": [
+        {
+            "topic": "remote_access.command.received",
+            "module": "security",
+            "module_label": "Remote Access Pro",
+            "label_en": "Remote Access Command Received",
+            "label_it": "Comando Remoto Ricevuto",
+            "label_es": "Comando Remoto Recibido",
+            "description": "Emitted when a direct Telegram remote control command is handled by Remote Access Pro.",
+            "severity": "important",
+            "payload_fields": ["command", "action"]
+        }
+    ],
+    "commands": {},
+    "tool_schema": [],
+    "slash_commands": []
+}

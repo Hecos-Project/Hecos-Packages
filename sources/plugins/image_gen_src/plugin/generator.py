@@ -284,6 +284,22 @@ def run_generation(raw_prompt: str, provider_override: str = "", model_override:
                 clean_prompt = final_prompt.strip()
                 if len(clean_prompt) > 250:
                     clean_prompt = clean_prompt[:247] + "..."
+                try:
+                    from hecos.core.events import bus as event_bus
+                    event_bus.emit(
+                        "image_gen.generated",
+                        payload={
+                            "filename": str(filename),
+                            "provider": str(provider),
+                            "model": str(model),
+                            "prompt": str(raw_prompt or "")[:200],
+                        },
+                        source="HPM_IMAGE_GEN",
+                        severity="info",
+                        offline_safe=False,
+                    )
+                except Exception:
+                    pass
                 prefix = f"🎨 Generated image for: {clean_prompt}"
                 autostart_note = ""
                 if provider == "swarmui" and getattr(SwarmUIProvider, "last_autostart_notice", ""):
@@ -314,6 +330,21 @@ def run_generation(raw_prompt: str, provider_override: str = "", model_override:
     except SwarmUIBackendFailure as s_err:
         logger.error(f"[GENERATOR] SwarmUI backend error [{s_err.status_code}]: {s_err}")
         notice_body = s_err.user_notice or str(s_err)
+        try:
+            from hecos.core.events import bus as event_bus
+            event_bus.emit(
+                "image_gen.failed",
+                payload={
+                    "provider": "swarmui",
+                    "model": str(locals().get("model", "")),
+                    "error": str(notice_body)[:300],
+                },
+                source="HPM_IMAGE_GEN",
+                severity="important",
+                offline_safe=True,
+            )
+        except Exception:
+            pass
         return (
             f"[[IGEN_ALERT]]\n{notice_body}\n[[/IGEN_ALERT]]\n\n"
             f"[SYSTEM: FATAL_BACKEND_ERROR ({s_err.status_code}) — SwarmUI local backend could NOT generate the image: "
@@ -327,6 +358,21 @@ def run_generation(raw_prompt: str, provider_override: str = "", model_override:
         if "Artist" not in err_str:
             provider_name = cfg.get("provider", "unknown").capitalize() if "cfg" in dir() else "Unknown"
             err_str = f"Artist [{provider_name}] rejected: {err_str}"
+        try:
+            from hecos.core.events import bus as event_bus
+            event_bus.emit(
+                "image_gen.failed",
+                payload={
+                    "provider": str(locals().get("provider", "unknown")),
+                    "model": str(locals().get("model", "")),
+                    "error": str(err_str)[:300],
+                },
+                source="HPM_IMAGE_GEN",
+                severity="important",
+                offline_safe=True,
+            )
+        except Exception:
+            pass
         return (
             f"[[IGEN_ALERT]]\n⚠️ **Image generation failed:** {err_str}\n[[/IGEN_ALERT]]\n\n"
             f"[SYSTEM: FATAL_BACKEND_ERROR — {err_str}. DO NOT call /img or IMAGE_GEN again in this turn. Inform the user.{meta_str}]"

@@ -152,7 +152,25 @@ class MapPlugin:
         return self.offline_mgr.get_catalog(lat=lat, lon=lon)
 
     def start_offline_download(self, region_id: str, provider: str = "esri_streets", lat: Optional[float] = None, lon: Optional[float] = None) -> dict:
-        return self.offline_mgr.start_download(region_id=region_id, provider=provider, lat=lat, lon=lon)
+        res = self.offline_mgr.start_download(region_id=region_id, provider=provider, lat=lat, lon=lon)
+        if isinstance(res, dict) and res.get("ok"):
+            try:
+                from hecos.core.events import bus as event_bus
+                st = res.get("status") or {}
+                event_bus.emit(
+                    "map.offline_download.started",
+                    payload={
+                        "region": str(st.get("region_name") or region_id),
+                        "region_id": str(region_id),
+                        "provider": str(provider),
+                    },
+                    source="HPM_MAP",
+                    severity="info",
+                    offline_safe=False,
+                )
+            except Exception:
+                pass
+        return res
 
     def get_offline_status(self) -> dict:
         return self.offline_mgr.get_status()

@@ -1,7 +1,7 @@
 id = "remote_triggers"
 manifest_version = "1"
 name = "Remote Triggers"
-version = "1.0.0"
+version = "1.1.0"
 author = "Antonio Meloni"
 license = "GPL-3.0"
 description = "Experimental module to trigger Hecos Push-to-Talk from remote sources: smartwatch hardware button (F24), Bluetooth media keys, HTTP webhooks (Arduino, ESP32), and custom hotkeys."
@@ -22,7 +22,7 @@ tag = "REMOTE_TRIGGERS"
 lazy_load = false
 is_class_based = true
 api_routes_file = "web/routes.py"
-signature = "rFBX4Iv2dMP4N6fHB+LouR+LRD86sHAQlE2Ga9iCkbm84t0rI6QH91tyTw+wMWYEaiJBBqe1WZTLPoe6fjTOAg=="
+signature = "dR8diuI+edG1SijGOYYj/nyxIiP/VdJplj+mj4tTuKXYB0+tfcTD2NyJrdFOmjYrQLLyGulNvCDZ/17q5T6jDQ=="
 
 [commands]
 status = "Returns the current status of the Remote Triggers module and PTT bus."
@@ -59,9 +59,11 @@ tips = [
 
 [file_hashes]
 "main.py" = "12ab15fcacb4ec74ac928413d91ada161ead5111f3a18102128e8bac58101af1"
+"manifest.json" = "b7757226e42ee26f0c8c442cd43d70cdcc9b33c0a90e64d999a681c8278d96d6"
 "README.md" = "30444d2469884c6b86a22c95e70fe90440dc9f63c053e1d10d929aa710b34b86"
-"smartwatch_bus.py" = "115bcb41fdbd1bf90c30bfc97a76dd3cfcce9c98beb456a1519adb801eacb852"
+"smartwatch_bus.py" = "7d3343c7e233a93d0442b09524f81a7e701f08c3d89fdfabda439714e328f5a7"
 "__init__.py" = "017d6f34a717d4703112f3b084f876c8df2c929dec3f9e7d4342b893ece1b765"
+"flows/cmp_remote_trigger_fired.yaml" = "f9eb0c21be9e42cdf30f7434a78161808d908ba3010ad72b45b85caab8a02e7a"
 "locales/en.json" = "e3566b3a06430868d71e9287dfd6c6c520a3da027aabea01951d407ee131dc2f"
 "remote_triggers_config/config_manager.py" = "03a8656df3f0369538b327b868b935af8eac77bf9dbf30acba6ec4eaf100b6ea"
 "remote_triggers_config/defaults.toml" = "24416073e133cd37a96c3f6996dc626db04cb1a2da43dabb1c27a13ab1043be2"

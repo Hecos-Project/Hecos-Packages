@@ -1,10 +1,57 @@
 {
   "tag": "LISTS",
   "name": "Lists Manager",
-  "version": "2.0.2",
+  "version": "2.3.0",
   "description": "Create and manage multiple lists (e.g. groceries, todos) with Hecos. Supports custom colors, archived lists, item states, and LLM autonomous management.",
   "lazy_load": false,
   "is_class_based": true,
+  "emits": [
+    {
+      "topic": "lists.list.created",
+      "module": "routine",
+      "module_label": "Lists",
+      "label_en": "List Created",
+      "label_it": "Lista Creata",
+      "label_es": "Lista Creada",
+      "description": "Emitted when a new list is created in Lists Manager.",
+      "severity": "info",
+      "payload_fields": [
+        "list_id",
+        "list_name"
+      ]
+    },
+    {
+      "topic": "lists.item.added",
+      "module": "routine",
+      "module_label": "Lists",
+      "label_en": "List Item Added",
+      "label_it": "Elemento Aggiunto a Lista",
+      "label_es": "Elemento Añadido a Lista",
+      "description": "Emitted when one or more items are added to a list.",
+      "severity": "info",
+      "payload_fields": [
+        "list_id",
+        "list_name",
+        "added_count",
+        "items_preview"
+      ]
+    },
+    {
+      "topic": "lists.item.completed",
+      "module": "routine",
+      "module_label": "Lists",
+      "label_en": "List Item Completed",
+      "label_it": "Elemento Lista Completato",
+      "label_es": "Elemento de Lista Completado",
+      "description": "Emitted when an item is marked as completed in a list.",
+      "severity": "info",
+      "payload_fields": [
+        "list_id",
+        "list_name",
+        "item_text"
+      ]
+    }
+  ],
   "commands": {
     "create_list": "Creates a new empty list.",
     "list_lists": "Shows all active lists with the count of items.",

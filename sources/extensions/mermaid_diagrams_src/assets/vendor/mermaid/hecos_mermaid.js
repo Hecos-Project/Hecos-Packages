@@ -55,7 +55,7 @@
     }
     const link = document.createElement('link');
     link.rel = 'stylesheet';
-    link.href = `${href}?v=6`;
+    link.href = `${href}?v=20261229_mm7`;
     link.setAttribute('data-hecos-mermaid-css', '1');
     document.head.appendChild(link);
   }
@@ -600,8 +600,8 @@
     return links;
   }
 
-  function _cleanLabelText(raw, maxLen = 48) {
-    let s = String(raw || '')
+  function _cleanFullText(raw) {
+    return String(raw || '')
       .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
       .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
       .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, t, a) => a || t)
@@ -612,6 +612,10 @@
       .replace(/[|\\]/g, '/')
       .replace(/\s+/g, ' ')
       .trim();
+  }
+
+  function _cleanLabelText(raw, maxLen = 62) {
+    let s = _cleanFullText(raw);
     if (!s) return '';
     if (s.length > maxLen) {
       s = s.slice(0, maxLen - 1).trimEnd() + '…';
@@ -619,7 +623,7 @@
     return s;
   }
 
-  function _cleanMindmapText(raw, maxLen = 40) {
+  function _cleanMindmapText(raw, maxLen = 52) {
     return _cleanLabelText(raw, maxLen)
       .replace(/[()[\]{}:;#]/g, ' ')
       .replace(/\s+/g, ' ')
@@ -634,15 +638,17 @@
   }
 
   function buildMarkdownStructureDiagram(markdownText, fileName = 'Document', layout = 'TD') {
-    const { body, frontmatterTitle } = _stripYamlFrontmatter(markdownText);
-    // Remove fenced code blocks so `# comments` inside code blocks aren't treated as Markdown headings
-    const withoutFences = body.replace(/(?:```|~~~)[\s\S]*?(?:```|~~~)/g, '\n');
+    const rawStr = String(markdownText || '');
+    const { body, frontmatterTitle } = _stripYamlFrontmatter(rawStr);
+    const fmLineOffset = rawStr.slice(0, rawStr.length - body.length).split(/\r?\n/).length - 1;
+    // Replace fenced code blocks with equal newlines so line numbers match the original file
+    const withoutFences = body.replace(/(?:```|~~~)[\s\S]*?(?:```|~~~)/g, (m) => '\n'.repeat((m.match(/\n/g) || []).length));
     const lines = withoutFences.split(/\r?\n/);
 
-    const fallbackRoot = _cleanLabelText(
-      frontmatterTitle || String(fileName || 'Document').replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '),
-      52
+    const fallbackFull = _cleanFullText(
+      frontmatterTitle || String(fileName || 'Document').replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ')
     ) || 'Document';
+    const fallbackRoot = _cleanLabelText(fallbackFull, 60) || 'Document';
 
     const headings = [];
     const topItems = [];
@@ -653,14 +659,17 @@
       else topItems.push(entry);
     };
 
-    for (const rawLine of lines) {
+    for (let li = 0; li < lines.length; li++) {
+      const rawLine = lines[li];
+      const lineNumber = fmLineOffset + li + 1;
       const hm = rawLine.match(/^(#{1,4})\s+(.+?)\s*#*\s*$/);
       if (hm) {
         const level = hm[1].length;
         const link = _extractFirstMarkdownLink(hm[2]);
-        const text = _cleanLabelText(hm[2], 50);
+        const fullText = _cleanFullText(hm[2]);
+        const text = _cleanLabelText(fullText, 62);
         if (!text) continue;
-        currentHeading = { level, text, link, items: [] };
+        currentHeading = { level, text, fullText, lineNumber, link, items: [] };
         headings.push(currentHeading);
         continue;
       }
@@ -669,9 +678,17 @@
       if (taskMatch) {
         const done = taskMatch[1].toLowerCase() === 'x';
         const link = _extractFirstMarkdownLink(taskMatch[2]);
-        const itemLbl = _cleanLabelText(taskMatch[2], 46);
+        const fullText = _cleanFullText(taskMatch[2]);
+        const itemLbl = _cleanLabelText(fullText, 58);
         if (itemLbl) {
-          pushItem({ kind: 'task', done, link, text: `${done ? '✅' : '⬜'} ${itemLbl}` });
+          pushItem({
+            kind: 'task',
+            done,
+            link,
+            lineNumber,
+            fullText: `${done ? '[x]' : '[ ]'} ${fullText}`,
+            text: `${done ? '✅' : '⬜'} ${itemLbl}`,
+          });
         }
         continue;
       }
@@ -681,9 +698,10 @@
         const rawContent = bulletMatch[2] !== undefined ? bulletMatch[2] : bulletMatch[1];
         const link = _extractFirstMarkdownLink(rawContent);
         const rawItem = bulletMatch[2] !== undefined ? `${bulletMatch[1]}. ${rawContent}` : rawContent;
-        const itemLbl = _cleanLabelText(link ? link.label : rawItem, 46);
+        const fullText = _cleanFullText(rawItem);
+        const itemLbl = _cleanLabelText(link ? link.label : fullText, 58);
         if (itemLbl) {
-          pushItem({ kind: link ? 'link' : 'bullet', link, text: itemLbl });
+          pushItem({ kind: link ? 'link' : 'bullet', link, lineNumber, fullText, text: itemLbl });
         }
         continue;
       }
@@ -692,9 +710,10 @@
       if (/^\s*\|.+\|\s*$/.test(rawLine) && !/^\s*\|[\s:-]+\|\s*$/.test(rawLine)) {
         const link = _extractFirstMarkdownLink(rawLine);
         if (link) {
-          const itemLbl = _cleanLabelText(link.label, 46);
+          const fullText = _cleanFullText(rawLine.replace(/^\s*\|/, '').replace(/\|\s*$/, '').replace(/\|/g, ' · '));
+          const itemLbl = _cleanLabelText(link.label, 58);
           if (itemLbl) {
-            pushItem({ kind: 'link', link, text: itemLbl });
+            pushItem({ kind: 'link', link, lineNumber, fullText: fullText || _cleanFullText(link.label), text: itemLbl });
           }
         }
         continue;
@@ -704,11 +723,12 @@
       if (rawLine.includes('](') || rawLine.includes('[[')) {
         const link = _extractFirstMarkdownLink(rawLine);
         if (link && !link.isExternal) {
-          const itemLbl = _cleanLabelText(link.label, 46);
+          const fullText = _cleanFullText(rawLine);
+          const itemLbl = _cleanLabelText(link.label, 58);
           const list = currentHeading ? currentHeading.items : topItems;
           const dup = list.some((it) => it.link && it.link.href === link.href);
           if (itemLbl && !dup) {
-            pushItem({ kind: 'link', link, text: itemLbl });
+            pushItem({ kind: 'link', link, lineNumber, fullText, text: itemLbl });
           }
         }
       }
@@ -716,10 +736,14 @@
 
     // Determine single document root + child sections
     let rootTitle = fallbackRoot;
+    let rootFullText = fallbackFull;
+    let rootLine = frontmatterTitle ? 1 : null;
     let sectionNodes = headings;
     const h1List = headings.filter((h) => h.level === 1);
     if (!frontmatterTitle && h1List.length === 1 && headings[0] === h1List[0]) {
       rootTitle = h1List[0].text;
+      rootFullText = h1List[0].fullText;
+      rootLine = h1List[0].lineNumber;
       if (h1List[0].items.length && headings.length === 1) {
         topItems.push(...h1List[0].items);
       }
@@ -730,14 +754,19 @@
     if (sectionNodes.length === 0 && topItems.length === 0) {
       const paras = withoutFences
         .split(/\r?\n\s*\r?\n/)
-        .map((p) => _cleanLabelText(p, 48))
+        .map((p) => {
+          const fullText = _cleanFullText(p);
+          return fullText ? { kind: 'para', text: _cleanLabelText(fullText, 64), fullText, lineNumber: null, link: null } : null;
+        })
         .filter(Boolean)
         .slice(0, 8);
-      paras.forEach((p) => topItems.push({ kind: 'para', text: p, link: null }));
+      paras.forEach((p) => topItems.push(p));
     }
 
     const nodeLinks = {};
     const labelLinks = {};
+    const nodeDetails = {};
+    const labelDetails = {};
 
     const registerLink = (nodeId, labelText, linkInfo) => {
       if (!linkInfo || !linkInfo.href) return;
@@ -751,9 +780,29 @@
       if (normLbl) labelLinks[normLbl] = entry;
     };
 
+    const registerDetail = (nodeId, labelText, detail) => {
+      const fullText = String(detail.fullText || labelText || '').trim();
+      if (!fullText && !(detail.items && detail.items.length)) return;
+      const shownClean = String(labelText || '').replace(/^(?:📄|🔗|✅|⬜)\s*/, '').trim();
+      const truncated = Boolean(detail.truncated || shownClean.endsWith('…') || (fullText.length > shownClean.length + 2));
+      const entry = {
+        kind: detail.kind || 'node',
+        title: detail.title || '',
+        fullText,
+        lineNumber: detail.lineNumber || null,
+        link: detail.link || null,
+        truncated,
+        items: Array.isArray(detail.items) ? detail.items : null,
+      };
+      if (nodeId) nodeDetails[nodeId] = entry;
+      const normLbl = String(labelText || '').replace(/\s+/g, ' ').trim().toLowerCase();
+      if (normLbl) labelDetails[normLbl] = entry;
+    };
+
     if (layout === 'mindmap') {
-      const mmRoot = _cleanMindmapText(rootTitle, 44) || 'Document';
+      const mmRoot = _cleanMindmapText(rootTitle, 54) || 'Document';
       const mmLines = ['mindmap', `  root((${mmRoot}))`];
+      registerDetail('', mmRoot, { kind: 'root', fullText: rootFullText, lineNumber: rootLine });
       let count = 0;
       const MAX_MM = 36;
 
@@ -763,30 +812,48 @@
           if (count >= MAX_MM) break;
           const depth = Math.min(3, Math.max(0, sec.level - minLvl));
           const indent = '  '.repeat(depth + 2);
-          const lbl = _cleanMindmapText(_decorateLinkLabel(sec.text, sec.link), 40);
+          const lbl = _cleanMindmapText(_decorateLinkLabel(sec.text, sec.link), 50);
           if (!lbl) continue;
           mmLines.push(`${indent}${lbl}`);
           if (sec.link) registerLink('', lbl, sec.link);
+          registerDetail('', lbl, {
+            kind: 'section',
+            fullText: sec.fullText,
+            lineNumber: sec.lineNumber,
+            link: sec.link,
+          });
           count++;
           const linkedItems = sec.items.filter((i) => i.link);
           const maxSub = linkedItems.length > 0 ? 10 : (sec.items.some((i) => i.kind === 'task') ? 5 : 3);
           const chosen = linkedItems.length > 0 ? linkedItems.slice(0, maxSub) : sec.items.slice(0, maxSub);
           for (const it of chosen) {
             if (count >= MAX_MM) break;
-            const itLbl = _cleanMindmapText(_decorateLinkLabel(it.text, it.link), 38);
+            const itLbl = _cleanMindmapText(_decorateLinkLabel(it.text, it.link), 48);
             if (itLbl) {
               mmLines.push(`${indent}  ${itLbl}`);
               if (it.link) registerLink('', itLbl, it.link);
+              registerDetail('', itLbl, {
+                kind: it.kind,
+                fullText: it.fullText || it.text,
+                lineNumber: it.lineNumber,
+                link: it.link,
+              });
               count++;
             }
           }
         }
       } else {
         for (const it of topItems.slice(0, 16)) {
-          const itLbl = _cleanMindmapText(_decorateLinkLabel(it.text, it.link), 40);
+          const itLbl = _cleanMindmapText(_decorateLinkLabel(it.text, it.link), 50);
           if (itLbl) {
             mmLines.push(`    ${itLbl}`);
             if (it.link) registerLink('', itLbl, it.link);
+            registerDetail('', itLbl, {
+              kind: it.kind,
+              fullText: it.fullText || it.text,
+              lineNumber: it.lineNumber,
+              link: it.link,
+            });
           }
         }
       }
@@ -801,6 +868,8 @@
         layout: 'mindmap',
         nodeLinks,
         labelLinks,
+        nodeDetails,
+        labelDetails,
       };
     }
 
@@ -810,6 +879,7 @@
     const rootId = `N${seq++}`;
     out.push(`    ${rootId}(["${rootTitle}"])`);
     out.push(`    class ${rootId} mmRoot`);
+    registerDetail(rootId, rootTitle, { kind: 'root', fullText: rootFullText, lineNumber: rootLine });
 
     const totalLinkedItems = sectionNodes.reduce((acc, s) => acc + s.items.filter((i) => i.link).length, 0)
       + topItems.filter((i) => i.link).length;
@@ -829,8 +899,17 @@
       for (let i = 0; i < sectionNodes.length; i++) {
         if (emitted >= MAX_NODES) {
           const moreId = `N${seq++}`;
-          const rem = sectionNodes.length - i;
-          out.push(`    ${rootId} -.-> ${moreId}["+${rem} more section${rem === 1 ? '' : 's'}…"]`);
+          const hiddenSecs = sectionNodes.slice(i);
+          const rem = hiddenSecs.length;
+          const moreLbl = `+${rem} more section${rem === 1 ? '' : 's'}…`;
+          out.push(`    ${rootId} -.-> ${moreId}["${moreLbl}"]`);
+          registerDetail(moreId, moreLbl, {
+            kind: 'summary',
+            title: `${rem} additional section${rem === 1 ? '' : 's'}`,
+            fullText: hiddenSecs.map((s) => `${'#'.repeat(s.level)} ${s.fullText}`).join('\n'),
+            truncated: true,
+            items: hiddenSecs.map((s) => ({ text: s.fullText, lineNumber: s.lineNumber, link: s.link })),
+          });
           break;
         }
         const sec = sectionNodes[i];
@@ -844,6 +923,12 @@
         out.push(`    ${parentId} --> ${secId}["${secLabel}"]`);
         out.push(`    class ${secId} ${sec.link ? 'mmLink' : 'mmSec'}`);
         if (sec.link) registerLink(secId, secLabel, sec.link);
+        registerDetail(secId, secLabel, {
+          kind: 'section',
+          fullText: sec.fullText,
+          lineNumber: sec.lineNumber,
+          link: sec.link,
+        });
         stack.push({ level: sec.level, id: secId });
 
         const linked = sec.items.filter((it) => it.link);
@@ -875,15 +960,52 @@
             out.push(`    ${secId} --> ${itId}("${itLabel}")`);
             out.push(`    class ${itId} mmItem`);
           }
+          registerDetail(itId, itLabel, {
+            kind: it.kind,
+            fullText: it.fullText || it.text,
+            lineNumber: it.lineNumber,
+            link: it.link,
+          });
         }
         if (linked.length > 12 && emitted < MAX_NODES) {
           const extraId = `N${seq++}`;
           emitted++;
-          out.push(`    ${secId} -.-> ${extraId}("+${linked.length - 12} more links…")`);
+          const hidden = linked.slice(12);
+          const extraLbl = `+${hidden.length} more links…`;
+          out.push(`    ${secId} -.-> ${extraId}("${extraLbl}")`);
+          registerDetail(extraId, extraLbl, {
+            kind: 'summary',
+            title: `${hidden.length} additional links`,
+            fullText: hidden.map((h) => h.fullText || h.text).join('\n'),
+            truncated: true,
+            items: hidden.map((h) => ({ text: h.fullText || h.text, lineNumber: h.lineNumber, link: h.link })),
+          });
         } else if (linked.length === 0 && tasks.length > 6 && emitted < MAX_NODES) {
           const extraId = `N${seq++}`;
           emitted++;
-          out.push(`    ${prevTaskId || secId} -.-> ${extraId}("+${tasks.length - 6} more steps…")`);
+          const hidden = tasks.slice(6);
+          const extraLbl = `+${hidden.length} more steps…`;
+          out.push(`    ${prevTaskId || secId} -.-> ${extraId}("${extraLbl}")`);
+          registerDetail(extraId, extraLbl, {
+            kind: 'summary',
+            title: `${hidden.length} additional steps`,
+            fullText: hidden.map((h) => h.fullText || h.text).join('\n'),
+            truncated: true,
+            items: hidden.map((h) => ({ text: h.fullText || h.text, lineNumber: h.lineNumber, link: h.link })),
+          });
+        } else if (linked.length === 0 && tasks.length === 0 && !hasSubheadings.has(i) && sec.items.length > 3 && emitted < MAX_NODES) {
+          const extraId = `N${seq++}`;
+          emitted++;
+          const hidden = sec.items.slice(3);
+          const extraLbl = `+${hidden.length} more items…`;
+          out.push(`    ${secId} -.-> ${extraId}("${extraLbl}")`);
+          registerDetail(extraId, extraLbl, {
+            kind: 'summary',
+            title: `${hidden.length} additional items`,
+            fullText: hidden.map((h) => h.fullText || h.text).join('\n'),
+            truncated: true,
+            items: hidden.map((h) => ({ text: h.fullText || h.text, lineNumber: h.lineNumber, link: h.link })),
+          });
         }
       }
     } else if (topItems.length > 0) {
@@ -902,6 +1024,12 @@
           out.push(`    ${rootId} --> ${itId}("${itLabel}")`);
         }
         out.push(`    class ${itId} ${it.link ? 'mmLink' : (it.done ? 'mmDone' : 'mmItem')}`);
+        registerDetail(itId, itLabel, {
+          kind: it.kind,
+          fullText: it.fullText || it.text,
+          lineNumber: it.lineNumber,
+          link: it.link,
+        });
       }
     } else {
       const emptyId = `N${seq++}`;
@@ -922,6 +1050,8 @@
       layout: dir,
       nodeLinks,
       labelLinks,
+      nodeDetails,
+      labelDetails,
     };
   }
 
@@ -998,6 +1128,12 @@
         if (vp && vp._hecosJustDraggedAt && (Date.now() - vp._hecosJustDraggedAt < 220)) {
           return;
         }
+        if ((ev.shiftKey || ev.altKey || ev.ctrlKey || ev.metaKey) && g._hecosDetail) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          _openNodePopover(g._hecosDetail, g._hecosDetailOpts || {});
+          return;
+        }
         ev.preventDefault();
         ev.stopPropagation();
         onNavigate(matched, ev);
@@ -1009,6 +1145,292 @@
           onNavigate(matched, ev);
         }
       });
+    });
+
+    return bound;
+  }
+
+  // ── Interactive Node Tooltip & Click-to-Inspect Popover ──────────────
+  let _tooltipEl = null;
+  let _popoverEl = null;
+  let _globalPopoverEscBound = false;
+
+  const _KIND_META = {
+    root: { label: 'Root', icon: 'fa-sitemap', color: '#60a5fa' },
+    section: { label: 'Section', icon: 'fa-heading', color: '#a78bfa' },
+    task: { label: 'Task', icon: 'fa-list-check', color: '#34d399' },
+    bullet: { label: 'Item', icon: 'fa-circle-dot', color: '#cbd5e1' },
+    link: { label: 'Link', icon: 'fa-link', color: '#38bdf8' },
+    para: { label: 'Text', icon: 'fa-align-left', color: '#cbd5e1' },
+    summary: { label: 'More Items', icon: 'fa-layer-group', color: '#fbbf24' },
+    node: { label: 'Node', icon: 'fa-diagram-project', color: '#a78bfa' },
+  };
+
+  function _ensureTooltip() {
+    if (_tooltipEl && _tooltipEl.isConnected) return _tooltipEl;
+    _tooltipEl = document.createElement('div');
+    _tooltipEl.id = 'hecos-mm-tooltip';
+    _tooltipEl.className = 'hecos-mm-tooltip';
+    _tooltipEl.setAttribute('role', 'tooltip');
+    document.body.appendChild(_tooltipEl);
+    return _tooltipEl;
+  }
+
+  function _hideTooltip() {
+    if (_tooltipEl) _tooltipEl.classList.remove('is-visible');
+  }
+
+  function _positionTooltip(clientX, clientY) {
+    if (!_tooltipEl || !_tooltipEl.classList.contains('is-visible')) return;
+    const pad = 12;
+    const rect = _tooltipEl.getBoundingClientRect();
+    let x = clientX + 14;
+    let y = clientY + 14;
+    if (x + rect.width + pad > window.innerWidth) {
+      x = Math.max(pad, clientX - rect.width - 14);
+    }
+    if (y + rect.height + pad > window.innerHeight) {
+      y = Math.max(pad, clientY - rect.height - 14);
+    }
+    _tooltipEl.style.left = `${Math.round(x)}px`;
+    _tooltipEl.style.top = `${Math.round(y)}px`;
+  }
+
+  function _showTooltip(detail, clientX, clientY) {
+    const tip = _ensureTooltip();
+    const meta = _KIND_META[detail.kind] || _KIND_META.node;
+    const lineBadge = detail.lineNumber ? `<span class="hecos-mm-tt-line">Line ${detail.lineNumber}</span>` : '';
+    const extraCount = (detail.items && detail.items.length)
+      ? `<span class="hecos-mm-tt-extra">${detail.items.length} hidden items</span>`
+      : '';
+    const previewTxt = String(detail.fullText || '').slice(0, 420) + (String(detail.fullText || '').length > 420 ? '…' : '');
+    const hint = detail.link
+      ? 'Click: open link · Shift+Click: full details'
+      : 'Click node to inspect full text';
+    tip.innerHTML = `
+      <div class="hecos-mm-tt-head">
+        <span class="hecos-mm-tt-kind"><i class="fas ${meta.icon}" style="color:${meta.color}"></i> ${meta.label}</span>
+        ${lineBadge}${extraCount}
+      </div>
+      <div class="hecos-mm-tt-body">${_escHtml(previewTxt)}</div>
+      <div class="hecos-mm-tt-hint">${hint}</div>
+    `;
+    tip.classList.add('is-visible');
+    _positionTooltip(clientX, clientY);
+  }
+
+  function _closeNodePopover() {
+    if (_popoverEl) _popoverEl.classList.remove('is-open');
+  }
+
+  function _ensurePopover() {
+    if (_popoverEl && _popoverEl.isConnected) return _popoverEl;
+    _popoverEl = document.createElement('div');
+    _popoverEl.id = 'hecos-mm-node-popover';
+    _popoverEl.className = 'hecos-mm-popover-backdrop';
+    _popoverEl.innerHTML = `
+      <div class="hecos-mm-popover-card" role="dialog" aria-modal="true" aria-label="Node details">
+        <div class="hecos-mm-pop-head">
+          <div class="hecos-mm-pop-title" id="hecos-mm-pop-title"></div>
+          <button type="button" class="hecos-mm-btn" id="hecos-mm-pop-close" title="Close (Esc)"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="hecos-mm-pop-body" id="hecos-mm-pop-body"></div>
+        <div class="hecos-mm-pop-actions" id="hecos-mm-pop-actions"></div>
+      </div>
+    `;
+    document.body.appendChild(_popoverEl);
+    _popoverEl.addEventListener('click', (ev) => {
+      if (ev.target === _popoverEl) _closeNodePopover();
+    });
+    _popoverEl.querySelector('#hecos-mm-pop-close').onclick = _closeNodePopover;
+    if (!_globalPopoverEscBound) {
+      _globalPopoverEscBound = true;
+      document.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Escape' && _popoverEl && _popoverEl.classList.contains('is-open')) {
+          ev.stopPropagation();
+          _closeNodePopover();
+        }
+      }, true);
+    }
+    return _popoverEl;
+  }
+
+  function _openNodePopover(detail, opts = {}) {
+    _hideTooltip();
+    const pop = _ensurePopover();
+    const meta = _KIND_META[detail.kind] || _KIND_META.node;
+    const titleEl = pop.querySelector('#hecos-mm-pop-title');
+    const bodyEl = pop.querySelector('#hecos-mm-pop-body');
+    const actEl = pop.querySelector('#hecos-mm-pop-actions');
+
+    const titleText = detail.title || meta.label;
+    const lineHtml = detail.lineNumber ? `<span class="hecos-mm-pop-line">Line ${detail.lineNumber}</span>` : '';
+    titleEl.innerHTML = `<i class="fas ${meta.icon}" style="color:${meta.color}"></i> <span>${_escHtml(titleText)}</span> ${lineHtml}`;
+
+    if (Array.isArray(detail.items) && detail.items.length > 0) {
+      bodyEl.innerHTML = `<ul class="hecos-mm-pop-list">${detail.items.map((it, idx) => {
+        const lTag = it.lineNumber ? `<span class="hecos-mm-pop-line">L${it.lineNumber}</span>` : '';
+        const actBtn = (it.link && typeof opts.onNodeLinkClick === 'function')
+          ? `<button type="button" class="hecos-mm-btn" data-pop-item-link="${idx}" title="Open link"><i class="fas fa-external-link-alt"></i></button>`
+          : (it.lineNumber && typeof opts.onGoToLine === 'function'
+            ? `<button type="button" class="hecos-mm-btn" data-pop-item-line="${it.lineNumber}" title="Go to line"><i class="fas fa-location-arrow"></i></button>`
+            : '');
+        return `<li><span class="hecos-mm-pop-item-txt">${_escHtml(it.text || '')}</span>${lTag}${actBtn}</li>`;
+      }).join('')}</ul>`;
+      bodyEl.querySelectorAll('[data-pop-item-link]').forEach((btn) => {
+        btn.onclick = () => {
+          const item = detail.items[parseInt(btn.dataset.popItemLink, 10)];
+          if (item && item.link) {
+            _closeNodePopover();
+            opts.onNodeLinkClick(item.link);
+          }
+        };
+      });
+      bodyEl.querySelectorAll('[data-pop-item-line]').forEach((btn) => {
+        btn.onclick = () => {
+          const ln = parseInt(btn.dataset.popItemLine, 10);
+          if (ln) {
+            _closeNodePopover();
+            opts.onGoToLine(ln);
+          }
+        };
+      });
+    } else {
+      bodyEl.innerHTML = `<div class="hecos-mm-pop-text">${_escHtml(detail.fullText || '')}</div>`;
+      if (detail.link && detail.link.href) {
+        bodyEl.innerHTML += `<div class="hecos-mm-pop-link-meta"><i class="fas fa-link" style="color:#38bdf8"></i> <span>${_escHtml(detail.link.href)}</span></div>`;
+      }
+    }
+
+    actEl.innerHTML = '';
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'hecos-mm-btn';
+    copyBtn.innerHTML = '<i class="fas fa-copy"></i> Copy';
+    copyBtn.onclick = () => _copyText(detail.fullText || '', copyBtn);
+    actEl.appendChild(copyBtn);
+
+    if (detail.lineNumber && typeof opts.onGoToLine === 'function') {
+      const goBtn = document.createElement('button');
+      goBtn.type = 'button';
+      goBtn.className = 'hecos-mm-btn is-active';
+      goBtn.innerHTML = `<i class="fas fa-location-arrow"></i> Go to line ${detail.lineNumber}`;
+      goBtn.onclick = () => {
+        _closeNodePopover();
+        opts.onGoToLine(detail.lineNumber);
+      };
+      actEl.appendChild(goBtn);
+    }
+
+    if (detail.link && detail.link.href && typeof opts.onNodeLinkClick === 'function') {
+      const openBtn = document.createElement('button');
+      openBtn.type = 'button';
+      openBtn.className = 'hecos-mm-btn is-active';
+      openBtn.innerHTML = `<i class="fas fa-external-link-alt"></i> ${detail.link.isExternal ? 'Open URL' : 'Open file'}`;
+      openBtn.onclick = () => {
+        _closeNodePopover();
+        opts.onNodeLinkClick(detail.link);
+      };
+      actEl.appendChild(openBtn);
+    }
+
+    pop.classList.add('is-open');
+  }
+
+  function _resolveNodeIdFromG(g) {
+    const dataId = g.getAttribute('data-id') || '';
+    if (dataId) return dataId;
+    if (g.id) {
+      const idMatch = g.id.match(/(?:^|-)flowchart-([A-Za-z_][A-Za-z0-9_.-]*)-\d+$/);
+      if (idMatch) return idMatch[1];
+      return g.id;
+    }
+    return '';
+  }
+
+  function attachNodeDetailsHandlers(containerEl, detailMap, labelDetailMap = null, opts = {}) {
+    if (!containerEl) return 0;
+    const svgEl = containerEl.tagName && containerEl.tagName.toLowerCase() === 'svg'
+      ? containerEl
+      : containerEl.querySelector('svg');
+    if (!svgEl) return 0;
+
+    const byId = detailMap && typeof detailMap === 'object' ? detailMap : {};
+    const byLabel = labelDetailMap && typeof labelDetailMap === 'object' ? labelDetailMap : {};
+    const vp = containerEl.closest('.epv-mmd-viewport, .hecos-mmlb-viewport, .hecos-mermaid-viewport');
+
+    if (vp && !vp._hecosTooltipScrollBound) {
+      vp._hecosTooltipScrollBound = true;
+      vp.addEventListener('pointerdown', _hideTooltip);
+      vp.addEventListener('wheel', _hideTooltip, { passive: true });
+      vp.addEventListener('pointerleave', _hideTooltip);
+    }
+
+    let bound = 0;
+    const nodes = svgEl.querySelectorAll('g.node, g.mindmap-node');
+    nodes.forEach((g) => {
+      if (g._hecosDetailBound) {
+        bound++;
+        return;
+      }
+      const nodeId = _resolveNodeIdFromG(g);
+      const lblEl = g.querySelector('.nodeLabel, foreignObject, text');
+      const rawTxt = lblEl ? (lblEl.textContent || '') : (g.textContent || '');
+      const normTxt = rawTxt.replace(/\s+/g, ' ').trim().toLowerCase();
+
+      let detail = (nodeId && byId[nodeId]) ? byId[nodeId] : null;
+      if (!detail && normTxt && byLabel[normTxt]) {
+        detail = byLabel[normTxt];
+      }
+      // Fallback: make every node in raw/custom Mermaid diagrams inspectable on click/hover
+      if (!detail) {
+        const cleanRaw = rawTxt.replace(/\s+/g, ' ').trim();
+        if (!cleanRaw || cleanRaw.length < 3) return;
+        detail = {
+          kind: g.classList.contains('mindmap-node') ? 'node' : 'node',
+          fullText: cleanRaw,
+          lineNumber: null,
+          link: g.getAttribute('data-hecos-href') ? { href: g.getAttribute('data-hecos-href'), isExternal: /^(?:https?:|mailto:|tel:)/i.test(g.getAttribute('data-hecos-href')) } : null,
+          truncated: cleanRaw.endsWith('…') || cleanRaw.endsWith('...'),
+          items: null,
+        };
+      }
+
+      bound++;
+      g._hecosDetailBound = true;
+      g._hecosDetail = detail;
+      g._hecosDetailOpts = opts;
+      g.classList.add('hecos-mm-detail-node');
+      if (detail.truncated) g.classList.add('hecos-mm-truncated-node');
+      if (!g.getAttribute('tabindex')) g.setAttribute('tabindex', '0');
+
+      // Remove native slow SVG <title> so our themed floating tooltip is crisp & instant
+      const nativeTitle = g.querySelector('title');
+      if (nativeTitle && !g._hecosLinkBound) nativeTitle.remove();
+      else if (nativeTitle) nativeTitle.remove();
+
+      g.addEventListener('pointerenter', (ev) => _showTooltip(detail, ev.clientX, ev.clientY));
+      g.addEventListener('pointermove', (ev) => _positionTooltip(ev.clientX, ev.clientY));
+      g.addEventListener('pointerleave', _hideTooltip);
+
+      // Link nodes already handle click -> open URL (and Shift+Click -> popover inside attachNodeLinkHandlers)
+      if (!g._hecosLinkBound) {
+        g.addEventListener('click', (ev) => {
+          if (vp && vp._hecosJustDraggedAt && (Date.now() - vp._hecosJustDraggedAt < 220)) {
+            return;
+          }
+          ev.preventDefault();
+          ev.stopPropagation();
+          _openNodePopover(detail, opts);
+        });
+        g.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Enter' || ev.key === ' ') {
+            ev.preventDefault();
+            ev.stopPropagation();
+            _openNodePopover(detail, opts);
+          }
+        });
+      }
     });
 
     return bound;
@@ -1548,6 +1970,10 @@
       if ((opts.nodeLinks || opts.labelLinks) && typeof opts.onNodeLinkClick === 'function') {
         attachNodeLinkHandlers(_lightboxState.stage, opts.nodeLinks, opts.onNodeLinkClick, opts.labelLinks);
       }
+      attachNodeDetailsHandlers(_lightboxState.stage, opts.nodeDetails, opts.labelDetails, {
+        onNodeLinkClick: opts.onNodeLinkClick,
+        onGoToLine: opts.onGoToLine,
+      });
     } else {
       _lightboxState.stage.innerHTML = `<div class="hecos-mmlb-empty">${opts.emptyHtml || 'No diagram content to display.'}</div>`;
     }
@@ -1699,6 +2125,9 @@
         _sizeCardViewport(svgEl);
         statusEl.className = 'hecos-mermaid-status';
         statusEl.textContent = '';
+        if (svgEl) {
+          attachNodeDetailsHandlers(svgWrap, null, null, {});
+        }
         if (!renderOpts.keepMode) {
           card.classList.remove('is-code-mode');
           card.querySelector('[data-mm-mode="diagram"]')?.classList.add('is-active');
@@ -1715,6 +2144,9 @@
         _sizeCardViewport(svgEl);
         statusEl.className = 'hecos-mermaid-status';
         statusEl.textContent = '';
+        if (svgEl) {
+          attachNodeDetailsHandlers(svgWrap, null, null, {});
+        }
         if (!renderOpts.keepMode) {
           card.classList.remove('is-code-mode');
           card.querySelector('[data-mm-mode="diagram"]')?.classList.add('is-active');
@@ -1806,6 +2238,7 @@
     extractExplicitNodeLinks,
     buildMarkdownStructureDiagram,
     attachNodeLinkHandlers,
+    attachNodeDetailsHandlers,
     normalizeSvgElement,
     createPanZoomController,
     renderSvg,
