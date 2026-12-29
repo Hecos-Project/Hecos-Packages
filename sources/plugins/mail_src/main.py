@@ -24,9 +24,22 @@ class MailTools:
         """Returns the MAIL section of the current config."""
         return self._cfg.get("plugins", {}).get("MAIL", self._cfg)
 
+    def _default_sender_account_id(self) -> str:
+        """Prefer Companion `external_notifications.default_mail_accounts[0]` when set, else Mail's active account."""
+        try:
+            from hecos.core.proactive.config.store import load_companion_config
+            ext = getattr(load_companion_config(), "external_notifications", None)
+            defs = getattr(ext, "default_mail_accounts", None) or []
+            if defs and str(defs[0]).strip():
+                logger.debug("MAIL", f"Using default sender account from Companion External: {defs[0]}")
+                return str(defs[0]).strip()
+        except Exception as exc:
+            logger.debug("MAIL", f"Companion default mail account lookup skipped: {exc}")
+        return self._active_account_id()
+
     def _smtp(self, username: str = "admin", account_id: str = None):
         from hecos.hpm.mail.smtp_client import build_smtp_client
-        return build_smtp_client(self._mail_cfg(), username, account_id=account_id or self._active_account_id())
+        return build_smtp_client(self._mail_cfg(), username, account_id=account_id or self._default_sender_account_id())
 
     def _imap(self, username: str = "admin"):
         from hecos.hpm.mail.imap_client import build_imap_client

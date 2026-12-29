@@ -145,6 +145,7 @@ class NetworkWatchdog:
             self._arp_guard.configure(
                 trusted_macs=cfg_dict.get("trusted_macs"),
                 auto_trust_initial_lan=cfg_dict.get("auto_trust_initial_lan"),
+                device_names=cfg_dict.get("device_names"),
             )
 
     @property
@@ -153,6 +154,12 @@ class NetworkWatchdog:
 
     def get_known_devices(self) -> List[Dict[str, Any]]:
         return self._arp_guard.get_known_devices()
+
+    def refresh_device_names(self, *, force: bool = True) -> List[Dict[str, Any]]:
+        return self._arp_guard.refresh_device_names(force=force)
+
+    def set_device_name(self, mac: str, name: str) -> str:
+        return self._arp_guard.set_device_name(mac, name)
 
     def trust_device(self, mac: str) -> str:
         return self._arp_guard.trust_mac(mac)

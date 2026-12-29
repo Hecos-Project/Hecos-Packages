@@ -2,7 +2,7 @@
   "id": "sys_net",
   "tag": "SYS_NET",
   "name": "Sys Net",
-  "version": "2.0.0",
+  "version": "2.2.0",
   "description": "Advanced network tools: public IP check, local IPv4/DNS/gateway info, proxy status, ping, traceroute, LAN ARP scan, and internet speed test.",
   "lazy_load": true,
   "is_class_based": true,

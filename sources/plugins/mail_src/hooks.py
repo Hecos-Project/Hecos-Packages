@@ -13,7 +13,7 @@ def get_contact_emails(name: str) -> list[str]:
     Returns a list of email address strings.
     """
     try:
-        from hecos.plugins.contacts import store as contacts_store
+        from hecos.hpm.contacts import store as contacts_store
         results = contacts_store.search(name)
         emails = []
         for contact in results:

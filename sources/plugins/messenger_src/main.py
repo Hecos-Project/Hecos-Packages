@@ -112,12 +112,24 @@ class MessengerTools:
                     return f"❌ {aerr}"
                 resolved_files.append(apath)
 
+        effective_bot_name = bot_name
+        if not effective_bot_name and (not platform or str(platform).strip().lower() == "telegram"):
+            try:
+                from hecos.core.proactive.config.store import load_companion_config
+                ext = getattr(load_companion_config(), "external_notifications", None)
+                def_bot = str(getattr(ext, "default_telegram_bot", "") or "").strip()
+                if def_bot:
+                    effective_bot_name = def_bot
+                    logger.debug("MESSENGER", f"Using default Telegram bot from Companion External: {def_bot}")
+            except Exception as exc:
+                logger.debug("MESSENGER", f"Companion default Telegram bot lookup skipped: {exc}")
+
         try:
             resolved = resolve_target(
                 to=effective_to,
                 platform=platform,
                 root_cfg=cfg,
-                bot_name=bot_name,
+                bot_name=effective_bot_name,
                 reg=registry,
             )
         except ValueError as exc:
@@ -459,6 +471,11 @@ class MessengerTools:
             bot_name=bot_name,
             attachments=attachments,
         )
+
+    def get_messaging_overview(self) -> str:
+        """Returns a live summary table of all configured Mail accounts, Telegram bots, WhatsApp status, External destinations, sender overrides, Contacts, and Templates."""
+        from hecos.core.proactive.external.overview import build_messaging_overview
+        return build_messaging_overview()["markdown"]
 
 
 # ── Singleton & Plugin Lifecycle Hooks ────────────────────────────────────────

@@ -1,7 +1,7 @@
 id = "sys_net"
 manifest_version = "1"
 name = "Sys Net"
-version = "2.1.0"
+version = "2.2.0"
 hecos_min_version = "0.42.0"
 type = "core_module"
 author = "Hecos Ecosystem"
@@ -14,7 +14,7 @@ tag = "SYS_NET"
 icon_url = "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/Hecos_module_Image_preview_square.png"
 readme = "README.md"
 on_load = true
-signature = "1V680c99LQltdzgLKqt8h1JVxyzkiQueLqseCsSkanocMwEGfc7sl6z+4Oxc4utw/L5jBI1+WGwJiA309sgbDw=="
+signature = "4oWNgeTXzRrSks7u8NADPflS+CDb9J7Tgp5IeGydqMDuzrhKStu2APeNnHAYg3KM7FlBA3fdwih3J4UYn9EsCw=="
 
 [ui]
 main_panel = "sys_net_panel"
@@ -241,16 +241,17 @@ required = []
 
 [file_hashes]
 "main.py" = "05f8f9b8f29709e5050ed04aefe172223028d908f23d75ff54bef59fdb4114be"
-"manifest.json" = "f5f6f066e9e8dc7d869933948f188c0cd27419bf86f98716e75c82c2e3812141"
+"manifest.json" = "8f6bc427537268bc515ae3579795828e2646109392f09d5b37a61da98c7b2fb9"
 "README.md" = "dbfa4f75b1cc89dc85afee30385c3791134517ff94cc65974bc20684a673e09f"
 "__init__.py" = "c4e67dbe696c4477f0e0369d731cdb7121c574e7a52343bd3a2784bf5bd9ee83"
 "core_logic/main.py" = "30130c8d7595da6bd95f110e10fcf7a1811ac93f9bdc094a3b51d270c01a4337"
 "locales/en.json" = "91c265ef945646dec0f9517a255ad5c8947bf00536226b5ce0c56dc3037f9877"
 "locales/es.json" = "431a967b0e812821fcfb00ffbd6c2250cac571a521e58ef8210e4e818748e934"
 "locales/it.json" = "ec35b7d39dae93c3d0dfec125a2326dae5d38143a2d2fbee0e4b6dd14bea56b0"
-"watchdog/lan_arp_guard.py" = "10dbd094f8ab1d369fb49b17d12cec41b015db3f98e037e157fbfa366b7c98ad"
-"watchdog/net_watchdog.py" = "197ba4d268ee9cc578b9a21a6027db439933e637195484b2d0e135d2c024d77f"
-"watchdog/__init__.py" = "6d70bb8c53eaf29a4ad222d60995219e5d5d4c5af1511b342a814ed5e9962f6d"
+"watchdog/lan_arp_guard.py" = "9f6e2869b6ff4566e028760b691d1228354ba73e476427b0aaabebde0b2e4ded"
+"watchdog/lan_device_resolver.py" = "816a8ad9465846fa3f66153f6649a1f7c54de308f25440ca51cefbf16655c138"
+"watchdog/net_watchdog.py" = "0408a70e83a30763412913a2afd7b1a2653fc8034e7a3b7d48849ebdfd0272ea"
+"watchdog/__init__.py" = "f5ecabb5e2af5a2ea4a716995cadd9f3f5f6bd729f9c9224b6581d2ba8d075b0"
 "web_ui/assets/js/panel.js" = "cfb558e15ff3ce72e71463a294a2476d34b0d6aa89ea690e864d11821ca6fb58"
 "web_ui/templates/panel.html" = "53d49f3b9a97d04589e91f159b2a8174d1b28be349db297ba9116e53f4bc1d64"
 
