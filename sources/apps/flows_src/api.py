@@ -12,6 +12,7 @@ from .routes.helpers import collect_flows_diagnostics
 from .routes.routes_crud import register_crud_routes
 from .routes.routes_runtime import register_runtime_routes
 from .routes.routes_hub import register_hub_routes
+from .routes.routes_folders import register_folder_routes
 
 log = logging.getLogger("HecosFlows.Routes")
 
@@ -45,5 +46,6 @@ def init_plugin_routes(app, cfg_mgr, hecos_root=None, logger=None, **kwargs):
     register_crud_routes(app, cfg_mgr, base_dir, _log)
     register_runtime_routes(app, _log)
     register_hub_routes(app, cfg_mgr, _log)
+    register_folder_routes(app, _log)
 
     _log.info("[Flows HPM] Routes registered.")

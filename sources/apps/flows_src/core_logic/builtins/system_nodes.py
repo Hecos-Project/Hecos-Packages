@@ -1,4 +1,5 @@
 from hecos.modules.flows.core_logic.registry import _REGISTRY, log
+import json
 import time
 
 def _setup_system_wrappers():
@@ -14,14 +15,29 @@ def _setup_system_wrappers():
                     uid = current_user.username
             except RuntimeError:
                 pass  # Working outside of request context
-            
+
+            flow_id = str(kwargs.get("_flow_id") or "").strip()
+            flow_name = str(kwargs.get("_flow_name") or flow_id or "Flow").strip()
+            flow_meta = json.dumps({
+                "source": "FLOW_AUTOMATION",
+                "automation": True,
+                "proactive": True,
+                "flow_id": flow_id,
+                "flow_name": flow_name,
+                "flow_role": "message",
+                "step_action": "SYSTEM__chat_message",
+                "persona": "Flows",
+                "backend_label": f"Hecos Flows ({flow_name})",
+            }, ensure_ascii=False)
+
             save_message(
                 role="assistant",
                 message=text,
                 user_id=uid,
                 session_id=None,   # uses privacy_manager session
                 persona_name="Flows",
-                broadcast_sse=True   # push to chat in real time
+                broadcast_sse=True,   # push to chat in real time
+                model_info=flow_meta,
             )
             log.info(f"[Flows.Chat] Message written: {text}")
         except Exception as e:
@@ -38,8 +54,8 @@ def _setup_system_wrappers():
     }
 
     def _system_speak_and_chat(text: str = "", **kwargs):
-        # First send to chat
-        _system_chat_message(text)
+        # First send to chat (preserve flow metadata kwargs)
+        _system_chat_message(text, **kwargs)
         # Then speak aloud
         try:
             from hecos.core.audio import voice

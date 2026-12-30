@@ -1,5 +1,6 @@
 from hecos.modules.flows.core_logic.registry import _REGISTRY, log
 from typing import Optional
+import json
 import time
 
 def _setup_ai_wrappers():
@@ -7,6 +8,7 @@ def _setup_ai_wrappers():
         prompt: str = "",
         global_preset: str = "",
         save_to_chat: bool = True,
+        chat_save_mode: str = "both",
         **kwargs,
     ):
         """
@@ -59,6 +61,7 @@ def _setup_ai_wrappers():
                 state_manager=sm,
                 trace_callback=lambda msg, level="info": log.debug(f"[Flows.AI.trace] {msg}"),
                 current_user_id="admin",  # flows run outside HTTP context
+                persist_history=False,    # AI__prompt controls chat persistence & Flow automation metadata
             )
 
             log.info(f"[Flows.AI] Sending prompt via preset='{preset_name}' ({preset_id or 'base'}): {prompt[:80]}...")
@@ -67,12 +70,74 @@ def _setup_ai_wrappers():
                 
             log.info(f"[Flows.AI] AI response received ({len(full_text)} chars).")
 
-            # Optionally persist the exchange to chat history so user can review it
-            if save_to_chat:
+            # Resolve chat persistence mode: "both" (default) | "reply_only" | "none"
+            # Legacy `save_to_chat=False` overrides to "none" for full backward compatibility.
+            save_flag = str(save_to_chat).strip().lower() not in ("false", "0", "no", "off")
+            eff_mode = str(chat_save_mode or "both").strip().lower()
+            if not save_flag:
+                eff_mode = "none"
+            elif eff_mode not in ("both", "reply_only", "none"):
+                eff_mode = "both"
+
+            if eff_mode != "none":
                 try:
                     from hecos.memory.brain_interface import save_message
-                    save_message(role="user",      message=f"[Flow] {prompt}", user_id="admin", session_id=None, persona_name=preset_name or "Flows", broadcast_sse=True)
-                    save_message(role="assistant", message=full_text,          user_id="admin", session_id=None, persona_name=preset_name or "Flows", broadcast_sse=True)
+                    flow_id = str(kwargs.get("_flow_id") or "").strip()
+                    flow_name = str(kwargs.get("_flow_name") or flow_id or "Flow").strip()
+                    ai_cfg = merged_cfg.get("ai", {}) if isinstance(merged_cfg, dict) else {}
+                    raw_persona = ai_cfg.get("active_personality") or preset_name or "Flows"
+                    clean_persona = raw_persona.replace(".yaml", "") if isinstance(raw_persona, str) else "Flows"
+
+                    # Preserve real LLM model/token metadata on Flow replies when available
+                    llm_extra = {}
+                    try:
+                        from hecos.core.llm.client import LAST_PAYLOAD_INFO
+                        from hecos.core.llm.history_manager import HistoryManager
+                        enriched_raw, _ = HistoryManager.enrich_model_info(
+                            LAST_PAYLOAD_INFO.get("model_info"),
+                            config=merged_cfg,
+                            persona_name=clean_persona,
+                        )
+                        if isinstance(enriched_raw, str) and enriched_raw.strip():
+                            llm_extra = json.loads(enriched_raw)
+                        elif isinstance(enriched_raw, dict):
+                            llm_extra = dict(enriched_raw)
+                    except Exception:
+                        pass
+
+                    base_meta = {
+                        **llm_extra,
+                        "source": "FLOW_AUTOMATION",
+                        "automation": True,
+                        "proactive": True,
+                        "flow_id": flow_id,
+                        "flow_name": flow_name,
+                        "step_action": "AI__prompt",
+                        "global_preset": preset_name or llm_extra.get("global_preset", ""),
+                        "persona": clean_persona,
+                        "backend_label": f"{llm_extra.get('backend_label') or 'Hecos Flows'} · Flow ({flow_name})",
+                    }
+                    if eff_mode == "both":
+                        prompt_meta = json.dumps({**base_meta, "flow_role": "prompt"}, ensure_ascii=False)
+                        save_message(
+                            role="user",
+                            message=prompt,
+                            user_id="admin",
+                            session_id=None,
+                            persona_name=clean_persona,
+                            broadcast_sse=True,
+                            model_info=prompt_meta,
+                        )
+                    reply_meta = json.dumps({**base_meta, "flow_role": "reply"}, ensure_ascii=False)
+                    save_message(
+                        role="assistant",
+                        message=full_text,
+                        user_id="admin",
+                        session_id=None,
+                        persona_name=clean_persona,
+                        broadcast_sse=True,
+                        model_info=reply_meta,
+                    )
                 except Exception as e:
                     log.warning(f"[Flows.AI] Could not save chat history: {e}")
 
@@ -94,7 +159,8 @@ def _setup_ai_wrappers():
         "params": {
             "prompt":              "string — the question or instruction to send to the AI",
             "global_preset":       "global_preset (optional override; blank = Flow/Active Global Preset)",
-            "save_to_chat":        "bool (optional, default true) — whether to write the prompt+response to the chat history",
+            "chat_save_mode":      "select:both|reply_only|none — Chat output: both (Prompt + Reply, default), reply_only, or none",
+            "save_to_chat":        "bool (optional legacy switch, default true — set false to disable chat output)",
             "timeout_seconds":     "integer (optional) — max time to wait before aborting the flow. 0 = infinite.",
             "on_timeout_continue": "bool (optional, default false) — if true, proceeds returning '[AI Timeout]' instead of stopping the flow",
         },

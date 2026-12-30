@@ -22,6 +22,12 @@ _last_fired: Dict[str, float] = {}
 def _on_hecos_bus_event(event: Dict[str, Any]) -> None:
     if not isinstance(event, dict):
         return
+    try:
+        from hecos.core.system.panic_control import is_automation_frozen
+        if is_automation_frozen():
+            return
+    except Exception:
+        pass
     ev_type = str(event.get("type") or "").strip()
     if not ev_type:
         return

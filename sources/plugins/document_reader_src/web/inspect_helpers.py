@@ -280,14 +280,55 @@ def list_sibling_files(target_file: str, limit: int = 250):
 
 
 def resolve_inspect_target(clean_path: str, plugin_path: str) -> str:
-    """Resolve directory README fallbacks and standard Hecos media folders."""
+    """Resolve directory index/chapter fallbacks and standard Hecos media folders."""
     resolved = clean_path
     if os.path.isdir(resolved):
-        for idx_name in ("README.md", "README_INDEX.md", "index.md", "index.html", "readme.md"):
+        priority_names = ("README.md", "README_INDEX.md", "index.md", "index.html", "readme.md")
+        found = None
+        for idx_name in priority_names:
             cand_idx = os.path.join(resolved, idx_name)
             if os.path.isfile(cand_idx):
-                resolved = cand_idx
+                found = cand_idx
                 break
+
+        if not found:
+            try:
+                entries = sorted(os.listdir(resolved), key=natural_sort_key)
+                # Prefer numbered index/cover Markdown files (e.g. 00_INDICE_E_COPERTINA.md)
+                for name in entries:
+                    low = name.lower()
+                    full = os.path.join(resolved, name)
+                    if not os.path.isfile(full):
+                        continue
+                    if re.match(r"^00[_\-\s]?(?:indice|index|copertina|cover)", low) and low.endswith((".md", ".markdown", ".mdx", ".html")):
+                        found = full
+                        break
+                # Next, first naturally-sorted Markdown file
+                if not found:
+                    for name in entries:
+                        if name.startswith("."):
+                            continue
+                        full = os.path.join(resolved, name)
+                        if os.path.isfile(full) and name.lower().endswith((".md", ".markdown", ".mdx")):
+                            found = full
+                            break
+                # Finally, first readable non-binary file
+                if not found:
+                    for name in entries:
+                        if name.startswith("."):
+                            continue
+                        full = os.path.join(resolved, name)
+                        if not os.path.isfile(full):
+                            continue
+                        doc_type, _, _ = classify_extension(full)
+                        if doc_type != "binary":
+                            found = full
+                            break
+            except Exception:
+                pass
+
+        if found:
+            resolved = found
 
     if not os.path.isfile(resolved):
         base_hecos = os.path.normpath(os.path.join(plugin_path, "..", "..", ".."))

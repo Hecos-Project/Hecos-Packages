@@ -172,6 +172,7 @@ def _execute_step(
                                 if k not in ("timeout_seconds", "on_timeout_continue")}
                 clean_params["_run_id"]                 = run_id
                 clean_params["_flow_id"]                = context.get("_flow_id", "")
+                clean_params["_flow_name"]              = context.get("_flow_name", "")
                 clean_params["_timeout_seconds"]        = timeout_seconds
                 clean_params["_start_time"]             = _time.time()
                 clean_params["_default_global_preset"]  = context.get("_default_global_preset", "")
@@ -370,6 +371,7 @@ def run_flow(
     context = dict(variables)
     context["_run_id"]                = run_id
     context["_flow_id"]               = flow_id
+    context["_flow_name"]             = _fl_label
     context["_branch_results"]        = {}
     context["_default_global_preset"] = str(flow_data.get("default_global_preset") or "").strip()
 

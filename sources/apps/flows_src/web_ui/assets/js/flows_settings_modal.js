@@ -79,6 +79,31 @@ function openFlowSettings() {
   if (rEl) rEl.checked = Boolean(fullData.reusable);
   if (iEl) iEl.value = _formatSubflowInputs(fullData.interface);
   if (oEl) oEl.value = _formatSubflowOutputs(fullData.interface);
+
+  const cmpCb = document.getElementById('fs-companion-expose');
+  const cmpRow = document.getElementById('fs-companion-cat-row');
+  const cmpCat = document.getElementById('fs-companion-category');
+  if (cmpCb) {
+    const isCoreBuiltin = Boolean(meta.is_core_builtin);
+    const rawCmp = fullData.companion;
+    const isExposed = (window.HecosFlowsSync && typeof window.HecosFlowsSync.isCompanionExposed === 'function')
+      ? window.HecosFlowsSync.isCompanionExposed(fullData, { isCoreBuiltin, topic: meta.topic })
+      : (isCoreBuiltin
+          ? true
+          : (rawCmp === false
+              ? false
+              : (Boolean(rawCmp && typeof rawCmp === 'object' && rawCmp.enabled !== false) || Boolean(meta.topic))));
+    cmpCb.checked = isExposed;
+    cmpCb.disabled = isCoreBuiltin;
+    cmpCb.title = isCoreBuiltin ? 'Built-in Core Companion rule (disable it via toggle instead of detaching)' : '';
+    if (cmpRow) cmpRow.style.display = isExposed ? 'block' : 'none';
+    if (cmpCat) {
+      const existingCat = (rawCmp && typeof rawCmp === 'object' && rawCmp.category) ? String(rawCmp.category) : 'flows';
+      cmpCat.value = existingCat;
+      if (cmpCat.value !== existingCat) cmpCat.value = 'flows';
+      cmpCat.disabled = isCoreBuiltin;
+    }
+  }
   const gpSel = document.getElementById('fs-global-preset');
   if (gpSel) {
     const curGp = (typeof currentFlowData !== 'undefined' && currentFlowData && currentFlowData.default_global_preset) || meta.default_global_preset || '';
@@ -117,6 +142,9 @@ function saveFlowSettings() {
   const isReusable = Boolean(document.getElementById('fs-reusable')?.checked);
   const parsedInputs = _parseSubflowInputs(document.getElementById('fs-inputs')?.value || '');
   const parsedOutputs = _parseSubflowOutputs(document.getElementById('fs-outputs')?.value || '');
+  const cmpCb = document.getElementById('fs-companion-expose');
+  const cmpCat = (document.getElementById('fs-companion-category')?.value || 'flows').trim();
+  const cmpExplicit = cmpCb && !cmpCb.disabled ? Boolean(cmpCb.checked) : null;
 
   if (typeof syncCanvasToYaml === 'function') syncCanvasToYaml();
   if (!cmEditor) { toast('error', 'Editor not ready.'); return; }
@@ -137,6 +165,19 @@ function saveFlowSettings() {
     } else {
       delete flowObj.interface;
     }
+    if (cmpExplicit === true) {
+      const prevCmp = (flowObj.companion && typeof flowObj.companion === 'object') ? { ...flowObj.companion } : {};
+      delete prevCmp.enabled;
+      const fid = String(flowObj.id || currentFlowId || 'flow').trim();
+      flowObj.companion = {
+        ...prevCmp,
+        managed_by: prevCmp.managed_by || 'flows',
+        topic: prevCmp.topic || `custom.${fid}`,
+        category: cmpCat || 'flows',
+      };
+    } else if (cmpExplicit === false) {
+      flowObj.companion = false;
+    }
     yamlStr = jsyaml.dump(flowObj, { indent: 2, lineWidth: -1 });
     cmEditor.setValue(yamlStr);
 
@@ -148,6 +189,7 @@ function saveFlowSettings() {
       if (newGlobalPreset) currentFlowData.default_global_preset = newGlobalPreset; else delete currentFlowData.default_global_preset;
       if (isReusable) currentFlowData.reusable = true; else delete currentFlowData.reusable;
       if (flowObj.interface) currentFlowData.interface = flowObj.interface; else delete currentFlowData.interface;
+      if (cmpExplicit !== null) currentFlowData.companion = flowObj.companion;
     }
     const tlInput = document.getElementById('flow-title');
     if (tlInput && newName) tlInput.value = newName;

@@ -290,6 +290,14 @@ def drive_editor_page():
     except Exception:
         pass
 
+    docreader_enabled = False
+    try:
+        hecos_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", ".."))
+        docreader_dir = os.path.join(hecos_root, "hpm", "document_reader")
+        docreader_enabled = os.path.isdir(docreader_dir)
+    except Exception:
+        pass
+
     return render_template(
         "editor.html",
         file_path=norm_target,
@@ -305,6 +313,7 @@ def drive_editor_page():
         drive_back_url=drive_back_url,
         editable_exts=sorted(e.lstrip(".") for e in EDITABLE_EXTENSIONS),
         mermaid_enabled=mermaid_enabled,
+        docreader_enabled=docreader_enabled,
     )
 
 

@@ -223,6 +223,36 @@ function _applyRunningBadges(runningMap) {
     }
     if (stopBtn) stopBtn.style.display = gs.running > 0 ? 'inline-flex' : 'none';
   });
+
+  // Update macro-folder aggregate LEDs & counts
+  list.querySelectorAll('details.flow-macro-folder[data-macro-id]').forEach(mac => {
+    const mid = mac.dataset.macroId;
+    const items = mac.querySelectorAll('.flow-item[data-id]');
+    const total = items.length;
+    let enabled = 0, running = 0, firing = 0;
+    items.forEach(it => {
+      if (it.dataset.enabled !== 'false') enabled += 1;
+      if (it.classList.contains('is-running')) running += 1;
+      if (it.classList.contains('is-firing')) firing += 1;
+    });
+    const allOn = total > 0 && enabled === total;
+    const noneOn = enabled === 0;
+    const led = mac.querySelector(`[data-macro-led="${CSS.escape(mid)}"]`);
+    const cnt = mac.querySelector(`[data-macro-count="${CSS.escape(mid)}"]`);
+    if (led) {
+      let lcls = 'flow-group-led';
+      if (running > 0) lcls += ' running';
+      else if (firing > 0) lcls += ' firing';
+      else if (allOn) lcls += ' armed';
+      else if (!noneOn) lcls += ' partial';
+      led.className = lcls;
+      led.title = running > 0 ? `${running} running` : `${enabled}/${total} armed`;
+    }
+    if (cnt) {
+      cnt.textContent = `${enabled}/${total}`;
+      cnt.className = 'flow-group-count ' + (allOn ? 'all-on' : (noneOn ? '' : 'partial'));
+    }
+  });
 }
 
 // ── Status polling ────────────────────────────────────────────────
@@ -236,6 +266,9 @@ async function _pollRunningFlows() {
     if (!d.ok) return;
     _lastKnownRunning = d.running || {};
     _lastKnownPaused = d.paused || {};
+    if (typeof d.frozen === 'boolean' && window.HecosFlowsSync && typeof window.HecosFlowsSync.setFrozenState === 'function') {
+      window.HecosFlowsSync.setFrozenState(d.frozen, false);
+    }
     if (d.activity && typeof d.activity === 'object') {
       _lastKnownActivity = d.activity;
       if (window.HecosLiveRadar && typeof window.HecosLiveRadar.update === 'function') {

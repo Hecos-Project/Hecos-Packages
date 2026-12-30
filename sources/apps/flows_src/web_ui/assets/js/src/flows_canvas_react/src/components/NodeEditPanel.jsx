@@ -5,6 +5,8 @@ import FlowPickerField from './node_fields/FlowPickerField.jsx';
 import ChannelPillsField from './node_fields/ChannelPillsField.jsx';
 import GlobalPresetField from './node_fields/GlobalPresetField.jsx';
 import LogicBuilderField from './node_fields/LogicBuilderField.jsx';
+import { buildDefaultParams, resolveParamDefault } from '../utils/paramDefaults.js';
+import { useEditPanelResize } from '../hooks/useEditPanelResize.js';
 
 /**
  * Node Edit Panel — slides in from right when a node is double-clicked.
@@ -19,6 +21,7 @@ export default function NodeEditPanel({ node, catalog, allNodeIds, allVariables,
   const [dependsOn, setDependsOn] = useState((data.dependsOn || []).join(', '));
   const [disableMode, setDisableMode] = useState(data.disableMode || (action === 'CONTROL__start' ? 'stop' : 'skip'));
   const panelRef = useRef(null);
+  const { width: panelWidth, isResizing, onResizePointerDown, onResizeDoubleClick } = useEditPanelResize();
 
   const bringToFront = () => {
     if (panelRef.current && typeof window.flowsBringToFront === 'function') {
@@ -42,21 +45,11 @@ export default function NodeEditPanel({ node, catalog, allNodeIds, allVariables,
     [allActions, action]
   );
 
-  // When action changes, reset params to defaults (preserving matching keys)
+  // When action or catalog definition changes, populate missing params from real defaults
   useEffect(() => {
     if (!actionDef) return;
-    const defaults = {};
-    for (const [key, typeDesc] of Object.entries(actionDef.params || {})) {
-      const t = String(typeDesc).toLowerCase();
-      if (params[key] !== undefined) { defaults[key] = params[key]; continue; }
-      if (t.includes('number') || t.includes('integer') || t.includes('seconds')) defaults[key] = 0;
-      else if (t.includes('bool')) defaults[key] = false;
-      else if (t.includes('dict') || t.includes('object')) defaults[key] = {};
-      else if (t.includes('list')) defaults[key] = [];
-      else defaults[key] = '';
-    }
-    setParams(defaults);
-  }, [action]); // eslint-disable-line
+    setParams(prev => buildDefaultParams(actionDef, prev));
+  }, [action, actionDef]);
 
   const setParam = (key, value) => {
     setParams(p => ({ ...p, [key]: value }));
@@ -70,10 +63,19 @@ export default function NodeEditPanel({ node, catalog, allNodeIds, allVariables,
       else if (window.flowsAlert) window.flowsAlert({ title: 'Duplicate Step ID', error: true, message: `Step ID '${finalStepId}' is already in use.` });
       return;
     }
+    const normalizedParams = { ...params };
+    if (actionDef?.params) {
+      for (const [k, typeDesc] of Object.entries(actionDef.params)) {
+        const tl = String(typeDesc || '').toLowerCase();
+        if ((tl.includes('number') || tl.includes('integer') || tl.includes('seconds')) && normalizedParams[k] === '') {
+          normalizedParams[k] = resolveParamDefault(k, typeDesc, actionDef.param_defaults);
+        }
+      }
+    }
     onSave(node.id, {
       stepId: finalStepId,
       action,
-      params,
+      params: normalizedParams,
       outputAs: outputAs.trim(),
       dependsOn: depsArray,
       disableMode,
@@ -111,6 +113,7 @@ export default function NodeEditPanel({ node, catalog, allNodeIds, allVariables,
   const renderParamField = (key, typeDesc) => {
     const t = String(typeDesc).toLowerCase();
     const val = params[key];
+    const fallbackVal = resolveParamDefault(key, typeDesc, actionDef?.param_defaults);
     const label = key.replace(/_/g, ' ');
 
     if (key === 'sound' || t.includes('sound file')) {
@@ -132,7 +135,7 @@ export default function NodeEditPanel({ node, catalog, allNodeIds, allVariables,
     if (t.includes('select:')) {
       const optionsStr = t.split('select:')[1].split(' ')[0];
       const options = optionsStr.split('|');
-      const currentVal = val ?? options[0];
+      const currentVal = val ?? fallbackVal ?? options[0];
       return (
         <div className="hc-field" key={key}>
           <label>{label}</label>
@@ -147,7 +150,7 @@ export default function NodeEditPanel({ node, catalog, allNodeIds, allVariables,
       return (
         <div className="hc-field" key={key}>
           <label>{label}</label>
-          <select value={String(val ?? 'true')} onChange={e => setParam(key, e.target.value === 'true')}>
+          <select value={String(val ?? fallbackVal)} onChange={e => setParam(key, e.target.value === 'true')}>
             <option value="true">true</option>
             <option value="false">false</option>
           </select>
@@ -158,7 +161,12 @@ export default function NodeEditPanel({ node, catalog, allNodeIds, allVariables,
       return (
         <div className="hc-field" key={key}>
           <label>{label} <span style={{ opacity: 0.4, fontSize: '0.6rem' }}>{typeDesc}</span></label>
-          <input type="number" value={val ?? 0} onChange={e => setParam(key, Number(e.target.value))} />
+          <input
+            type="number"
+            step="any"
+            value={val ?? fallbackVal}
+            onChange={e => setParam(key, e.target.value === '' ? '' : Number(e.target.value))}
+          />
         </div>
       );
     }
@@ -196,7 +204,20 @@ export default function NodeEditPanel({ node, catalog, allNodeIds, allVariables,
   };
 
   const panelEl = (
-    <div ref={panelRef} className="hc-edit-panel" onMouseDown={bringToFront}>
+    <div
+      ref={panelRef}
+      className={`hc-edit-panel${isResizing ? ' is-resizing' : ''}`}
+      style={{ width: `${panelWidth}px` }}
+      onMouseDown={bringToFront}
+    >
+      <div
+        className={`hc-edit-panel-resizer${isResizing ? ' is-resizing' : ''}`}
+        role="separator"
+        aria-orientation="vertical"
+        title="Drag to resize Edit Node · Double-click to reset"
+        onPointerDown={onResizePointerDown}
+        onDoubleClick={onResizeDoubleClick}
+      />
       <div className="hc-edit-panel-header">
         <h3>
           <span style={{ marginRight: 6 }}>{actionDef?.icon || '⚡'}</span>

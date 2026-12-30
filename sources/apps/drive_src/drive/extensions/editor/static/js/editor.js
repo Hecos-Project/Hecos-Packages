@@ -595,6 +595,19 @@ function saveFile() {
 
 document.getElementById('save-btn')?.addEventListener('click', () => saveFile());
 
+document.getElementById('open-docreader-btn')?.addEventListener('click', () => {
+  const target = activeFilePath || window.FILE_PATH || window.WORKSPACE_ROOT;
+  if (!target) {
+    showToast('Open a file or folder first.', true);
+    return;
+  }
+  const activeTab = activeFilePath ? openTabs.get(activeFilePath) : null;
+  if (activeTab && activeTab.isModified) {
+    showToast('Tip: Save (Ctrl+S) to reflect your latest edits in Document Reader.');
+  }
+  window.open(`/document_reader?path=${encodeURIComponent(target)}`, '_blank', 'noopener');
+});
+
 // ── Drive Split-Pane postMessage Bridge ──────────────────────────────
 window.addEventListener('message', (event) => {
   if (event.origin !== window.location.origin) return;

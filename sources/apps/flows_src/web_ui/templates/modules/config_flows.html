@@ -1,6 +1,6 @@
 <!-- HECOS FLOWS — CENTRAL HUB CONFIGURATION PANEL (Modern Style) -->
 <div id="tab-flows" class="panel">
-  <link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/config_flows.css?v={{ version | default('1.6.6') }}.2">
+  <link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/config_flows.css?v={{ version | default('1.6.14') }}.4">
 
   <div class="flw-wrap">
     <!-- Header Card -->
@@ -16,6 +16,11 @@
           </div>
         </div>
         <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+          <button type="button" class="btn btn-sm btn-secondary"
+                  onclick="if (typeof showTab==='function') showTab('companion'); else if (typeof showPanel==='function') showPanel('companion');"
+                  title="Manage proactive rules, channels, cooldowns, styles, and presets in Proactive Companion.">
+            <i class="fas fa-brain"></i> Proactive Companion
+          </button>
           <button type="button" class="btn btn-sm btn-secondary"
                   onclick="if (typeof showTab==='function') showTab('packages'); else if (typeof showPanel==='function') showPanel('packages');"
                   title="Flows is an installed System App package — enable, disable, or update it from Package Library.">
@@ -58,11 +63,8 @@
 
     <!-- Workspace Sub-Tabs -->
     <div class="flw-subtabs" role="tablist" aria-label="Flows Settings Tabs">
-      <button type="button" class="flw-tab-btn is-active" data-flw-tab="overview" onclick="window.flowsSwitchHubTab('overview')">
-        <i class="fas fa-diagram-project"></i> Flows &amp; Health
-      </button>
-      <button type="button" class="flw-tab-btn" data-flw-tab="storage" onclick="window.flowsSwitchHubTab('storage')">
-        <i class="fas fa-folder-open"></i> Storage &amp; Scheduler
+      <button type="button" class="flw-tab-btn is-active" data-flw-tab="storage" onclick="window.flowsSwitchHubTab('storage')">
+        <i class="fas fa-folder-open"></i> Storage, Backup &amp; Scheduler
       </button>
       <button type="button" class="flw-tab-btn" data-flw-tab="compiler" onclick="window.flowsSwitchHubTab('compiler'); window.refreshFlowsGlobalPresets();">
         <i class="fas fa-wand-magic-sparkles"></i> AI &amp; Global Presets
@@ -72,52 +74,29 @@
       </button>
     </div>
 
-    <!-- TAB 1: FLOWS & HEALTH -->
-    <div id="flw-pane-overview" class="flw-pane is-active">
-      <div class="card">
+    <!-- TAB 1: STORAGE, BACKUP & SCHEDULER -->
+    <div id="flw-pane-storage" class="flw-pane is-active">
+      <div class="card" style="margin-bottom: 14px;">
         <div class="card-title" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-          <span><i class="fas fa-list-check" style="color:var(--accent);"></i> Saved Flows</span>
+          <span><i class="fas fa-shield-halved" style="color:var(--accent);"></i> Flows Backup, Restore &amp; Quick Navigation</span>
           <span style="margin-left:auto; display:flex; gap:6px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-sm btn-secondary" onclick="window.refreshFlowsHub()" title="Reload Flows list and diagnostics">
-              <i class="fas fa-sync"></i> Refresh
+            <button type="button" class="btn btn-sm btn-secondary" onclick="window.refreshFlowsHub()" title="Reload diagnostics">
+              <i class="fas fa-sync"></i> Refresh Health
             </button>
             <button type="button" class="btn btn-sm btn-secondary" onclick="window.flowsBackup()" title="Backup all Flows as JSON">
-              <i class="fas fa-download"></i> Backup
+              <i class="fas fa-download"></i> Backup Flows
             </button>
             <button type="button" class="btn btn-sm btn-secondary" onclick="document.getElementById('flows-restore-file').click()" title="Restore Flows from JSON backup">
-              <i class="fas fa-upload"></i> Restore
+              <i class="fas fa-upload"></i> Restore Flows
             </button>
             <input type="file" id="flows-restore-file" accept=".json" style="display:none" onchange="window.flowsRestoreFile(event)">
           </span>
         </div>
-        <div class="flw-search-row">
-          <input type="search" id="flows-hub-search" name="hecos_flows_hub_filter" placeholder="Filter flows by name, ID, group or trigger…" autocomplete="new-password" data-lpignore="true" data-form-type="other" spellcheck="false" readonly onfocus="this.removeAttribute('readonly');" oninput="window.renderFlowsHubGroups()">
-          <select id="flows-hub-cat-select" class="flw-filter-select" aria-label="Filter by category" title="Filter flows by category / group" onchange="window.setFlowsHubCategory(this.value)">
-            <option value="">All Categories</option>
-          </select>
-          <select id="flows-hub-source-select" class="flw-filter-select" aria-label="Filter by source" title="Filter flows by origin / source" onchange="window.setFlowsHubSource(this.value)">
-            <option value="">All Sources</option>
-            <option value="companion">Companion</option>
-            <option value="pack">Flow Packs</option>
-            <option value="core">Core Built-in</option>
-            <option value="custom">Custom</option>
-          </select>
-          <button type="button" class="btn btn-sm btn-secondary" onclick="window.toggleAllFlowsHubGroups(true)" title="Expand all groups">
-            <i class="fas fa-plus"></i> Expand
-          </button>
-          <button type="button" class="btn btn-sm btn-secondary" onclick="window.toggleAllFlowsHubGroups(false)" title="Collapse all groups">
-            <i class="fas fa-minus"></i> Collapse
-          </button>
-        </div>
-        <div class="flw-status-chips-row" id="flows-hub-status-chips" role="group" aria-label="Filter flows by status"></div>
-        <div id="flows-config-list" style="margin-top: 10px;">
-          <div style="color:var(--muted); font-size:12.5px;">Loading flows...</div>
+        <div class="flw-hint" style="margin-top:6px;">
+          Manage all visual Flows &amp; custom folders directly inside <a href="/flows" target="_blank"><strong>Hecos Flows</strong></a>, or configure proactive channels, cooldowns &amp; presets in <a href="#companion" onclick="event.preventDefault(); if(typeof showTab==='function') showTab('companion'); else if(typeof showPanel==='function') showPanel('companion');"><strong>Proactive Companion</strong></a>.
         </div>
       </div>
-    </div>
 
-    <!-- TAB 2: STORAGE & SCHEDULER -->
-    <div id="flw-pane-storage" class="flw-pane">
       <div class="card">
         <div class="card-title"><i class="fas fa-folder-open" style="color:var(--accent);"></i> Storage &amp; Auto-Save</div>
         <div class="field mt-2">
@@ -293,6 +272,6 @@
   </div>
 </div>
 
-<script src="/hpm_plugin/flows/web_ui/assets/js/flows_modal.js?v={{ version | default('1.6.6') }}.1"></script>
-<script src="/hpm_plugin/flows/web_ui/assets/js/config_flows_sounds.js?v={{ version | default('1.6.6') }}.2"></script>
-<script src="/hpm_plugin/flows/web_ui/assets/js/config_flows_hub.js?v={{ version | default('1.6.6') }}.3"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/flows_modal.js?v={{ version | default('1.6.18') }}.2"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/config_flows_sounds.js?v={{ version | default('1.6.18') }}.2"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/config_flows_hub.js?v={{ version | default('1.6.18') }}.6"></script>

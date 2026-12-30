@@ -170,4 +170,93 @@
       buttons,
     });
   };
+
+  window.flowsPrompt = function (opts = {}) {
+    return new Promise((resolve) => {
+      const overlay = _ensureModal();
+      const titleEl = overlay.querySelector('#flows-nm-title');
+      const msgEl = overlay.querySelector('#flows-nm-msg');
+      const actionsEl = overlay.querySelector('#flows-nm-actions');
+      const closeBtn = overlay.querySelector('#flows-nm-close');
+
+      const ic = opts.icon || 'fa-folder-plus';
+      const icCol = opts.iconColor || 'var(--accent, var(--flows-accent, #38bdf8))';
+      titleEl.innerHTML = `<i class="fas ${ic}" style="color:${icCol};"></i><span>${_esc(opts.title || 'Enter value')}</span>`;
+
+      msgEl.innerHTML = '';
+      if (opts.message) {
+        const p = document.createElement('div');
+        p.style.cssText = 'margin-bottom:10px;';
+        p.textContent = String(opts.message);
+        msgEl.appendChild(p);
+      }
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.value = String(opts.defaultValue || '');
+      input.placeholder = String(opts.placeholder || '');
+      input.maxLength = Number(opts.maxLength || 80);
+      input.style.cssText = [
+        'width:100%',
+        'box-sizing:border-box',
+        'padding:9px 11px',
+        'border-radius:8px',
+        'border:1px solid var(--border, var(--flows-border, rgba(255,255,255,0.18)))',
+        'background:var(--bg3, var(--flows-bg, #0d121d))',
+        'color:var(--text, var(--flows-text, #f1f5f9))',
+        'font-family:inherit',
+        'font-size:0.88rem',
+        'outline:none',
+      ].join(';');
+      msgEl.appendChild(input);
+
+      actionsEl.innerHTML = '';
+      let done = false;
+      const finish = (val) => {
+        if (done) return;
+        done = true;
+        overlay.style.display = 'none';
+        document.removeEventListener('keydown', onKey);
+        overlay.onclick = null;
+        closeBtn.onclick = null;
+        resolve(val);
+      };
+
+      const submit = () => {
+        const v = input.value.trim();
+        if (!v) {
+          input.style.borderColor = '#ef4444';
+          input.focus();
+          return;
+        }
+        finish(v);
+      };
+
+      const onKey = (ev) => {
+        if (ev.key === 'Escape') { ev.preventDefault(); finish(null); }
+        else if (ev.key === 'Enter') { ev.preventDefault(); submit(); }
+      };
+
+      overlay.onclick = (ev) => { if (ev.target === overlay) finish(null); };
+      closeBtn.onclick = () => finish(null);
+      document.addEventListener('keydown', onKey);
+
+      const base = 'padding:7px 14px;border-radius:8px;font-size:0.82rem;font-weight:600;cursor:pointer;border:1px solid transparent;transition:filter .15s ease;';
+      const cancelBtn = document.createElement('button');
+      cancelBtn.type = 'button';
+      cancelBtn.textContent = opts.cancelLabel || 'Cancel';
+      cancelBtn.style.cssText = base + 'background:rgba(255,255,255,0.06);color:var(--text, var(--flows-text, #e2e8f0));border-color:rgba(255,255,255,0.16);';
+      cancelBtn.onclick = () => finish(null);
+
+      const okBtn = document.createElement('button');
+      okBtn.type = 'button';
+      okBtn.textContent = opts.confirmLabel || 'Save';
+      okBtn.style.cssText = base + 'background:var(--accent, var(--flows-accent, #0ea5e9));color:#071321;border-color:rgba(56,189,248,0.6);';
+      okBtn.onclick = submit;
+
+      actionsEl.appendChild(cancelBtn);
+      actionsEl.appendChild(okBtn);
+      overlay.style.display = 'flex';
+      setTimeout(() => { try { input.focus(); input.select(); } catch (_) {} }, 25);
+    });
+  };
 })();

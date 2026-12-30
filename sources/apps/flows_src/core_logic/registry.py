@@ -70,13 +70,64 @@ def register_action(
 
 # ── Public API ─────────────────────────────────────────────────────────────────
 
+def _extract_param_defaults(fn: Optional[Callable], params_spec: Dict[str, str]) -> Dict[str, Any]:
+    """
+    Derive JSON-serializable default values for each parameter in `params_spec`
+    by inspecting the Python callable signature first, then falling back to
+    explicit `default ...` hints in the type description string.
+    """
+    import inspect
+    import re
+
+    defaults: Dict[str, Any] = {}
+
+    if callable(fn):
+        try:
+            sig = inspect.signature(fn)
+            for key in params_spec:
+                p = sig.parameters.get(key)
+                if p is None or p.default is inspect.Parameter.empty or p.default is None:
+                    continue
+                val = p.default
+                if isinstance(val, (bool, int, float, list, dict)):
+                    defaults[key] = val
+                elif isinstance(val, str):
+                    t = str(params_spec.get(key, "")).lower()
+                    if t.startswith("select:") or (val and key != "sound"):
+                        defaults[key] = val
+        except Exception:
+            pass
+
+    for key, type_desc in params_spec.items():
+        if key in defaults:
+            continue
+        t = str(type_desc or "").strip()
+        tl = t.lower()
+        if "select:" in tl:
+            opts_str = tl.split("select:", 1)[1].split(" ", 1)[0]
+            first_opt = opts_str.split("|")[0]
+            defaults[key] = first_opt
+            continue
+        if any(tok in tl for tok in ("number", "integer", "seconds")):
+            m = re.search(r"default\s*[:=]?\s*(-?\d+(?:\.\d+)?)", tl)
+            if m:
+                raw = m.group(1)
+                defaults[key] = float(raw) if "." in raw else int(raw)
+        elif "bool" in tl:
+            m = re.search(r"default\s*[:=]?\s*(true|false)", tl)
+            if m:
+                defaults[key] = (m.group(1) == "true")
+
+    return defaults
+
+
 def get_catalog() -> List[Dict[str, Any]]:
     """Return all registered actions grouped by category (serializable, no fn)."""
     catalog: Dict[str, List] = {}
     for action in _REGISTRY.values():
         cat = action["category"]
         entry = {k: v for k, v in action.items() if k != "fn"}
-        
+
         # Automatically inject execution-level parameters for non-trigger actions
         if cat != "TRIGGER":
             params_copy = dict(entry.get("params", {}))
@@ -85,7 +136,8 @@ def get_catalog() -> List[Dict[str, Any]]:
             if "on_timeout_continue" not in params_copy:
                 params_copy["on_timeout_continue"] = "boolean (skip error and continue)"
             entry["params"] = params_copy
-            
+
+        entry["param_defaults"] = _extract_param_defaults(action.get("fn"), entry.get("params", {}))
         catalog.setdefault(cat, []).append(entry)
     return catalog
 

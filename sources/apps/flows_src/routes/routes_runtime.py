@@ -144,11 +144,18 @@ def register_runtime_routes(app, _log):
     def api_flows_all_running():
         try:
             storage, engine, *_ = get_flows_core()
+            frozen = False
+            try:
+                from hecos.core.system.panic_control import is_automation_frozen
+                frozen = bool(is_automation_frozen())
+            except Exception:
+                pass
             return jsonify({
                 "ok": True,
                 "running": engine.get_all_active_runs(),
                 "paused": engine.get_all_paused_runs(),
                 "activity": get_activity_snapshot(),
+                "frozen": frozen,
             })
         except Exception as e:
             return jsonify({"ok": False, "error": str(e)}), 500

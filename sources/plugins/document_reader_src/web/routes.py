@@ -17,7 +17,7 @@ import json
 import os
 import sys
 
-from flask import jsonify, request, send_from_directory
+from flask import Response, jsonify, request, send_file, send_from_directory
 
 _WEB_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -37,6 +37,7 @@ def _load_sibling_mod(mod_key: str, filename: str):
 _inspect_mod = _load_sibling_mod("_hecos_docreader_inspect_helpers", "inspect_helpers.py")
 _tts_mod = _load_sibling_mod("_hecos_docreader_tts_helpers", "tts_helpers.py")
 _inject_mod = _load_sibling_mod("_hecos_docreader_routes_inject", "routes_inject.py")
+_pdf_mod = _load_sibling_mod("_hecos_docreader_pdf_export_helpers", "pdf_export_helpers.py")
 
 # Backward-compatible re-exports
 MONACO_EDITABLE_EXTS = _inspect_mod.MONACO_EDITABLE_EXTS
@@ -174,6 +175,7 @@ def init_plugin_routes(app, cfg_mgr, root_dir, logger, get_sm=None):
                 return jsonify({"ok": False, "error": "Missing file path"}), 400
 
             resolved = _inspect_mod.resolve_inspect_target(clean_path, plugin_path)
+            resolved_from_folder = os.path.isdir(clean_path) and os.path.isfile(resolved)
             if not os.path.isfile(resolved):
                 return jsonify({"ok": False, "error": f"File not found: {clean_path}"}), 404
 
@@ -231,6 +233,7 @@ def init_plugin_routes(app, cfg_mgr, root_dir, logger, get_sm=None):
                 "html_content": html_content,
                 "siblings": siblings,
                 "sibling_index": sibling_index,
+                "resolved_from_folder": resolved_from_folder,
             })
         except Exception as exc:
             logger.error(f"[DocReader] Inspect error: {exc}")
@@ -361,6 +364,47 @@ def init_plugin_routes(app, cfg_mgr, root_dir, logger, get_sm=None):
         except Exception as exc:
             logger.error(f"[DocReader] TTS error: {exc}")
             return jsonify({"ok": False, "error": str(exc)}), 500
+
+    # ── Book / Markdown PDF Export API & Standalone Reader Route ─────────────
+    @app.route("/hecos/api/plugins/document_reader/export-pdf", methods=["POST"])
+    @app.route("/api/document_reader/export-pdf", methods=["POST"])
+    def post_docreader_export_pdf_api():
+        try:
+            body = request.get_json(force=True) or {}
+            raw_path = body.get("path", "")
+            clean_path = _unwrap_local_path(raw_path)
+            if not clean_path:
+                return jsonify({"ok": False, "error": "Missing source path"}), 400
+            mode = str(body.get("mode") or "file").strip().lower()
+            if mode not in ("file", "folder"):
+                mode = "file"
+            status_code, payload = _pdf_mod.export_source_to_pdf(
+                clean_path,
+                mode=mode,
+                title=body.get("title"),
+                subtitle=body.get("subtitle"),
+                output_path=body.get("output_path"),
+            )
+            return jsonify(payload), status_code
+        except Exception as exc:
+            logger.error(f"[DocReader] Export PDF error: {exc}")
+            return jsonify({"ok": False, "error": str(exc)}), 500
+
+    @app.route("/hecos/api/plugins/document_reader/download-pdf", methods=["GET"])
+    @app.route("/api/document_reader/download-pdf", methods=["GET"])
+    def get_docreader_download_pdf_api():
+        raw_path = _unwrap_local_path(request.args.get("path", ""))
+        pdf_path, err = _pdf_mod.resolve_downloadable_pdf(raw_path)
+        if err:
+            return jsonify({"ok": False, "error": err}), 404 if "not found" in err.lower() else 400
+        return send_file(pdf_path, mimetype="application/pdf", as_attachment=True, download_name=os.path.basename(pdf_path))
+
+    @app.route("/document_reader", methods=["GET"])
+    @app.route("/reader", methods=["GET"])
+    def get_docreader_standalone_page():
+        raw_path = request.args.get("path", "").strip()
+        html_doc = _pdf_mod.build_standalone_reader_html(plugin_path, _inject_mod, initial_path=raw_path)
+        return Response(html_doc, mimetype="text/html")
 
     # ── Static File Server & Chat Auto-Injection ──────────────────────────────
     @app.route("/hecos/api/plugins/document_reader/static/<path:filename>")

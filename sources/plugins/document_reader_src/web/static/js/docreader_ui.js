@@ -202,6 +202,7 @@
         toggleQuickFoldersMenu: H.toggleQuickFoldersMenu,
         toggleRecentsMenu: H.toggleRecentsMenu,
         toggleSiblingsMenu: H.toggleSiblingsMenu,
+        toggleExportPdfMenu: H.toggleExportPdfMenu,
         closePopovers: H.closePopovers,
         loadQuickFolders: H.loadQuickFolders,
         loadHecosPresets: H.loadHecosPresets,

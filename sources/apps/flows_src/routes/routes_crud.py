@@ -89,12 +89,20 @@ def register_crud_routes(app, cfg_mgr, base_dir: str, _log):
                 register_subflow_actions()
             except Exception:
                 pass
+            companion_topic = None
+            companion_changed = False
             try:
                 from hecos.core.proactive.flows_bridge import sync_flow_to_companion
-                sync_flow_to_companion(flow_dict)
+                companion_topic = sync_flow_to_companion(flow_dict)
+                companion_changed = bool(companion_topic) or (flow_dict.get("companion") is False)
             except Exception:
                 pass
-            return jsonify({"ok": True, "flow_id": flow_id})
+            return jsonify({
+                "ok": True,
+                "flow_id": flow_id,
+                "companion_topic": companion_topic,
+                "companion_changed": companion_changed,
+            })
         except Exception as e:
             return jsonify({"ok": False, "error": str(e)}), 500
 

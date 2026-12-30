@@ -344,6 +344,63 @@
             window.open(`/drive/editor?path=${encodeURIComponent(STATE.currentPath)}`, '_blank', 'noopener');
         },
 
+        exportPdf: async function(mode = 'file') {
+            const STATE = _getState();
+            if (!STATE.currentPath) return null;
+            const exportBtn = document.getElementById('docreader-export-pdf-btn');
+            const origHtml = exportBtn ? exportBtn.innerHTML : '';
+            if (exportBtn) {
+                exportBtn.disabled = true;
+                exportBtn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> <span>PDF...</span>`;
+            }
+            if (window.DocReaderUI) {
+                window.DocReaderUI.updateStatus('loading', mode === 'folder' ? 'Building Book PDF...' : 'Exporting PDF...');
+            }
+            if (window.showToast) {
+                window.showToast(mode === 'folder' ? 'Generating A4 Book PDF (with Mermaid SVGs)...' : 'Generating A4 PDF...', 'info');
+            }
+            try {
+                const res = await fetch('/api/document_reader/export-pdf', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        path: STATE.currentPath,
+                        mode: mode === 'folder' ? 'folder' : 'file',
+                    }),
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) {
+                    throw new Error(data.error || 'PDF export failed');
+                }
+                if (window.DocReaderUI) {
+                    window.DocReaderUI.updateStatus('ready', `PDF ready (${data.pages || 0} pages)`);
+                }
+                const mmInfo = data.mermaid_diagrams ? ` · ${data.mermaid_diagrams} Mermaid` : '';
+                if (window.showToast) {
+                    window.showToast(`✓ PDF created: ${data.filename} (${data.pages} pages${mmInfo})`, 'success');
+                }
+                if (data.download_url) {
+                    const a = document.createElement('a');
+                    a.href = data.download_url;
+                    a.download = data.filename || 'document.pdf';
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                }
+                return data;
+            } catch (err) {
+                console.error('[DocReader] Export PDF error:', err);
+                if (window.DocReaderUI) window.DocReaderUI.updateStatus('ready', 'PDF export failed');
+                if (window.showToast) window.showToast(`PDF export failed: ${err.message || err}`, 'error');
+                return null;
+            } finally {
+                if (exportBtn) {
+                    exportBtn.disabled = false;
+                    exportBtn.innerHTML = origHtml;
+                }
+            }
+        },
+
         setCodeBlockMode: function(mode) {
             if (!['announce', 'skip', 'read'].includes(mode)) return;
             const STATE = _getState();
@@ -472,6 +529,9 @@
             if (hud) hud.classList.remove('visible');
             if (window.DocReaderUI) window.DocReaderUI.closePopovers();
             document.querySelectorAll('.docreader-page-card.reading-page').forEach(c => c.classList.remove('reading-page'));
+            if (window._DOCREADER_STANDALONE) {
+                this.showHome();
+            }
         },
 
         loadExternalSession: function(rawText, sentences, sourceLabel = 'Hotkey Selection', activeIdx = 0) {

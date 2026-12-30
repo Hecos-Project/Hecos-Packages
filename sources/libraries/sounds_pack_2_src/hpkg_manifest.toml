@@ -1,0 +1,59 @@
+id = "sounds_pack_2"
+manifest_version = "1"
+name = "Sounds Pack 2 — Storytelling, Nature & Sci-Fi FX"
+readme = "README.md"
+tag = "SOUNDS_PACK_2"
+type = "library"
+description = "Libreria audio estesa con 30 effetti narrativi, veicoli/emergenze, suspense, natura, animali, sci-fi, RPG, zen e retro per storie interattive, Flows e Proactive Companion."
+version = "1.0.0"
+author = "Antonio Meloni"
+license = "GPL-3.0"
+pip_isolation = "shared"
+target_dir = "hpm/libraries"
+plugin_dir = "."
+lazy_load = false
+is_class_based = false
+signature = "nBTjGDjmxmDRRZjAOqKAqfhOTyNGh0WWWlqGXKRFPTva/E+3/lCZejdWo1PfoZmRZi7qixE+C9nkJhqXbqfQBA=="
+
+[capabilities]
+llm_tools = []
+slash_commands = []
+has_widget = false
+has_config_panel = false
+has_api_routes = false
+has_system_calls = false
+syscall_notes = ""
+notes = ""
+
+[file_hashes]
+"README.md" = "2a56db0b94602276161f76d7a308b5c0abe29a6d321598987d98aee05d6e57a4"
+"sounds/animal_crickets_night.mp3" = "f457809801f5c0614810d8f1ff2ab64dacc430c31e474597855a4ecc468e75e0"
+"sounds/animal_owl_hoot.mp3" = "5d5381ad531151e79321f4c04c723bf78daa743487a3b912d8e028f441dbb12e"
+"sounds/animal_wolf_howl.mp3" = "91e860c7b5a5e1a7073c799f80634673231df6cacfc9a14bbb79cc3ce99f2d4c"
+"sounds/fx_ambulance_siren.mp3" = "d8b63695155fce43129cbb646c02ca9ada11f0b27ab47ac22dfbd5a03d216d42"
+"sounds/fx_car_horn_double.mp3" = "d14bbeecfca6cd3777d41694bc0746b959d0ea28da92d27dd8256f23a87edf85"
+"sounds/fx_helicopter_flyby.mp3" = "9d132aba224c88e647aa161e46957da26a0833aab5514080586b5760ec10030d"
+"sounds/fx_police_siren.mp3" = "9689ada63f580ff2cf4cbbb0b9716f8e6f54c589a7f38cd213988c1e11bcabe5"
+"sounds/fx_train_whistle.mp3" = "2a5832cdf4a1a912cd0700e3042f5ac9aba58396c5f644923d309881eb322ea2"
+"sounds/nature_rain_gust.mp3" = "366c33aa72106cb77e67a3205e8628f13c47f8db8cdbcee735d11773b3a9e3f6"
+"sounds/nature_thunder_clap.mp3" = "9ef40561a5461cdd8e27f73e34d77e03f0a944e56d7203400908e63cc3055f10"
+"sounds/nature_wind_howl.mp3" = "72cb74d6c09e2dd8ab0cb537e7462d4e1b93edd7be03ca079730b7abd4cb6001"
+"sounds/retro_laser_zap.mp3" = "cd188a3d9d4df9625a8e58fe6d1bb6bb632723756442e79ebfbe6af64c74c888"
+"sounds/retro_level_up.mp3" = "e5119b415d008de8f20fb888514259e3b12867c10c9fd8820560e1df1ca772ee"
+"sounds/rpg_sword_clash.mp3" = "8308fd2de83525b912c2d157b606be0e620b79597174f6170a0c6423d176b284"
+"sounds/rpg_treasure_fanfare.mp3" = "3a0b670a9874e619c3e952478715286447fdbf183a7fa1078c729e1aedbd631d"
+"sounds/scifi_airlock_hiss.mp3" = "2d171594a03e09d8901cad5dc1d94f580cef8f3ad5dba4554c1c25c024b52d0a"
+"sounds/scifi_comm_hail.mp3" = "bf8f24502cec6f38894db666527a54f632223a6206733cf3f1ea66a57e3b2a3a"
+"sounds/scifi_red_alert.mp3" = "d84887210d7a770e1397c116303f21c68f2ebab2c60f76f53cc662bea51ad3b0"
+"sounds/scifi_shield_up.mp3" = "77d8b28a5150dbee4f418031d2b8a42c4839ff7141ea97fc20af474b05ef7ca7"
+"sounds/scifi_warp_engage.mp3" = "95c7748c063ace36e98d9659637ef2f0311c2cc4aea7a824b9de4e8fc013d934"
+"sounds/story_door_creak.mp3" = "7d759ade5756577b7663a4442b4bde8ef6adce47cfe0ef58153b13bd6890dacd"
+"sounds/story_door_knock.mp3" = "4b684c15bbae31640fdbc86356a07eb274c99f075c32bb99ea4c3a212ed80cfb"
+"sounds/story_dramatic_stinger.mp3" = "edc231f63a117b7f3418544ad8c6446872da0537ebc9ada3ce94ae809bc3bab4"
+"sounds/story_footsteps_wood.mp3" = "07e6dbf1451b3e87c98068635591e6b687213f0b971131d0fb4e0dcc961a0131"
+"sounds/story_ghost_whisper.mp3" = "6f1f505ac875fe22ce0a33a06c870414d68cdfc6eb52489fbefdc3f5b7278865"
+"sounds/story_heartbeat_suspense.mp3" = "35fe8ab2652225789750dccd084cfa4b21e9f5c0448a244a9d94caf1f9441af6"
+"sounds/story_horror_scream.mp3" = "b123e468f190a98e3475ffa7c0c548e4c63d4cf97edc763f3854c4f4b598ceb0"
+"sounds/story_magic_portal.mp3" = "8eaa202cee81823434d8f10b81c9f98ca266920bbf3f345a1e8755376390db9e"
+"sounds/zen_harp_arpeggio.mp3" = "e5eafe73dec3728e1a1124f3e6ddbffc12bb3472584c06194c01c2ddc8b14085"
+"sounds/zen_singing_bowl.mp3" = "f68e73c13a4b1cf0d3e31a5dd9925ad5ce6c794fad79215a5298f13349f3fea2"

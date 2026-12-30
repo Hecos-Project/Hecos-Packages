@@ -31,6 +31,7 @@ import NodeEditPanel from './components/NodeEditPanel.jsx';
 import AreaEditPanel from './components/AreaEditPanel.jsx';
 import ContextMenu from './components/ContextMenu.jsx';
 import { rfNodesToFlow, autoLayoutNodes } from './utils/conversion.js';
+import { buildDefaultParams } from './utils/paramDefaults.js';
 import { ACTION_TYPE_MAP } from './nodes/nodeTypeMap.js';
 import { useUndoHistory } from './utils/useUndoHistory.js';
 import { connectNodesWithHandle } from './utils/keyboardWiring.js';
@@ -181,18 +182,8 @@ export default function FlowsApp() {
     const existingCount = nodesRef.current.filter(n => n.data.stepId?.startsWith(baseName)).length;
     const stepId = `${baseName}_${existingCount + 1}`;
 
-    const defaultParams = {};
     const catEntry = Object.values(catalog).flat().find(a => a.name === actionName);
-    if (catEntry?.params) {
-      for (const [key, typeDesc] of Object.entries(catEntry.params)) {
-        const t = String(typeDesc).toLowerCase();
-        if (t.includes('number') || t.includes('integer') || t.includes('seconds')) defaultParams[key] = 0;
-        else if (t.includes('bool')) defaultParams[key] = true;
-        else if (t.includes('dict') || t.includes('object')) defaultParams[key] = {};
-        else if (t.includes('list')) defaultParams[key] = [];
-        else defaultParams[key] = '';
-      }
-    }
+    const defaultParams = buildDefaultParams(catEntry, {});
 
     const newNode = {
       id: stepId,

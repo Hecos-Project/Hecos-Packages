@@ -13,8 +13,23 @@ Questi suoni diventeranno **immediatamente disponibili per tutti i moduli Hecos*
 
 ---
 
-## 🎵 Elenco dei Suoni Inclusi
+## 🎵 Elenco dei Suoni Inclusi (45 file)
 
+### Nuovi Suoni Essenziali per Automazioni, Companion & Flows (v1.3.0 — tutti ≤ 3s)
+- `sec_laser_tripwire.mp3` — Allarme laser / attraversamento tripwire (2.4s)
+- `sec_motion_ping.mp3` — Ping sonar/radar per rilevamento movimento (1.9s)
+- `sec_siren_short.mp3` — Sirena sicurezza moderna breve (3.0s)
+- `sec_intruder_lock.mp3` — Blocco perimetro / attivazione sicurezza (2.2s)
+- `notif_doorbell.mp3` — Campanello classico caldo bi-tonale (2.5s)
+- `notif_reminder_chime.mp3` — Promemoria gentile melodico (2.2s)
+- `notif_priority_urgent.mp3` — Notifica prioritaria urgente (2.1s)
+- `timer_complete.mp3` — Triplo ding fine timer / countdown (2.8s)
+- `sys_boot_ready.mp3` — Accordo moderno di avvio / sistema pronto (2.5s)
+- `sys_shutdown_soft.mp3` — Accordo morbido di spegnimento / Night Mode (2.1s)
+- `sys_critical_warn.mp3` — Avviso critico sistema CPU / RAM / VRAM / Disco (2.6s)
+- `msg_whisper_ping.mp3` — Ping acustico soffice per Quiet Hours / chat discreta (1.5s)
+
+### Libreria Classica (33 file originali preservati)
 - `Alarm-2006-266492.mp3` (Allarme standard)
 - `Camera_Shoot.mp3`
 - `Click_on_off.mp3`

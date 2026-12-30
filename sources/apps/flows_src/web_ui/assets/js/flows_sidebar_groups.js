@@ -15,6 +15,7 @@ function _setGroupState(groupName, isOpen) {
 }
 
 window.expandAllFlowGroups = function() {
+  if (window.HecosFlowsSidebarFolders) window.HecosFlowsSidebarFolders.setAllMacroOpen(true);
   const st = _getGroupsState();
   document.querySelectorAll('#flows-list details.flow-group').forEach(d => {
     d.open = true;
@@ -24,6 +25,7 @@ window.expandAllFlowGroups = function() {
 };
 
 window.collapseAllFlowGroups = function() {
+  if (window.HecosFlowsSidebarFolders) window.HecosFlowsSidebarFolders.setAllMacroOpen(false);
   const st = _getGroupsState();
   document.querySelectorAll('#flows-list details.flow-group').forEach(d => {
     d.open = false;
@@ -195,6 +197,19 @@ window.toggleGroupEnabled = async function(groupName, flowIds, targetEnabled) {
       if (updatedSet.has(f.id)) f.enabled = Boolean(targetEnabled);
     });
     filterFlowsList();
+    if (window.HecosFlowsSync) {
+      window.HecosFlowsSync.broadcastFlowState({
+        type: 'group_toggle',
+        group: groupName,
+        flow_ids: Array.from(updatedSet),
+        enabled: Boolean(targetEnabled),
+        source: 'flows_group',
+      });
+      if (typeof currentFlowId !== 'undefined' && updatedSet.has(currentFlowId) && typeof currentFlowData !== 'undefined' && currentFlowData) {
+        currentFlowData.enabled = Boolean(targetEnabled);
+        window.HecosFlowsSync.renderTabTriggerBar(currentFlowData, { flowId: currentFlowId });
+      }
+    }
     if (d.companion_synced > 0) {
       _broadcastFlowsRulesChanged();
       if (typeof window.refreshFlowsCompanionBadge === 'function') window.refreshFlowsCompanionBadge();

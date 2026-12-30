@@ -3,7 +3,9 @@
   position: absolute;
   top: 0;
   right: 0;
-  width: 300px;
+  width: 320px;
+  min-width: 280px;
+  max-width: 780px;
   height: 100%;
   background: rgba(8,8,18,0.98);
   border-left: 1px solid rgba(255,255,255,0.08);
@@ -14,6 +16,42 @@
   box-shadow: -8px 0 32px rgba(0,0,0,0.5);
   animation: slideInRight 0.18s ease;
   overflow: hidden;
+}
+.hc-edit-panel.is-resizing {
+  transition: none !important;
+  animation: none !important;
+}
+.hc-edit-panel-resizer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 7px;
+  cursor: col-resize;
+  z-index: 20;
+  user-select: none;
+  touch-action: none;
+  background: transparent;
+  transition: background 0.15s ease;
+}
+.hc-edit-panel-resizer::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 2px;
+  background: transparent;
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+.hc-edit-panel-resizer:hover,
+.hc-edit-panel-resizer.is-resizing {
+  background: rgba(0, 212, 255, 0.08);
+}
+.hc-edit-panel-resizer:hover::after,
+.hc-edit-panel-resizer.is-resizing::after {
+  background: #00d4ff;
+  box-shadow: 0 0 8px rgba(0, 212, 255, 0.6);
 }
 @keyframes slideInRight {
   from { transform: translateX(100%); opacity: 0; }

@@ -107,6 +107,13 @@ def schedule_flow(flow_data: Dict[str, Any]) -> bool:
         pass
 
     def _job():
+        try:
+            from hecos.core.system.panic_control import is_automation_frozen
+            if is_automation_frozen():
+                log.debug(f"[Flows.Scheduler] Skipped scheduled run for '{flow_id}' (Automation Freeze active).")
+                return
+        except Exception:
+            pass
         from ..storage import get_flow
         from .runner import run_flow_async
         fresh = get_flow(flow_id)

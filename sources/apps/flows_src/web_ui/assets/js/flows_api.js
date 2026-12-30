@@ -36,6 +36,11 @@ async function selectFlow(flowId) {
     // Render timeline (from flows_canvas_shim.js)
     if (typeof renderTimeline === 'function') renderTimeline(d.flow);
 
+    // Update tab bar auto-loop / trigger indicator + Disarm/Arm button
+    if (window.HecosFlowsSync && typeof window.HecosFlowsSync.renderTabTriggerBar === 'function') {
+      window.HecosFlowsSync.renderTabTriggerBar(d.flow, { flowId });
+    }
+
     // Sync run button state from backend
     try {
       const sres = await fetch(`/api/flows/${flowId}/status`);
@@ -112,13 +117,26 @@ async function saveCurrentFlow(silent = false) {
     if (tlInput && typeof jsyaml !== 'undefined') {
       try {
         const parsed = jsyaml.load(yaml);
-        if (parsed && parsed.name) tlInput.value = parsed.name;
+        if (parsed) {
+          currentFlowData = parsed;
+          if (parsed.name) tlInput.value = parsed.name;
+          if (window.HecosFlowsSync && typeof window.HecosFlowsSync.renderTabTriggerBar === 'function') {
+            window.HecosFlowsSync.renderTabTriggerBar(parsed, { flowId: currentFlowId });
+          }
+        }
       } catch (_) {}
       tlInput.title = `ID: ${currentFlowId}`;
     }
     if (!silent) {
       toast('ok','✓ Synced');
       loadFlowsList();
+      if (window.HecosFlowsSync) {
+        window.HecosFlowsSync.broadcastFlowState({ type: 'flows_changed', flow_id: currentFlowId });
+      }
+      if (d.companion_changed && typeof _broadcastFlowsRulesChanged === 'function') {
+        _broadcastFlowsRulesChanged();
+        if (typeof window.refreshFlowsCompanionBadge === 'function') window.refreshFlowsCompanionBadge();
+      }
     }
   } catch(e) { 
     if (!silent) toast('error','Save failed: '+e.message); 

@@ -1189,6 +1189,26 @@
     color: #fff;
 }
 
+.docreader-btn-pdf {
+    background: rgba(244, 63, 94, 0.14);
+    border-color: rgba(244, 63, 94, 0.35);
+    color: #fecdd3;
+}
+.docreader-btn-pdf:hover {
+    background: rgba(244, 63, 94, 0.28);
+    border-color: rgba(244, 63, 94, 0.6);
+    color: #fff;
+}
+.docreader-btn-pdf:disabled {
+    opacity: 0.65;
+    cursor: wait;
+}
+.docreader-export-popover {
+    left: auto;
+    right: 0;
+    min-width: 265px;
+}
+
 .docreader-btn-monaco {
     background: rgba(56, 189, 248, 0.14);
     border-color: rgba(56, 189, 248, 0.35);

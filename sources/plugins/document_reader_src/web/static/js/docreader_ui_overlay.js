@@ -132,10 +132,16 @@
                         </button>
                     </div>
 
-                    <!-- Reload & Monaco Editor Actions -->
+                    <!-- Reload, Export PDF & Monaco Editor Actions -->
                     <button type="button" class="docreader-btn-icon" id="docreader-reload-btn" style="display:none;" onclick="window.DocReader.reloadCurrent()" title="Reload current file from disk">
                         <i class="fas fa-rotate-right"></i>
                     </button>
+                    <div class="docreader-popover-anchor" id="docreader-export-pdf-wrap" style="display:none;">
+                        <button type="button" class="docreader-btn docreader-btn-pdf" id="docreader-export-pdf-btn" onclick="window.DocReaderUI.toggleExportPdfMenu(event)" title="Export as A4 Book PDF (with vector Mermaid diagrams)">
+                            <i class="fas fa-file-pdf"></i> <span>PDF</span> <i class="fas fa-chevron-down" style="font-size:0.7em;opacity:0.7;"></i>
+                        </button>
+                        <div class="docreader-popover docreader-export-popover" id="docreader-export-pdf-popover"></div>
+                    </div>
                     <button type="button" class="docreader-btn docreader-btn-monaco" id="docreader-monaco-btn" style="display:none;" onclick="window.DocReader.openInMonaco()" title="Edit file in Monaco Editor (Ctrl+E)">
                         <i class="fas fa-pen-to-square"></i> <span>Monaco</span>
                     </button>

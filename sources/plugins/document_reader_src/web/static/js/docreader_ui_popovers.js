@@ -243,6 +243,62 @@
         });
     }
 
+    function toggleExportPdfMenu(e) {
+        if (e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        const STATE = H.getState();
+        const pop = document.getElementById('docreader-export-pdf-popover');
+        if (!pop) return;
+        const wasOpen = pop.classList.contains('open');
+        closePopovers();
+        if (wasOpen) return;
+
+        const siblings = Array.isArray(STATE.siblings) ? STATE.siblings : [];
+        const mdSiblings = siblings.filter(s => ['md', 'markdown', 'mdx', 'mmd', 'mermaid'].includes(String(s.ext || '').toLowerCase()));
+        const hasFolderBook = mdSiblings.length >= 2;
+        const folderName = String(STATE.currentFolder || '').replace(/\\/g, '/').split('/').filter(Boolean).pop() || 'folder';
+
+        let html = `<div class="docreader-pop-section-title"><i class="fas fa-file-pdf"></i> Export PDF / Book</div>`;
+        html += `<div class="docreader-recents-list">`;
+        html += `
+            <div class="docreader-recent-row" data-export-mode="file">
+                <i class="fas fa-file-lines docreader-recent-icon"></i>
+                <div class="docreader-recent-meta">
+                    <div class="docreader-recent-name">Export This File (PDF)</div>
+                    <div class="docreader-recent-sub">A4 editorial layout · offline Mermaid SVGs</div>
+                </div>
+            </div>
+        `;
+        if (hasFolderBook) {
+            html += `
+                <div class="docreader-recent-row" data-export-mode="folder">
+                    <i class="fas fa-book docreader-recent-icon"></i>
+                    <div class="docreader-recent-meta">
+                        <div class="docreader-recent-name">Export Folder as Book (PDF)</div>
+                        <div class="docreader-recent-sub">${H.escHtml(folderName)} · ${mdSiblings.length} chapters + cover &amp; TOC</div>
+                    </div>
+                </div>
+            `;
+        }
+        html += `</div>`;
+
+        pop.innerHTML = html;
+        pop.classList.add('open');
+
+        pop.querySelectorAll('[data-export-mode]').forEach(row => {
+            row.onclick = (ev) => {
+                ev.stopPropagation();
+                const mode = row.dataset.exportMode || 'file';
+                closePopovers();
+                if (window.DocReader && typeof window.DocReader.exportPdf === 'function') {
+                    window.DocReader.exportPdf(mode);
+                }
+            };
+        });
+    }
+
     function updateHeaderMeta() {
         const STATE = H.getState();
         const sibBar = document.getElementById('docreader-sibling-bar');
@@ -252,6 +308,7 @@
         const prevBtn = document.getElementById('docreader-sib-prev');
         const nextBtn = document.getElementById('docreader-sib-next');
         const monacoBtn = document.getElementById('docreader-monaco-btn');
+        const exportPdfWrap = document.getElementById('docreader-export-pdf-wrap');
         const reloadBtn = document.getElementById('docreader-reload-btn');
         const sidebarBtn = document.getElementById('docreader-sidebar-btn');
         const pdfModes = document.getElementById('docreader-view-modes');
@@ -261,6 +318,7 @@
         if (!STATE.currentPath || STATE.isHomeView) {
             if (sibBar) sibBar.style.display = 'none';
             if (monacoBtn) monacoBtn.style.display = 'none';
+            if (exportPdfWrap) exportPdfWrap.style.display = 'none';
             if (reloadBtn) reloadBtn.style.display = 'none';
             if (sidebarBtn) sidebarBtn.style.display = 'none';
             if (pdfModes) pdfModes.style.display = 'none';
@@ -284,6 +342,10 @@
         if (nextBtn) nextBtn.disabled = !(sibTotal > 1 && STATE.siblingIndex >= 0 && STATE.siblingIndex < sibTotal - 1);
 
         if (reloadBtn) reloadBtn.style.display = 'inline-flex';
+        if (exportPdfWrap) {
+            const canExport = ['md', 'txt'].includes(STATE.docType);
+            exportPdfWrap.style.display = canExport ? 'inline-flex' : 'none';
+        }
         if (monacoBtn) monacoBtn.style.display = STATE.monacoSupported ? 'inline-flex' : 'none';
 
         if (pdfModes) pdfModes.style.display = STATE.docType === 'pdf' ? 'flex' : 'none';
@@ -353,6 +415,7 @@
     H.toggleQuickFoldersMenu = toggleQuickFoldersMenu;
     H.toggleRecentsMenu = toggleRecentsMenu;
     H.toggleSiblingsMenu = toggleSiblingsMenu;
+    H.toggleExportPdfMenu = toggleExportPdfMenu;
     H.updateHeaderMeta = updateHeaderMeta;
     H.renderHomeView = renderHomeView;
 })();

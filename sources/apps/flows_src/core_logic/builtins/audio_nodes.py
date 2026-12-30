@@ -37,7 +37,7 @@ def _setup_audio_wrappers():
             log.error(f"Cannot speak: {e}")
             return f"[speak error: {e}]"
 
-    def _audio_play_alarm(sound: str = "default", **kwargs):
+    def _audio_play_alarm(sound: str = "default", max_duration_sec: float = 5.0, **kwargs):
         import os
         import time
         from hecos.modules.flows.core_logic.engine import is_run_aborted
@@ -45,10 +45,16 @@ def _setup_audio_wrappers():
         run_id = kwargs.get("_run_id")
         timeout = kwargs.get("_timeout_seconds", 0)
         start_time = kwargs.get("_start_time", time.time())
+        try:
+            cap_sec = max(0.0, float(max_duration_sec if max_duration_sec is not None and str(max_duration_sec).strip() != "" else 5.0))
+        except Exception:
+            cap_sec = 5.0
+        play_start = time.time()
 
         def _should_stop():
             if run_id and is_run_aborted(run_id): return True
             if timeout and timeout > 0 and (time.time() - start_time) > timeout: return True
+            if cap_sec > 0 and (time.time() - play_start) >= cap_sec: return True
             return False
 
         base_dir = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "..", "..", ".."))
@@ -75,8 +81,18 @@ def _setup_audio_wrappers():
                     import pygame.mixer as mixer
                     if not mixer.get_init():
                         mixer.init()
+                    if mixer.get_num_channels() < 32:
+                        mixer.set_num_channels(32)
                     sfx = mixer.Sound(path)
-                    ch = sfx.play()
+                    cap_ms = int(round(cap_sec * 1000.0)) if cap_sec > 0 else 0
+                    ch = sfx.play(maxtime=cap_ms) if cap_ms > 0 else sfx.play()
+                    if ch is None:
+                        ch = mixer.find_channel(True)
+                        if ch is not None:
+                            if cap_ms > 0:
+                                ch.play(sfx, maxtime=cap_ms)
+                            else:
+                                ch.play(sfx)
                     if ch is not None:
                         while ch.get_busy():
                             if _should_stop():
@@ -131,7 +147,13 @@ def _setup_audio_wrappers():
                     try:
                         import winsound
                         if path.lower().endswith(".wav"):
-                            winsound.PlaySound(path, winsound.SND_FILENAME)
+                            if cap_sec > 0:
+                                winsound.PlaySound(path, winsound.SND_FILENAME | winsound.SND_ASYNC)
+                                while not _should_stop():
+                                    time.sleep(0.05)
+                                winsound.PlaySound(None, winsound.SND_PURGE)
+                            else:
+                                winsound.PlaySound(path, winsound.SND_FILENAME)
                             played = True
                     except Exception as e_ws:
                         log.error(f"[Flows.Alarm] All playback strategies failed. Last error: {e_ws}")
@@ -139,6 +161,25 @@ def _setup_audio_wrappers():
         except Exception as e:
             log.error(f"Cannot play alarm: {e}")
         return True
+
+    def _audio_record_clip(
+        duration_sec: float = 0,
+        label: str = "audio_event",
+        output_dir: str = "",
+        **kwargs,
+    ):
+        from hecos.core.audio.clip_recorder import get_audio_clip_recorder
+        dur = float(duration_sec) if duration_sec and float(duration_sec) > 0 else None
+        return get_audio_clip_recorder().start_recording(
+            duration_sec=dur,
+            label=str(label or "audio_event"),
+            trigger="flow",
+            output_dir=str(output_dir or ""),
+        )
+
+    def _audio_stop_clip(**kwargs):
+        from hecos.core.audio.clip_recorder import get_audio_clip_recorder
+        return get_audio_clip_recorder().stop_recording()
 
     _REGISTRY["AUDIO__speak"] = {
         "name": "AUDIO__speak",
@@ -155,10 +196,33 @@ def _setup_audio_wrappers():
     }
     _REGISTRY["AUDIO__play_alarm"] = {
         "name": "AUDIO__play_alarm",
-        "description": "Play an alarm sound.",
-        "params": {"sound": "string (default)"},
+        "description": "Play an alarm or SFX sound (default max duration: 5s so long files never loop/block indefinitely; set 0 for full file).",
+        "params": {
+            "sound": "string (default)",
+            "max_duration_sec": "number (default 5 — max playback seconds; 0 = play full file)",
+        },
         "category": "AUDIO",
         "icon": "🔔",
         "fn": _audio_play_alarm,
+    }
+    _REGISTRY["AUDIO__record_clip"] = {
+        "name": "AUDIO__record_clip",
+        "description": "Start a standalone WAV audio-only clip recording (respects Incognito & Audio Perception default duration/dir).",
+        "params": {
+            "duration_sec": "number (0 = use configured default duration)",
+            "label": "string (filename label, e.g. tamper_alert)",
+            "output_dir": "string (optional override folder)",
+        },
+        "category": "AUDIO",
+        "icon": "🎙️",
+        "fn": _audio_record_clip,
+    }
+    _REGISTRY["AUDIO__stop_clip"] = {
+        "name": "AUDIO__stop_clip",
+        "description": "Stop an active standalone WAV audio clip recording.",
+        "params": {},
+        "category": "AUDIO",
+        "icon": "⏹️",
+        "fn": _audio_stop_clip,
     }
 
