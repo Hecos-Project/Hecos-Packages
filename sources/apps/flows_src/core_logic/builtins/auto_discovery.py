@@ -141,10 +141,28 @@ def _auto_register_hecos_modules():
             "DASHBOARD__get_full_dashboard": {},
         }
 
-        # Dynamically enrich parameter schemas from live module tool_schema
+        # Dynamically enrich parameter schemas from live module tool_schema + dormant lazy plugins
         dynamic_params: dict[str, dict[str, str]] = {}
         try:
-            for item in (module_loader.get_tools_schema() or []):
+            schema_items = list(module_loader.get_tools_schema() or [])
+            try:
+                from hecos.core.system.module_docs import _lazy_tool_schemas
+                seen_names = {
+                    str((it.get("function") or {}).get("name") or "")
+                    for it in schema_items
+                    if isinstance(it, dict)
+                }
+                for _lazy_list in list((_lazy_tool_schemas or {}).values()):
+                    for _lt in (_lazy_list or []):
+                        if not isinstance(_lt, dict):
+                            continue
+                        _lname = str((_lt.get("function") or {}).get("name") or "")
+                        if _lname and _lname not in seen_names:
+                            schema_items.append(_lt)
+                            seen_names.add(_lname)
+            except Exception as lazy_exc:
+                log.debug(f"[Flows.Registry] Lazy schema enrichment skipped: {lazy_exc}")
+            for item in schema_items:
                 fn = item.get("function") if isinstance(item, dict) else None
                 if not isinstance(fn, dict):
                     continue

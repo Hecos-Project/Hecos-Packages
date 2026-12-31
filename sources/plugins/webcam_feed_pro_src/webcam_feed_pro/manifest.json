@@ -3,7 +3,7 @@
   "parent_plugin": "WEB_UI",
   "display_name": "ext_webcam_feed_pro_title",
   "icon": "fas fa-video",
-  "version": "1.6.8",
+  "version": "1.6.14",
   "description": "ext_webcam_feed_pro_desc",
   "sidebar_widget": true,
   "eager_load": true,
@@ -25,5 +25,7 @@
       "default": true,
       "description": "Enable Webcam Feed Pro widget"
     }
-  }
+  },
+  "routing_instructions": "WEBCAM_PRO CONTROL RULE: When the user asks to control the Webcam Feed widget, switch cameras, rename cameras (e.g. CAM-01 / Camera Ufficio), zoom, mirror, collapse video/logs, start/stop video recording or record a VLOG / video diary / video note: - To START a VLOG/recording: call `WEBCAM_PRO__recording_control(action='start', vlog=True, audio=True, title=...)` (mic audio enabled automatically). - To STOP/END/BLOCK an active recording or VLOG (e.g. 'stoppa il vlog', 'ferma la registrazione', 'blocca la registrazione', 'stop recording'): ALWAYS call `WEBCAM_PRO__recording_control(action='stop')` (exact prefix `WEBCAM_PRO__`, never misspell it). - To switch to Playback mode, find or replay VLOGs/clips by date (e.g. 'yesterday', 'today', 'YYYY-MM-DD') or topic: call `WEBCAM_PRO__playback_control` or `WEBCAM_PRO__recordings_library` with `date_filter`/`query`/`only_vlogs`. - To EXIT Playback and return the camera to LIVE mode (e.g. 'rimetti la camera in live', 'torna in live', 'modalità live', 'esci dal playback', 'back to live'): ALWAYS call `WEBCAM_PRO__playback_control(action='live')`. - To toggle HUD reticles/YOLO objects/motion/privacy shutter, switch sci-fi Optical Vision Modes (normal/tactical_red/thermal/nvg/cyber_noir), HUD reticle colors (auto/cyan/red/green/amber/white), target trails, optical telemetry, or tactical SFX: ALWAYS use `WEBCAM_PRO__hud_and_vision`. STRICT ANTI-HALLUCINATION RULE: NEVER claim you started, stopped, played a recording/VLOG, or returned the camera to live mode (or emit fake text like '[🎥 Riproduzione Vlog in corso...]', 'Ho fermato la registrazione', or 'La telecamera è tornata in modalità live') without ACTUALLY calling `WEBCAM_PRO__recording_control` or `WEBCAM_PRO__playback_control` first and receiving its tool output. SLASH COMMAND EQUIVALENTS (you may alternatively call `EXECUTOR__execute_slash_command` with these direct commands): `/vlog start <title>`, `/vlog stop`, `/vlog play <query|latest|today|yesterday>`, `/vlog list`, `/rec start`, `/rec stop`, `/playback live`. Use `WEBCAM__desktop_screenshot` only when asked to look at the computer screen.",
+  "lazy_load": false
 }

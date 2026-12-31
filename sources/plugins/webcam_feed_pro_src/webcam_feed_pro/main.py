@@ -76,6 +76,8 @@ class WebcamFeedProPlugin(
             "STRICT ANTI-HALLUCINATION RULE: NEVER claim you started, stopped, played a recording/VLOG, or returned the camera to live mode "
             "(or emit fake text like '[🎥 Riproduzione Vlog in corso...]', 'Ho fermato la registrazione', or 'La telecamera è tornata in modalità live') "
             "without ACTUALLY calling `WEBCAM_PRO__recording_control` or `WEBCAM_PRO__playback_control` first and receiving its tool output. "
+            "SLASH COMMAND EQUIVALENTS (you may alternatively call `EXECUTOR__execute_slash_command` with these direct commands): "
+            "`/vlog start <title>`, `/vlog stop`, `/vlog play <query|latest|today|yesterday>`, `/vlog list`, `/rec start`, `/rec stop`, `/playback live`. "
             "Use `WEBCAM__desktop_screenshot` only when asked to look at the computer screen."
         )
         self.slash_commands = [

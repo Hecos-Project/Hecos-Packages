@@ -198,8 +198,8 @@
                         const pad = (n) => String(n).padStart(2, '0');
                         const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
                         const modeTag = (this._recTrigger === 'vlog')
-                            ? (this._recTitle ? `VLOG · ${this._recTitle.slice(0, 26)}` : 'VLOG')
-                            : 'REC';
+                            ? (this._recTitle ? `VLOG NAME: ${this._recTitle.slice(0, 28)}` : 'VLOG')
+                            : (this._recTitle ? `REC NAME: ${this._recTitle.slice(0, 28)}` : 'REC');
                         const barText = `HECOS Helping Companion System | ${camName} | ${stamp} | ${modeTag}`;
                         const fontSize = Math.max(10, Math.min(18, Math.round(cw / 74)));
                         ctx.font = `700 ${fontSize}px "JetBrains Mono", monospace`;
@@ -464,8 +464,8 @@
                         </div>
                         <div class="wf-clip-card-foot">
                             <div style="min-width:0; flex:1;">
-                                <div class="wf-clip-card-name">${esc(dtShort || c.filename)}</div>
-                                <div class="wf-clip-sub">${esc(c.resolution || c.codec || '')} · ${mb} MB</div>
+                                <div class="wf-clip-card-name" title="${esc(c.title || dtShort || c.filename)}">${esc(c.title ? `${c.is_vlog ? 'VLOG: ' : ''}${c.title}` : (dtShort || c.filename))}</div>
+                                <div class="wf-clip-sub">${esc(c.title ? `${dtShort} · ` : '')}${esc(c.resolution || c.codec || '')} · ${mb} MB</div>
                             </div>
                             <button type="button" class="wf-btn wf-btn-sq" style="width:18px !important; min-width:18px !important; height:18px !important; min-height:18px !important; font-size:9px !important;" onclick="event.stopPropagation(); webcamFeed.showClipSpecs('${esc(c.filename)}')" title="Technical Documentation & SHA-256"><i class="fas fa-info-circle"></i></button>
                             <a class="wf-btn wf-btn-sq" style="width:18px !important; min-width:18px !important; height:18px !important; min-height:18px !important; font-size:9px !important;" href="${esc(c.url)}?download=1" onclick="event.stopPropagation()" title="Download MP4"><i class="fas fa-download"></i></a>
@@ -494,7 +494,7 @@
                         <span class="wf-clip-play-ico"><i class="fas fa-play"></i></span>
                     </div>
                     <div class="wf-clip-meta" onclick="webcamFeed.playClip('${esc(c.filename)}')" style="cursor:pointer;">
-                        <span class="wf-clip-name" title="${esc(c.filename)}">${esc(dtShort)} · ${esc(c.camera_id)}</span>
+                        <span class="wf-clip-name" title="${esc(c.filename)}">${esc(c.title ? `${c.is_vlog ? 'VLOG: ' : ''}${c.title} · ` : '')}${esc(dtShort)} · ${esc(c.camera_id)}</span>
                         <span class="wf-clip-sub">${dur}${kb} MB${techBits ? ` · ${esc(techBits)}` : ''} · ${esc(String(c.trigger || 'manual').toUpperCase())}</span>
                     </div>
                     <div class="wf-clip-acts">

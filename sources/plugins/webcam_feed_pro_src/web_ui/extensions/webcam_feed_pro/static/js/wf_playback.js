@@ -188,8 +188,11 @@
 
             const total = this._pbClips.length;
             if (pillTxt) {
+                const titleTag = (clip && clip.title)
+                    ? ` · ${clip.is_vlog ? 'VLOG NAME: ' : ''}${clip.title}`
+                    : '';
                 pillTxt.textContent = clip
-                    ? `PLAYBACK · ${clip.date_str || ''} ${clip.time_str || ''} · ${clip.camera_id || ''}`
+                    ? `PLAYBACK${titleTag} · ${clip.date_str || ''} ${clip.time_str || ''} · ${clip.camera_id || ''}`
                     : (total ? 'PLAYBACK · SELECT A CLIP TO PLAY' : 'PLAYBACK · NO CLIPS');
             }
             if (specsEl) {
@@ -250,6 +253,7 @@
             const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
             const mb = (Number(clip.size_bytes || 0) / (1024 * 1024)).toFixed(2);
             const rows = [
+                ...(clip.title ? [[clip.is_vlog ? 'VLOG Name' : 'Title', clip.title]] : []),
                 ['Filename', clip.filename],
                 ['Recorded Date / Time', `${clip.date_str || ''} ${clip.time_str || ''} (${clip.timezone || 'LOCAL'})`],
                 ['Camera Source', clip.camera_id || 'unknown'],

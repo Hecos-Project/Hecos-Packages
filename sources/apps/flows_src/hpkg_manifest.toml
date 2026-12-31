@@ -15,7 +15,7 @@ plugin_dir = "."
 readme = "README.md"
 tag = "FLOWS"
 type = "system_app"
-version = "1.6.41"
+version = "1.6.42"
 license = "GPL-3.0"
 date = ""
 widgets = [
@@ -26,7 +26,7 @@ screenshots = [
 ]
 creation_date = "2026-10-15T05:07:20Z"
 build_date = "2026-10-15T05:07:20Z"
-signature = "ABj2HOYyntiiE6YvkcNoD8ddETHDmrROUDV9D8wMFvuVxDL8bQC45mqXn3s8hwKBfzCz9bQUl3O75k3gPXV+Bw=="
+signature = "Bp3Cu/YKRwf0hc9bFrnC7bm9qZloIvHjzyMe6OXKsIpaLBzXQyRmX/8NLdxupMBRkRC8BjUt6swRclv8OQDrDw=="
 
 [backup]
 backup_endpoint = "/api/flows/backup"
@@ -140,7 +140,7 @@ tips = [
 "core_logic/__init__.py" = "451af67d57eb5619a09eec293ec594042d32d3f558ac618ff17cec7ac6b07e5e"
 "core_logic/builtins/ai_nodes.py" = "171b1082f7378f67bfd48b5a83692ad9f88a18fcac1ba7ba3f884ea88f656d11"
 "core_logic/builtins/audio_nodes.py" = "ca20c2363951a24ac30a3d1d3c8c9b5edc28276c923bd46e28cd74e8e7d0a71c"
-"core_logic/builtins/auto_discovery.py" = "9457c976d8d2a1b31e640d101f59140bc6856f486c4288ba69dc9f87d911d099"
+"core_logic/builtins/auto_discovery.py" = "6c8db55b9700495859e2f4cf85491424729f9e3f57a8e1111e88f6f9e3301e92"
 "core_logic/builtins/companion_nodes.py" = "652b709f65acba2eda0445ad5ecc47219f0a672177a163d15a952a89e1e8afe4"
 "core_logic/builtins/core_nodes.py" = "d5fb1456ae2f1d8ac3fab7071621bca34e9c31e424cc1871ac37e18a98e9bb72"
 "core_logic/builtins/package_nodes.py" = "37a11982d160e6f4e8e69645fd4530cfbb8053ab9af7652ff56f2deef0003eef"
