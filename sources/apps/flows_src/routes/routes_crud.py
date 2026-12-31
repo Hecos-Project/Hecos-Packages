@@ -84,24 +84,36 @@ def register_crud_routes(app, cfg_mgr, base_dir: str, _log):
                 return jsonify({"ok": False, "errors": errors}), 422
             flow_id = storage.save_flow(flow_dict, raw_yaml=yaml_text)
             engine.schedule_flow(flow_dict)
-            try:
-                from hecos.modules.flows.core_logic.builtins.subflow_nodes import register_subflow_actions
-                register_subflow_actions()
-            except Exception:
-                pass
+            async_sync = bool(payload.get("async_sync", False))
+
+            def _post_save_sync():
+                try:
+                    from hecos.modules.flows.core_logic.builtins.subflow_nodes import register_subflow_actions
+                    register_subflow_actions()
+                except Exception:
+                    pass
+                ct = None
+                try:
+                    from hecos.core.proactive.flows_bridge import sync_flow_to_companion
+                    ct = sync_flow_to_companion(flow_dict)
+                except Exception:
+                    pass
+                return ct
+
             companion_topic = None
             companion_changed = False
-            try:
-                from hecos.core.proactive.flows_bridge import sync_flow_to_companion
-                companion_topic = sync_flow_to_companion(flow_dict)
+            if async_sync:
+                import threading as _threading
+                _threading.Thread(target=_post_save_sync, daemon=True, name=f"FlowsSync-{flow_id}").start()
+            else:
+                companion_topic = _post_save_sync()
                 companion_changed = bool(companion_topic) or (flow_dict.get("companion") is False)
-            except Exception:
-                pass
             return jsonify({
                 "ok": True,
                 "flow_id": flow_id,
                 "companion_topic": companion_topic,
                 "companion_changed": companion_changed,
+                "companion_sync_queued": async_sync,
             })
         except Exception as e:
             return jsonify({"ok": False, "error": str(e)}), 500

@@ -1,7 +1,7 @@
 {
   "version": "1",
   "catalog_url": "https://hecos-project.github.io/store/index.json",
-  "generated_at": "2026-12-31T10:10:58Z",
+  "generated_at": "2026-12-31T13:38:48Z",
   "packages": [
     {
       "id": "builder_studio",
@@ -165,13 +165,13 @@
       "name": "Flows",
       "type": "system_app",
       "level": 5,
-      "version": "1.6.38",
+      "version": "1.6.41",
       "author": "Antonio Meloni",
       "description": "Visual automation engine for Hecos. Build, schedule and run multi-step flows from a node-based canvas.",
       "tags": [],
-      "download_url": "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/packages/apps/flows-1.6.38.hpkg",
-      "size_bytes": 3065499,
-      "sha256": "f882f6f5499f6399db6c2331230736e59dfbc95c7f341f05723790dbb125daf1",
+      "download_url": "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/packages/apps/flows-1.6.41.hpkg",
+      "size_bytes": 3066305,
+      "sha256": "fb714663637201258be720ee53bb371dac4536469e3056d7d2a7edb89d119166",
       "screenshots": [
         "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/sources/apps/flows_src/preview_1.png"
       ],
@@ -1902,13 +1902,13 @@
       "name": "Webcam Feed Pro",
       "type": "plugin",
       "level": 5,
-      "version": "1.6.8",
+      "version": "1.6.10",
       "author": "Antonio Meloni",
       "description": "Pro multi-camera WebRTC & NVR widget with Smart Masking 2.0 (OpenCV auto-contour, drag/resize, privacy blackout), Sci-Fi Optical Vision Modes (Tactical Red, Thermal, NVG, Cyber Noir), Target Trails, Laser Tripwire, Tactical SFX, VLOG/MP4 recording, AI tools (`WEBCAM_PRO__*`) and HDCS slash commands.",
       "tags": [],
-      "download_url": "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/packages/plugins/webcam_feed_pro-1.6.8.hpkg",
-      "size_bytes": 2635543,
-      "sha256": "eca5bcf1b3dcc6a1ae9726f11d76d63c988299ca5ec39e277e4c0c31309e07d4",
+      "download_url": "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/packages/plugins/webcam_feed_pro-1.6.10.hpkg",
+      "size_bytes": 2639646,
+      "sha256": "467094257a3c2e31709bc86f089a957a50cf1604a93b7d6fa02de36dcb5348b7",
       "screenshots": [
         "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/sources/PLUGINS/webcam_feed_pro_src/preview_1.png"
       ],

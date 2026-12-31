@@ -202,7 +202,7 @@
             <div class="wf-set-row">
                 <label for="webcam-feed-audio-select">Audio Input / Microphone</label>
                 <div class="wf-dev-inline">
-                    <select id="webcam-feed-audio-select" onchange="webcamFeed.onAudioDeviceChange()">
+                    <select id="webcam-feed-audio-select" onchange="webcamFeed.onAudioDeviceChange(); webcamFeed.restartCameraAudioIfActive && webcamFeed.restartCameraAudioIfActive();">
                         <option value="">System Default Microphone</option>
                     </select>
                     <button type="button" class="wf-btn wf-btn-sq" style="border:1px solid var(--border) !important; width:26px !important; height:26px !important;" onclick="webcamFeed.populateAudioDevices({ allowProbe: true })" title="Refresh audio input devices">
@@ -210,6 +210,14 @@
                     </button>
                 </div>
             </div>
+            <div class="wf-set-row" title="Monitor volume for this camera's live Listen button (independent from sidebar TTS volume)">
+                <label for="webcam-feed-cam-audio-vol">Camera Listen Volume (<span id="webcam-feed-cam-audio-vol-lbl">85%</span>)</label>
+                <input type="range" id="webcam-feed-cam-audio-vol" min="5" max="100" value="85" style="width:100%; accent-color:var(--accent);" oninput="webcamFeed.setCameraAudioVolume && webcamFeed.setCameraAudioVolume(this.value)">
+            </div>
+            <label class="wf-check" title="Automatically activate the silent VU meter when starting the camera (speakers remain muted)">
+                <input type="checkbox" id="webcam-feed-cam-audio-autometer" onchange="webcamFeed.saveCamAudioAutoMeterPref && webcamFeed.saveCamAudioAutoMeterPref()">
+                Auto-start silent Audio VU meter with camera
+            </label>
         </div>
 
         <!-- Hidden GPU SVG Optical Filter Definitions (Thermal, Tactical Red, NVG) -->
@@ -424,6 +432,25 @@
                 </div>
                 <span class="wf-mon-motion-val" id="wf-mon-motion-val">0.000/0.024</span>
             </div>
+            <div class="wf-mon-motion-row" id="wf-mon-audio-row" style="margin-top:4px;">
+                <button type="button" class="wf-mon-audio-btn" id="webcam-feed-cam-audio-btn"
+                        onclick="webcamFeed.toggleCameraAudio && webcamFeed.toggleCameraAudio()"
+                        aria-pressed="false"
+                        title="Camera Audio: OFF — Click to hear this camera live">
+                    <i class="fas fa-volume-xmark"></i>
+                    <span>AUDIO</span>
+                </button>
+                <button type="button" class="wf-mon-meter-btn" id="webcam-feed-cam-meter-btn"
+                        onclick="webcamFeed.toggleCameraAudioMeter && webcamFeed.toggleCameraAudioMeter()"
+                        aria-pressed="false"
+                        title="Silent VU Meter: OFF (Click to monitor camera sound level MUTED)">
+                    <i class="fas fa-wave-square"></i>
+                </button>
+                <div class="wf-mon-bar-track">
+                    <div class="wf-mon-bar-fill wf-mon-audio-fill" id="wf-mon-audio-fill"></div>
+                </div>
+                <span class="wf-mon-motion-val wf-mon-audio-val" id="wf-mon-audio-val">OFF</span>
+            </div>
             <div id="wf-mon-log-wrap">
                 <div class="wf-mon-log-head">
                     <span>OPTICAL EVENT STREAM</span>
@@ -464,8 +491,9 @@
 <link rel="stylesheet" href="/ext/webcam_feed_pro/webcam_feed.css?v={{ version or '1.6.5' }}&wf=1.6.5">
 <link rel="stylesheet" href="/ext/webcam_feed_pro/webcam_feed_playback.css?v={{ version or '1.6.5' }}&wf=1.6.1">
 <link rel="stylesheet" href="/ext/webcam_feed_pro/webcam_feed_optics.css?v={{ version or '1.6.5' }}&wf=1.6.1">
-<link rel="stylesheet" href="/ext/webcam_feed_pro/hud/hud_styles.css?v={{ version or '1.6.5' }}&wf=1.6.1">
+<link rel="stylesheet" href="/ext/webcam_feed_pro/hud/hud_styles.css?v={{ version or '1.6.10' }}&wf=1.6.10">
 <script src="/ext/webcam_feed_pro/js/wf_sfx.js?v={{ version or '1.6.5' }}&wf=1.6.4"></script>
+<script src="/ext/webcam_feed_pro/js/wf_audio.js?v={{ version or '1.6.10' }}&wf=1.6.10"></script>
 <script src="/ext/webcam_feed_pro/hud/hud_geometry.js?v={{ version or '1.6.5' }}&wf=1.6.1"></script>
 <script src="/ext/webcam_feed_pro/hud/hud_overlay.js?v={{ version or '1.6.5' }}&wf=1.6.5"></script>
 <script src="/ext/webcam_feed_pro/hud/hud_ticker.js?v={{ version or '1.6.5' }}&wf=1.6.1"></script>
@@ -477,5 +505,5 @@
 <script src="/ext/webcam_feed_pro/js/wf_capture.js?v={{ version or '1.6.1' }}&wf=1.6.1"></script>
 <script src="/ext/webcam_feed_pro/js/wf_recorder.js?v={{ version or '1.6.1' }}&wf=1.6.1"></script>
 <script src="/ext/webcam_feed_pro/js/wf_playback.js?v={{ version or '1.6.1' }}&wf=1.6.1"></script>
-<script src="/ext/webcam_feed_pro/js/wf_core.js?v={{ version or '1.6.1' }}&wf=1.6.1"></script>
+<script src="/ext/webcam_feed_pro/js/wf_core.js?v={{ version or '1.6.10' }}&wf=1.6.10"></script>
 <script src="/ext/webcam_feed_pro/js/wf_remote.js?v={{ version or '1.6.1' }}&wf=1.6.1"></script>

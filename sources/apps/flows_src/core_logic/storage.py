@@ -369,11 +369,26 @@ def save_flow(flow_data: Dict[str, Any], raw_yaml: Optional[str] = None) -> str:
 
 
 def delete_flow(flow_id: str) -> bool:
-    """Delete a flow file. Returns True on success."""
+    """Delete a flow file and detach its synced Companion rule (if any). Returns True on success."""
     path = _path_for(flow_id)
     if os.path.exists(path):
+        old_topic = ""
+        try:
+            with open(path, "r", encoding="utf-8") as fh:
+                raw = yaml.safe_load(fh) or {}
+            if isinstance(raw, dict):
+                comp = raw.get("companion") or {}
+                if isinstance(comp, dict):
+                    old_topic = str(comp.get("topic") or "").strip()
+        except Exception:
+            pass
         os.remove(path)
         log.info(f"[Flows.Storage] Deleted flow: {flow_id}")
+        try:
+            from hecos.core.proactive.flows_bridge import unsync_flow_from_companion
+            unsync_flow_from_companion(flow_id, old_topic)
+        except Exception as exc:
+            log.warning(f"[Flows.Storage] Could not unsync '{flow_id}' from Companion: {exc}")
         return True
     return False
 
@@ -414,15 +429,24 @@ def _sync_trigger_node_to_header(data: Any) -> Any:
         if not act.startswith("TRIGGER__"):
             continue
         params = step.get("params") if isinstance(step.get("params"), dict) else {}
+        prev_trig = data.get("trigger") if isinstance(data.get("trigger"), dict) else {}
         if act == "TRIGGER__cron" and params.get("expression"):
-            data["trigger"] = {"type": "cron", "expression": str(params["expression"]).strip()}
+            trig = {"type": "cron", "expression": str(params["expression"]).strip()}
+            for keep_k in ("cooldown_sec", "one_shot"):
+                if keep_k in prev_trig and prev_trig[keep_k] is not None:
+                    trig[keep_k] = prev_trig[keep_k]
+            data["trigger"] = trig
             break
         if act == "TRIGGER__interval" and params.get("every") not in (None, ""):
-            data["trigger"] = {
+            trig = {
                 "type": "interval",
                 "every": int(float(params["every"])),
                 "unit": str(params.get("unit") or "minutes").strip().lower(),
             }
+            for keep_k in ("cooldown_sec", "one_shot"):
+                if keep_k in prev_trig and prev_trig[keep_k] is not None:
+                    trig[keep_k] = prev_trig[keep_k]
+            data["trigger"] = trig
             break
         if act == "TRIGGER__event_bus" and params.get("topic"):
             trig = {"type": "event", "topic": str(params["topic"]).strip()}
@@ -430,10 +454,19 @@ def _sync_trigger_node_to_header(data: Any) -> Any:
                 trig["match_field"] = str(params["match_field"]).strip()
                 trig["match_operator"] = str(params.get("match_operator") or "contains").strip().lower()
                 trig["match_value"] = str(params["match_value"]).strip()
+            if params.get("cooldown_sec") not in (None, ""):
+                trig["cooldown_sec"] = int(float(params["cooldown_sec"]))
+            elif "cooldown_sec" in prev_trig and prev_trig["cooldown_sec"] is not None:
+                trig["cooldown_sec"] = prev_trig["cooldown_sec"]
+            if "one_shot" in prev_trig and prev_trig["one_shot"] is not None:
+                trig["one_shot"] = prev_trig["one_shot"]
             data["trigger"] = trig
             break
         if act == "TRIGGER__metric_watch" and params.get("metric"):
             trig = {"type": "metric_watch", **{k: v for k, v in params.items() if v not in (None, "")}}
+            for keep_k in ("cooldown_sec", "one_shot"):
+                if keep_k not in trig and keep_k in prev_trig and prev_trig[keep_k] is not None:
+                    trig[keep_k] = prev_trig[keep_k]
             data["trigger"] = trig
             break
         if act == "TRIGGER__manual":

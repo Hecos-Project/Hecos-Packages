@@ -59,7 +59,7 @@ async function selectFlow(flowId) {
   } catch(e) { toast('error','Could not load flow: '+e.message); }
 }
 
-async function saveCurrentFlow(silent = false) {
+async function saveCurrentFlow(silent = false, opts = {}) {
   if (!currentFlowId && (!cmEditor || !cmEditor.getValue().trim())) return;
   // Always sync canvas → YAML before reading cmEditor, regardless of active tab.
   // This is the ONLY place where canvas positions are flushed to disk.
@@ -101,7 +101,7 @@ async function saveCurrentFlow(silent = false) {
   try {
     const res = await fetch('/api/flows/save', {
       method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({yaml})
+      body: JSON.stringify({ yaml, async_sync: Boolean(opts && opts.asyncSync) })
     });
     const d = await res.json();
     if (!d.ok) {

@@ -474,9 +474,8 @@ window.stopAllFlows = async function() {
 
 async function runCurrentFlow() {
   if (!currentFlowId) return;
-  await saveCurrentFlow(true); // Ensure latest changes are saved before running
 
-  // If already running — act as STOP
+  // If already running — act as immediate STOP (never wait for save/sync!)
   if (_currentRunId) {
     try {
       const res = await fetch(`/api/flows/${currentFlowId}/stop`, { method: 'POST' });
@@ -489,6 +488,10 @@ async function runCurrentFlow() {
     } catch(e) { toast('error', 'Stop failed: ' + e.message); }
     return;
   }
+
+  // Immediate visual feedback before saving/launching
+  if (typeof _updateLivePill === 'function') _updateLivePill('running', 'Starting…');
+  await saveCurrentFlow(true, { asyncSync: true }); // Flush canvas -> YAML without blocking on Companion sync
 
   try {
     const res = await fetch(`/api/flows/${currentFlowId}/run`, { method: 'POST' });
@@ -511,7 +514,10 @@ async function runCurrentFlow() {
 
     if (typeof window.openLogPanel === 'function') window.openLogPanel();
     if (typeof startLogStream === 'function') startLogStream(d.run_id, () => setRunningState(false));
-  } catch(e) { toast('error', 'Run failed: ' + e.message); }
+  } catch(e) {
+    if (typeof _updateLivePill === 'function') _updateLivePill('error', 'Error');
+    toast('error', 'Run failed: ' + e.message);
+  }
 }
 
 async function deleteCurrentFlow() {

@@ -62,6 +62,8 @@
             KEY_REC_OSD:         'hecos_wf_rec_osd' + INST_SUFFIX,
             KEY_REC_OSD_POS:     'hecos_wf_rec_osd_pos' + INST_SUFFIX,
             KEY_AUDIO_DEVICE:    'hecos_wf_audio_device' + INST_SUFFIX,
+            KEY_CAM_AUDIO_VOL:       'hecos_wf_cam_audio_vol' + INST_SUFFIX,
+            KEY_CAM_AUDIO_AUTOMETER: 'hecos_wf_cam_audio_autometer' + INST_SUFFIX,
             KEY_STAGE_H:         'hecos_wf_stage_h' + INST_SUFFIX,
             KEY_STAGE_COLLAPSED: 'hecos_wf_stage_collapsed' + INST_SUFFIX,
             KEY_CLIPS_VIEW:      'hecos_wf_clips_view' + INST_SUFFIX,
@@ -226,6 +228,7 @@
 
             async init () {
                 this._initCameraIdentity();
+                if (typeof this._initCameraAudioUI === 'function') this._initCameraAudioUI();
                 if (localStorage.getItem(this.KEY_COLLAPSED) === 'true') {
                     this.$('webcam-feed-body')?.classList.add('is-collapsed');
                     const ch = this.$('webcam-feed-chevron');
@@ -532,6 +535,7 @@
             stop (updateUI = true) {
                 this._startSeq += 1;
                 if (this._retryTimer) { clearTimeout(this._retryTimer); this._retryTimer = null; }
+                if (typeof this.stopCameraAudio === 'function') this.stopCameraAudio();
                 this._stopMediaOnly();
                 this.activeVisionCamId = '';
                 if (updateUI) {
@@ -564,12 +568,14 @@
                 }
                 this._updateCaptureUI();
                 if (typeof this._updateRecUI === 'function') this._updateRecUI();
+                if (live && typeof this.maybeAutoStartCamAudioMeter === 'function') this.maybeAutoStartCamAudioMeter();
             },
         },
         window.WebcamFeedCameraMixin || {},
         window.WebcamFeedCaptureMixin || {},
         window.WebcamFeedRecorderMixin || {},
-        window.WebcamFeedPlaybackMixin || {}
+        window.WebcamFeedPlaybackMixin || {},
+        window.WebcamFeedAudioMixin || {}
     );
 
     window.webcamFeed = webcamFeed;
@@ -613,6 +619,9 @@
 
     const _releaseStreamsOnUnload = () => {
         try {
+            if (webcamFeed && typeof webcamFeed.stopCameraAudio === 'function') {
+                webcamFeed.stopCameraAudio();
+            }
             const mjpeg = document.getElementById('webcam-feed-mjpeg');
             if (mjpeg) { mjpeg.onload = null; mjpeg.onerror = null; mjpeg.removeAttribute('src'); }
             if (webcamFeed && webcamFeed._mjpegRetryTimer) {
