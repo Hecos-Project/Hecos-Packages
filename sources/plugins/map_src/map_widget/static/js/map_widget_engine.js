@@ -128,16 +128,24 @@
             this.cacheRev = 1;
         }
 
-        setOfflineCacheMeta(hasTiles, provider, minZoom = 0, maxZoom = 15) {
+        setOfflineCacheMeta(hasTiles, provider, minZoom = 0, maxZoom = 15, forceBump = false) {
             const nextHas = Boolean(hasTiles);
             const nextProv = provider || this.offlineProvider || 'esri_streets';
-            if (nextHas !== this.hasOfflineTiles || nextProv !== this.offlineProvider || maxZoom !== this.offlineMaxZoom) {
+            const nextMin = Number.isFinite(Number(minZoom)) ? Math.max(0, Number(minZoom)) : 0;
+            const nextMax = Number.isFinite(Number(maxZoom)) ? Math.min(18, Math.max(0, Number(maxZoom))) : 15;
+            if (
+                forceBump
+                || nextHas !== this.hasOfflineTiles
+                || nextProv !== this.offlineProvider
+                || nextMin !== this.offlineMinZoom
+                || nextMax !== this.offlineMaxZoom
+            ) {
                 this.cacheRev += 1;
             }
             this.hasOfflineTiles = nextHas;
             this.offlineProvider = nextProv;
-            this.offlineMinZoom = Number.isFinite(Number(minZoom)) ? Math.max(0, Number(minZoom)) : 0;
-            this.offlineMaxZoom = Number.isFinite(Number(maxZoom)) ? Math.min(18, Math.max(0, Number(maxZoom))) : 15;
+            this.offlineMinZoom = nextMin;
+            this.offlineMaxZoom = nextMax;
         }
 
         async ensureLocalData() {
@@ -159,6 +167,14 @@
             }
         }
 
+        _offlineTileUrl() {
+            if (typeof this.offlineProvider === 'string' && this.offlineProvider.startsWith('local:')) {
+                const sid = encodeURIComponent(this.offlineProvider.slice(6));
+                return `/api/widgets/map/tiles/local/${sid}/{z}/{x}/{y}?v=${this.cacheRev}`;
+            }
+            return `/api/widgets/map/tiles/${this.offlineProvider}/{z}/{x}/{y}?v=${this.cacheRev}`;
+        }
+
         async buildLocalVectorStyle() {
             await this.ensureLocalData();
             const graticule = buildGraticuleGeoJSON();
@@ -178,7 +194,7 @@
             if (this.hasOfflineTiles) {
                 sources.offline_cached_tiles = {
                     type: 'raster',
-                    tiles: [`/api/widgets/map/tiles/${this.offlineProvider}/{z}/{x}/{y}?v=${this.cacheRev}`],
+                    tiles: [this._offlineTileUrl()],
                     tileSize: 256,
                     minzoom: this.offlineMinZoom,
                     maxzoom: this.offlineMaxZoom
@@ -264,13 +280,16 @@
             this.resize();
         }
 
-        async applyEffectiveStyle(position, settings, styleKey, forceReloadLocal = false) {
+        async applyEffectiveStyle(position, settings, styleKey, forceReloadLocal = false, preserveView = false) {
             if (!this.isInitialized || !this.map) return;
             if (this.engine === 'maplibre') {
                 if (this.currentStyleKey === styleKey && !(styleKey === 'local' && forceReloadLocal)) {
                     await this.renderLocalCityLabels(position, styleKey);
                     return;
                 }
+                const keepCenter = preserveView ? this.map.getCenter() : null;
+                const keepZoom = preserveView ? this.map.getZoom() : null;
+                const keepPitch = preserveView ? this.map.getPitch() : null;
                 if (styleKey !== 'local') {
                     const dlTpl = tr('ext_map_downloading_map', 'Downloading map tiles…');
                     this.host._setDownloadBanner(true, `${dlTpl} (${STYLE_LABELS[styleKey] || styleKey})`);
@@ -279,12 +298,15 @@
                 }
                 const spec = await this.resolveMapLibreStyleSpec(styleKey);
                 this.currentStyleKey = styleKey;
+                const targetCenter = keepCenter ? [keepCenter.lng, keepCenter.lat] : (position ? [position.lon, position.lat] : null);
+                const targetZoom = Number.isFinite(keepZoom) ? keepZoom : this.resolvedDisplayZoom(settings, styleKey);
+                const targetPitch = Number.isFinite(keepPitch) ? keepPitch : ((styleKey === 'vector_dark' || styleKey === 'vector_liberty') ? 32 : 0);
                 this.map.once('style.load', async () => {
-                    if (position && !this.activeRouteData) {
+                    if (targetCenter && !this.activeRouteData) {
                         this.map.jumpTo({
-                            center: [position.lon, position.lat],
-                            zoom: this.resolvedDisplayZoom(settings, styleKey),
-                            pitch: (styleKey === 'vector_dark' || styleKey === 'vector_liberty') ? 32 : 0
+                            center: targetCenter,
+                            zoom: targetZoom,
+                            pitch: targetPitch
                         });
                     }
                     await this.renderLocalCityLabels(position, styleKey);
@@ -293,12 +315,18 @@
                     if (global.mapWidgetRoute) global.mapWidgetRoute.updateTechHud();
                 });
                 this.map.once('idle', () => this.host._setDownloadBanner(false));
-                this.map.setStyle(spec);
-                if (position) {
+                // When forceReloadLocal is true (e.g. fresh offline tiles finished downloading),
+                // disable MapLibre's style diffing so the old SourceCache & 404 tiles are fully evicted.
+                if (forceReloadLocal) {
+                    this.map.setStyle(spec, { diff: false });
+                } else {
+                    this.map.setStyle(spec);
+                }
+                if (targetCenter) {
                     this.map.jumpTo({
-                        center: [position.lon, position.lat],
-                        zoom: this.resolvedDisplayZoom(settings, styleKey),
-                        pitch: (styleKey === 'vector_dark' || styleKey === 'vector_liberty') ? 32 : 0
+                        center: targetCenter,
+                        zoom: targetZoom,
+                        pitch: targetPitch
                     });
                 }
             } else if (this.engine === 'leaflet') {
@@ -318,7 +346,9 @@
                     style: { color: '#4d6ea8', weight: 1.15, fillColor: '#18243c', fillOpacity: 0.94 }
                 }).addTo(this.map);
                 if (this.hasOfflineTiles) {
-                    this.tileLayer = global.L.tileLayer(`/api/widgets/map/tiles/${this.offlineProvider}/{z}/{x}/{y}?v=${this.cacheRev}`, {
+                    this.tileLayer = global.L.tileLayer(this._offlineTileUrl(), {
+                        minZoom: 0,
+                        minNativeZoom: this.offlineMinZoom,
                         maxNativeZoom: this.offlineMaxZoom,
                         maxZoom: 18
                     }).addTo(this.map);

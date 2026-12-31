@@ -1,32 +1,51 @@
 {
     "tag": "MAP",
-    "name": "Simple Maps",
-    "version": "1.5.0",
-    "description": "Simple Map Module based on Leaflet and Nominatim.",
+    "name": "Maps",
+    "version": "1.7.2",
+    "description": "Local-first interactive Maps plugin & widget with bundled MapLibre GL + offline vector GeoJSON/gazetteer, persistent disk cache, and opt-in online 3D OpenFreeMap / Satellite / Nominatim layers.",
     "lazy_load": true,
     "is_class_based": true,
+    "routing_instructions": "When the user asks to show, open, view, or navigate a geographic map of a country, region, city, or place (e.g. 'fammi vedere la mappa del Giappone', 'show me Antarctica', 'dove si trova Tokyo'), call MAP__download_offline_region(region_or_place=...) (it checks if tiles are cached, downloads them automatically if missing, and focuses the map there). Use MAP__focus_location only when the user explicitly just wants to pan without checking/downloading offline tiles. NEVER draw a Mermaid diagram/flowchart for geographic map requests.",
     "emits": [
         {
             "topic": "map.offline_download.started",
             "module": "ecosystem",
-            "module_label": "Simple Maps",
+            "module_label": "Maps",
             "label_en": "Offline Map Download Started",
             "label_it": "Download Mappa Offline Avviato",
             "label_es": "Descarga de Mapa Sin Conexión Iniciada",
             "description": "Emitted when an offline map tile region download starts.",
             "severity": "info",
-            "payload_fields": ["region", "region_id", "provider"]
+            "payload_fields": [
+                "region",
+                "region_id",
+                "provider"
+            ]
         }
     ],
     "commands": {
         "get_home_location": "Get the lat/lon coordinates of the user's home location",
-        "geocode": "Geocode an address or city into lat/lon coordinates"
+        "geocode": "Geocode an address or city into lat/lon coordinates and optionally center the map",
+        "focus_location": "Move and zoom the map widget to a city, saved pin, or coordinates",
+        "add_pin": "Save a named map pin at a place or current map view",
+        "list_pins": "List all saved map pins",
+        "remove_pin": "Delete a saved map pin by name or id",
+        "set_destination": "Set destination and measure distance, bearing, and travel estimates on the map",
+        "swap_route": "Invert active origin and destination on the map",
+        "clear_destination": "Clear the active destination route from the map",
+        "get_map_state": "Read current map position, active destination, pins, and offline cache state",
+        "list_offline_regions": "List curated downloadable offline map regions and disk cache status",
+        "download_offline_region": "Verify if a region or place is cached, download offline tiles if missing, and focus the map there",
+        "cancel_offline_download": "Cancel an active offline map download",
+        "recenter_map": "Recenter the live Maps widget on the user's active or home position",
+        "set_map_style": "Switch map theme (local, osm, satellite, vector_dark, vector_liberty, topo) or offline layer / local:<id>",
+        "list_local_sources": "List external local map sources (XYZ/TMS folders & MBTiles files)"
     },
     "tool_schema": [
         {
             "function": {
                 "name": "MAP__get_home_location",
-                "description": "Returns the geographic coordinates (lat/lon) of the user's home address. Use this when the user asks where they live, their home location, or to show their home on a map.",
+                "description": "Returns the geographic coordinates (lat/lon + DMS) of the user's home address.",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -41,7 +60,7 @@
         {
             "function": {
                 "name": "MAP__geocode",
-                "description": "Converts a city name or address string into geographic coordinates (lat/lon). Use when you need to locate a place mentioned by the user.",
+                "description": "Converts a city name, address, or saved pin into geographic coordinates and optionally centers the map widget.",
                 "parameters": {
                     "type": "object",
                     "required": [
@@ -50,12 +69,361 @@
                     "properties": {
                         "query": {
                             "type": "string",
-                            "description": "Address, city name, or place to geocode (e.g. 'Rome, Italy', 'Via Roma 1, Milano')"
+                            "description": "Address, city name, saved pin, or 'lat, lon'"
+                        },
+                        "focus_map": {
+                            "type": "boolean",
+                            "default": true
                         }
                     }
                 }
             }
+        },
+        {
+            "function": {
+                "name": "MAP__focus_location",
+                "description": "Moves and zooms the live Maps widget in real time to a city, address, saved pin, or coordinates.",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "query"
+                    ],
+                    "properties": {
+                        "query": {
+                            "type": "string",
+                            "description": "City, address, saved pin name, or 'lat, lon'"
+                        },
+                        "zoom": {
+                            "type": "integer",
+                            "default": 13
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "function": {
+                "name": "MAP__add_pin",
+                "description": "Saves a persistent pin marker on the map at the given place or at the currently focused map coordinates.",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "name"
+                    ],
+                    "properties": {
+                        "name": {
+                            "type": "string",
+                            "description": "Short name for the pin (e.g. 'Home', 'Airport')"
+                        },
+                        "query": {
+                            "type": "string",
+                            "description": "Optional place or coordinates; leave empty to pin current map view",
+                            "default": ""
+                        },
+                        "note": {
+                            "type": "string",
+                            "default": ""
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "function": {
+                "name": "MAP__list_pins",
+                "description": "Lists all saved map pins with their coordinates and notes.",
+                "parameters": {
+                    "type": "object"
+                }
+            }
+        },
+        {
+            "function": {
+                "name": "MAP__remove_pin",
+                "description": "Removes a saved map pin by name or id.",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "name_or_id"
+                    ],
+                    "properties": {
+                        "name_or_id": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "function": {
+                "name": "MAP__set_destination",
+                "description": "Draws an origin->destination route on the live map widget and computes distance (km), bearing, cardinal direction, and walk/bike/car ETA.",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "destination"
+                    ],
+                    "properties": {
+                        "destination": {
+                            "type": "string",
+                            "description": "Destination city, address, saved pin name, or coordinates"
+                        },
+                        "origin": {
+                            "type": "string",
+                            "description": "Optional origin place/pin; empty uses current active map position or user home",
+                            "default": ""
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "function": {
+                "name": "MAP__swap_route",
+                "description": "Inverts the active origin and destination on the Maps widget and recalculates the route.",
+                "parameters": {
+                    "type": "object"
+                }
+            }
+        },
+        {
+            "function": {
+                "name": "MAP__clear_destination",
+                "description": "Clears the active destination and route line from the map widget.",
+                "parameters": {
+                    "type": "object"
+                }
+            }
+        },
+        {
+            "function": {
+                "name": "MAP__get_map_state",
+                "description": "Returns the active map position, active destination route, saved pins, and offline cache stats.",
+                "parameters": {
+                    "type": "object"
+                }
+            }
+        },
+        {
+            "function": {
+                "name": "MAP__list_offline_regions",
+                "description": "Lists curated downloadable offline map regions (including Antarctica, Europe, Italy, continents, My Area) and current disk cache stats.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "query": {
+                            "type": "string",
+                            "description": "Optional filter keyword (e.g. 'antarctica', 'italy', 'europe')",
+                            "default": ""
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "function": {
+                "name": "MAP__download_offline_region",
+                "description": "Autonomously checks if a curated region (e.g. 'antarctica', 'italy', 'sardegna', 'home_area') or any arbitrary place name (e.g. 'Tokyo', 'Patagonia') is cached locally; downloads offline tiles if missing and centers the live Maps widget there.",
+                "parameters": {
+                    "type": "object",
+                    "required": [
+                        "region_or_place"
+                    ],
+                    "properties": {
+                        "region_or_place": {
+                            "type": "string",
+                            "description": "Region ID or any place/city name"
+                        },
+                        "provider": {
+                            "type": "string",
+                            "enum": [
+                                "esri_streets",
+                                "osm",
+                                "esri_sat"
+                            ],
+                            "default": "esri_streets"
+                        },
+                        "radius_km": {
+                            "type": "number",
+                            "description": "Radius in km when downloading around an arbitrary place name",
+                            "default": 18.0
+                        },
+                        "focus_after": {
+                            "type": "boolean",
+                            "default": true
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "function": {
+                "name": "MAP__cancel_offline_download",
+                "description": "Cancels any active offline map tile download.",
+                "parameters": {
+                    "type": "object"
+                }
+            }
+        },
+        {
+            "function": {
+                "name": "MAP__recenter_map",
+                "description": "Recenters the live Maps widget on the user's active or home position.",
+                "parameters": {
+                    "type": "object"
+                }
+            }
+        },
+        {
+            "function": {
+                "name": "MAP__set_map_style",
+                "description": "Switches the live Maps widget theme (local, osm, satellite, vector_dark, vector_liberty, topo) or active offline layer (esri_streets, osm, esri_sat, or local:<id>).",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "style": {
+                            "type": "string",
+                            "default": ""
+                        },
+                        "offline_provider": {
+                            "type": "string",
+                            "default": ""
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "function": {
+                "name": "MAP__list_local_sources",
+                "description": "Lists external local map sources (XYZ/TMS folders and MBTiles archives) linked by the user.",
+                "parameters": {
+                    "type": "object"
+                }
+            }
         }
     ],
-    "slash_commands": []
+    "slash_commands": [
+        {
+            "id": "map",
+            "manifest_version": "1",
+            "aliases": [
+                "/map",
+                "/mappa"
+            ],
+            "description": "Focus the Maps widget on a place, saved pin, or coordinates",
+            "usage": "/map <place | pin | lat, lon>",
+            "example": "/map Cagliari",
+            "icon": "🗺️",
+            "method": "slash_map",
+            "requires_args": false,
+            "args_schema": {
+                "raw": "str?"
+            }
+        },
+        {
+            "id": "pin",
+            "manifest_version": "1",
+            "aliases": [
+                "/pin"
+            ],
+            "description": "Save a map pin on the current map view or a given place",
+            "usage": "/pin <name> [| <place>]",
+            "example": "/pin Airport | Elmas",
+            "icon": "📍",
+            "method": "slash_pin",
+            "requires_args": true,
+            "args_schema": {
+                "raw": "str"
+            }
+        },
+        {
+            "id": "pins",
+            "manifest_version": "1",
+            "aliases": [
+                "/pins"
+            ],
+            "description": "List all saved map pins",
+            "usage": "/pins",
+            "example": "/pins",
+            "icon": "📌",
+            "method": "slash_pins",
+            "requires_args": false
+        },
+        {
+            "id": "route",
+            "manifest_version": "1",
+            "aliases": [
+                "/route",
+                "/rotta",
+                "/dist",
+                "/distanza"
+            ],
+            "description": "Set a destination on the map and calculate distance, bearing & ETA",
+            "usage": "/route [origin ->] <destination>",
+            "example": "/route Cagliari -> Oristano",
+            "icon": "🎯",
+            "method": "slash_route",
+            "requires_args": true,
+            "args_schema": {
+                "raw": "str"
+            }
+        },
+        {
+            "id": "swap_route",
+            "manifest_version": "1",
+            "aliases": [
+                "/swap",
+                "/inverti"
+            ],
+            "description": "Swap the active route origin and destination on the map",
+            "usage": "/swap",
+            "example": "/swap",
+            "icon": "⇄",
+            "method": "slash_swap_route",
+            "requires_args": false
+        },
+        {
+            "id": "map_clear",
+            "manifest_version": "1",
+            "aliases": [
+                "/map_clear"
+            ],
+            "description": "Clear the active destination/route from the map",
+            "usage": "/map_clear",
+            "example": "/map_clear",
+            "icon": "🧹",
+            "method": "slash_map_clear",
+            "requires_args": false
+        },
+        {
+            "id": "map_recenter",
+            "manifest_version": "1",
+            "aliases": [
+                "/recenter"
+            ],
+            "description": "Recenter the Maps widget on active/home position",
+            "usage": "/recenter",
+            "example": "/recenter",
+            "icon": "🎯",
+            "method": "slash_recenter",
+            "requires_args": false
+        },
+        {
+            "id": "map_download",
+            "manifest_version": "1",
+            "aliases": [
+                "/map_download"
+            ],
+            "description": "Check & download an offline map region or place",
+            "usage": "/map_download <region or place>",
+            "example": "/map_download antarctica",
+            "icon": "⬇️",
+            "method": "slash_map_download",
+            "requires_args": true,
+            "args_schema": {
+                "raw": "str"
+            }
+        }
+    ]
 }

@@ -9,6 +9,8 @@
     const SETTINGS_KEY = 'hecos_map_settings_v3';
     const LEGACY_SOURCE_KEY = 'hecos_map_source';
     const MANUAL_ADDR_KEY = 'hecos_map_manual_address';
+    const NAV_HISTORY_KEY = 'hecos_map_nav_history_v1';
+    const NAV_HISTORY_MAX = 25;
 
     const _escHtml = (s) => String(s ?? '')
         .replace(/&/g, '&amp;')
@@ -36,6 +38,8 @@
         activeSource: 'profile',
         _reqSeq: 0,
         _dlTimer: null,
+        _navHistory: [],
+        _navIndex: -1,
 
         get map() { return this.renderer ? this.renderer.map : null; },
         get engine() { return this.renderer ? this.renderer.engine : null; },
@@ -78,23 +82,38 @@
 
         async _syncOfflineMeta() {
             try {
+                const prov = this.settings.offline_tile_provider || this._el('mw-offline-provider')?.value || 'esri_streets';
+                if (typeof prov === 'string' && prov.startsWith('local:') && this.renderer) {
+                    const lr = await fetch('/api/widgets/map/local_sources', { cache: 'no-store' });
+                    const ld = await lr.json();
+                    const list = (ld && ld.ok && Array.isArray(ld.sources)) ? ld.sources : [];
+                    if (global.mapWidgetOffline) {
+                        global.mapWidgetOffline._localSources = list;
+                        global.mapWidgetOffline._renderLocalSourcesList();
+                    }
+                    const src = list.find(s => `local:${s.id}` === prov && s.exists !== false);
+                    if (src) {
+                        this.renderer.setOfflineCacheMeta(true, prov, src.min_zoom ?? 0, src.max_zoom ?? 15);
+                        return;
+                    }
+                }
                 const res = await fetch('/api/widgets/map/offline/status', { cache: 'no-store' });
                 const data = await res.json();
                 if (data && data.ok && data.status && this.renderer) {
                     const cache = data.status.cache || {};
-                    const prov = this.settings.offline_tile_provider || this._el('mw-offline-provider')?.value || data.status.provider || 'esri_streets';
-                    const provMeta = (cache.providers && cache.providers[prov]) || null;
-                    const hasTiles = Boolean(provMeta && provMeta.tiles > 0) || Boolean(this.settings.enable_online_services && prov);
+                    const effProv = (typeof prov === 'string' && !prov.startsWith('local:')) ? prov : (data.status.provider || 'esri_streets');
+                    const provMeta = (cache.providers && cache.providers[effProv]) || null;
+                    const hasTiles = Boolean(provMeta && provMeta.tiles > 0) || Boolean(this.settings.enable_online_services && effProv);
                     this.renderer.setOfflineCacheMeta(
                         Boolean(provMeta && provMeta.tiles > 0),
-                        prov,
+                        effProv,
                         provMeta ? provMeta.min_zoom : 0,
                         provMeta ? provMeta.max_zoom : 15
                     );
                     const offProvSel = this._el('mw-offline-provider');
-                    if (offProvSel && prov) offProvSel.value = prov;
+                    if (offProvSel && effProv) offProvSel.value = effProv;
                     if (hasTiles && !provMeta && this.settings.enable_online_services) {
-                        this.renderer.setOfflineCacheMeta(true, prov, 0, 18);
+                        this.renderer.setOfflineCacheMeta(true, effProv, 0, 18);
                     }
                 }
             } catch (_) {}
@@ -117,6 +136,8 @@
             this._hydrateSettingsForm();
             this._updateModeChip();
             this._applyCoordsVisibility();
+            this._loadNavHistory();
+            this._syncNavButtons();
             if (global.mapWidgetPins) global.mapWidgetPins.loadPins();
             if (global.mapWidgetRoute) global.mapWidgetRoute.connectEvents();
             this.loadSource(chosenSource, false);
@@ -153,15 +174,25 @@
         _setDownloadBanner: function (visible, text = '') {
             const banner = this._el('mw-download-banner');
             const txtEl = this._el('mw-download-text');
+            const mapBox = this._el('mw-map-container');
             if (!banner || !txtEl) return;
             if (this._dlTimer) { clearTimeout(this._dlTimer); this._dlTimer = null; }
             if (visible) {
                 const tr = (k, fb) => (global.MW_I18N && global.MW_I18N[k]) || (global.I18N && global.I18N[k]) || fb;
                 txtEl.textContent = text || tr('ext_map_downloading_map', 'Downloading map tiles…');
                 banner.style.display = 'inline-flex';
-                this._dlTimer = setTimeout(() => { banner.style.display = 'none'; }, 14000);
+                if (mapBox) mapBox.classList.add('is-downloading');
+                this._dlTimer = setTimeout(() => {
+                    banner.style.display = 'none';
+                    if (mapBox && !(global.mapWidgetOffline && global.mapWidgetOffline._lastStatus && global.mapWidgetOffline._lastStatus.running)) {
+                        mapBox.classList.remove('is-downloading');
+                    }
+                }, 14000);
             } else {
                 banner.style.display = 'none';
+                if (mapBox && !(global.mapWidgetOffline && global.mapWidgetOffline._lastStatus && global.mapWidgetOffline._lastStatus.running)) {
+                    mapBox.classList.remove('is-downloading');
+                }
             }
         },
 
@@ -243,11 +274,28 @@
             await this._persistSettings({ ...this.settings, offline_tile_provider: provider });
         },
 
+        async applyLiveSettingsUpdate(patch) {
+            if (!patch || typeof patch !== 'object') return;
+            this.settings = { ...this.settings, ...patch };
+            this._saveLocalSettings(this.settings);
+            this._hydrateSettingsForm();
+            this._updateModeChip();
+            this._applyCoordsVisibility();
+            await this._syncOfflineMeta();
+            if (this.renderer) {
+                const effStyle = this._effectiveStyleKey();
+                await this.renderer.applyEffectiveStyle(this.lastPosition, this.settings, effStyle, effStyle === 'local');
+            }
+        },
+
         async reloadLocalStyleWithCache() {
             await this._syncOfflineMeta();
             this._updateModeChip();
             if (this.renderer && this._effectiveStyleKey() === 'local') {
-                await this.renderer.applyEffectiveStyle(this.lastPosition, this.settings, 'local', true);
+                // Force cache-buster bump so newly downloaded tiles replace any cached 404s,
+                // and preserve current center/zoom (e.g. z5 over Japan) instead of snapping to default zoom.
+                this.renderer.cacheRev += 1;
+                await this.renderer.applyEffectiveStyle(this.lastPosition, this.settings, 'local', true, true);
             }
         },
 
@@ -329,6 +377,85 @@
                 this.renderer.recenter(this.lastPosition, this.settings, this._effectiveStyleKey());
             } else {
                 this.refresh();
+            }
+        },
+
+        _loadNavHistory: function () {
+            try {
+                const raw = localStorage.getItem(NAV_HISTORY_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (parsed && Array.isArray(parsed.items)) {
+                    this._navHistory = parsed.items.slice(-NAV_HISTORY_MAX);
+                    this._navIndex = Math.max(-1, Math.min(this._navHistory.length - 1, Number(parsed.index ?? (this._navHistory.length - 1))));
+                }
+            } catch (_) {}
+        },
+
+        _saveNavHistory: function () {
+            try {
+                localStorage.setItem(NAV_HISTORY_KEY, JSON.stringify({
+                    items: this._navHistory.slice(-NAV_HISTORY_MAX),
+                    index: this._navIndex
+                }));
+            } catch (_) {}
+        },
+
+        _syncNavButtons: function () {
+            const backBtn = this._el('mw-nav-back-btn');
+            const fwdBtn = this._el('mw-nav-fwd-btn');
+            if (backBtn) backBtn.disabled = !(this._navIndex > 0);
+            if (fwdBtn) fwdBtn.disabled = !(this._navIndex >= 0 && this._navIndex < this._navHistory.length - 1);
+        },
+
+        _pushNavHistory: function (entry) {
+            const cur = this._navHistory[this._navIndex];
+            if (cur && Math.abs(cur.lat - entry.lat) < 0.002 && Math.abs(cur.lon - entry.lon) < 0.002) {
+                // Update zoom/name in place without spamming duplicates
+                this._navHistory[this._navIndex] = { ...cur, ...entry };
+                this._saveNavHistory();
+                this._syncNavButtons();
+                return;
+            }
+            if (this._navIndex < this._navHistory.length - 1) {
+                this._navHistory = this._navHistory.slice(0, this._navIndex + 1);
+            }
+            this._navHistory.push(entry);
+            if (this._navHistory.length > NAV_HISTORY_MAX) {
+                this._navHistory = this._navHistory.slice(-NAV_HISTORY_MAX);
+            }
+            this._navIndex = this._navHistory.length - 1;
+            this._saveNavHistory();
+            this._syncNavButtons();
+        },
+
+        goBack: function () {
+            if (this._navIndex <= 0) return;
+            this._navIndex -= 1;
+            const entry = this._navHistory[this._navIndex];
+            this._saveNavHistory();
+            this._syncNavButtons();
+            if (entry) {
+                this.renderHome(entry.lat, entry.lon, entry.displayName, entry.sourceType || 'manual', {
+                    provider: entry.provider || 'history',
+                    zoomOverride: entry.zoomOverride || null,
+                    isHistoryNav: true
+                });
+            }
+        },
+
+        goForward: function () {
+            if (this._navIndex < 0 || this._navIndex >= this._navHistory.length - 1) return;
+            this._navIndex += 1;
+            const entry = this._navHistory[this._navIndex];
+            this._saveNavHistory();
+            this._syncNavButtons();
+            if (entry) {
+                this.renderHome(entry.lat, entry.lon, entry.displayName, entry.sourceType || 'manual', {
+                    provider: entry.provider || 'history',
+                    zoomOverride: entry.zoomOverride || null,
+                    isHistoryNav: true
+                });
             }
         },
 
@@ -493,14 +620,29 @@
             const numLat = Number(lat);
             const numLon = Number(lon);
             this.lastPosition = { lat: numLat, lon: numLon, displayName, sourceType };
+            if (!meta.isHistoryNav && Number.isFinite(numLat) && Number.isFinite(numLon)) {
+                this._pushNavHistory({
+                    lat: numLat,
+                    lon: numLon,
+                    displayName: displayName || '',
+                    sourceType: sourceType || 'manual',
+                    provider: meta.provider || 'local',
+                    zoomOverride: meta.zoomOverride || null
+                });
+            }
 
             const shortName = this._shortenName(displayName);
             const locEl = this._el('mw-location');
+            const locTxtEl = this._el('mw-location-text');
             const dmsStr = typeof global.mapWidgetDms === 'function'
                 ? `${global.mapWidgetDms(numLat, true)} ${global.mapWidgetDms(numLon, false)}`
                 : '';
-            if (locEl) {
+            if (locTxtEl) {
+                locTxtEl.textContent = shortName || 'Location';
+            } else if (locEl) {
                 locEl.textContent = shortName || 'Location';
+            }
+            if (locEl) {
                 locEl.title = `${displayName || shortName}\n${numLat.toFixed(5)}, ${numLon.toFixed(5)}${dmsStr ? ` (${dmsStr})` : ''}`;
             }
 

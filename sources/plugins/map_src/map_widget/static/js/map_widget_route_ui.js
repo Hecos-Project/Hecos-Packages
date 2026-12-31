@@ -435,6 +435,100 @@
             acts.appendChild(cpB);
             wrap.appendChild(acts);
 
+            // Offline region download / remove row inside the click menu
+            const offlineRow = document.createElement('div');
+            offlineRow.className = 'mw-click-map-row';
+            wrap.appendChild(offlineRow);
+
+            const curZoom = Math.round(ren.getCurrentZoom ? ren.getCurrentZoom() : 6);
+            const curProv = (global.mapWidget && global.mapWidget.settings && global.mapWidget.settings.offline_tile_provider) || 'esri_streets';
+            fetch(`/api/widgets/map/offline/area_info?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&zoom=${curZoom}&provider=${encodeURIComponent(curProv)}`, { cache: 'no-store' })
+                .then(r => r.json())
+                .then((info) => {
+                    if (!info || !info.ok || info.is_external_local) {
+                        offlineRow.remove();
+                        return;
+                    }
+                    const reg = info.region || null;
+                    const regLabel = reg ? (tr(`ext_map_reg_${reg.id}`, reg.name)) : '';
+                    const isCached = Boolean(info.cached);
+                    const startDl = async (regionId, label) => {
+                        this.closeClickMenu();
+                        const res = await fetch('/api/widgets/map/offline/download', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ region_id: regionId, provider: info.provider || curProv, lat, lon, name: label || resolvedShort || '' })
+                        });
+                        const data = await res.json();
+                        if (data && data.status && global.mapWidgetOffline) {
+                            global.mapWidgetOffline._wasDownloading = Boolean(data.status.running);
+                            global.mapWidgetOffline._renderStatus(data.status);
+                        }
+                    };
+                    const doRemove = async (regionId) => {
+                        const res = await fetch('/api/widgets/map/offline/area_remove', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ lat, lon, region_id: regionId, provider: info.provider || curProv })
+                        });
+                        const data = await res.json();
+                        if (data && data.ok) {
+                            this.closeClickMenu();
+                            if (global.mapWidgetOffline) await global.mapWidgetOffline.pollStatus();
+                            if (global.mapWidget) await global.mapWidget.reloadLocalStyleWithCache();
+                        }
+                    };
+
+                    if (isCached) {
+                        const chip = document.createElement('span');
+                        chip.className = 'mw-click-cached-pill';
+                        chip.textContent = `✓ ${tr('ext_map_cached_short', 'Cached')}`;
+                        offlineRow.appendChild(chip);
+
+                        const rmBtn = document.createElement('button');
+                        rmBtn.type = 'button';
+                        rmBtn.className = 'mw-fallback-btn mw-click-btn-danger';
+                        rmBtn.innerHTML = `<i class="fas fa-trash-alt"></i> ${tr('ext_map_remove_map', 'Remove')}${regLabel ? ` ${regLabel}` : ''}`;
+                        let armed = false;
+                        rmBtn.onclick = () => {
+                            if (!armed) {
+                                armed = true;
+                                rmBtn.innerHTML = `<i class="fas fa-check"></i> ${tr('ext_map_confirm_remove', 'Confirm remove?')}`;
+                                rmBtn.classList.add('is-armed');
+                                return;
+                            }
+                            rmBtn.disabled = true;
+                            doRemove(reg ? reg.id : 'point_area');
+                        };
+                        offlineRow.appendChild(rmBtn);
+                    } else if (reg) {
+                        const dlBtn = document.createElement('button');
+                        dlBtn.type = 'button';
+                        dlBtn.className = 'mw-fallback-btn mw-click-btn-dl';
+                        dlBtn.innerHTML = `<i class="fas fa-download"></i> ${tr('ext_map_dl_region', 'Download')} ${regLabel} (~${reg.estimated_mb} MB)`;
+                        dlBtn.onclick = () => startDl(reg.id, regLabel);
+                        offlineRow.appendChild(dlBtn);
+
+                        if (curZoom >= 8) {
+                            const areaBtn = document.createElement('button');
+                            areaBtn.type = 'button';
+                            areaBtn.className = 'mw-fallback-btn';
+                            areaBtn.title = `Download ±25 km (~${info.area_estimated_mb} MB)`;
+                            areaBtn.textContent = '±25km';
+                            areaBtn.onclick = () => startDl('point_area', resolvedShort || `${lat.toFixed(2)}, ${lon.toFixed(2)}`);
+                            offlineRow.appendChild(areaBtn);
+                        }
+                    } else {
+                        const dlBtn = document.createElement('button');
+                        dlBtn.type = 'button';
+                        dlBtn.className = 'mw-fallback-btn mw-click-btn-dl';
+                        dlBtn.innerHTML = `<i class="fas fa-download"></i> ${tr('ext_map_dl_area', 'Download area')} (~${info.area_estimated_mb} MB)`;
+                        dlBtn.onclick = () => startDl('point_area', resolvedShort || `${lat.toFixed(2)}, ${lon.toFixed(2)}`);
+                        offlineRow.appendChild(dlBtn);
+                    }
+                })
+                .catch(() => { offlineRow.remove(); });
+
             fetch(`/api/widgets/map/reverse?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}`, { cache: 'no-store' })
                 .then(r => r.json())
                 .then((data) => {
@@ -517,6 +611,24 @@
                 });
 
                 es.addEventListener('route_cleared', () => this.applyRoute(null));
+
+                es.addEventListener('recenter', () => {
+                    if (global.mapWidget && typeof global.mapWidget.recenter === 'function') global.mapWidget.recenter();
+                });
+
+                es.addEventListener('settings_updated', (ev) => {
+                    const msg = JSON.parse(ev.data || '{}');
+                    if (global.mapWidget && typeof global.mapWidget.applyLiveSettingsUpdate === 'function' && msg.payload) {
+                        global.mapWidget.applyLiveSettingsUpdate(msg.payload.settings || {});
+                    }
+                });
+
+                es.addEventListener('offline_updated', (ev) => {
+                    const msg = JSON.parse(ev.data || '{}');
+                    if (global.mapWidgetOffline && typeof global.mapWidgetOffline.onSseOfflineUpdate === 'function' && msg.payload) {
+                        global.mapWidgetOffline.onSseOfflineUpdate(msg.payload.status || {});
+                    }
+                });
             } catch (_) {}
         }
     };

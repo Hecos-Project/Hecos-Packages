@@ -24,13 +24,33 @@
 }
 
 .mw-location-label {
-    flex: 1;
+    flex: 1 1 auto;
     min-width: 0;
-    text-align: center;
-    font-size: 10px;
-    color: var(--muted);
+    max-width: fit-content;
+    margin: 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--text);
     text-transform: none;
-    padding: 0 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(var(--accent-rgb, 108, 140, 255), 0.1);
+    border: 1px solid rgba(var(--accent-rgb, 108, 140, 255), 0.28);
+    overflow: hidden;
+}
+
+.mw-loc-icon {
+    color: var(--accent, #6c8cff);
+    font-size: 10px;
+    flex-shrink: 0;
+}
+
+.mw-location-text {
+    min-width: 0;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -78,6 +98,12 @@
     background: rgba(var(--accent-rgb, 108, 140, 255), 0.12);
 }
 
+.mw-icon-btn:disabled {
+    opacity: 0.32;
+    cursor: default;
+    pointer-events: none;
+}
+
 .mw-icon-btn.spinning i {
     animation: mw-spin 0.8s linear infinite;
 }
@@ -95,17 +121,47 @@
     background: var(--bg3, rgba(20, 24, 38, 0.96));
     z-index: 4;
     position: relative;
-    flex-shrink: 0;
+    flex: 0 1 auto;
+    min-height: 0;
+    max-height: min(calc(100% - 40px), 72vh);
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(var(--accent-rgb, 108, 140, 255), 0.4) transparent;
+}
+
+.mw-settings-panel::-webkit-scrollbar {
+    width: 6px;
+}
+
+.mw-settings-panel::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.mw-settings-panel::-webkit-scrollbar-thumb {
+    background: rgba(var(--accent-rgb, 108, 140, 255), 0.35);
+    border-radius: 999px;
+}
+
+.mw-settings-panel::-webkit-scrollbar-thumb:hover {
+    background: rgba(var(--accent-rgb, 108, 140, 255), 0.6);
 }
 
 .mw-settings-head {
+    position: sticky;
+    top: -10px;
+    z-index: 2;
+    margin: -10px -10px 8px;
+    padding: 10px 10px 6px;
+    background: var(--bg3, rgba(20, 24, 38, 0.98));
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
     display: flex;
     align-items: center;
     justify-content: space-between;
     font-size: 11px;
     font-weight: 700;
     color: var(--accent, #6c8cff);
-    margin-bottom: 8px;
     text-transform: uppercase;
     letter-spacing: 0.5px;
 }
@@ -417,6 +473,57 @@
 
 .mw-download-banner i {
     color: var(--accent, #6c8cff);
+}
+
+.mw-dl-mini-bar {
+    display: inline-block;
+    width: 44px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.16);
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.mw-dl-mini-bar > span {
+    display: block;
+    height: 100%;
+    width: 0%;
+    background: var(--accent, #6c8cff);
+    transition: width 0.25s ease;
+}
+
+/* Lightweight CSS-only tile-grid pulse overlay while downloading (GPU opacity only) */
+.mw-dl-overlay {
+    display: none;
+    position: absolute;
+    inset: 0;
+    z-index: 12;
+    pointer-events: none;
+    border-radius: 10px;
+    background-image:
+        linear-gradient(rgba(var(--accent-rgb, 108, 140, 255), 0.14) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(var(--accent-rgb, 108, 140, 255), 0.14) 1px, transparent 1px);
+    background-size: 32px 32px;
+    border: 1px solid rgba(var(--accent-rgb, 108, 140, 255), 0.45);
+    box-shadow: inset 0 0 28px rgba(var(--accent-rgb, 108, 140, 255), 0.14);
+}
+
+.mw-map-container.is-downloading .mw-dl-overlay {
+    display: block;
+    animation: mw-dl-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes mw-dl-pulse {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 0.85; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mw-map-container.is-downloading .mw-dl-overlay {
+        animation: none;
+        opacity: 0.55;
+    }
 }
 
 .mw-local-city-label {

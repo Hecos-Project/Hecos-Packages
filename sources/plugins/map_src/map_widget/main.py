@@ -1,7 +1,7 @@
 """
 map_widget/main.py
 ─────────────────────────────────────────────────────────────────────────────
-Hecos WebUI Extension — GPS Map Widget
+Hecos WebUI Extension — Maps Widget
 Registers Flask API routes for Home Profile, Geocoding, IP Geolocation,
 Settings, Local Cached Tile Server, Offline Region Downloader, Pins, Routing,
 and real-time SSE widget state synchronization.
@@ -156,6 +156,45 @@ def init_routes(app, root_dir=None):
 
     # ── Local Disk Tile Cache & World Offline Downloader ──
 
+    @app.route("/api/widgets/map/tiles/local/<source_id>/<int:z>/<int:x>/<int:y>", methods=["GET"])
+    def serve_map_local_source_tile(source_id, z, x, y):
+        map_tools = _get_map_tools()
+        if not map_tools or not hasattr(map_tools, "get_local_source_tile"):
+            return Response(status=404)
+        hit = map_tools.get_local_source_tile(source_id, z, x, y)
+        if not hit:
+            return Response(status=204)
+        raw, mime = hit
+        resp = Response(raw, mimetype=mime)
+        resp.headers["Cache-Control"] = "public, max-age=86400"
+        return resp
+
+    @app.route("/api/widgets/map/local_sources", methods=["GET", "POST"])
+    def map_local_sources_route():
+        map_tools = _get_map_tools()
+        if not map_tools or not hasattr(map_tools, "list_local_sources"):
+            return jsonify({"ok": False, "error": "MAP plugin unavailable."}), 503
+        if request.method == "GET":
+            return jsonify({"ok": True, "sources": map_tools.list_local_sources()})
+        data = request.get_json(silent=True) or {}
+        raw_path = str(data.get("path") or "").strip()
+        if not raw_path:
+            return jsonify({"ok": False, "error": "Missing path."}), 400
+        res = map_tools.add_local_source(
+            raw_path,
+            name=str(data.get("name") or "").strip(),
+            scheme=str(data.get("scheme") or "auto").strip(),
+        )
+        return jsonify(res), (200 if res.get("ok") else 400)
+
+    @app.route("/api/widgets/map/local_sources/<source_id>", methods=["DELETE"])
+    def map_local_source_delete_route(source_id):
+        map_tools = _get_map_tools()
+        if not map_tools or not hasattr(map_tools, "remove_local_source"):
+            return jsonify({"ok": False, "error": "MAP plugin unavailable."}), 503
+        res = map_tools.remove_local_source(source_id)
+        return jsonify(res), (200 if res.get("ok") else 404)
+
     @app.route("/api/widgets/map/tiles/<provider>/<int:z>/<int:x>/<int:y>", methods=["GET"])
     def serve_map_cached_tile(provider, z, x, y):
         map_tools = _get_map_tools()
@@ -182,6 +221,38 @@ def init_routes(app, root_dir=None):
             "status": map_tools.get_offline_status(),
         })
 
+    @app.route("/api/widgets/map/offline/area_info", methods=["GET"])
+    def map_offline_area_info():
+        map_tools = _get_map_tools()
+        if not map_tools:
+            return jsonify({"ok": False, "error": "MAP plugin unavailable."}), 503
+        lat = request.args.get("lat", type=float)
+        lon = request.args.get("lon", type=float)
+        zoom = request.args.get("zoom", type=float)
+        provider = str(request.args.get("provider") or "esri_streets").strip()
+        if lat is None or lon is None:
+            return jsonify({"ok": False, "error": "Missing lat/lon."}), 400
+        return jsonify({"ok": True, **map_tools.get_offline_area_info(lat=lat, lon=lon, provider=provider, zoom=zoom)})
+
+    @app.route("/api/widgets/map/offline/area_remove", methods=["POST"])
+    def map_offline_area_remove():
+        map_tools = _get_map_tools()
+        if not map_tools:
+            return jsonify({"ok": False, "error": "MAP plugin unavailable."}), 503
+        data = request.get_json(silent=True) or {}
+        lat = data.get("lat")
+        lon = data.get("lon")
+        if lat is None or lon is None:
+            return jsonify({"ok": False, "error": "Missing lat/lon."}), 400
+        res = map_tools.remove_offline_area(
+            lat=float(lat),
+            lon=float(lon),
+            region_id=str(data.get("region_id") or "").strip(),
+            provider=(str(data.get("provider") or "").strip() or None),
+            radius_km=float(data.get("radius_km") or 25.0),
+        )
+        return jsonify({"ok": True, **res})
+
     @app.route("/api/widgets/map/offline/download", methods=["POST"])
     def map_offline_download():
         map_tools = _get_map_tools()
@@ -192,7 +263,16 @@ def init_routes(app, root_dir=None):
         provider = str(data.get("provider") or "esri_streets").strip()
         lat = data.get("lat")
         lon = data.get("lon")
-        res = map_tools.start_offline_download(region_id=region_id, provider=provider, lat=lat, lon=lon)
+        if region_id == "point_area" and lat is not None and lon is not None:
+            res = map_tools.start_offline_download_point(
+                lat=float(lat),
+                lon=float(lon),
+                name=str(data.get("name") or "").strip(),
+                provider=provider,
+                radius_km=float(data.get("radius_km") or 25.0),
+            )
+        else:
+            res = map_tools.start_offline_download(region_id=region_id, provider=provider, lat=lat, lon=lon)
         return jsonify(res), (200 if res.get("ok") else 400)
 
     @app.route("/api/widgets/map/offline/status", methods=["GET"])

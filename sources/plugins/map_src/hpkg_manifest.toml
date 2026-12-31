@@ -1,14 +1,15 @@
-id = "map"
+id = "maps"
 manifest_version = "1"
-name = "Simple Maps"
-version = "1.5.0"
+name = "Maps"
+version = "1.7.2"
 author = "Antonio Meloni"
 license = "GPL-3.0"
-description = "Local-first interactive GPS Map plugin & widget with bundled MapLibre GL + offline vector GeoJSON/gazetteer, persistent disk cache, and opt-in online 3D OpenFreeMap / Satellite / Nominatim layers."
+description = "Local-first interactive Maps plugin & widget with bundled MapLibre GL + offline vector GeoJSON/gazetteer, persistent disk cache, and opt-in online 3D OpenFreeMap / Satellite / Nominatim layers."
 type = "plugin"
 pip_isolation = "shared"
 target_dir = "hpm"
 plugin_dir = "."
+user_data_dir = "map"
 hecos_min_version = "0.34.0"
 readme = "README.md"
 readme_url = "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/map_src/README.md"
@@ -24,7 +25,7 @@ is_class_based = true
 widgets = [
     { id = "map_widget", extension_path = "map_widget/" },
 ]
-signature = "weDTF8/gZZ687YKDTNKmcAENhTr5Iv3skXUBQNI2yV44OMMPF5lqQv3q+aMiDcnkVBl2fsZx8t0ieXUzqQb1AA=="
+signature = "2YKJy7oSM5l0L1G6Fi0Me7I4jUWrrxBcYppKWYrcViIZ7doSycBaIDdL1i85sne1Ng2fVIHfo7dWlZE2MXblDg=="
 
 [commands]
 get_home_location = "Get the lat/lon coordinates of the user's home location"
@@ -75,7 +76,7 @@ default = true
 
 [tool_schema.function]
 name = "MAP__focus_location"
-description = "Moves and zooms the live GPS Map widget in real time to a city, address, saved pin, or coordinates."
+description = "Moves and zooms the live Maps widget in real time to a city, address, saved pin, or coordinates."
 
 [tool_schema.function.parameters]
 type = "object"
@@ -165,7 +166,7 @@ default = ""
 
 [tool_schema.function]
 name = "MAP__swap_route"
-description = "Inverts the active origin and destination on the GPS Map widget and recalculates the route."
+description = "Inverts the active origin and destination on the Maps widget and recalculates the route."
 
 [tool_schema.function.parameters]
 type = "object"
@@ -195,7 +196,7 @@ aliases = [
     "/map",
     "/mappa",
 ]
-description = "Focus the GPS map widget on a place, saved pin, or coordinates"
+description = "Focus the Maps widget on a place, saved pin, or coordinates"
 usage = "/map <place | pin | lat, lon>"
 example = "/map Cagliari"
 icon = "🗺️"
@@ -314,41 +315,44 @@ syscall_notes = ""
 notes = "Local-first by default: bundled MapLibre/Leaflet + offline vector world GeoJSON + local city/coordinate resolver, persistent pins, geodesic/OSRM distance routing, technical HUD, slash commands, and SSE widget control."
 
 [file_hashes]
-"main.py" = "4c3d1dadb1b0f2aeb68f28cdf5eec71e28f4caa6d1e2aba48ebe1efa04a14cbe"
-"manifest.json" = "d5d1a70f98362a958dae94fef0ebe37c1bd19906cbae5d75cd05a8304f6e3191"
-"map_geocoder.py" = "109439a07218a62ae5932842416b732a8f4363926bef3a6bae1a9e7607771bce"
+"main.py" = "b9d1392374d0ab913567599367d83007998fcd1f6a0e9d670275e11bb56e5d01"
+"manifest.json" = "df17f1636454291b1b48e037eb927ae075099fff94c53e0a53056ef6505044ac"
+"map_ai_tools.py" = "f5249af360a6c6e8c41762e769ef15231dae089fc7baf77b4747378d83dd4cfa"
+"map_geocoder.py" = "65702dd49ebc76d8f6b6b3dc5e44f0b692624b55d29a3539d35d079c94dab634"
 "map_geo_math.py" = "39232ff93dd4c28f6a06afc96cfba4cf38ff4bf281ca43e391c437be0eac8483"
-"map_offline_regions.py" = "5d4048edd908b8053014f11d1137a0e1130100824d06de6dd5dd65008a95b908"
-"map_pins.py" = "e04db16ed3dbb277ecd834f7f4ca92b81053ca7bfce7edd7190d34f680618824"
-"map_settings.py" = "6e058dd0d8186339a3accf6906fed8614f3210e5efae0e0ad6be59493f25bbfc"
-"map_state.py" = "98f87a6b3bbc0d2ec633ec0e1a4f2a220337a607cf1d44653a818e8cd6463e64"
+"map_local_sources.py" = "cece7fc821b748d50513a55b101c36a6c5c6f79a4f9a3ceb48c3c3e36c167632"
+"map_offline_regions.py" = "e2264835f051d1313110bd01b2930bcd0c8bf21ffe6a8ce1500a4fa9a25acd6f"
+"map_pins.py" = "c686e4202ab1a1bbc485077ab464839c3269819cf9a53d01f3af685a01885454"
+"map_settings.py" = "db9665def6519be44f89d97acbf7e79623b58dcebef33e62ea391da58a290a6d"
+"map_state.py" = "88e0f1af17725178c3f71bee95ce751c7c8e2b2da7003fcc50c42eef15733603"
 "preview.png" = "2852089317c2a46e1ad673efb52f98a83ae0c0f40362fbe956f8b09c4415a350"
-"README.md" = "b90a3d8227ef0d3f691c51ff6e8dcf0e9875e4afbf9e72691d03b4240975567e"
+"README.md" = "17b62f19d19e9f1a490157ebd146c017cb5a7f512ad2deb0ac28e46bd17ad258"
 "__init__.py" = "97c09d77fc4be9376eb6389cc4df25e2e500c2a961575f5a9f78424a4a16e584"
 "flows/cmp_map_offline_download_started.yaml" = "ca1838811fbffb16feb21727619838bf34744c018e7e8e5a9c6b76a3d901aceb"
-"locales/en.json" = "b87ed24a98d796f554351abbde3a975257af6469b3a956bdf00024f1436aade0"
-"locales/es.json" = "f618a8ae0e6e9f36df80be649cdfcfa7b09e5085da02d6ca3cede6e211a3e72b"
-"locales/it.json" = "d9d292af2f9fab696d944a1348412dc57f100b7ce3b761add10fb84d9abaad71"
-"map_widget/main.py" = "7c26f7ac4c7076b46bcd32cc8dd9902da06173784a8dae70fda16a7302ba4aff"
+"locales/en.json" = "faded21093cdb25341d47f496bc211ce264cff7e979bdf982abd53d265250ca4"
+"locales/es.json" = "a45ada2ce8cfe285b9b58e22d02ade7e951d275eeb85b186eed6ac760c200581"
+"locales/it.json" = "f3e75f1ed71c884d38ec05b1fdd95d27abc21044712708e450fd713210ea4c8d"
+"map_widget/main.py" = "c0699d7ab1eb04b0909d313e9e2406ff3ffa62cf760d485009b553f3c3ea3ca7"
 "map_widget/manifest.json" = "37cdd065906419ac1fb54729c0851f371475258103782ba5a027e5eb1b5097a1"
 "map_widget/__init__.py" = "c81f1f000e789adb6d962ab5d43c5dc5e7db66d1788f21c27047570ccfd2fe7a"
-"map_widget/locales/en.json" = "b87ed24a98d796f554351abbde3a975257af6469b3a956bdf00024f1436aade0"
-"map_widget/locales/es.json" = "f618a8ae0e6e9f36df80be649cdfcfa7b09e5085da02d6ca3cede6e211a3e72b"
-"map_widget/locales/it.json" = "d9d292af2f9fab696d944a1348412dc57f100b7ce3b761add10fb84d9abaad71"
-"map_widget/static/css/map_widget.css" = "73eedb8dd7efc22cd2bbc29b58c939b057062dc2b49564cdf62eb7d0aa95b5c7"
-"map_widget/static/css/map_widget_features.css" = "b7dc6121d8f98553d32882cd090079902c8aca18e7b003afc7a099de045eead0"
+"map_widget/locales/en.json" = "faded21093cdb25341d47f496bc211ce264cff7e979bdf982abd53d265250ca4"
+"map_widget/locales/es.json" = "a45ada2ce8cfe285b9b58e22d02ade7e951d275eeb85b186eed6ac760c200581"
+"map_widget/locales/it.json" = "f3e75f1ed71c884d38ec05b1fdd95d27abc21044712708e450fd713210ea4c8d"
+"map_widget/static/css/map_widget.css" = "c92bf13bddcb7091166b8381481128fa7d58ce1d0f6a51a247bcf9796c9aeb62"
+"map_widget/static/css/map_widget_features.css" = "ffa5994e6e809c579e2e06d150ebb62e200951a5b89a9fc4809408c56c12491f"
 "map_widget/static/data/cities_local.json" = "e524928b334185d66f70528bd381b45e511d08edc5cc6c5bab98ac62a73496c5"
+"map_widget/static/data/cities_world.sqlite" = "27f7fa6f72a201d8204aa814fdd336e1d206bc56ef92dfd7d6240d5c001cc60f"
 "map_widget/static/data/countries.geo.json" = "2fed7f8cf07192f0e51e668b458953725b4f98c6cf6050cbc435a51ced73a002"
-"map_widget/static/js/map_widget.js" = "d3118f569bbb4ecaee3b9355212ed022c3c5bc52bc0aac395e767332c35861ad"
-"map_widget/static/js/map_widget_engine.js" = "f87c585d98c603f90d63e076560e032b6b6cbd4cb7b1b5ca5ca2442d1a28c9b1"
-"map_widget/static/js/map_widget_offline_ui.js" = "b81532b8140724a7dfba34758f59f9f33c2c6307592cc39566ea46cf18da8579"
+"map_widget/static/js/map_widget.js" = "e90fa92222fbf744331f9e9eccdaa1d39d3b9a110aaf05cabb8191c783846d71"
+"map_widget/static/js/map_widget_engine.js" = "a5fc1f8147af0fa43daff630daedb7cb772ec9e074062f7c0e03a39a05f431fd"
+"map_widget/static/js/map_widget_offline_ui.js" = "2ca27e5d9213ec132da380cd22c3f2ddf2ae8a649a8153aba0a22a3084995c24"
 "map_widget/static/js/map_widget_pins_ui.js" = "cf1a88ece9116de996e32a5e59b4f54e4f40e0e30d7acddfff954a3488d8a9c2"
-"map_widget/static/js/map_widget_route_ui.js" = "da01b8066745ddcb7f2d97d99db39711debef649373504e3d259f4486be625dd"
+"map_widget/static/js/map_widget_route_ui.js" = "a3df32c358c5d703b61a65fcc28d6e211ed63594180f4fd9f022755107938303"
 "map_widget/static/vendor/leaflet.css" = "a7837102824184820dfa198d1ebcd109ff6d0ff9a2672a074b9a1b4d147d04c6"
 "map_widget/static/vendor/leaflet.js" = "db49d009c841f5ca34a888c96511ae936fd9f5533e90d8b2c4d57596f4e5641a"
 "map_widget/static/vendor/maplibre-gl.css" = "576b085fdd9487a65a19215328c1e086c07ce5bf6da09b666b3806d3d008dae9"
 "map_widget/static/vendor/maplibre-gl.js" = "be9633c4d870e26fb37f1cfe5c5a77181667114003ea16207ac7850d8da8add1"
-"map_widget/templates/map_widget_widget.html" = "b1b79ca91b3d1461918d98e02f3a3f7d0f371ad3d30f9510e04680ad2227cbf5"
+"map_widget/templates/map_widget_widget.html" = "751a89375cb58e7baf2a0350913a6158d3f3a2cc1198f28d13b02e7a47cbc37b"
 
 [guide]
 guide_html = ""

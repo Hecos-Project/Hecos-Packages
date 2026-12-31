@@ -1,9 +1,10 @@
 """
 map_settings.py
-Persistent settings and disk geocode-cache management for Simple Maps.
+Persistent settings and disk geocode-cache management for Maps.
 """
 import json
 import os
+import re
 from typing import Dict
 
 try:
@@ -33,6 +34,7 @@ _VALID_SOURCES = {"profile", "gps", "ip", "manual"}
 _VALID_TILES = {"local", "vector_dark", "vector_liberty", "osm", "satellite", "topo"}
 _VALID_LOCAL_THEMES = {"cyber_dark", "cyber_slate"}
 _VALID_OFFLINE_PROVIDERS = {"esri_streets", "osm", "esri_sat"}
+_LOCAL_PROVIDER_RE = re.compile(r"^local:[a-z0-9_-]{1,32}$")
 
 
 class MapSettingsStore:
@@ -58,6 +60,8 @@ class MapSettingsStore:
 
         ltheme = str(raw.get("local_theme", "cyber_dark")).strip().lower()
         off_prov = str(raw.get("offline_tile_provider", "esri_streets")).strip().lower()
+        if off_prov not in _VALID_OFFLINE_PROVIDERS and not _LOCAL_PROVIDER_RE.match(off_prov):
+            off_prov = "esri_streets"
         try:
             zoom = int(raw.get("zoom", 13))
         except (TypeError, ValueError):
@@ -68,7 +72,7 @@ class MapSettingsStore:
             "default_source": src if src in _VALID_SOURCES else "profile",
             "tile_style": tile,
             "local_theme": ltheme if ltheme in _VALID_LOCAL_THEMES else "cyber_dark",
-            "offline_tile_provider": off_prov if off_prov in _VALID_OFFLINE_PROVIDERS else "esri_streets",
+            "offline_tile_provider": off_prov,
             "zoom": zoom,
             "auto_fallback": bool(raw.get("auto_fallback", True)),
             "show_coords": bool(raw.get("show_coords", True)),

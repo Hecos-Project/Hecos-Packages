@@ -1,6 +1,6 @@
 {
-  "ext_map_widget_title": "Mappa GPS",
-  "ext_map_widget_desc": "Mappa GPS Local-First con mappa vettoriale e città offline, più mappe 3D OpenFreeMap e satellite opzionali.",
+  "ext_map_widget_title": "Mappe",
+  "ext_map_widget_desc": "Mappe Local-First con mappa vettoriale e città offline, più mappe 3D OpenFreeMap e satellite opzionali.",
   "ext_map_src_profile": "Profilo Utente",
   "ext_map_src_gps": "Sensore GPS",
   "ext_map_src_ip": "Rete (IP)",

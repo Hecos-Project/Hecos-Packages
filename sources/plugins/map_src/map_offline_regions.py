@@ -64,8 +64,10 @@ OFFLINE_REGION_CATALOG: List[dict] = [
     {"id": "north_america", "group": "world", "name": "North America", "bbox": [14.00, -135.00, 62.00, -52.00], "min_zoom": 2, "max_zoom": 6},
     {"id": "south_america", "group": "world", "name": "South America", "bbox": [-56.00, -82.00, 13.00, -34.00], "min_zoom": 2, "max_zoom": 6},
     {"id": "asia", "group": "world", "name": "Asia", "bbox": [-10.00, 35.00, 55.00, 148.00], "min_zoom": 2, "max_zoom": 5},
+    {"id": "japan", "group": "world", "name": "Japan", "bbox": [30.50, 129.00, 45.70, 146.00], "min_zoom": 4, "max_zoom": 8},
     {"id": "africa", "group": "world", "name": "Africa", "bbox": [-35.00, -18.00, 37.50, 52.00], "min_zoom": 2, "max_zoom": 6},
     {"id": "oceania", "group": "world", "name": "Oceania", "bbox": [-47.00, 110.00, -8.00, 179.00], "min_zoom": 2, "max_zoom": 6},
+    {"id": "antarctica", "group": "world", "name": "Antarctica", "bbox": [-84.00, -180.00, -60.00, 180.00], "min_zoom": 1, "max_zoom": 4},
     {"id": "world_base", "group": "world", "name": "World Base (z0–z5)", "bbox": [-80.00, -180.00, 80.00, 180.00], "min_zoom": 0, "max_zoom": 5},
 ]
 
@@ -117,6 +119,7 @@ class OfflineRegionManager:
         self.cache_dir = os.path.join(base_dir, "tile_cache")
         self._lock = threading.Lock()
         self._cancel_flag = threading.Event()
+        self._on_status_change = None
         self._job: dict = {
             "running": False,
             "region_id": None,
@@ -237,6 +240,14 @@ class OfflineRegionManager:
     def get_status(self) -> dict:
         with self._lock:
             status = dict(self._job)
+        if status.get("running"):
+            status["state"] = "running"
+        elif status.get("error"):
+            status["state"] = "cancelled" if str(status.get("error")).lower() == "cancelled" else "error"
+        elif int(status.get("total") or 0) > 0 and int(status.get("done") or 0) >= int(status.get("total") or 0):
+            status["state"] = "completed"
+        else:
+            status["state"] = "idle"
         status["cache"] = self.get_cache_stats()
         return status
 
@@ -249,7 +260,130 @@ class OfflineRegionManager:
         target = os.path.join(self.cache_dir, provider) if provider else self.cache_dir
         if os.path.exists(target):
             shutil.rmtree(target, ignore_errors=True)
+            logger.info("MAP", f"Offline tile cache cleared ({provider or 'all providers'}).")
         return self.get_cache_stats()
+
+    def set_status_listener(self, cb) -> None:
+        self._on_status_change = cb
+
+    def _notify_status(self) -> None:
+        cb = self._on_status_change
+        if callable(cb):
+            try:
+                cb(self.get_status())
+            except Exception:
+                pass
+
+    def has_tiles_for_area(self, lat: float, lon: float, provider: str = "esri_streets", zoom: int = 10) -> bool:
+        """Quick check whether at least one cached tile exists around (lat, lon) at a given zoom."""
+        if provider not in OFFLINE_PROVIDERS:
+            return False
+        for z in (zoom, max(0, zoom - 1), min(18, zoom + 1), max(0, zoom - 2)):
+            x, y = latlon_to_tile(lat, lon, z)
+            p, _ = self.tile_path(provider, z, x, y)
+            if os.path.exists(p):
+                return True
+        return False
+
+    def find_region_for_point(self, lat: float, lon: float) -> Optional[dict]:
+        """Return the smallest non-dynamic curated region whose bbox contains (lat, lon)."""
+        candidates = []
+        for entry in OFFLINE_REGION_CATALOG:
+            if entry.get("dynamic"):
+                continue
+            bbox = entry.get("bbox")
+            if not bbox or len(bbox) != 4:
+                continue
+            s, w, n, e = bbox
+            if s <= lat <= n and w <= lon <= e and entry["id"] != "world_base":
+                area = abs(n - s) * abs(e - w)
+                candidates.append((area, entry))
+        if not candidates:
+            return None
+        candidates.sort(key=lambda item: item[0])
+        chosen = dict(candidates[0][1])
+        tiles = enumerate_region_tiles(chosen["bbox"], chosen["min_zoom"], chosen["max_zoom"])
+        chosen["estimated_tiles"] = len(tiles)
+        chosen["estimated_mb"] = round(len(tiles) * 0.016, 1)
+        return chosen
+
+    def get_area_info(self, lat: float, lon: float, provider: str = "esri_streets", zoom: Optional[int] = None) -> dict:
+        """Inspect whether tiles around (lat, lon) are cached and suggest matching region/area bounds."""
+        prov = str(provider or "esri_streets").strip().lower()
+        if prov.startswith("local:"):
+            return {"provider": prov, "is_external_local": True, "cached": True, "region": None}
+        if prov not in OFFLINE_PROVIDERS:
+            prov = "esri_streets"
+        region = self.find_region_for_point(lat, lon)
+        probe_z = int(round(zoom)) if zoom is not None else 6
+        probe_z = max(0, min(18, probe_z))
+        cached = self.has_tiles_for_area(lat, lon, provider=prov, zoom=probe_z)
+        if not cached and region:
+            reg_z = max(region["min_zoom"], min(region["max_zoom"], region["min_zoom"] + 1))
+            cached = self.has_tiles_for_area(lat, lon, provider=prov, zoom=reg_z)
+        area_bbox = bbox_from_center(lat, lon, 25.0)
+        area_tiles = enumerate_region_tiles(area_bbox, 6, 13)
+        return {
+            "provider": prov,
+            "is_external_local": False,
+            "cached": bool(cached),
+            "region": region,
+            "area_estimated_tiles": len(area_tiles),
+            "area_estimated_mb": round(len(area_tiles) * 0.016, 1),
+        }
+
+    def remove_bbox_tiles(
+        self,
+        bbox: List[float],
+        min_zoom: int,
+        max_zoom: int,
+        provider: Optional[str] = None,
+    ) -> dict:
+        """Delete only cached tiles inside the given bounding box and zoom range."""
+        targets = [provider] if (provider and provider in OFFLINE_PROVIDERS) else list(OFFLINE_PROVIDERS.keys())
+        tiles = enumerate_region_tiles(bbox, min_zoom, max_zoom, cap=5000)
+        removed = 0
+        freed_bytes = 0
+        touched_dirs = set()
+        for prov in targets:
+            for z, x, y in tiles:
+                p, _ = self.tile_path(prov, z, x, y)
+                if os.path.exists(p):
+                    try:
+                        freed_bytes += os.path.getsize(p)
+                        os.remove(p)
+                        removed += 1
+                        touched_dirs.add(os.path.dirname(p))
+                    except OSError:
+                        pass
+        for d in touched_dirs:
+            try:
+                if os.path.isdir(d) and not os.listdir(d):
+                    os.rmdir(d)
+            except OSError:
+                pass
+        freed_mb = round(freed_bytes / (1024 * 1024), 2)
+        logger.info("MAP", f"Removed {removed} cached tile(s) ({freed_mb} MB) for area bbox={bbox} z{min_zoom}-{max_zoom}")
+        self._notify_status()
+        return {"removed_tiles": removed, "freed_mb": freed_mb, "cache": self.get_cache_stats()}
+
+    def start_download_bbox(
+        self,
+        bbox: List[float],
+        name: str,
+        provider: str = "esri_streets",
+        min_zoom: int = 8,
+        max_zoom: int = 13,
+        region_id: str = "custom_area",
+    ) -> dict:
+        """Start an offline tile download for an arbitrary bounding box (used by AI for any location)."""
+        if provider not in OFFLINE_PROVIDERS:
+            return {"ok": False, "error": f"Invalid provider: {provider}"}
+        with self._lock:
+            if self._job.get("running"):
+                return {"ok": False, "error": "Download already in progress."}
+        tiles = enumerate_region_tiles(bbox, min_zoom, max_zoom)
+        return self._run_tile_job(region_id=region_id, region_name=name, provider=provider, tiles=tiles)
 
     def start_download(
         self,
@@ -273,13 +407,16 @@ class OfflineRegionManager:
         c_lon = float(lon) if lon is not None else 9.1563
         bbox = bbox_from_center(c_lat, c_lon, entry.get("radius_km", 12.0)) if entry.get("dynamic") else entry["bbox"]
         tiles = enumerate_region_tiles(bbox, entry["min_zoom"], entry["max_zoom"])
+        return self._run_tile_job(region_id=region_id, region_name=entry["name"], provider=provider, tiles=tiles)
 
+    def _run_tile_job(self, region_id: str, region_name: str, provider: str, tiles: List[Tuple[int, int, int]]) -> dict:
         self._cancel_flag.clear()
+        t0 = time.monotonic()
         with self._lock:
             self._job = {
                 "running": True,
                 "region_id": region_id,
-                "region_name": entry["name"],
+                "region_name": region_name,
                 "provider": provider,
                 "total": len(tiles),
                 "done": 0,
@@ -289,8 +426,12 @@ class OfflineRegionManager:
                 "percent": 0,
                 "error": "",
             }
+        logger.info("MAP", f"Offline download started: region='{region_id}' ({region_name}), provider='{provider}', tiles={len(tiles)}")
+        self._notify_status()
 
         def _worker():
+            last_emit = 0.0
+            last_pct_log = 0
             with ThreadPoolExecutor(max_workers=4) as pool:
                 futures = {}
                 for z, x, y in tiles:
@@ -316,11 +457,28 @@ class OfflineRegionManager:
                         else:
                             self._job["failed"] += 1
                         self._job["percent"] = int(self._job["done"] * 100 / max(1, self._job["total"]))
+                        pct = self._job["percent"]
+                    if pct >= last_pct_log + 25 and pct < 100:
+                        last_pct_log = pct
+                        logger.debug("MAP", f"Offline download progress '{region_id}': {pct}% ({self._job['done']}/{self._job['total']}, failed={self._job['failed']})")
+                    now = time.monotonic()
+                    if now - last_emit >= 0.75:
+                        last_emit = now
+                        self._notify_status()
 
+            elapsed = round(time.monotonic() - t0, 1)
             with self._lock:
                 self._job["running"] = False
-                if self._cancel_flag.is_set():
+                cancelled = self._cancel_flag.is_set()
+                if cancelled:
                     self._job["error"] = "Cancelled"
+                snap = dict(self._job)
+            mb = round(snap["bytes"] / (1024 * 1024), 2)
+            if cancelled:
+                logger.info("MAP", f"Offline download cancelled: '{region_id}' ({snap['done']}/{snap['total']} done, {mb} MB, {elapsed}s)")
+            else:
+                logger.info("MAP", f"Offline download completed: '{region_id}' ({snap['done']}/{snap['total']}, skipped={snap['skipped']}, failed={snap['failed']}, {mb} MB, {elapsed}s)")
+            self._notify_status()
 
         threading.Thread(target=_worker, daemon=True, name="MapOfflineTileDownloader").start()
         return {"ok": True, "status": self.get_status()}

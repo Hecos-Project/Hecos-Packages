@@ -5,6 +5,7 @@ Local-first coordinate, offline gazetteer, profile, and opt-in online geocoding 
 import json
 import os
 import re
+import sqlite3
 import time
 from typing import Dict, List, Optional, Tuple
 import requests
@@ -134,15 +135,95 @@ def _nearest_gazetteer_city(lat: float, lon: float, gaz: dict) -> Optional[str]:
     return best_name
 
 
+_COUNTRY_NAME_TO_CC = {
+    "italia": "IT", "italy": "IT",
+    "giappone": "JP", "japan": "JP",
+    "francia": "FR", "france": "FR",
+    "spagna": "ES", "spain": "ES",
+    "portogallo": "PT", "portugal": "PT",
+    "germania": "DE", "germany": "DE",
+    "regno unito": "GB", "uk": "GB", "united kingdom": "GB", "gran bretagna": "GB", "england": "GB",
+    "stati uniti": "US", "usa": "US", "united states": "US", "us": "US",
+    "canada": "CA",
+    "brasile": "BR", "brazil": "BR",
+    "argentina": "AR",
+    "messico": "MX", "mexico": "MX",
+    "cina": "CN", "china": "CN",
+    "india": "IN",
+    "russia": "RU",
+    "australia": "AU",
+    "svizzera": "CH", "switzerland": "CH",
+    "austria": "AT",
+    "olanda": "NL", "paesi bassi": "NL", "netherlands": "NL",
+    "belgio": "BE", "belgium": "BE",
+    "grecia": "GR", "greece": "GR",
+    "svezia": "SE", "sweden": "SE",
+    "norvegia": "NO", "norway": "NO",
+    "danimarca": "DK", "denmark": "DK",
+    "polonia": "PL", "poland": "PL",
+    "turchia": "TR", "turkey": "TR",
+    "egitto": "EG", "egypt": "EG",
+    "corea del sud": "KR", "south korea": "KR", "korea": "KR",
+    "thailandia": "TH", "thailand": "TH",
+    "indonesia": "ID",
+    "sudafrica": "ZA", "south africa": "ZA",
+}
+
+
 class MapGeocoder:
     """Handles local gazetteer/cache resolution and opt-in online geocoding/IP providers."""
 
     def __init__(self, base_dir: str, settings_store):
         self.settings_store = settings_store
-        self.gazetteer_path = os.path.join(base_dir, "map_widget", "static", "data", "cities_local.json")
+        data_rel = os.path.join("map_widget", "static", "data")
+        pkg_data_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), data_rel)
+        primary = os.path.join(base_dir, data_rel, "cities_local.json")
+        if os.path.isfile(primary):
+            self.gazetteer_path = primary
+            data_dir = os.path.dirname(primary)
+        else:
+            # Fallback to bundled plugin directory if caller passed data_dir
+            pkg_fallback = os.path.join(pkg_data_dir, "cities_local.json")
+            self.gazetteer_path = pkg_fallback if os.path.isfile(pkg_fallback) else primary
+            data_dir = pkg_data_dir
+        self.world_db_path = os.path.join(data_dir, "cities_world.sqlite")
+        if not os.path.isfile(self.world_db_path):
+            self.world_db_path = os.path.join(pkg_data_dir, "cities_world.sqlite")
         self._gazetteer_cache: Optional[dict] = None
         self._geocode_cache: Dict[str, Tuple[float, dict]] = {}
         self._ip_cache: Optional[Tuple[float, dict]] = None
+
+    def _sqlite_city_lookup(self, city_key: str, country_code: Optional[str] = None) -> Optional[dict]:
+        key = str(city_key or "").strip().lower()
+        if not key or len(key) < 2 or not os.path.isfile(self.world_db_path):
+            return None
+        try:
+            con = sqlite3.connect(f"file:{self.world_db_path}?mode=ro", uri=True, timeout=2.0)
+            try:
+                if country_code:
+                    row = con.execute(
+                        "SELECT c.name, c.country_code, c.lat, c.lon FROM aliases a "
+                        "JOIN cities c ON c.id = a.city_id "
+                        "WHERE a.key = ? AND c.country_code = ? "
+                        "ORDER BY c.population DESC LIMIT 1",
+                        (key, country_code.upper()),
+                    ).fetchone()
+                    if row:
+                        return {"lat": float(row[2]), "lon": float(row[3]), "display_name": f"{row[0]}, {row[1]}", "provider": "local_world_db"}
+                row = con.execute(
+                    "SELECT c.name, c.country_code, c.lat, c.lon FROM aliases a "
+                    "JOIN cities c ON c.id = a.city_id "
+                    "WHERE a.key = ? "
+                    "ORDER BY c.population DESC LIMIT 1",
+                    (key,),
+                ).fetchone()
+                if row:
+                    return {"lat": float(row[2]), "lon": float(row[3]), "display_name": f"{row[0]}, {row[1]}", "provider": "local_world_db"}
+            finally:
+                con.close()
+        except Exception as exc:
+            logger.debug("MAP", f"World SQLite gazetteer lookup failed for '{key}': {exc}")
+        return None
 
     def clear_ram_cache(self):
         self._geocode_cache.clear()
@@ -170,6 +251,18 @@ class MapGeocoder:
         disk_cache = self.settings_store.load_disk_geocode_cache()
         gaz = self._load_gazetteer()
 
+        cleaned = clean_query_text(query).lower()
+        tokens = [re.sub(r"\b\d{4,6}\b", "", p).strip() for p in cleaned.split(",") if p.strip()]
+        # Detect optional country hint (e.g. "Yokohama, Japan" -> cc='JP') so SQLite disambiguates accurately
+        cc_hint = None
+        for tok in reversed(tokens):
+            if tok in _COUNTRY_NAME_TO_CC:
+                cc_hint = _COUNTRY_NAME_TO_CC[tok]
+                break
+            if len(tok) == 2 and tok.isalpha():
+                cc_hint = tok.upper()
+                break
+
         for cand in build_query_candidates(query):
             ck = cand.lower()
             if ck in disk_cache:
@@ -180,9 +273,19 @@ class MapGeocoder:
                 entry = dict(gaz[ck])
                 entry["provider"] = "local_gazetteer"
                 return entry
+            # Check 34k-city offline SQLite database on the specific candidate BEFORE moving to broader fallback tokens
+            if ck not in _COUNTRY_NAME_TO_CC:
+                hit = self._sqlite_city_lookup(ck, country_code=cc_hint)
+                if hit:
+                    return hit
 
-        cleaned = clean_query_text(query).lower()
-        tokens = [re.sub(r"\b\d{4,6}\b", "", p).strip() for p in cleaned.split(",") if p.strip()]
+        for tok in tokens:
+            if tok in _COUNTRY_NAME_TO_CC:
+                continue
+            hit = self._sqlite_city_lookup(tok, country_code=cc_hint)
+            if hit:
+                return hit
+
         for tok in tokens:
             if tok in gaz:
                 entry = dict(gaz[tok])
@@ -386,7 +489,7 @@ class MapGeocoder:
     def geocode(self, query: str, force_refresh: bool = False, allow_online: Optional[bool] = None) -> dict:
         q = (query or "").strip()
         if not q:
-            return {"error": "Inserisci un indirizzo, una città o coordinate (lat, lon)."}
+            return {"error": "Enter an address, city, or coordinates (lat, lon)."}
 
         online_enabled = bool(self.settings_store.get().get("enable_online_services", False)) if allow_online is None else bool(allow_online)
 
@@ -431,10 +534,10 @@ class MapGeocoder:
 
         if not online_enabled:
             return {
-                "error": f"Località non trovata nel database locale: '{q}'. Abilita i servizi online oppure inserisci coordinate (es. 39.3786, 9.1558).",
+                "error": f"Location not found in local database: '{q}'. Enable online services or enter coordinates (e.g. 39.3786, 9.1558).",
                 "online_disabled": True,
             }
-        return {"error": f"Nessun risultato trovato per: {q}"}
+        return {"error": f"No results found for: {q}"}
 
     @staticmethod
     def _resolve_username(username: Optional[str] = None) -> str:
@@ -482,7 +585,7 @@ class MapGeocoder:
         if not candidates:
             return {"error": "Nessun indirizzo configurato nel profilo utente o nelle impostazioni del widget."}
 
-        last_err = {"error": "Posizione profilo non risolta."}
+        last_err = {"error": "Profile location could not be resolved."}
         for cand in candidates:
             res = self.geocode(cand, force_refresh=force_refresh, allow_online=online_enabled)
             if "error" not in res:
@@ -495,7 +598,7 @@ class MapGeocoder:
         settings = self.settings_store.get()
         if not settings.get("enable_online_services", False):
             return {
-                "error": "Servizi online disabilitati (Modalità Locale). Abilita 'Servizi online' nelle impostazioni ⚙️ per usare la geolocalizzazione IP.",
+                "error": "Online services disabled (Local Mode). Enable 'Online services' in settings to use IP geolocation.",
                 "online_disabled": True,
             }
         if not force_refresh and self._ip_cache:

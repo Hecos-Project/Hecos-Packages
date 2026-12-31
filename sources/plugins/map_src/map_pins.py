@@ -10,6 +10,15 @@ import time
 import uuid
 from typing import List, Optional
 
+try:
+    from hecos.core.logging import logger
+except ImportError:
+    class _FallbackLogger:
+        def debug(self, *a, **kw): pass
+        def info(self, *a, **kw): pass
+        def warning(self, *a, **kw): pass
+    logger = _FallbackLogger()
+
 
 class MapPinsStore:
     """Thread-safe JSON persistence for saved map pins."""
@@ -107,6 +116,7 @@ class MapPinsStore:
                 }
                 self._pins.append(entry)
             self._save_unlocked()
+            logger.debug("MAP", f"Saved pin '{clean_name}' ({nlat}, {nlon})")
             return dict(entry)
 
     def update_pin_address(self, pin_id: str, address: str, short_address: str = "") -> Optional[dict]:
@@ -137,6 +147,7 @@ class MapPinsStore:
                 return None
             removed = self._pins.pop(idx)
             self._save_unlocked()
+            logger.debug("MAP", f"Removed pin '{removed.get('name')}' ({removed.get('id')})")
             return dict(removed)
 
     def clear_pins(self) -> int:

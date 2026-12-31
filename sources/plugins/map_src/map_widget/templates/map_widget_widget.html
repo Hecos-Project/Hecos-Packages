@@ -1,8 +1,8 @@
 {%- macro _mw_tr(key, fallback) -%}{%- set _v = t(key) if t is defined else key -%}{{ fallback if (not _v or _v == key) else _v }}{%- endmacro -%}
 <link rel="stylesheet" href="/ext/map_widget/static/vendor/maplibre-gl.css?v={{ version }}&m=143" />
 <link rel="stylesheet" href="/ext/map_widget/static/vendor/leaflet.css?v={{ version }}&m=143" />
-<link rel="stylesheet" href="/ext/map_widget/static/css/map_widget.css?v={{ version }}&m=143">
-<link rel="stylesheet" href="/ext/map_widget/static/css/map_widget_features.css?v={{ version }}&m=143">
+<link rel="stylesheet" href="/ext/map_widget/static/css/map_widget.css?v={{ version }}&m=149">
+<link rel="stylesheet" href="/ext/map_widget/static/css/map_widget_features.css?v={{ version }}&m=144">
 
 <div class="sidebar-card map-widget-card" id="map-widget" style="padding:10px 12px; position:relative; overflow:hidden; display:flex; flex-direction:column; height:100%;">
 
@@ -13,10 +13,10 @@
         {% if not in_control_room %}
         <span class="mw-title-wrap">
             <span class="ql-icon"><i class="fas fa-map-marked-alt"></i></span>
-            <span class="ql-title">{{ _mw_tr('ext_map_widget_title', 'GPS Map') }}</span>
+            <span class="ql-title">{{ _mw_tr('ext_map_widget_title', 'Maps') }}</span>
         </span>
         {% endif %}
-        <span id="mw-location" class="mw-location-label" title="Current Position">Loading...</span>
+        <span id="mw-location" class="mw-location-label" title="Current Position"><i class="fas fa-crosshairs mw-loc-icon" aria-hidden="true"></i><span id="mw-location-text" class="mw-location-text">Loading...</span></span>
 
         <div class="mw-header-actions" onclick="event.stopPropagation()">
             <select id="mw-source-selector"
@@ -27,6 +27,16 @@
                 <option value="ip">{{ _mw_tr('ext_map_src_ip', 'Network (IP)') }}</option>
                 <option value="manual">{{ _mw_tr('ext_map_src_manual', 'Manual / Coords') }}</option>
             </select>
+            <button type="button" id="mw-nav-back-btn" class="mw-icon-btn"
+                    onclick="window.mapWidget && window.mapWidget.goBack()"
+                    title="{{ _mw_tr('ext_map_back', 'Previous location') }}" aria-label="Back" disabled>
+                <i class="fas fa-arrow-left"></i>
+            </button>
+            <button type="button" id="mw-nav-fwd-btn" class="mw-icon-btn"
+                    onclick="window.mapWidget && window.mapWidget.goForward()"
+                    title="{{ _mw_tr('ext_map_forward', 'Next location') }}" aria-label="Forward" disabled>
+                <i class="fas fa-arrow-right"></i>
+            </button>
             <button type="button" id="mw-pin-btn" class="mw-icon-btn"
                     onclick="window.mapWidgetPins && window.mapWidgetPins.togglePinPopover()"
                     title="{{ _mw_tr('ext_map_pin_btn', 'Save / view pinned places') }}" aria-label="Pins">
@@ -151,6 +161,34 @@
                     <div class="mw-offline-bar"><div id="mw-offline-bar-fill" style="width:0%;"></div></div>
                     <div id="mw-offline-progress-text" class="mw-hint"></div>
                 </div>
+            </div>
+
+            <!-- External Local Map Files (XYZ / TMS folder or .mbtiles) -->
+            <div class="mw-offline-box mw-field-full">
+                <div class="mw-offline-head">
+                    <span><i class="fas fa-folder-open"></i> {{ _mw_tr('ext_map_local_sources', 'Local Map Files (XYZ / MBTiles)') }}</span>
+                </div>
+                <div style="display:flex;gap:5px;align-items:center;">
+                    <input type="text" id="mw-local-source-path" class="mw-input" style="flex:1;min-width:0;"
+                           placeholder="C:\Maps\region.mbtiles or XYZ folder...">
+                    <button type="button" class="mw-fallback-btn" onclick="window.mapWidgetOffline && window.mapWidgetOffline.addLocalSource(document.getElementById('mw-local-source-path').value, '', document.getElementById('mw-local-source-scheme').value)" title="Add path">
+                        <i class="fas fa-plus"></i>
+                    </button>
+                </div>
+                <div class="mw-offline-btns" style="margin-top:5px;">
+                    <button type="button" class="mw-fallback-btn" onclick="window.mapWidgetOffline && window.mapWidgetOffline.browseLocalSource('file')" title="Browse .mbtiles archive">
+                        <i class="fas fa-file"></i> .mbtiles
+                    </button>
+                    <button type="button" class="mw-fallback-btn" onclick="window.mapWidgetOffline && window.mapWidgetOffline.browseLocalSource('dir')" title="Browse XYZ/TMS tile folder">
+                        <i class="fas fa-folder"></i> XYZ Folder
+                    </button>
+                    <select id="mw-local-source-scheme" class="mw-input" style="max-width:74px;font-size:10px;padding:2px 4px;" title="Folder tile scheme" onchange="if(document.getElementById('mw-local-source-path').value) window.mapWidgetOffline.addLocalSource(document.getElementById('mw-local-source-path').value, '', this.value)">
+                        <option value="auto">XYZ</option>
+                        <option value="tms">TMS</option>
+                    </select>
+                </div>
+                <div id="mw-local-source-status" class="mw-hint" style="display:none;margin-top:4px;"></div>
+                <div id="mw-local-sources-list" style="display:flex;flex-direction:column;gap:4px;margin-top:6px;"></div>
             </div>
         </div>
         <div class="mw-settings-actions">
@@ -283,9 +321,11 @@
         <!-- Map Container -->
         <div id="mw-map-container" class="mw-map-container">
             <div id="mw-map"></div>
+            <div class="mw-dl-overlay" aria-hidden="true"></div>
             <div id="mw-download-banner" class="mw-download-banner" style="display:none;">
                 <i class="fas fa-spinner fa-spin"></i>
                 <span id="mw-download-text">Downloading map tiles…</span>
+                <span class="mw-dl-mini-bar"><span id="mw-download-bar-fill"></span></span>
             </div>
             <div id="mw-map-placeholder" class="mw-placeholder">
                 <i class="fas fa-spinner fa-spin"></i>
@@ -381,8 +421,8 @@ window.MW_I18N = {
 </script>
 <script src="/ext/map_widget/static/vendor/maplibre-gl.js?v={{ version }}&m=143"></script>
 <script src="/ext/map_widget/static/vendor/leaflet.js?v={{ version }}&m=143"></script>
-<script src="/ext/map_widget/static/js/map_widget_engine.js?v={{ version }}&m=143"></script>
-<script src="/ext/map_widget/static/js/map_widget_offline_ui.js?v={{ version }}&m=143"></script>
+<script src="/ext/map_widget/static/js/map_widget_engine.js?v={{ version }}&m=147"></script>
+<script src="/ext/map_widget/static/js/map_widget_offline_ui.js?v={{ version }}&m=147"></script>
 <script src="/ext/map_widget/static/js/map_widget_pins_ui.js?v={{ version }}&m=143"></script>
-<script src="/ext/map_widget/static/js/map_widget_route_ui.js?v={{ version }}&m=143"></script>
-<script src="/ext/map_widget/static/js/map_widget.js?v={{ version }}&m=143"></script>
+<script src="/ext/map_widget/static/js/map_widget_route_ui.js?v={{ version }}&m=146"></script>
+<script src="/ext/map_widget/static/js/map_widget.js?v={{ version }}&m=149"></script>

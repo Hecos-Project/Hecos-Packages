@@ -11,6 +11,15 @@ import threading
 import time
 from typing import Any, Dict, List, Optional
 
+try:
+    from hecos.core.logging import logger
+except ImportError:
+    class _FallbackLogger:
+        def debug(self, *a, **kw): pass
+        def info(self, *a, **kw): pass
+        def warning(self, *a, **kw): pass
+    logger = _FallbackLogger()
+
 
 class MapStateHub:
     """Thread-safe navigation state store & SSE event broadcaster."""
@@ -66,6 +75,7 @@ class MapStateHub:
 
     def _emit_unlocked(self, event_type: str, payload: dict) -> None:
         self._revision += 1
+        logger.debug("MAP", f"SSE emit '{event_type}' (rev={self._revision}, subs={len(self._subscribers)})")
         msg = {
             "type": event_type,
             "revision": self._revision,
@@ -116,6 +126,18 @@ class MapStateHub:
     def notify_pins_changed(self, pins: List[dict]) -> None:
         with self._lock:
             self._emit_unlocked("pins_updated", {"pins": pins})
+
+    def notify_settings_changed(self, settings: dict) -> None:
+        with self._lock:
+            self._emit_unlocked("settings_updated", {"settings": dict(settings or {})})
+
+    def notify_offline_status(self, status: dict) -> None:
+        with self._lock:
+            self._emit_unlocked("offline_updated", {"status": dict(status or {})})
+
+    def notify_recenter(self) -> None:
+        with self._lock:
+            self._emit_unlocked("recenter", {"ts": int(time.time())})
 
     def subscribe(self) -> queue.Queue:
         q: queue.Queue = queue.Queue(maxsize=32)

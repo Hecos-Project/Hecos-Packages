@@ -1,6 +1,6 @@
 {
-  "ext_map_widget_title": "GPS Map",
-  "ext_map_widget_desc": "Local-first interactive GPS map with offline vector map & gazetteer, plus opt-in 3D OpenFreeMap & satellite layers.",
+  "ext_map_widget_title": "Maps",
+  "ext_map_widget_desc": "Local-first interactive map with offline vector map & gazetteer, plus opt-in 3D OpenFreeMap & satellite layers.",
   "ext_map_src_profile": "User Profile",
   "ext_map_src_gps": "GPS Sensor",
   "ext_map_src_ip": "Network (IP)",
