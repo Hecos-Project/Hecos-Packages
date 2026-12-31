@@ -102,6 +102,162 @@
   transition: opacity .2s;
 }
 #btn-new-flow:hover { opacity:.85; }
+.flows-reset-filters-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--flows-border);
+  background: var(--flows-bg);
+  color: var(--flows-muted);
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  white-space: nowrap;
+  transition: all .15s ease;
+}
+.flows-reset-filters-btn:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+.flows-reset-filters-btn.is-active {
+  color: #38bdf8;
+  border-color: rgba(56, 189, 248, 0.55);
+  background: rgba(14, 165, 233, 0.14);
+}
+.flows-reset-filters-btn.is-active:hover {
+  color: #e0f2fe;
+  border-color: #38bdf8;
+  background: rgba(14, 165, 233, 0.28);
+}
+
+/* ── Pinned & Recent Quick Sections ── */
+.flows-quick-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--flows-border);
+  background: rgba(255, 255, 255, 0.015);
+  flex-shrink: 0;
+}
+.fpr-section {
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.02);
+  overflow: hidden;
+}
+.fpr-section.fpr-pin { border-left: 3px solid #f59e0b; }
+.fpr-section.fpr-recent { border-left: 3px solid #38bdf8; }
+.fpr-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--flows-text);
+  cursor: pointer;
+  user-select: none;
+  background: rgba(255, 255, 255, 0.025);
+}
+.fpr-summary::-webkit-details-marker { display: none; }
+.fpr-chev {
+  font-size: 0.56rem;
+  color: var(--flows-muted);
+  transition: transform .15s ease;
+}
+.fpr-section[open] > .fpr-summary .fpr-chev { transform: rotate(90deg); }
+.fpr-section.fpr-pin .fpr-ico { color: #fbbf24; font-size: 0.68rem; }
+.fpr-section.fpr-recent .fpr-ico { color: #38bdf8; font-size: 0.68rem; }
+.fpr-title { flex: 1; min-width: 0; }
+.fpr-count {
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: var(--flows-muted);
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+}
+.fpr-clear {
+  background: none;
+  border: none;
+  color: var(--flows-muted);
+  cursor: pointer;
+  font-size: 0.68rem;
+  padding: 1px 4px;
+  border-radius: 4px;
+  opacity: 0.65;
+}
+.fpr-clear:hover { opacity: 1; color: #f87171; background: rgba(239, 68, 68, 0.14); }
+.fpr-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 5px;
+}
+.fpr-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 0.74rem;
+  color: var(--flows-text);
+  transition: background .14s;
+  min-width: 0;
+}
+.fpr-row:hover { background: rgba(255, 255, 255, 0.07); }
+.fpr-row.is-active {
+  background: rgba(0, 212, 255, 0.12);
+  color: #e0f2fe;
+}
+.fpr-name {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 500;
+}
+.fpr-act {
+  background: none;
+  border: none;
+  color: var(--flows-muted);
+  cursor: pointer;
+  font-size: 0.64rem;
+  padding: 2px 4px;
+  border-radius: 4px;
+  opacity: 0;
+  flex-shrink: 0;
+  transition: opacity .14s, color .14s;
+}
+.fpr-row:hover .fpr-act,
+.fpr-act.is-pinned { opacity: 0.9; }
+.fpr-act.is-pinned { color: #fbbf24; }
+.fpr-act:hover { color: #fbbf24; background: rgba(245, 158, 11, 0.16); }
+
+.flow-item-pin {
+  flex-shrink: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--flows-muted);
+  font-size: 0.66rem;
+  padding: .15rem .28rem;
+  border-radius: 4px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .14s, color .14s, background .14s;
+}
+.flow-item:hover .flow-item-pin { opacity: 1; pointer-events: auto; }
+.flow-item-pin.is-pinned { color: #fbbf24; }
+.flow-item-pin:hover { color: #fde68a; background: rgba(245, 158, 11, 0.18); }
 #flows-list {
   flex:1; overflow-y:auto; padding:.5rem;
   display:flex; flex-direction:column; gap:.35rem;
@@ -249,6 +405,10 @@
 .flw-loop-ind.is-armed {
   color: #22d3ee;
   filter: drop-shadow(0 0 4px rgba(34, 211, 238, 0.45));
+}
+.flw-loop-ind.is-oneshot {
+  color: #fbbf24;
+  filter: drop-shadow(0 0 4px rgba(245, 158, 11, 0.45));
 }
 .flw-loop-ind.is-armed i {
   animation: flw-loop-spin 8s linear infinite;

@@ -80,6 +80,10 @@ function openFlowSettings() {
   if (iEl) iEl.value = _formatSubflowInputs(fullData.interface);
   if (oEl) oEl.value = _formatSubflowOutputs(fullData.interface);
 
+  const oneShotCb = document.getElementById('fs-one-shot');
+  if (oneShotCb) {
+    oneShotCb.checked = Boolean(fullData.trigger && fullData.trigger.one_shot);
+  }
   const cmpCb = document.getElementById('fs-companion-expose');
   const cmpRow = document.getElementById('fs-companion-cat-row');
   const cmpCat = document.getElementById('fs-companion-category');
@@ -142,6 +146,8 @@ function saveFlowSettings() {
   const isReusable = Boolean(document.getElementById('fs-reusable')?.checked);
   const parsedInputs = _parseSubflowInputs(document.getElementById('fs-inputs')?.value || '');
   const parsedOutputs = _parseSubflowOutputs(document.getElementById('fs-outputs')?.value || '');
+  const oneShotCb = document.getElementById('fs-one-shot');
+  const isOneShot = oneShotCb ? Boolean(oneShotCb.checked) : null;
   const cmpCb = document.getElementById('fs-companion-expose');
   const cmpCat = (document.getElementById('fs-companion-category')?.value || 'flows').trim();
   const cmpExplicit = cmpCb && !cmpCb.disabled ? Boolean(cmpCb.checked) : null;
@@ -164,6 +170,11 @@ function saveFlowSettings() {
       if (parsedOutputs.length) flowObj.interface.outputs = parsedOutputs;
     } else {
       delete flowObj.interface;
+    }
+    if (isOneShot !== null) {
+      flowObj.trigger = (flowObj.trigger && typeof flowObj.trigger === 'object') ? { ...flowObj.trigger } : { type: 'manual' };
+      if (isOneShot) flowObj.trigger.one_shot = true;
+      else delete flowObj.trigger.one_shot;
     }
     if (cmpExplicit === true) {
       const prevCmp = (flowObj.companion && typeof flowObj.companion === 'object') ? { ...flowObj.companion } : {};
@@ -189,6 +200,7 @@ function saveFlowSettings() {
       if (newGlobalPreset) currentFlowData.default_global_preset = newGlobalPreset; else delete currentFlowData.default_global_preset;
       if (isReusable) currentFlowData.reusable = true; else delete currentFlowData.reusable;
       if (flowObj.interface) currentFlowData.interface = flowObj.interface; else delete currentFlowData.interface;
+      if (isOneShot !== null) currentFlowData.trigger = flowObj.trigger;
       if (cmpExplicit !== null) currentFlowData.companion = flowObj.companion;
     }
     const tlInput = document.getElementById('flow-title');

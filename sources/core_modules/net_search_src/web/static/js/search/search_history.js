@@ -413,6 +413,15 @@
           p.classList.toggle('active', p.dataset.mode === s.mode);
         });
 
+        if (s.mode === 'crawl' && window.CrawlerUI && typeof window.CrawlerUI.loadSavedSession === 'function') {
+          window.CrawlerUI.syncToolbarVisibility('crawl');
+          window.CrawlerUI.loadSavedSession(s);
+          highlightActiveSession(s.id);
+          return;
+        } else if (window.CrawlerUI && typeof window.CrawlerUI.syncToolbarVisibility === 'function') {
+          window.CrawlerUI.syncToolbarVisibility(s.mode);
+        }
+
         const filters = window.SearchFilters;
         if (filters && filters.renderFilterTabsForMode) {
           filters.renderFilterTabsForMode(s.mode, !preferredFilter);

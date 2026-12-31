@@ -1,0 +1,357 @@
+/* webcam_feed/static/hud/hud_overlay.js
+ * Precision vector reticle, Smart Masking 2.0 (draggable/resizable polygons & privacy blur),
+ * and sci-fi Cockpit Telemetry overlay renderer.
+ * Drawing primitives live in hud_draw.js; Laser Tripwire logic lives in hud_tripwire.js.
+ */
+(function () {
+    'use strict';
+
+    let _fpsCount = 0;
+    let _fpsVal = 0;
+    let _fpsLastTs = performance.now();
+
+    const G = () => window.webcamFeedHudGeometry;
+    const D = () => window.webcamFeedHudDraw;
+    const T = () => window.webcamFeedHudTripwire;
+
+    const _mediaDims = (el) => G().mediaDims(el);
+    const _getActiveMediaEl = () => G().getActiveMediaEl();
+    const _computeVideoBoxRect = (stage, video, wfState) => G().computeVideoBoxRect(stage, video, wfState);
+    const _mapPoint = (nx, ny, rect) => G().mapPoint(nx, ny, rect);
+    const clientPointToNorm = (...a) => G().clientPointToNorm(...a);
+    const clientRectToNormBox = (...a) => G().clientRectToNormBox(...a);
+    const hitTestZoneHandle = (...a) => G().hitTestZoneHandle(...a);
+    const hitTestTargets = (...a) => G().hitTestTargets(...a);
+
+    function renderOverlay(snapshot, opts) {
+        const stage = document.getElementById('webcam-feed-stage');
+        const canvas = document.getElementById('webcam-feed-hud-canvas');
+        const video = _getActiveMediaEl();
+        if (!stage || !canvas) return;
+
+        const hudEnabled = Boolean(opts && opts.hudEnabled);
+        stage.classList.toggle('wf-hud-active', hudEnabled);
+        if (!hudEnabled) {
+            stage.classList.remove('wf-sync-inspecting', 'wf-sync-detected', 'wf-sync-alert');
+            const ctx = canvas.getContext('2d');
+            if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+            return;
+        }
+
+        const sw = stage.clientWidth || 1;
+        const sh = stage.clientHeight || 1;
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const cw = Math.max(1, Math.round(sw * dpr));
+        const ch = Math.max(1, Math.round(sh * dpr));
+        if (canvas.width !== cw || canvas.height !== ch) {
+            canvas.width = cw;
+            canvas.height = ch;
+        }
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, sw, sh);
+
+        _fpsCount++;
+        const nowPerf = performance.now();
+        if (nowPerf - _fpsLastTs >= 1000) {
+            _fpsVal = Math.round((_fpsCount * 1000) / (nowPerf - _fpsLastTs));
+            _fpsCount = 0;
+            _fpsLastTs = nowPerf;
+        }
+
+        const draw = D();
+        const tw = T();
+        const pal = draw.resolvePalette(opts);
+
+        // Optical center crosshair + corner ticks
+        ctx.save();
+        ctx.strokeStyle = pal.accent;
+        ctx.globalAlpha = 0.28;
+        ctx.lineWidth = 1;
+        const cx = sw / 2, cy = sh / 2;
+        ctx.beginPath();
+        ctx.moveTo(cx - 10, cy); ctx.lineTo(cx - 3, cy);
+        ctx.moveTo(cx + 3, cy); ctx.lineTo(cx + 10, cy);
+        ctx.moveTo(cx, cy - 10); ctx.lineTo(cx, cy - 3);
+        ctx.moveTo(cx, cy + 3); ctx.lineTo(cx, cy + 10);
+        const m = 8, arm = 12;
+        ctx.moveTo(m, m + arm); ctx.lineTo(m, m); ctx.lineTo(m + arm, m);
+        ctx.moveTo(sw - m - arm, m); ctx.lineTo(sw - m, m); ctx.lineTo(sw - m, m + arm);
+        ctx.moveTo(m, sh - m - arm); ctx.lineTo(m, sh - m); ctx.lineTo(m + arm, sh - m);
+        ctx.moveTo(sw - m - arm, sh - m); ctx.lineTo(sw - m, sh - m); ctx.lineTo(sw - m, sh - m - arm);
+        ctx.stroke();
+        ctx.restore();
+
+        // Sync pulse classes on stage
+        const phase = (snapshot && snapshot.pipeline_phase) || 'standby';
+        const showSync = !(opts && opts.showVlmSync === false);
+        const faceStatus = (snapshot && snapshot.face_status) || 'absent';
+        stage.classList.toggle('wf-sync-inspecting', showSync && phase === 'vlm_inspecting');
+        stage.classList.toggle('wf-sync-detected', showSync && phase === 'detected');
+        stage.classList.toggle('wf-sync-alert', showSync && faceStatus === 'unknown');
+
+        const showReticles = !(opts && opts.showReticles === false);
+        const showPhantoms = Boolean(opts && opts.showFilteredPhantoms);
+        const showMotionRegions = Boolean(opts && opts.showMotionRegions);
+        const showObjects = Boolean(opts && opts.showObjectReticles);
+        const showPersonBody = !(opts && opts.showPersonBody === false);
+        const showTrails = !(opts && opts.showTrails === false);
+        const showTelemetry = !(opts && opts.showTelemetry === false);
+
+        const faces = (snapshot && Array.isArray(snapshot.faces)) ? snapshot.faces : [];
+        const phantoms = (snapshot && Array.isArray(snapshot.phantom_faces)) ? snapshot.phantom_faces : [];
+        const motionRegions = (snapshot && Array.isArray(snapshot.motion_regions)) ? snapshot.motion_regions : [];
+        const objects = (snapshot && Array.isArray(snapshot.objects)) ? snapshot.objects : [];
+        const ignoredZones = (snapshot && Array.isArray(snapshot.ignored_zones)) ? snapshot.ignored_zones : [];
+        const maskStats = (snapshot && snapshot.mask_stats && typeof snapshot.mask_stats === 'object') ? snapshot.mask_stats : {};
+        const activeMaskSet = new Set(Array.isArray(maskStats.active_zone_ids) ? maskStats.active_zone_ids : []);
+        const blockedByZone = (maskStats.blocked_by_zone && typeof maskStats.blocked_by_zone === 'object') ? maskStats.blocked_by_zone : {};
+        const draftIgnoreBox = (opts && Array.isArray(opts.draftIgnoreBox)) ? opts.draftIgnoreBox : null;
+        const tripwireLine = (opts && Array.isArray(opts.tripwireLine)) ? opts.tripwireLine : null;
+        const draftTripwire = (opts && Array.isArray(opts.draftTripwire)) ? opts.draftTripwire : null;
+        const hoveredZoneId = (opts && opts.hoveredZoneId) || null;
+        const dims = _mediaDims(video);
+
+        if (dims.w) {
+            const rect = _computeVideoBoxRect(stage, video, opts && opts.wfState);
+
+            function _normToBox(nb) {
+                if (!nb || nb.length < 4) return null;
+                const [x1, y1] = _mapPoint(nb[0], nb[1], rect);
+                const [x2, y2] = _mapPoint(nb[0] + nb[2], nb[1] + nb[3], rect);
+                return [
+                    Math.min(x1, x2),
+                    Math.min(y1, y2),
+                    Math.max(12, Math.abs(x2 - x1)),
+                    Math.max(12, Math.abs(y2 - y1)),
+                ];
+            }
+
+            // 0. Masked Zones
+            ignoredZones.forEach((z) => {
+                const box = _normToBox(z.norm_bbox);
+                if (!box) return;
+                const [bx, by, bw, bh] = box;
+                const hasPoly = Array.isArray(z.polygon) && z.polygon.length >= 3;
+                const isHovered = hoveredZoneId && hoveredZoneId === z.id;
+                const isBlur = Boolean(z.privacy_blur);
+
+                ctx.save();
+                if (hasPoly) {
+                    const pts = z.polygon.map((p) => _mapPoint(p[0], p[1], rect));
+                    ctx.beginPath();
+                    pts.forEach(([px, py], i) => (i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py)));
+                    ctx.closePath();
+                    ctx.fillStyle = isBlur ? 'rgba(6, 9, 16, 0.94)' : (isHovered ? 'rgba(239, 68, 68, 0.24)' : 'rgba(239, 68, 68, 0.14)');
+                    ctx.fill();
+                    ctx.strokeStyle = isHovered ? '#fca5a5' : 'rgba(248, 113, 113, 0.85)';
+                    ctx.lineWidth = isHovered ? 2 : 1.5;
+                    ctx.setLineDash([5, 3]);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                    pts.forEach(([px, py]) => {
+                        ctx.fillStyle = isHovered ? '#ffffff' : 'rgba(252, 165, 165, 0.85)';
+                        ctx.strokeStyle = '#ef4444';
+                        ctx.lineWidth = 1.2;
+                        ctx.beginPath();
+                        ctx.arc(px, py, isHovered ? 4.5 : 3, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.stroke();
+                    });
+                } else {
+                    ctx.fillStyle = isBlur ? 'rgba(6, 9, 16, 0.94)' : (isHovered ? 'rgba(239, 68, 68, 0.24)' : 'rgba(239, 68, 68, 0.14)');
+                    ctx.fillRect(bx, by, bw, bh);
+                    ctx.strokeStyle = isHovered ? '#fca5a5' : 'rgba(248, 113, 113, 0.78)';
+                    ctx.lineWidth = isHovered ? 2 : 1.5;
+                    ctx.setLineDash([5, 4]);
+                    ctx.strokeRect(bx, by, bw, bh);
+                    if (!isBlur) {
+                        ctx.strokeStyle = 'rgba(248, 113, 113, 0.28)';
+                        ctx.lineWidth = 1;
+                        ctx.beginPath();
+                        ctx.moveTo(bx, by); ctx.lineTo(bx + bw, by + bh);
+                        ctx.moveTo(bx + bw, by); ctx.lineTo(bx, by + bh);
+                        ctx.stroke();
+                    }
+                    ctx.setLineDash([]);
+                    const r = isHovered ? 4.5 : 3;
+                    [[bx, by], [bx + bw, by], [bx, by + bh], [bx + bw, by + bh]].forEach(([hx, hy]) => {
+                        ctx.fillStyle = isHovered ? '#ffffff' : 'rgba(252, 165, 165, 0.85)';
+                        ctx.strokeStyle = '#ef4444';
+                        ctx.lineWidth = 1.2;
+                        ctx.fillRect(hx - r, hy - r, r * 2, r * 2);
+                        ctx.strokeRect(hx - r, hy - r, r * 2, r * 2);
+                    });
+                }
+
+                const delX = bx + bw - 8;
+                const delY = by + 8;
+                ctx.setLineDash([]);
+                ctx.fillStyle = isHovered ? '#ef4444' : 'rgba(15, 20, 32, 0.82)';
+                ctx.strokeStyle = '#fca5a5';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.arc(delX, delY, 7, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.fillStyle = '#fff';
+                ctx.font = '700 10px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('×', delX, delY + 0.5);
+                ctx.restore();
+
+                const zLabel = String(z.label || 'MASKED').toUpperCase();
+                const isShieldActive = activeMaskSet.has(z.id);
+                const blkCnt = Number(blockedByZone[z.id] || 0);
+                const tagColor = isShieldActive ? '#34d399' : pal.ignored;
+                draw.drawTag(ctx, sw, bx, by, bh, tagColor, `${isShieldActive ? '🛡️ ACTIVE' : 'MASKED'} · ${zLabel}${isBlur ? ' · BLUR' : ''}${blkCnt > 0 ? ` · BLK:${blkCnt}` : ''}`);
+            });
+
+            // 0b. Active Ctrl+Drag draft mask preview
+            if (draftIgnoreBox) {
+                const box = _normToBox(draftIgnoreBox);
+                if (box) {
+                    const [bx, by, bw, bh] = box;
+                    ctx.save();
+                    ctx.fillStyle = 'rgba(248, 113, 113, 0.24)';
+                    ctx.fillRect(bx, by, bw, bh);
+                    ctx.strokeStyle = '#fca5a5';
+                    ctx.lineWidth = 2;
+                    ctx.setLineDash([4, 3]);
+                    ctx.strokeRect(bx, by, bw, bh);
+                    ctx.restore();
+                    draw.drawTag(ctx, sw, bx, by, bh, '#fca5a5', 'RELEASE TO MASK ZONE');
+                }
+            }
+
+            // 0c. Laser Tripwire (server-authoritative when active)
+            tw.renderTripwireLine(ctx, sw, rect, _mapPoint, draw.drawTag, pal, snapshot, opts);
+
+            // 1. CPU Motion Regions + fallback client-side tripwire check
+            if (showMotionRegions || (tripwireLine && !draftTripwire)) {
+                motionRegions.forEach((m) => {
+                    const nb = m.norm_bbox;
+                    if (!nb || nb.length < 4) return;
+                    if (showMotionRegions) {
+                        const box = _normToBox(nb);
+                        if (box) {
+                            const [bx, by, bw, bh] = box;
+                            draw.drawCornerBrackets(ctx, bx, by, bw, bh, pal.motion, true);
+                            draw.drawTag(ctx, sw, bx, by, bh, pal.motion, `MOTION · ${Number(m.area_pct || 0).toFixed(0)}%`);
+                        }
+                    }
+                    if (tripwireLine && !draftTripwire) {
+                        tw.checkMotionCrossing(nb, m.area_pct, tripwireLine, opts, snapshot);
+                    }
+                });
+            }
+
+            // 2. Filtered Ghost / Phantom Debug Reticles
+            if (showPhantoms) {
+                phantoms.forEach((ph) => {
+                    const box = _normToBox(ph.norm_bbox);
+                    if (!box) return;
+                    const [bx, by, bw, bh] = box;
+                    draw.drawCornerBrackets(ctx, bx, by, bw, bh, pal.phantom, true);
+                    const rsn = ph.reason === 'ignored_zone' ? 'MASKED' : (ph.reason === 'geometry_guard' ? 'GEOM' : 'BG');
+                    draw.drawTag(ctx, sw, bx, by, bh, pal.phantom, `PHANTOM (${rsn}) · ${Number(ph.det_score || 0).toFixed(2)}`, true);
+                });
+            }
+
+            // 3. Local Multi-Object Tracking (YOLOv8n ONNX) + Trails + fallback Tripwire
+            if (showObjects) {
+                objects.forEach((obj, idx) => {
+                    const lbl = String(obj.label || 'object').toUpperCase();
+                    if (!showPersonBody && lbl === 'PERSON') return;
+                    const box = _normToBox(obj.norm_bbox);
+                    if (!box) return;
+                    const [bx, by, bw, bh] = box;
+                    const col = (lbl === 'PERSON') ? pal.recognized : pal.object;
+                    draw.drawCornerBrackets(ctx, bx, by, bw, bh, col, false);
+                    draw.drawTag(ctx, sw, bx, by, bh, col, `${lbl} · ${Number(obj.confidence || 0).toFixed(2)}`);
+
+                    const cnx = Number(obj.norm_bbox[0]) + Number(obj.norm_bbox[2]) * 0.5;
+                    const cny = Number(obj.norm_bbox[1]) + Number(obj.norm_bbox[3]) * 0.5;
+                    const tKey = `obj_${lbl}_${idx}`;
+                    if (showTrails) draw.updateTrail(tKey, cnx, cny, col);
+                    if (tripwireLine && !draftTripwire) tw.checkTargetCrossing(tKey, lbl, cnx, cny, tripwireLine, opts, snapshot);
+                });
+            }
+
+            // 4. Primary & Secondary Face Identity Reticles + Trails + fallback Tripwire
+            if (showReticles) {
+                faces.forEach((f, idx) => {
+                    const box = _normToBox(f.norm_bbox);
+                    if (!box) return;
+                    const [bx, by, bw, bh] = box;
+                    const st = String(f.status || 'unknown');
+                    const color = pal[st] || pal.accent;
+                    draw.drawCornerBrackets(ctx, bx, by, bw, bh, color, st === 'ghost');
+
+                    const name = st === 'ghost'
+                        ? 'STATIC GHOST'
+                        : (st === 'inconclusive' ? 'VERIFYING...' : String(f.label || 'UNKNOWN').toUpperCase());
+                    const sim = Number(f.confidence || 0).toFixed(2);
+                    const tag = st === 'recognized' ? `${name} · ${sim}` : `${name} (${Number(f.det_score || 0).toFixed(2)})`;
+                    draw.drawTag(ctx, sw, bx, by, bh, color, tag);
+
+                    if (st !== 'ghost') {
+                        const cnx = Number(f.norm_bbox[0]) + Number(f.norm_bbox[2]) * 0.5;
+                        const cny = Number(f.norm_bbox[1]) + Number(f.norm_bbox[3]) * 0.5;
+                        const tKey = `face_${name}_${idx}`;
+                        if (showTrails) draw.updateTrail(tKey, cnx, cny, color);
+                        if (tripwireLine && !draftTripwire) tw.checkTargetCrossing(tKey, name, cnx, cny, tripwireLine, opts, snapshot);
+                    }
+                });
+            }
+
+            // 5. Fading Target Trajectory Trails
+            if (showTrails) draw.renderTrails(ctx, rect, _mapPoint, pal);
+        }
+
+        // 6. Sci-Fi Cockpit Optical Telemetry Overlay
+        if (showTelemetry) {
+            const opticLbl = String((opts && opts.opticalMode) || 'normal').replace('_', ' ').toUpperCase();
+            const motionPct = Math.min(100, Math.round(Number((snapshot && snapshot.motion_score) || 0) * 100));
+            const targetCnt = faces.length + (showObjects ? objects.length : 0);
+            const resStr = dims.w ? `${dims.w}×${dims.h}` : 'STANDBY';
+            const modeStr = (opts && opts.interactionTool === 'auto_mask')
+                ? 'AUTO-MASK ACTIVE'
+                : ((opts && opts.interactionTool === 'tripwire') ? 'DRAW TRIPWIRE' : `OPTIC:${opticLbl}`);
+
+            ctx.save();
+            ctx.font = '700 9.5px "JetBrains Mono", monospace';
+            const leftTxt = `${resStr} · ${modeStr}`;
+            const mskPart = activeMaskSet.size > 0 ? ` · 🛡️MSK:${activeMaskSet.size}` : (ignoredZones.length > 0 ? ` · MSK:${ignoredZones.length}` : '');
+            const rightTxt = `TGT:${targetCnt}${mskPart} · MOT:${motionPct}% · ${_fpsVal}Hz`;
+
+            const lw = ctx.measureText(leftTxt).width + 10;
+            const rw = ctx.measureText(rightTxt).width + 10;
+            ctx.fillStyle = 'rgba(6, 10, 18, 0.72)';
+            ctx.fillRect(10, sh - 24, lw, 15);
+            ctx.fillRect(sw - rw - 10, sh - 24, rw, 15);
+            ctx.strokeStyle = pal.accent;
+            ctx.globalAlpha = 0.55;
+            ctx.lineWidth = 1;
+            ctx.strokeRect(10, sh - 24, lw, 15);
+            ctx.strokeRect(sw - rw - 10, sh - 24, rw, 15);
+
+            ctx.globalAlpha = 0.95;
+            ctx.fillStyle = pal.accent;
+            ctx.fillText(leftTxt, 15, sh - 13.5);
+            ctx.fillText(rightTxt, sw - rw - 5, sh - 13.5);
+            ctx.restore();
+        }
+    }
+
+    window.webcamFeedHudOverlay = {
+        render: renderOverlay,
+        clientPointToNorm,
+        clientRectToNormBox,
+        hitTestTargets,
+        hitTestZoneHandle,
+        computeVideoBoxRect: _computeVideoBoxRect,
+    };
+})();

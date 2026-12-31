@@ -20,7 +20,7 @@ function initSearchMain() {
     api.getConfig().then(data => {
       if (data && data.ok && data.config) {
         const tor = data.config.tor || {};
-        window.currentTorAction = tor.onion_action || 'hecos_viewer';
+        window.currentTorAction = tor.onion_action || 'ask_menu';
         window.torBrowserPath = tor.tor_browser_path || '';
       }
     }).catch(() => { });
@@ -40,6 +40,9 @@ function initSearchMain() {
   if (filters && filters.renderFilterTabsForMode) {
     filters.renderFilterTabsForMode(state.currentMode, true);
   }
+  if (window.CrawlerUI && typeof window.CrawlerUI.syncToolbarVisibility === 'function') {
+    window.CrawlerUI.syncToolbarVisibility(state.currentMode);
+  }
 
   modePills.forEach(pill => {
     pill.addEventListener('click', () => {
@@ -50,6 +53,17 @@ function initSearchMain() {
       // Auto-switch contextual filter tabs for the selected mode
       if (filters && filters.renderFilterTabsForMode) {
         filters.renderFilterTabsForMode(state.currentMode, false);
+      }
+      if (window.CrawlerUI && typeof window.CrawlerUI.syncToolbarVisibility === 'function') {
+        window.CrawlerUI.syncToolbarVisibility(state.currentMode);
+      }
+
+      if (state.currentMode === 'crawl') {
+        if (state.currentQuery && window.CrawlerUI && typeof window.CrawlerUI.executeCrawl === 'function') {
+          // Don't auto-start crawl on tab switch; let user configure seeds/depth and hit Search
+          window.CrawlerUI.renderCurrentHits();
+        }
+        return;
       }
 
       if (state.currentQuery && stream && stream.executeSearch) {

@@ -175,9 +175,9 @@
     if (!action) {
       try {
         const cfgRes = await fetch('/api/hsearch/config').then(r => r.json());
-        action = (cfgRes && cfgRes.config && cfgRes.config.tor && cfgRes.config.tor.onion_action) || 'hecos_viewer';
+        action = (cfgRes && cfgRes.config && cfgRes.config.tor && cfgRes.config.tor.onion_action) || 'ask_menu';
       } catch (_) {
-        action = 'hecos_viewer';
+        action = 'ask_menu';
       }
     }
     if (action === 'tor_browser') {

@@ -211,6 +211,22 @@ html, body {
   border-color: rgba(148, 163, 184, 0.25);
   color: var(--flows-muted);
 }
+.flw-tab-scope-pill.is-subflow {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(52, 211, 153, 0.45);
+  color: #6ee7b7;
+}
+.flw-tab-scope-pill.is-subflow i {
+  color: #34d399;
+}
+.flw-tab-scope-pill.is-oneshot {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(251, 191, 36, 0.48);
+  color: #fcd34d;
+}
+.flw-tab-scope-pill.is-oneshot i {
+  color: #fbbf24;
+}
 .flw-tab-trig-pill {
   display: inline-flex;
   align-items: center;
@@ -235,6 +251,14 @@ html, body {
   background: rgba(34, 211, 238, 0.12);
   border-color: rgba(34, 211, 238, 0.42);
   color: #67e8f9;
+}
+.flw-tab-trig-pill.is-oneshot {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(251, 191, 36, 0.48);
+  color: #fcd34d;
+}
+.flw-tab-trig-pill.is-oneshot i {
+  color: #fbbf24;
 }
 .flw-tab-trig-pill.is-armed i {
   color: #22d3ee;

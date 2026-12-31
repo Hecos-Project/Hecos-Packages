@@ -211,8 +211,17 @@
   <main class="viewer-frame-wrap">
     <div id="viewer-loading" class="viewer-loading-overlay">
       <i class="fas fa-circle-notch fa-spin fa-2x" style="color:var(--accent-cyan, #06b6d4);"></i>
-      <p style="margin-top:14px; font-size:13px; color:var(--text); font-weight:600;">Routing through Tor SOCKS5h...</p>
+      <p style="margin-top:14px; font-size:13px; color:var(--text); font-weight:600;" id="viewer-loading-title">Routing through Tor SOCKS5h...</p>
       <span style="font-size:11px; color:var(--muted); font-family:var(--font-mono);" id="viewer-loading-url">{{ target_url }}</span>
+      <span style="font-size:11px; color:var(--muted); margin-top:6px;" id="viewer-loading-timer"></span>
+      <div id="viewer-loading-actions" style="display:none; margin-top:14px; gap:8px;">
+        <button type="button" class="btn btn-sm btn-secondary" style="border-radius:6px; font-size:11px; padding:6px 12px;" onclick="openInTorBrowser()">
+          <i class="fas fa-external-link-alt" style="color:var(--accent-purple, #a855f7);"></i> Open in Tor Browser
+        </button>
+        <button type="button" class="btn btn-sm btn-secondary" style="border-radius:6px; font-size:11px; padding:6px 12px;" onclick="reloadViewer()">
+          <i class="fas fa-redo"></i> Retry
+        </button>
+      </div>
     </div>
 
     <iframe id="viewer-iframe" class="viewer-frame" src="/api/hsearch/onion_proxy?url={{ target_url_encoded }}" sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-top-navigation allow-top-navigation-by-user-activation allow-modals allow-downloads" onload="onFrameLoaded()"></iframe>
@@ -271,21 +280,76 @@
       }
     });
 
+    let _loadingTimer = null;
+    let _loadingElapsed = 0;
+
+    function startLoadingTimer() {
+      stopLoadingTimer();
+      _loadingElapsed = 0;
+      const timerEl = document.getElementById('viewer-loading-timer');
+      const actionsEl = document.getElementById('viewer-loading-actions');
+      if (timerEl) timerEl.textContent = '';
+      if (actionsEl) actionsEl.style.display = 'none';
+      _loadingTimer = setInterval(() => {
+        _loadingElapsed += 1;
+        if (timerEl) {
+          timerEl.textContent = _loadingElapsed >= 8
+            ? `Still waiting (${_loadingElapsed}s) — site may be slow or blocking Tor exit nodes.`
+            : `Connecting... (${_loadingElapsed}s)`;
+        }
+        if (actionsEl && _loadingElapsed >= 8) {
+          actionsEl.style.display = 'flex';
+        }
+      }, 1000);
+    }
+
+    function stopLoadingTimer() {
+      if (_loadingTimer) {
+        clearInterval(_loadingTimer);
+        _loadingTimer = null;
+      }
+    }
+
+    async function refreshViewerTorStatus() {
+      try {
+        const res = await fetch('/api/hsearch/tor/status').then(r => r.json());
+        const badge = document.getElementById('viewer-tor-status');
+        if (!badge || !res) return;
+        const dot = badge.querySelector('.dot');
+        const lbl = badge.querySelector('span');
+        const online = Boolean(res.ok || res.online || res.is_tor);
+        badge.classList.toggle('badge-ok', online);
+        badge.classList.toggle('badge-neutral', !online);
+        if (dot) {
+          dot.classList.toggle('val-ok', online);
+          dot.style.background = online ? 'var(--green)' : 'var(--muted)';
+        }
+        if (lbl) lbl.textContent = online ? 'Tor Active' : 'Tor Offline';
+      } catch (_e) {}
+    }
+
     function onFrameLoaded() {
+      stopLoadingTimer();
       const overlay = document.getElementById('viewer-loading');
       if (overlay) {
         overlay.classList.add('hidden');
       }
+      refreshViewerTorStatus();
     }
 
     function reloadViewer() {
       const overlay = document.getElementById('viewer-loading');
       if (overlay) overlay.classList.remove('hidden');
+      startLoadingTimer();
+      refreshViewerTorStatus();
       const iframe = document.getElementById('viewer-iframe');
       if (iframe) {
         iframe.src = '/api/hsearch/onion_proxy?url=' + encodeURIComponent(currentUrl) + '&_t=' + Date.now();
       }
     }
+
+    startLoadingTimer();
+    refreshViewerTorStatus();
 
     function navigateToUrl() {
       const inp = document.getElementById('viewer-url-input');

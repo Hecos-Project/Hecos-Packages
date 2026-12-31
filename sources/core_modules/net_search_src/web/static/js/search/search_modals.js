@@ -292,9 +292,9 @@
             <div>
               <label style="font-size:11px; color:var(--muted); display:block; margin-bottom:3px; font-weight:600;">Target Application</label>
               <select id="endp-tor-onion-action" class="endpoint-proto-select" style="width:100%;">
-                <option value="hecos_viewer" ${(torCfg.onion_action === 'hecos_viewer' || !torCfg.onion_action) ? 'selected' : ''}>Hecos Tor Live Viewer (In-App SOCKS5h Proxy)</option>
+                <option value="ask_menu" ${(torCfg.onion_action === 'ask_menu' || !torCfg.onion_action) ? 'selected' : ''}>Always Ask (Viewer or Standalone)</option>
+                <option value="hecos_viewer" ${torCfg.onion_action === 'hecos_viewer' ? 'selected' : ''}>Hecos Tor Live Viewer (In-App SOCKS5h Proxy)</option>
                 <option value="tor_browser" ${torCfg.onion_action === 'tor_browser' ? 'selected' : ''}>Tor Browser Standalone (External App)</option>
-                <option value="ask_menu" ${torCfg.onion_action === 'ask_menu' ? 'selected' : ''}>Always Ask (Viewer or Standalone)</option>
               </select>
             </div>
             <div>

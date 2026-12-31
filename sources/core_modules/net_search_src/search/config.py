@@ -60,7 +60,7 @@ _DEFAULT_SEARCH_CONFIG: Dict[str, Any] = {
         "use_system_tor_if_available": True,
         "auto_start": True,
         "custom_proxy_url": "",
-        "onion_action": "hecos_viewer",  # "hecos_viewer" | "tor_browser" | "ask_menu"
+        "onion_action": "ask_menu",      # "ask_menu" | "hecos_viewer" | "tor_browser"
         "tor_browser_path": ""
     },
     "searxng": {

@@ -48,4 +48,12 @@ def init_plugin_routes(app, cfg_mgr, hecos_root=None, logger=None, **kwargs):
     register_hub_routes(app, cfg_mgr, _log)
     register_folder_routes(app, _log)
 
+    # Ensure persisted cron/interval/event triggers (and Flows.BusBridge subscription)
+    # are registered on boot even when HPM loads flows with is_class_based = false.
+    try:
+        from hecos.modules.flows.core_logic.engine import load_all_schedules
+        load_all_schedules()
+    except Exception as _sched_exc:
+        _log.warning(f"[Flows HPM] Could not bootstrap schedules/BusBridge at startup: {_sched_exc}")
+
     _log.info("[Flows HPM] Routes registered.")

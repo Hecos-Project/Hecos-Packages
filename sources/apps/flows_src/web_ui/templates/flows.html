@@ -28,9 +28,9 @@
   if(saved && saved!=='default') document.documentElement.classList.add('theme-'+saved);
 })();
 </script>
-<link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/core.css?v={{ version }}.20">
+<link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/core.css?v={{ version }}.22">
 <link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/header.css?v={{ version }}.17">
-<link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/sidebar.css?v={{ version }}.34">
+<link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/sidebar.css?v={{ version }}.37">
 <link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/timeline.css?v={{ version }}.7">
 <link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/logs.css?v={{ version }}.29">
 <link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/modals.css?v={{ version }}.12">
@@ -46,8 +46,8 @@
   <span class="page-title"><i class="fas fa-project-diagram" style="margin-right:.4rem;color:var(--flows-accent);"></i>FLOWS</span>
 
   <nav>
-    <a href="/chat"><i class="fas fa-comment-dots"></i> Chat</a>
-    <a href="/home" class="desktop-only"><i class="fas fa-th-large"></i> Room</a>
+    <a href="/home" title="Hecos-Home"><i class="fas fa-home"></i> Home</a>
+    <a href="/control-room" class="desktop-only" title="Control Room"><i class="fas fa-th-large"></i> Room</a>
     <a href="/hecos/config/ui" target="_blank" title="Open Central Hub"><i class="fas fa-cog"></i> Hub</a>
   </nav>
 </header>
@@ -182,16 +182,22 @@
       <select id="flows-category-filter" style="width: 100%; padding: 5px; border-radius: 4px; border: 1px solid var(--flows-border); background: var(--flows-bg); color: var(--flows-text); font-size:0.74rem;" onchange="setFlowsSidebarCategory(this.value)" title="Filter by category / group">
         <option value="">All Categories</option>
       </select>
-      <select id="flows-sort-order" style="width: 100%; padding: 5px; border-radius: 4px; border: 1px solid var(--flows-border); background: var(--flows-bg); color: var(--flows-text); font-size:0.74rem;" onchange="filterFlowsList()">
-        <option value="custom">Sort: Custom Order</option>
-        <option value="name">Sort: Name (A-Z)</option>
-        <option value="updated">Sort: Recently Updated</option>
-        <option value="created">Sort: Newest</option>
-        <option value="last_run_desc">Sort: Last Run (Newest)</option>
-        <option value="last_run_asc">Sort: Last Run (Oldest)</option>
-        <option value="never_run">Sort: Never Run</option>
-      </select>
+      <div style="display: flex; gap: 5px; align-items: center;">
+        <select id="flows-sort-order" style="flex: 1; min-width: 0; padding: 5px; border-radius: 4px; border: 1px solid var(--flows-border); background: var(--flows-bg); color: var(--flows-text); font-size:0.74rem;" onchange="filterFlowsList()">
+          <option value="custom">Sort: Custom Order</option>
+          <option value="name">Sort: Name (A-Z)</option>
+          <option value="updated">Sort: Recently Updated</option>
+          <option value="created">Sort: Newest</option>
+          <option value="last_run_desc">Sort: Last Run (Newest)</option>
+          <option value="last_run_asc">Sort: Last Run (Oldest)</option>
+          <option value="never_run">Sort: Never Run</option>
+        </select>
+        <button type="button" id="btn-flows-reset-filters" class="flows-reset-filters-btn" onclick="resetFlowsSidebarFilters()" title="Reset search, state, tag, category and sort order" disabled>
+          <i class="fas fa-rotate-left"></i> Reset
+        </button>
+      </div>
     </div>
+    <div id="flows-quick-sections" class="flows-quick-sections" style="display:none;"></div>
     <div id="flows-selection-bar" class="flows-selection-bar" style="display:none;"></div>
     <div id="flows-root-dropzone" class="flows-root-dropzone" style="display:none;">
       <i class="fas fa-folder-minus"></i> Drop here to remove from folder
@@ -410,6 +416,15 @@
         <textarea id="fs-description" style="width:100%;margin-top:4px;padding:7px 10px;border-radius:6px;border:1px solid var(--flows-border);background:var(--flows-node-bg,#1e2030);color:var(--flows-text);resize:vertical;min-height:70px;font-family:inherit;"></textarea>
       </div>
       <div style="border-top:1px solid var(--flows-border);padding-top:10px;margin-top:2px;display:flex;flex-direction:column;gap:8px;">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;text-transform:none;font-weight:600;color:#fbbf24;">
+          <input type="checkbox" id="fs-one-shot">
+          <span><i class="fas fa-crosshairs"></i> One-Shot Trigger (auto-disarm after 1 run)</span>
+        </label>
+        <div style="font-size:.72rem;color:var(--flows-muted);line-height:1.35;">
+          ON: fires automatically <strong>once</strong> when triggered (event / cron / interval / watch), then disarms itself until re-armed. OFF: normal continuous Auto-Loop.
+        </div>
+      </div>
+      <div style="border-top:1px solid var(--flows-border);padding-top:10px;margin-top:2px;display:flex;flex-direction:column;gap:8px;">
         <label style="display:flex;align-items:center;gap:8px;cursor:pointer;text-transform:none;font-weight:600;color:#c084fc;">
           <input type="checkbox" id="fs-companion-expose" onchange="const row=document.getElementById('fs-companion-cat-row');if(row)row.style.display=this.checked?'block':'none';">
           <span><i class="fas fa-brain"></i> Expose in Proactive Companion</span>
@@ -497,13 +512,14 @@ window.t = k => window.I18N[k] || k;
 <script src="/hpm_plugin/flows/web_ui/assets/js/flows_core.js?v={{ version }}.30"></script>
 <script src="/hpm_plugin/flows/web_ui/assets/js/flows_popout.js?v={{ version }}.30"></script>
 <script src="/hpm_plugin/flows/web_ui/assets/js/flows_menubar.js?v={{ version }}.32"></script>
-<script src="/hpm_plugin/flows/web_ui/assets/js/flows_trigger_sync.js?v={{ version }}.4"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/flows_trigger_sync.js?v={{ version }}.6"></script>
 <script src="/hpm_plugin/flows/web_ui/assets/js/flows_folders_engine.js?v={{ version }}.1"></script>
-<script src="/hpm_plugin/flows/web_ui/assets/js/flows_api.js?v={{ version }}.17"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/flows_pinned_recent.js?v={{ version }}.1"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/flows_api.js?v={{ version }}.18"></script>
 <script src="/hpm_plugin/flows/web_ui/assets/js/flows_sidebar_groups.js?v={{ version }}.5"></script>
 <script src="/hpm_plugin/flows/web_ui/assets/js/flows_sidebar_folders.js?v={{ version }}.1"></script>
-<script src="/hpm_plugin/flows/web_ui/assets/js/flows_settings_modal.js?v={{ version }}.4"></script>
-<script src="/hpm_plugin/flows/web_ui/assets/js/flows_sidebar.js?v={{ version }}.35"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/flows_settings_modal.js?v={{ version }}.5"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/flows_sidebar.js?v={{ version }}.38"></script>
 <script src="/hpm_plugin/flows/web_ui/assets/js/flows_archive.js?v={{ version }}"></script>
 <script src="/hpm_plugin/flows/web_ui/assets/js/flows_execution.js?v={{ version }}.31"></script>
 <script src="/hpm_plugin/flows/web_ui/assets/js/flows_timeline.js?v={{ version }}.1"></script>
@@ -522,6 +538,8 @@ window.t = k => window.I18N[k] || k;
 <!-- HDCS Command Palette (self-contained, no ES modules) -->
 <link rel="stylesheet" href="/assets/css/cmd_palette.css?v={{ version }}">
 <script src="/static/js/commands/hecos_cmd_palette.js?v={{ version }}.23"></script>
+<!-- Unified Hecos Dark-Glass Tooltip Engine -->
+<script defer src="/static/js/hecos_tooltip.js?v={{ version }}&t=20261230_tt1"></script>
 
 </body>
 </html>

@@ -118,6 +118,8 @@ def schedule_flow(flow_data: Dict[str, Any]) -> bool:
         from .runner import run_flow_async
         fresh = get_flow(flow_id)
         if fresh and fresh.get("enabled", True):
+            from .one_shot import consume_one_shot_if_needed
+            consume_one_shot_if_needed(flow_id, fresh)
             run_flow_async(fresh)
 
     try:

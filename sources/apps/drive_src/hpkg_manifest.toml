@@ -1,11 +1,11 @@
 id = "drive"
 manifest_version = "1"
 name = "Hecos Drive"
-version = "1.5.8"
+version = "1.5.9"
 author = "Hecos Community"
 license = "GPL-3.0"
 description = "Native file manager and Monaco Workspace IDE for Hecos. Provides Web UI file manager, live project explorer, Git diff/history, diagnostics, and CLI/Aider bridge."
-changelog = "v1.5.8: Added 'Open in Document Reader' button in Monaco Editor toolbar with tooltip highlighting book-style formatting and TTS voice reading."
+changelog = "v1.5.9: Updated navigation link to Hecos-Home (/home) with home icon."
 icon = "fas fa-hdd"
 icon_url = ""
 screenshots = []
@@ -21,7 +21,7 @@ readme_url = ""
 dependencies = []
 pip_requirements = []
 python_requires = ">=3.11"
-signature = "t+AyFTZvAMIU/AuukTn4XDD/ILv5VsSIyYUsgtIcSh0TrPxQTkuJiUHtt5odCNTHNgs8RhiV72pEoJy2u8JMCA=="
+signature = "4XE2pOYY+O2kdoW54m1W68gINX0F6Xn4ezatLOqXAwjTmFoJxqXcW75jmzrnNqmDQApYVX/G3cztkWh+6najBA=="
 
 [config_panel]
 category = "RESOURCES"
@@ -47,7 +47,7 @@ notes = ""
 "routes.py" = "85c049fc61d5950a8d596d6df059bf45c5a14c32fa334fef7c3a0aa1d86eb52c"
 "__init__.py" = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 "drive/main.py" = "5a60395949ff94e106232e3f1efbdb41e7d2a54c94766c1fc284141ecca6498a"
-"drive/manifest.json" = "3dc40ff9fc8e85d0a59c9078abbbe7eea338a83ac86bfe3565804b98b7068050"
+"drive/manifest.json" = "8fd2471135c7340033ed479182e8c91bf0adad642886602756dc80e0f0f22dc1"
 "drive/routes.py" = "85c049fc61d5950a8d596d6df059bf45c5a14c32fa334fef7c3a0aa1d86eb52c"
 "drive/__init__.py" = "8d9ce11880907a4559ae2b5b769116093f61fa66af1c8a6221cddec5da11eb76"
 "drive/extensions/__init__.py" = "feaa5535b022f88e60e62895dfdc7d1b1728a11037a6aa8c845a76fd44086a93"
@@ -79,7 +79,7 @@ notes = ""
 "drive/static/js/drive_ui.js" = "bc08acc67c08d3c51d2bd35b6199a338cf25bba5c7e1f5d7c2e9c290d902eda6"
 "drive/static/js/drive_utils.js" = "759132514715bb12893754b61f12dffbc54dcdcf1118f3cbd7a95d9c1a87d3c8"
 "drive/templates/config_drive.html" = "5b58d334c5a6a6899624311bc8d414ced275c01f4ea31d2f9ffb4057af98a185"
-"drive/templates/drive.html" = "817bd9f97e57347dd66d5434a7d4c3e6c3b0ef925f5b955f5499dff0ae6e0662"
+"drive/templates/drive.html" = "54d582e4abda8cd3744f247d7e6581ef87c3fadc0b64d186d3dea7173677c6e7"
 "flows/cmp_drive_file_uploaded.yaml" = "cbe1aa9083146b257d8d548b6452da7f2570be152408fe877c562697b9a4b568"
 
 [guide]

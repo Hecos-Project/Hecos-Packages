@@ -50,17 +50,58 @@ def get_tor_browser_path() -> str:
     return detected or ""
 
 
+def _is_tor_browser_running(tor_exe_path: str) -> bool:
+    """Checks whether the main Tor Browser process is already running."""
+    norm_target = os.path.normcase(os.path.abspath(tor_exe_path))
+    try:
+        import psutil
+        for proc in psutil.process_iter(["name", "exe", "cmdline"]):
+            try:
+                exe = proc.info.get("exe") or ""
+                if not exe:
+                    continue
+                if os.path.normcase(os.path.abspath(exe)) != norm_target:
+                    continue
+                cmdline = " ".join(proc.info.get("cmdline") or [])
+                if "-contentproc" in cmdline:
+                    continue
+                return True
+            except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
+                continue
+    except Exception as e:
+        logger.debug(f"Could not check running Tor Browser processes: {e}")
+    return False
+
+
 def launch_tor_browser(url: str) -> Tuple[bool, str, str]:
     """
     Launches external desktop Tor Browser with the specified URL.
+    If Tor Browser is already running, passes the URL via --new-tab (with the
+    correct Browser working directory and profile) so Firefox opens it in the
+    existing instance instead of throwing an "already running" error.
     Returns: (success: bool, message: str, resolved_path: str)
     """
     path = get_tor_browser_path()
     if not path:
         return False, "Tor Browser executable not found. Please install Tor Browser or specify the executable path.", ""
 
+    browser_dir = os.path.dirname(os.path.abspath(path))
+    profile_dir = os.path.join(browser_dir, "TorBrowser", "Data", "Browser", "profile.default")
+    already_running = _is_tor_browser_running(path)
+
+    args = [path]
+    if os.path.isdir(profile_dir):
+        args.extend(["--profile", profile_dir])
+
+    if already_running:
+        args.extend(["--new-tab", url])
+    else:
+        args.append(url)
+
     try:
-        subprocess.Popen([path, url], shell=False)
+        subprocess.Popen(args, cwd=browser_dir, shell=False)
+        if already_running:
+            return True, f"Tor Browser is already running — opened link in a new tab: {url}", path
         return True, f"Launched Tor Browser successfully: {path}", path
     except Exception as e:
         logger.error(f"Failed to launch Tor Browser: {e}")

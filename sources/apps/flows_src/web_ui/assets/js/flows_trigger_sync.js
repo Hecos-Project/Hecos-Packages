@@ -51,6 +51,7 @@
     const trig = (flowObj.trigger && typeof flowObj.trigger === 'object') ? flowObj.trigger : null;
     const rawType = (trig && trig.type) || flowObj.trigger_type || 'manual';
     const type = String(rawType).trim().toLowerCase() || 'manual';
+    const oneShot = Boolean((trig && trig.one_shot) || flowObj.one_shot);
 
     let expr = '';
     if (trig) {
@@ -63,7 +64,7 @@
     if (!expr) {
       expr = flowObj.trigger_expr || (type === 'event' ? (flowObj.topic || '') : '') || '';
     }
-    return { type, expr: String(expr || '').trim() };
+    return { type, expr: String(expr || '').trim(), oneShot };
   }
 
   function _shortExpr(expr, maxLen = 28) {
@@ -76,13 +77,14 @@
    * Classify a flow's trigger and return normalized UI metadata.
    */
   function describeTrigger(flowObj) {
-    const { type, expr } = _extractTrigger(flowObj);
+    const { type, expr, oneShot } = _extractTrigger(flowObj);
     const isAuto = AUTO_TRIGGER_TYPES.has(type);
     const enabled = flowObj ? (flowObj.enabled !== false) : false;
 
     if (!isAuto) {
       return {
         isAuto: false,
+        oneShot,
         type,
         expr,
         enabled,
@@ -93,58 +95,61 @@
       };
     }
 
-    let kindLabel = 'Auto-Loop';
-    let descPhrase = 'Auto-restarts automatically';
+    let kindLabel = oneShot ? 'One-Shot' : 'Auto-Loop';
+    let descPhrase = oneShot ? 'Runs once automatically, then disarms' : 'Auto-restarts automatically';
     if (type === 'event') {
-      kindLabel = 'Auto-Loop';
-      descPhrase = expr ? `Auto-restarts on Event Bus: ${expr}` : 'Auto-restarts on Event Bus signal';
+      kindLabel = oneShot ? 'One-Shot' : 'Auto-Loop';
+      descPhrase = expr
+        ? (oneShot ? `One-Shot on Event Bus: ${expr} (disarms after 1 run)` : `Auto-restarts on Event Bus: ${expr}`)
+        : (oneShot ? 'One-Shot on Event Bus signal (disarms after 1 run)' : 'Auto-restarts on Event Bus signal');
     } else if (type === 'interval') {
-      kindLabel = 'Loop';
-      descPhrase = expr ? `Repeats automatically (${expr})` : 'Repeats on interval schedule';
+      kindLabel = oneShot ? 'One-Shot' : 'Loop';
+      descPhrase = expr ? (oneShot ? `Runs once (${expr}), then disarms` : `Repeats automatically (${expr})`) : (oneShot ? 'Runs once, then disarms' : 'Repeats on interval schedule');
     } else if (type === 'cron') {
-      kindLabel = 'Loop';
-      descPhrase = expr ? `Scheduled automatically (${expr})` : 'Repeats on cron schedule';
+      kindLabel = oneShot ? 'One-Shot' : 'Loop';
+      descPhrase = expr ? (oneShot ? `Scheduled once (${expr}), then disarms` : `Scheduled automatically (${expr})`) : (oneShot ? 'Scheduled once, then disarms' : 'Repeats on cron schedule');
     } else if (type === 'metric_watch') {
-      kindLabel = 'Auto-Watch';
-      descPhrase = expr ? `Monitors system metric (${expr}) and auto-triggers` : 'Monitors system metric and auto-triggers';
+      kindLabel = oneShot ? 'One-Shot' : 'Auto-Watch';
+      descPhrase = expr ? (oneShot ? `Watches metric (${expr}) once, then disarms` : `Monitors system metric (${expr}) and auto-triggers`) : 'Monitors system metric and auto-triggers';
     } else if (type === 'webhook') {
-      kindLabel = 'Auto-Loop';
-      descPhrase = expr ? `Auto-triggers on webhook (${expr})` : 'Auto-triggers on incoming webhook';
+      kindLabel = oneShot ? 'One-Shot' : 'Auto-Loop';
+      descPhrase = expr ? (oneShot ? `Triggers once on webhook (${expr}), then disarms` : `Auto-triggers on webhook (${expr})`) : 'Auto-triggers on incoming webhook';
     }
 
     const detail = _shortExpr(expr, 30);
     const shortLabel = detail ? `${kindLabel} · ${detail}` : `${kindLabel} · ${type}`;
     const stateNote = _isFrozen
-      ? 'FROZEN by Panic Stop (will not auto-restart until Resumed)'
+      ? 'FROZEN by Panic Stop (will not trigger until Resumed)'
       : (enabled
-          ? 'ARMED (re-triggers automatically until Disarmed or Panic Stop)'
-          : 'DISARMED / OFF (will not auto-restart)');
+          ? (oneShot ? 'ARMED (One-Shot — will auto-disarm after 1 trigger)' : 'ARMED (re-triggers automatically until Disarmed or Panic Stop)')
+          : 'DISARMED / OFF (will not trigger automatically)');
 
     return {
       isAuto: true,
+      oneShot,
       type,
       expr,
       enabled,
       kindLabel,
       shortLabel,
-      iconClass: 'fa-arrows-spin',
+      iconClass: oneShot ? 'fa-crosshairs' : 'fa-arrows-spin',
       tooltip: `${descPhrase}\nStatus: ${stateNote}`,
     };
   }
 
   /**
-   * Compact inline auto-loop icon HTML for Sidebar rows & Hub Saved Flows rows.
-   * Returns empty string for manual flows so only auto-restarting flows carry the symbol.
+   * Compact inline auto-loop / one-shot icon HTML for Sidebar rows.
+   * Returns empty string for manual flows so only auto-triggered flows carry the symbol.
    */
   function buildAutoLoopIconHtml(flowObj, opts = {}) {
     const info = describeTrigger(flowObj);
     if (!info.isAuto) return '';
     const frozen = (typeof opts.frozen === 'boolean') ? opts.frozen : _isFrozen;
-    const stateCls = frozen ? 'is-frozen' : (info.enabled ? 'is-armed' : 'is-off');
-    const icon = frozen ? 'fa-snowflake' : 'fa-arrows-spin';
+    const stateCls = frozen ? 'is-frozen' : (info.enabled ? (info.oneShot ? 'is-oneshot' : 'is-armed') : 'is-off');
+    const icon = frozen ? 'fa-snowflake' : info.iconClass;
     const extraCls = opts.className ? ' ' + opts.className : '';
     const labelHtml = opts.showLabel
-      ? `<span class="flw-loop-lbl">${_esc(frozen ? 'Frozen' : (info.enabled ? info.kindLabel : 'Loop Off'))}</span>`
+      ? `<span class="flw-loop-lbl">${_esc(frozen ? 'Frozen' : (info.enabled ? info.kindLabel : (info.oneShot ? 'One-Shot Off' : 'Loop Off')))}</span>`
       : '';
     return `<span class="flw-loop-ind ${stateCls}${extraCls}" data-flw-loop="${_esc(flowObj && flowObj.id || '')}" title="${_esc(info.tooltip)}"><i class="fas ${icon}"></i>${labelHtml}</span>`;
   }
@@ -163,16 +168,35 @@
   }
 
   function _buildScopeBadgeHtml(flowObj, opts = {}) {
+    const pills = [];
     const isCmp = isCompanionExposed(flowObj, opts);
     if (isCmp) {
       const cat = (flowObj && flowObj.companion && typeof flowObj.companion === 'object' && flowObj.companion.category)
         ? ` · ${flowObj.companion.category}`
         : '';
       const tip = `Exposed in Proactive Companion${cat} — channels, cooldown, styles & presets are managed in Companion. Change via Flow Settings (⚙).`;
-      return `<span class="flw-tab-scope-pill is-companion" title="${_esc(tip)}"><i class="fas fa-brain"></i><span>Companion</span></span>`;
+      pills.push(`<span class="flw-tab-scope-pill is-companion" title="${_esc(tip)}"><i class="fas fa-brain"></i><span>Companion</span></span>`);
+    } else {
+      const tip = 'Pure / Stealth Flow — runs in Hecos Flows only (not listed in Proactive Companion). Change via Flow Settings (⚙).';
+      pills.push(`<span class="flw-tab-scope-pill is-pure" title="${_esc(tip)}"><i class="fas fa-diagram-project"></i><span>Pure Flow</span></span>`);
     }
-    const tip = 'Pure / Stealth Flow — runs in Hecos Flows only (not listed in Proactive Companion). Change via Flow Settings (⚙).';
-    return `<span class="flw-tab-scope-pill is-pure" title="${_esc(tip)}"><i class="fas fa-diagram-project"></i><span>Pure Flow</span></span>`;
+
+    if (flowObj && flowObj.reusable) {
+      const iface = flowObj.interface || {};
+      const inCnt = Array.isArray(iface.inputs) ? iface.inputs.length : 0;
+      const outCnt = Array.isArray(iface.outputs) ? iface.outputs.length : 0;
+      const ioTxt = (inCnt || outCnt) ? ` (${inCnt} in / ${outCnt} out)` : '';
+      const subTip = `Reusable Subflow${ioTxt} — available inside the SUBFLOWS category of the Node Palette. Change via Flow Settings (⚙).`;
+      pills.push(`<span class="flw-tab-scope-pill is-subflow" title="${_esc(subTip)}"><i class="fas fa-cubes"></i><span>Subflow</span></span>`);
+    }
+
+    const trigInfo = describeTrigger(flowObj);
+    if (trigInfo.oneShot && !trigInfo.isAuto) {
+      const osTip = 'One-Shot flag is ON in Flow Settings (⚙). Switch trigger from Manual to event/cron/interval/metric_watch to auto-fire once and disarm.';
+      pills.push(`<span class="flw-tab-scope-pill is-oneshot" title="${_esc(osTip)}"><i class="fas fa-crosshairs"></i><span>One-Shot</span></span>`);
+    }
+
+    return pills.join('');
   }
 
   /**
@@ -207,8 +231,8 @@
       return;
     }
 
-    const pillCls = frozen ? 'is-frozen' : (info.enabled ? 'is-armed' : 'is-off');
-    const pillIcon = frozen ? 'fa-snowflake' : 'fa-arrows-spin';
+    const pillCls = frozen ? 'is-frozen' : (info.enabled ? (info.oneShot ? 'is-oneshot' : 'is-armed') : 'is-off');
+    const pillIcon = frozen ? 'fa-snowflake' : info.iconClass;
     const pillText = frozen
       ? `${info.kindLabel} · Frozen`
       : (info.enabled ? info.shortLabel : `${info.kindLabel} · Off`);

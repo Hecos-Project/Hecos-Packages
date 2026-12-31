@@ -56,6 +56,13 @@
       { id: 'deep_dark', label: 'Darknet (.onion)', icon: 'fa-user-secret' },
       { id: 'deep_media', label: 'Media (Img/Vid/Audio)', icon: 'fa-photo-film' },
       { id: 'deep_files', label: 'Files & Documents', icon: 'fa-file-shield' }
+    ],
+    crawl: [
+      { id: 'all', label: 'All Hits', icon: 'fa-spider' },
+      { id: 'crawl_matched', label: 'Matched', icon: 'fa-bullseye' },
+      { id: 'crawl_ip', label: 'With IP', icon: 'fa-location-crosshairs' },
+      { id: 'crawl_tor', label: 'Tor (.onion)', icon: 'fa-user-secret' },
+      { id: 'crawl_junk', label: 'Junk / Parked', icon: 'fa-trash-can' }
     ]
   };
 
@@ -100,6 +107,11 @@
     document.querySelectorAll('.filter-tab').forEach(tab => {
       tab.classList.toggle('active', tab.dataset.filter === state.activeFilter);
     });
+    if (state.currentMode === 'crawl' && window.CrawlerUI && typeof window.CrawlerUI.setSubfilter === 'function') {
+      const subMap = { all: 'all', crawl_matched: 'matched', crawl_ip: 'ip', crawl_tor: 'tor', crawl_junk: 'junk' };
+      window.CrawlerUI.setSubfilter(subMap[state.activeFilter] || 'all', false);
+      return;
+    }
     syncRefineToolbarUI();
     if (shouldRender) {
       renderCurrentView();
@@ -583,6 +595,13 @@
       if (infiniteFooter) infiniteFooter.style.display = 'none';
       if (paginationFooter) paginationFooter.style.display = 'none';
       window.StreamHunterUI.renderCurrentStreams();
+      return;
+    }
+    // Never overwrite Deep Crawl results with generic text result cards
+    if (state.currentMode === 'crawl' && window.CrawlerUI && typeof window.CrawlerUI.renderCurrentHits === 'function') {
+      if (infiniteFooter) infiniteFooter.style.display = 'none';
+      if (paginationFooter) paginationFooter.style.display = 'none';
+      window.CrawlerUI.renderCurrentHits();
       return;
     }
 

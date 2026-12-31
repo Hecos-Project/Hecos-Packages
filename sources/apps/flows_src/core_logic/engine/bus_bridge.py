@@ -19,6 +19,31 @@ _event_flows: Dict[str, Dict[str, Any]] = {}  # flow_id -> {topic, match_filter,
 _last_fired: Dict[str, float] = {}
 
 
+def _is_owned_by_enabled_companion_rule(flow_id: str, ev_type: str, flow_data: Dict[str, Any]) -> bool:
+    """Avoid double-firing when an enabled Companion custom rule already dispatches this flow via trigger_flow."""
+    try:
+        comp = flow_data.get("companion") or {}
+        comp_topic = str(comp.get("topic") or "").strip() if isinstance(comp, dict) else ""
+        if not comp_topic:
+            return False
+        from hecos.core.proactive.config.store import load_companion_config
+        cfg = load_companion_config()
+        cdef = (getattr(cfg, "custom_events", None) or {}).get(comp_topic)
+        if not cdef:
+            return False
+        src_topic = str((getattr(cdef, "trigger_config", None) or {}).get("source_topic") or "").strip()
+        exec_act = str(getattr(cdef, "execution_action", "") or "").strip().lower()
+        exec_fid = str((getattr(cdef, "execution_params", None) or {}).get("flow_id") or "").strip()
+        if src_topic != ev_type or exec_act != "trigger_flow" or exec_fid != flow_id:
+            return False
+        rule_cfg = (getattr(cfg, "rules", None) or {}).get(comp_topic)
+        if rule_cfg is not None:
+            return bool(getattr(rule_cfg, "enabled", True))
+        return bool(getattr(cdef, "default_enabled", True))
+    except Exception:
+        return False
+
+
 def _on_hecos_bus_event(event: Dict[str, Any]) -> None:
     if not isinstance(event, dict):
         return
@@ -66,8 +91,15 @@ def _on_hecos_bus_event(event: Dict[str, Any]) -> None:
             flow_data = get_flow(fid)
             if not flow_data or not flow_data.get("enabled", True):
                 continue
+            if _is_owned_by_enabled_companion_rule(fid, ev_type, flow_data):
+                logger.debug(
+                    f"[Flows.BusBridge] Yielding '{fid}' on '{ev_type}' to enabled Companion rule (prevents double-run)."
+                )
+                continue
             with _lock:
                 _last_fired[fid] = now_m
+            from .one_shot import consume_one_shot_if_needed
+            consume_one_shot_if_needed(fid, flow_data)
             run_flow_async(flow_data, initial_vars=payload)
             logger.info(f"[Flows.BusBridge] Triggered flow '{fid}' on bus topic '{ev_type}'.")
         except Exception as exc:

@@ -181,6 +181,11 @@
   }
 
   function executeSearch(queryStr, mode = 'clear') {
+    if (mode === 'crawl' && window.CrawlerUI && typeof window.CrawlerUI.executeCrawl === 'function') {
+      window.CrawlerUI.syncToolbarVisibility('crawl');
+      window.CrawlerUI.executeCrawl(queryStr || '');
+      return;
+    }
     if (!queryStr || !queryStr.trim()) return;
     queryStr = queryStr.trim();
 
@@ -580,6 +585,10 @@
   }
 
   function stopSearch() {
+    if (window.CrawlerUI && typeof window.CrawlerUI.isRunning === 'function' && window.CrawlerUI.isRunning()) {
+      window.CrawlerUI.stopCrawl();
+      return;
+    }
     if (state.activeEventSource) {
       state.activeEventSource.close();
       state.activeEventSource = null;

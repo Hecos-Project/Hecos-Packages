@@ -10,6 +10,34 @@ window.setFlowsSidebarCategory = function(cat) {
   filterFlowsList();
 };
 
+function _syncResetFiltersButton() {
+  const btn = document.getElementById('btn-flows-reset-filters');
+  if (!btn) return;
+  const query = (document.getElementById('flows-search-input')?.value || '').trim();
+  const state = document.getElementById('flows-state-filter')?.value || '';
+  const tag = document.getElementById('flows-tag-filter')?.value || '';
+  const category = document.getElementById('flows-category-filter')?.value || '';
+  const sortVal = document.getElementById('flows-sort-order')?.value || 'custom';
+  const hasAny = Boolean(query || state || tag || category || (sortVal && sortVal !== 'custom'));
+  btn.disabled = !hasAny;
+  btn.classList.toggle('is-active', hasAny);
+}
+
+window.resetFlowsSidebarFilters = function() {
+  const searchEl = document.getElementById('flows-search-input');
+  const stateEl = document.getElementById('flows-state-filter');
+  const tagEl = document.getElementById('flows-tag-filter');
+  const catEl = document.getElementById('flows-category-filter');
+  const sortEl = document.getElementById('flows-sort-order');
+  if (searchEl) searchEl.value = '';
+  if (stateEl) stateEl.value = '';
+  if (tagEl) tagEl.value = '';
+  if (catEl) catEl.value = '';
+  if (sortEl) sortEl.value = 'custom';
+  try { localStorage.removeItem(FLOWS_CAT_FILTER_KEY); } catch (_) {}
+  filterFlowsList();
+};
+
 function getSavedOrder() {
   try { return JSON.parse(localStorage.getItem(FLOWS_ORDER_KEY)) || []; }
   catch { return []; }
@@ -202,6 +230,11 @@ function renderSidebar(flows) {
     const ejectBtnHtml = inCustomFolder
       ? `<button type="button" class="flow-item-eject compact-btn" title="Remove from folder" data-flow-id="${f.id}"><i class="fas fa-folder-minus"></i></button>`
       : '';
+    const isFlowPinned = (window.HecosFlowsPinnedRecent && typeof window.HecosFlowsPinnedRecent.isPinned === 'function')
+      ? window.HecosFlowsPinnedRecent.isPinned(f.id)
+      : false;
+    const pinBtnCompactHtml = `<button type="button" class="flow-item-pin compact-btn${isFlowPinned ? ' is-pinned' : ''}" title="${isFlowPinned ? 'Unpin flow' : 'Pin flow to top'}" data-flow-id="${f.id}"><i class="fas fa-thumbtack"></i></button>`;
+    const pinBtnDetailHtml = `<button type="button" class="flow-item-pin${isFlowPinned ? ' is-pinned' : ''}" title="${isFlowPinned ? 'Unpin flow' : 'Pin flow to top'}" data-flow-id="${f.id}"><i class="fas fa-thumbtack"></i></button>`;
 
     el.title = tooltip;
     if (_sidebarViewMode === 'compact') {
@@ -218,6 +251,7 @@ function renderSidebar(flows) {
             <button type="button" class="flow-item-pause" title="Pause / Resume flow" data-flow-id="${f.id}" style="display:none;"><i class="fas fa-pause"></i></button>
             <button type="button" class="flow-item-stop" title="Stop (Kill) this flow" data-flow-id="${f.id}" style="display:none;"><i class="fas fa-stop"></i></button>
             ${ejectBtnHtml}
+            ${pinBtnCompactHtml}
             <button type="button" class="flow-item-dup compact-btn" title="Duplicate flow" data-flow-id="${f.id}"><i class="fas fa-copy"></i></button>
             ${f.is_overridden_pack ? `<button type="button" class="flow-item-reset compact-btn" title="Reset to Flow Pack default" data-flow-id="${f.id}"><i class="fas fa-rotate-left"></i></button>` : ''}
             <button type="button" class="flow-item-toggle compact-btn" data-flow-id="${f.id}" data-enabled="${f.enabled ? 'true' : 'false'}" title="${f.enabled ? 'Disable flow' : 'Enable flow'}">
@@ -244,6 +278,7 @@ function renderSidebar(flows) {
           <button type="button" class="flow-item-pause" title="Pause / Resume flow" data-flow-id="${f.id}" style="display:none;"><i class="fas fa-pause"></i></button>
           <button type="button" class="flow-item-stop" title="Stop (Kill) this flow" data-flow-id="${f.id}" style="display:none;"><i class="fas fa-stop"></i></button>
           ${ejectBtnHtml}
+          ${pinBtnDetailHtml}
           <button type="button" class="flow-item-dup" title="Duplicate flow" data-flow-id="${f.id}"><i class="fas fa-copy"></i></button>
           ${f.is_overridden_pack ? `<button type="button" class="flow-item-reset" title="Reset to Flow Pack default" data-flow-id="${f.id}"><i class="fas fa-rotate-left"></i></button>` : ''}
           <button class="flow-item-toggle" title="${f.enabled ? 'Disable flow' : 'Enable flow'}" data-flow-id="${f.id}" data-enabled="${f.enabled ? 'true' : 'false'}">
@@ -271,6 +306,11 @@ function renderSidebar(flows) {
     if (ejectBtn) ejectBtn.addEventListener('click', e => {
       e.stopPropagation();
       if (window.HecosFlowsFolders) window.HecosFlowsFolders.unassignItems([], [f.id]);
+    });
+    const pinBtn = el.querySelector('.flow-item-pin');
+    if (pinBtn) pinBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      if (window.HecosFlowsPinnedRecent) window.HecosFlowsPinnedRecent.togglePin(f.id);
     });
     const dupBtn = el.querySelector('.flow-item-dup');
     if (dupBtn) dupBtn.addEventListener('click', e => {
@@ -314,11 +354,11 @@ function renderSidebar(flows) {
       } catch(err) {
         toast('error', 'Could not toggle flow: ' + err.message);
       } finally {
-        btn.style.opacity = '1';
+        btn.style.opacity = '';
       }
     });
     el.addEventListener('click', e => {
-      if (e.target.closest('.flow-drag-handle') || e.target.closest('.flow-item-del') || e.target.closest('.flow-item-toggle') || e.target.closest('.flow-item-play') || e.target.closest('.flow-item-pause') || e.target.closest('.flow-item-stop') || e.target.closest('.flow-item-dup') || e.target.closest('.flow-item-reset') || e.target.closest('.flow-item-eject')) return;
+      if (e.target.closest('.flow-drag-handle') || e.target.closest('.flow-item-del') || e.target.closest('.flow-item-toggle') || e.target.closest('.flow-item-play') || e.target.closest('.flow-item-pause') || e.target.closest('.flow-item-stop') || e.target.closest('.flow-item-dup') || e.target.closest('.flow-item-reset') || e.target.closest('.flow-item-eject') || e.target.closest('.flow-item-pin')) return;
       if (window.HecosFlowsSidebarFolders && window.HecosFlowsSidebarFolders.handleSelectionClick('flow', f.id, e)) return;
       selectFlow(f.id);
     });
@@ -414,6 +454,10 @@ function renderSidebar(flows) {
     return groupContainer;
   }
 
+  if (window.HecosFlowsPinnedRecent && typeof window.HecosFlowsPinnedRecent.render === 'function') {
+    window.HecosFlowsPinnedRecent.render(_allFlows);
+  }
+
   if (window.HecosFlowsFolders && window.HecosFlowsSidebarFolders) {
     const tree = window.HecosFlowsFolders.buildHierarchy(sorted, { showEmptyCustom: !hasActiveFilter });
     const renderOpts = { forceOpen: hasActiveFilter, buildGroupEl, buildFlowEl };
@@ -464,6 +508,7 @@ function _syncCategoryFilterOptions() {
 }
 
 function filterFlowsList() {
+  _syncResetFiltersButton();
   const query = (document.getElementById('flows-search-input')?.value || '').toLowerCase();
   const tag = document.getElementById('flows-tag-filter')?.value || '';
   const state = document.getElementById('flows-state-filter')?.value || '';

@@ -49,6 +49,7 @@
   <link rel="stylesheet" href="/netsearch_static/css/cyber_map/cyber_map.css?v={{ version }}&t=20261114_cyber_map_v2">
   <link rel="stylesheet" href="/netsearch_static/css/stream_hunter/stream_hunter.css?v={{ version }}&t=20261114_stream_hunter_v3">
   <link rel="stylesheet" href="/netsearch_static/css/stream_hunter/stream_remote.css?v={{ version }}&t=20261114_stream_remote_v1">
+  <link rel="stylesheet" href="/netsearch_static/css/crawler/crawler.css?v={{ version }}&t=20261230_crawler_v1">
 
 </head>
 
@@ -118,10 +119,10 @@
 
       </button>
 
-      <a href="/chat" target="_blank" class="btn btn-sm btn-secondary" style="text-decoration:none;"
-        title="Open Hecos Chat">
+      <a href="/home" target="_blank" class="btn btn-sm btn-secondary" style="text-decoration:none;"
+        title="Open Hecos-Home">
 
-        <i class="fas fa-comment-dots"></i> Chat
+        <i class="fas fa-home"></i> Home
 
       </a>
 
@@ -297,6 +298,14 @@
 
             </button>
 
+            <button class="mode-pill {{ 'active' if initial_mode == 'crawl' else '' }}" data-mode="crawl"
+              id="mode-pill-crawl"
+              title="Deep Crawl: Targeted keyword/number/date crawler across crt.sh, Common Crawl, urlscan.io, local DB & Tor (.onion)">
+
+              <i class="fas fa-spider"></i> Deep Crawl
+
+            </button>
+
           </div>
 
           <div class="search-options-row">
@@ -429,6 +438,7 @@
       </div>
 
       {% include 'search_partials/stream_hunter_toolbar.html' %}
+      {% include 'search_partials/crawler_toolbar.html' %}
 
       <!-- --   Engine Stream & Interactive Filter Chips Bar (Persistent & Collapsible)   -- -->
 
@@ -863,6 +873,9 @@
   <script src="/netsearch_static/js/search/stream_hunter/stream_player_dock.js?v={{ version }}&t=20261114_stream_hunter_v3"></script>
   <script src="/netsearch_static/js/search/stream_hunter/stream_remote.js?v={{ version }}&t=20261114_stream_remote_v1"></script>
   <script src="/netsearch_static/js/search/stream_hunter/stream_hunter_ui.js?v={{ version }}&t=20261114_stream_hunter_v4"></script>
+
+  <!-- Modular Targeted Deep Crawler -->
+  <script src="/netsearch_static/js/search/crawler/crawler_ui.js?v={{ version }}&t=20261230_crawler_v1"></script>
 
 </body>
 

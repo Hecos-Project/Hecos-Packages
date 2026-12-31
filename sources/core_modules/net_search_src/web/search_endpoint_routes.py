@@ -125,14 +125,30 @@ def register_endpoint_routes(app, logger=None):
                     log.warning(f"[ONION_PROXY] On-demand Tor startup failed: {start_ex}")
 
             # Hidden services require onion descriptor lookup & rendezvous circuit setup.
-            # If the first attempt times out or hits a transient SOCKS warmup error, retry once.
+            # Try active proxy first (18s). If it fails and another Tor port (e.g. Tor Browser 9150)
+            # is open locally, automatically fall back to that working proxy on attempt 2.
+            primary_port = http_client.get_tor_socks_port()
+            alt_ports = [p for p in (9055, 9050, 9150) if p != primary_port and http_client.is_port_open(p)]
             for attempt in (1, 2):
                 try:
-                    timeout_val = 35.0 if attempt == 1 else 45.0
-                    if req_method == "POST":
-                        resp = http_client.post(target_url, network="tor", timeout=timeout_val, allow_redirects=True, stream=True, **post_kwargs)
+                    timeout_val = 18.0 if attempt == 1 else 22.0
+                    req_kwargs = {"timeout": timeout_val, "allow_redirects": True, "stream": True}
+                    if attempt == 2 and alt_ports:
+                        alt_proxy = f"socks5h://127.0.0.1:{alt_ports[0]}"
+                        log.info(f"[ONION_PROXY] Attempt 2 falling back to alternate Tor SOCKS port {alt_ports[0]}")
+                        req_kwargs["proxies"] = {"http": alt_proxy, "https": alt_proxy}
+                        if ".onion" in target_url.lower():
+                            req_kwargs["verify"] = False
+                        import requests as _req
+                        if req_method == "POST":
+                            resp = _req.post(target_url, headers=http_client.get_random_headers(), **req_kwargs, **post_kwargs)
+                        else:
+                            resp = _req.get(target_url, headers=http_client.get_random_headers(), **req_kwargs)
                     else:
-                        resp = http_client.get(target_url, network="tor", timeout=timeout_val, allow_redirects=True, stream=True)
+                        if req_method == "POST":
+                            resp = http_client.post(target_url, network="tor", **req_kwargs, **post_kwargs)
+                        else:
+                            resp = http_client.get(target_url, network="tor", **req_kwargs)
                     break
                 except Exception as ex:
                     last_err = ex
@@ -142,8 +158,8 @@ def register_endpoint_routes(app, logger=None):
                         "host unreachable", "connection reset", "connection refused"
                     ))
                     if is_retryable and attempt == 1:
-                        log.info(f"[ONION_PROXY] Circuit attempt 1 failed ({ex}) for {target_url}. Retrying with 45s...")
-                        time.sleep(1.5)
+                        log.info(f"[ONION_PROXY] Circuit attempt 1 failed ({ex}) for {target_url}. Retrying...")
+                        time.sleep(0.8)
                         continue
                     break
 

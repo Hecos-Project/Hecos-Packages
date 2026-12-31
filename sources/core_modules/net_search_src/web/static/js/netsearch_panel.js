@@ -117,9 +117,9 @@
       const ctrlInput = document.getElementById('search-tor-control-port');
       if (ctrlInput) ctrlInput.value = tor.control_port || 9056;
       const onionAct = document.getElementById('search-tor-onion-action');
-      if (onionAct) onionAct.value = tor.onion_action || 'hecos_viewer';
+      if (onionAct) onionAct.value = tor.onion_action || 'ask_menu';
       const endpOnionAct = document.getElementById('endp-tor-onion-action');
-      if (endpOnionAct) endpOnionAct.value = tor.onion_action || 'hecos_viewer';
+      if (endpOnionAct) endpOnionAct.value = tor.onion_action || 'ask_menu';
 
       const torPath = document.getElementById('search-tor-browser-path');
       if (torPath) torPath.value = tor.tor_browser_path || '';

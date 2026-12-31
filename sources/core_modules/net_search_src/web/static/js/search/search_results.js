@@ -380,6 +380,10 @@ window.SearchResults = (function () {
         window.StreamHunterUI.renderCurrentStreams();
         return;
       }
+      if (activeMode === 'crawl' && containerId === 'results-list' && window.CrawlerUI && typeof window.CrawlerUI.renderCurrentHits === 'function') {
+        window.CrawlerUI.renderCurrentHits();
+        return;
+      }
 
       if (!results || results.length === 0) {
         container.className = 'results-list';
@@ -490,7 +494,7 @@ window.SearchResults = (function () {
     },
 
     handleTorClick(url, title) {
-      const action = window.currentTorAction || 'hecos_viewer';
+      const action = window.currentTorAction || 'ask_menu';
       if (action === 'tor_browser') {
         this.openInTorBrowser(url);
       } else if (action === 'ask_menu') {
@@ -523,31 +527,42 @@ window.SearchResults = (function () {
       if (!modal) {
         const modalHtml = `
           <div class="search-modal-backdrop" id="tor-action-modal" onclick="if(event.target===this) this.classList.remove('open')">
-            <div class="search-modal" style="max-width:480px;">
-              <div class="search-modal-header">
-                <h3 style="margin:0; font-size:15px; font-weight:700; color:var(--text);"><i class="fas fa-user-secret" style="color:var(--accent-purple, #a855f7);"></i> Open with Tor</h3>
-                <button type="button" class="search-modal-close" onclick="document.getElementById('tor-action-modal').classList.remove('open')">&times;</button>
+            <div class="search-modal tor-action-dialog">
+              <div class="modal-header tor-action-header">
+                <div class="tor-action-title">
+                  <span class="tor-action-badge-icon"><i class="fas fa-user-secret"></i></span>
+                  <div>
+                    <h3>Open with Tor</h3>
+                    <span class="tor-action-sub">Choose how to open this destination</span>
+                  </div>
+                </div>
+                <button type="button" class="tor-action-close" onclick="document.getElementById('tor-action-modal').classList.remove('open')" title="Close">&times;</button>
               </div>
-              <div class="search-modal-body" style="padding:18px;">
-                <p style="font-size:12px; color:var(--muted); margin-top:0; margin-bottom:14px; word-break:break-all;" id="tor-modal-url"></p>
-                <div style="display:flex; flex-direction:column; gap:10px;">
-                  <button type="button" class="btn btn-primary" id="btn-modal-viewer" style="border-radius:6px; padding:10px 14px; font-size:12px; text-align:left; display:flex; align-items:center; gap:10px;">
-                    <i class="fas fa-desktop" style="font-size:16px;"></i>
-                    <div>
-                      <strong>Hecos Tor Live Viewer (In-App)</strong>
-                      <div style="font-size:10px; opacity:0.8;">Browse directly inside Hecos via local SOCKS5h Tor proxy</div>
-                    </div>
+              <div class="modal-body tor-action-body">
+                <div class="tor-action-url" id="tor-modal-url"></div>
+                <div class="tor-action-list">
+                  <button type="button" class="tor-action-option is-primary" id="btn-modal-viewer">
+                    <span class="tor-opt-icon is-viewer"><i class="fas fa-desktop"></i></span>
+                    <span class="tor-opt-text">
+                      <strong>Hecos Tor Live Viewer</strong>
+                      <small>In-app SOCKS5h proxy viewer with auto fallback</small>
+                    </span>
+                    <i class="fas fa-chevron-right tor-opt-arrow"></i>
                   </button>
-                  <button type="button" class="btn btn-secondary" id="btn-modal-browser" style="border-radius:6px; padding:10px 14px; font-size:12px; text-align:left; display:flex; align-items:center; gap:10px;">
-                    <i class="fas fa-external-link-alt" style="font-size:16px; color:var(--accent-purple, #a855f7);"></i>
-                    <div>
-                      <strong>Tor Browser Standalone (External)</strong>
-                      <div style="font-size:10px; opacity:0.8;">Launch natively in your installed standalone Tor Browser app</div>
-                    </div>
+                  <button type="button" class="tor-action-option" id="btn-modal-browser">
+                    <span class="tor-opt-icon is-browser"><i class="fas fa-external-link-alt"></i></span>
+                    <span class="tor-opt-text">
+                      <strong>Tor Browser Standalone</strong>
+                      <small>Launch natively in external Tor Browser app</small>
+                    </span>
+                    <i class="fas fa-chevron-right tor-opt-arrow"></i>
                   </button>
-                  <button type="button" class="btn btn-secondary" id="btn-modal-copy" style="border-radius:6px; padding:8px 14px; font-size:12px; text-align:left; display:flex; align-items:center; gap:10px;">
-                    <i class="fas fa-copy" style="font-size:14px;"></i>
-                    <span>Copy Link</span>
+                  <button type="button" class="tor-action-option is-compact" id="btn-modal-copy">
+                    <span class="tor-opt-icon is-copy"><i class="fas fa-copy"></i></span>
+                    <span class="tor-opt-text">
+                      <strong>Copy Link</strong>
+                      <small>Copy target URL to clipboard</small>
+                    </span>
                   </button>
                 </div>
               </div>

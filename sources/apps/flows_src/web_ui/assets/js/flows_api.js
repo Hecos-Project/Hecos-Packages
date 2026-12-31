@@ -11,9 +11,13 @@ async function selectFlow(flowId) {
     currentFlowData = d.flow;
 
     // Update sidebar selection
-    document.querySelectorAll('.flow-item').forEach(el => {
+    document.querySelectorAll('.flow-item, .fpr-row').forEach(el => {
       el.classList.toggle('active', el.dataset.id === flowId);
+      el.classList.toggle('is-active', el.dataset.id === flowId);
     });
+    if (window.HecosFlowsPinnedRecent && typeof window.HecosFlowsPinnedRecent.recordRecent === 'function') {
+      window.HecosFlowsPinnedRecent.recordRecent(flowId);
+    }
 
     // Populate toolbar
     const tlInput = document.getElementById('flow-title');
