@@ -1,25 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-
-const CATEGORY_ICONS = {
-  AUDIO:      'fa-volume-up',
-  LOGIC:      'fa-code-branch',
-  TRIGGER:    'fa-clock',
-  MAIL:       'fa-envelope',
-  MESSAGING:  'fa-comment',
-  DATA:       'fa-cloud',
-  TIME:       'fa-calendar',
-  MEDIA:      'fa-photo-video',
-  SYSTEM:     'fa-terminal',
-  BROWSER:    'fa-globe',
-  VISION:     'fa-camera',
-  MEMORY:     'fa-brain',
-  AUTOMATION: 'fa-robot',
-  PLUGINS:    'fa-plug',
-  AI:         'fa-magic',
-  SUBFLOWS:   'fa-puzzle-piece',
-  GENERAL:    'fa-bolt',
-};
+import { FlowIcon, getCategoryIconSpec } from '../utils/flowIcons.jsx';
 
 const PALETTE_EXPANDED_KEY = 'hecos_flows_palette_expanded';
 
@@ -183,13 +164,17 @@ export default function NodePalette({ catalog, onClose }) {
           </div>
         )}
         {sorted.map(([cat, actions]) => {
-          const icon = CATEGORY_ICONS[cat] || 'fa-bolt';
+          const catIcon = getCategoryIconSpec(cat);
           const isSearching = query.trim().length > 0;
           const isCollapsed = !isSearching && !expanded[cat];
           return (
             <div key={cat}>
               <div className="hc-pal-category" onClick={() => toggleCat(cat)}>
-                <span><i className={`fas ${icon}`} style={{ marginRight: 5 }} />{cat} <span style={{ opacity: 0.45, fontSize: '0.6rem', fontWeight: 400 }}>({actions.length})</span></span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <i className={catIcon.cls} style={{ color: catIcon.color, width: '1.15em', textAlign: 'center', fontSize: '0.72rem' }} aria-hidden="true" />
+                  <span>{cat}</span>
+                  <span style={{ opacity: 0.45, fontSize: '0.6rem', fontWeight: 400 }}>({actions.length})</span>
+                </span>
                 <i className={`fas fa-chevron-${isCollapsed ? 'right' : 'down'}`}
                    style={{ fontSize: '0.55rem', opacity: 0.5 }} />
               </div>
@@ -203,7 +188,9 @@ export default function NodePalette({ catalog, onClose }) {
                       onDragStart={e => onDragStart(e, action.name)}
                       title={action.description || action.name}
                     >
-                      <span className="pal-icon">{action.icon || '⚡'}</span>
+                      <span className="pal-icon" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 16 }}>
+                        <FlowIcon action={action.name} icon={action.icon} category={cat} size="0.78rem" />
+                      </span>
                       <span className="pal-name">
                         {action.name.replace(/^[^_]+__/, '')}
                       </span>

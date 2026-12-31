@@ -3,6 +3,7 @@ import { Handle, Position } from '@xyflow/react';
 import { CATEGORY_COLORS, getCategoryFromAction } from './nodeTypeMap.js';
 import { useNodeSkin } from './skins/NodeSkinContext.jsx';
 import { NodeDebugBar } from './skins/NodeDebugBar.jsx';
+import { FlowIcon } from '../utils/flowIcons.jsx';
 
 /**
  * BaseNode — shared rendering logic for all Hecos Flow nodes.
@@ -93,7 +94,9 @@ export function BaseNode({
 
       {/* ── Header ── */}
       <div className="hc-node-header" style={{ background: headerColor }}>
-        <span className="icon">{data.icon || '⚡'}</span>
+        <span className="icon" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+          <FlowIcon action={data.action} icon={data.icon} category={cat} size="0.92rem" />
+        </span>
         <span className="title" title={data.action}>{actionMethod}</span>
         <span className="badge" style={{ background: catColor.bg, color: catColor.text }}>
           {cat}

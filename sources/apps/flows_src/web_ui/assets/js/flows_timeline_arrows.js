@@ -86,7 +86,7 @@ window.drawTimelineArrows = function() {
         if (!srcEl || srcEl.offsetParent === null) continue;
 
         const srcSt = states[srcId] || 'idle';
-        const isTaken = hasAnyRunState && ['done', 'running', 'error'].includes(srcSt) && ['done', 'running', 'error'].includes(tgtSt);
+        const isTaken = hasAnyRunState && ['done', 'running', 'error', 'skipped'].includes(srcSt) && ['done', 'running', 'error'].includes(tgtSt);
         const isSkipped = hasAnyRunState && !isTaken;
 
         if (activeOnly && isSkipped) continue;

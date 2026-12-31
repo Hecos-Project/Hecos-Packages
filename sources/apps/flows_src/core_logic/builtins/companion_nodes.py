@@ -46,6 +46,7 @@ def _setup_companion_wrappers() -> None:
         severity: str = "info",
         precision_mode: str = "",
         style_mode: str = "",
+        force_speak: bool = False,
         directive: str = "",
         topic: str = "",
         **kwargs,
@@ -115,11 +116,13 @@ def _setup_companion_wrappers() -> None:
                 suppress_if_empty=False,
                 fallback_template=text,
             )
+            force_flag = str(force_speak).strip().lower() in ("true", "1", "yes", "on") if not isinstance(force_speak, bool) else force_speak
             payload: Dict[str, Any] = {
                 "text": text,
                 "action_output": text,
                 "action_summary": text,
                 "flow_id": flow_id,
+                "force_speak": bool(force_flag),
             }
             if directive:
                 payload["directive"] = str(directive)
@@ -148,6 +151,10 @@ def _setup_companion_wrappers() -> None:
             "severity": "select:info|important|critical",
             "precision_mode": "select:|operational|balanced|conversational",
             "style_mode": "select:|creative_live|persona_llm|template_fast",
+            "force_speak": "boolean (bypass global sidebar Voice Output toggle when OFF — default: false)",
+        },
+        "param_defaults": {
+            "force_speak": False,
         },
         "category": "COMPANION",
         "icon": "🤖",

@@ -79,26 +79,42 @@ export function useFlowsBridge({
           return { ...n, data: nextData };
         }));
 
-        if (state === 'running' || state === 'done' || state === 'error') {
+        if (state === 'running' || state === 'done' || state === 'error' || state === 'skipped') {
           setEdges(eds => eds.map(e => {
             if (e.target === stepId) {
-              const stroke = state === 'error' ? '#ef4444' : state === 'running' ? '#22c55e' : '#38bdf8';
+              const stroke = state === 'error'
+                ? '#ef4444'
+                : state === 'running'
+                  ? '#22c55e'
+                  : state === 'skipped'
+                    ? '#64748b'
+                    : '#38bdf8';
               return {
                 ...e,
                 animated: state === 'running',
-                style: { ...e.style, stroke, strokeWidth: state === 'running' ? 3 : 2.5 },
+                style: { ...e.style, stroke, strokeWidth: state === 'running' ? 3 : 2.2 },
               };
             }
             if (state === 'done' && e.source === stepId && detectedBranch) {
               const expectedHandle = detectedBranch.replace('_branch', '');
               const match = e.sourceHandle === expectedHandle;
               return match
-                ? { ...e, animated: true, style: { ...e.style, stroke: expectedHandle === 'false' ? '#ef4444' : '#22c55e', strokeWidth: 2.5 } }
+                ? { ...e, animated: false, style: { ...e.style, stroke: expectedHandle === 'false' ? '#ef4444' : '#22c55e', strokeWidth: 2.5 } }
                 : e;
             }
             return e;
           }));
         }
+      },
+      finalizeRunStates() {
+        Object.keys(execStateRef.current).forEach(k => {
+          if (execStateRef.current[k] === 'running') execStateRef.current[k] = 'skipped';
+        });
+        setNodes(nds => nds.map(n => n.data?.execState === 'running'
+          ? { ...n, data: { ...n.data, execState: 'skipped' } }
+          : n
+        ));
+        setEdges(eds => eds.map(e => e.animated ? { ...e, animated: false } : e));
       },
       setNodeAudioState(stepId, isPlaying) {
         setNodes(nds => nds.map(n => n.id === stepId

@@ -47,6 +47,7 @@ function appendLog(ev) {
     if (typeof startTimelineRun === 'function') startTimelineRun(ev.flow_id, _sc);
   }
   else if (ev.type==='flow_done')    { cls='ok';    icon='fa-check-circle';  text=`✅ Flow completed`;
+    if (window.HecosFlowsBridge?._api?.finalizeRunStates) window.HecosFlowsBridge._api.finalizeRunStates();
     if (typeof finishTimelineRun === 'function') finishTimelineRun('done');
     if (typeof applyFlowOutcome === 'function') applyFlowOutcome(currentFlowId || ev.flow_id, 'done');
   }
@@ -62,6 +63,7 @@ function appendLog(ev) {
     if (typeof applyFlowOutcome === 'function') applyFlowOutcome(currentFlowId || ev.flow_id, 'aborted');
   }
   else if (ev.type==='flow_error')   { cls='error';  icon='fa-times-circle';  text=`❌ Flow error: ${ev.error}`;
+    if (window.HecosFlowsBridge?._api?.finalizeRunStates) window.HecosFlowsBridge._api.finalizeRunStates();
     if (typeof window.openLogPanel === 'function') window.openLogPanel();
     if (typeof finishTimelineRun === 'function') finishTimelineRun('error');
     if (typeof applyFlowOutcome === 'function') applyFlowOutcome(currentFlowId || ev.flow_id, 'error');
@@ -127,7 +129,7 @@ function appendLog(ev) {
     if (typeof window.toast === 'function') window.toast(ev.level || 'info', ev.message);
     return;
   }
-  else if (ev.type==='step_skipped') { cls='info'; icon='fa-forward'; text=`  ↷ ${ev.step_id} skipped`;
+  else if (ev.type==='step_skipped' || ev.type==='step_skip') { cls='info'; icon='fa-forward'; text=`  ↷ ${ev.step_id} ${ev.type==='step_skip' ? 'bypassed' : 'skipped'}`;
     if (typeof setNodeState === 'function') setNodeState(ev.step_id, 'skipped', { action: ev.action, ts: ev.ts });
     if (typeof setTimelineNodeState === 'function') setTimelineNodeState(ev.step_id, 'skipped');
   }

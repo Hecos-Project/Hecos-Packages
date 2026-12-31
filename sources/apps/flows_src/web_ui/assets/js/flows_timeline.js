@@ -22,17 +22,45 @@ function _tlNodeCard(step, index, total) {
   const action = step.action || '';
   const method = action.split('__').slice(1).join('__') || action;
 
-  let cat = 'action', icon = 'fa-bolt';
-  if      (action.startsWith('TRIGGER__'))                          { cat='trigger'; icon='fa-clock'; }
-  else if (action.startsWith('LOGIC__if'))                          { cat='logic';   icon='fa-code-branch'; }
-  else if (action.startsWith('LOGIC__loop'))                        { cat='logic';   icon='fa-redo'; }
-  else if (action.startsWith('LOGIC__delay'))                       { cat='logic';   icon='fa-hourglass-half'; }
-  else if (action.startsWith('LOGIC__'))                            { cat='logic';   icon='fa-code-branch'; }
-  else if (action.startsWith('AUDIO__')||action.startsWith('TTS__')||action.startsWith('ALARM__')) { cat='audio'; icon='fa-volume-up'; }
-  else if (action.startsWith('HTTP__'))                             { cat='http';    icon='fa-globe'; }
-  else if (action.startsWith('VAR__')||action.startsWith('LOGIC__set_var')) { cat='var'; icon='fa-database'; }
-  else if (action.startsWith('USER__'))                             { cat='action';  icon='fa-user'; }
-  else if (action.startsWith('AI__'))                               { cat='ai';      icon='fa-magic'; }
+  let cat = 'action', icon = 'fa-cube', iconColor = '#94a3b8';
+  if      (action === 'CONTROL__start')                             { cat='trigger'; icon='fa-play';           iconColor='#34d399'; }
+  else if (action === 'TRIGGER__event_bus')                         { cat='trigger'; icon='fa-satellite-dish'; iconColor='#c084fc'; }
+  else if (action === 'TRIGGER__metric_watch')                      { cat='trigger'; icon='fa-chart-column';   iconColor='#34d399'; }
+  else if (action === 'TRIGGER__cron')                              { cat='trigger'; icon='fa-clock';          iconColor='#fbbf24'; }
+  else if (action === 'TRIGGER__interval')                          { cat='trigger'; icon='fa-rotate';         iconColor='#60a5fa'; }
+  else if (action.startsWith('TRIGGER__'))                          { cat='trigger'; icon='fa-satellite-dish'; iconColor='#c084fc'; }
+  else if (action.startsWith('LOGIC__if'))                          { cat='logic';   icon='fa-code-branch';    iconColor='#fbbf24'; }
+  else if (action.startsWith('LOGIC__loop'))                        { cat='logic';   icon='fa-repeat';         iconColor='#60a5fa'; }
+  else if (action.startsWith('LOGIC__delay')||action.startsWith('LOGIC__timer')) { cat='logic'; icon='fa-hourglass-half'; iconColor='#818cf8'; }
+  else if (action.startsWith('LOGIC__'))                            { cat='logic';   icon='fa-code-branch';    iconColor='#fbbf24'; }
+  else if (action === 'AUDIO__play_alarm')                          { cat='audio';   icon='fa-bell';           iconColor='#fbbf24'; }
+  else if (action === 'AUDIO__record_clip')                         { cat='audio';   icon='fa-microphone';     iconColor='#34d399'; }
+  else if (action === 'AUDIO__stop')                                { cat='audio';   icon='fa-stop';           iconColor='#f87171'; }
+  else if (action.startsWith('AUDIO__')||action.startsWith('TTS__')||action.startsWith('ALARM__')) { cat='audio'; icon='fa-volume-up'; iconColor='#34d399'; }
+  else if (action.startsWith('COMPANION'))                          { cat='action';  icon='fa-robot';          iconColor='#a78bfa'; }
+  else if (action.startsWith('CODER__'))                            { cat='action';  icon='fa-laptop-code';    iconColor='#38bdf8'; }
+  else if (action.startsWith('ACTION_PLANS__'))                     { cat='action';  icon='fa-list-check';     iconColor='#38bdf8'; }
+  else if (action.startsWith('HTTP__'))                             { cat='http';    icon='fa-globe';          iconColor='#38bdf8'; }
+  else if (action.startsWith('VAR__')||action.startsWith('LOGIC__set_var')) { cat='var'; icon='fa-tag';        iconColor='#fbbf24'; }
+  else if (action.startsWith('USER__'))                             { cat='action';  icon='fa-microphone';     iconColor='#34d399'; }
+  else if (action.startsWith('AI__'))                               { cat='ai';      icon='fa-brain';          iconColor='#a78bfa'; }
+  else if (window.HecosIconMap && typeof window.HecosIconMap.colorFor === 'function') {
+    const prefix = action.split('__')[0] || '';
+    const mapByMod = {
+      MAIL: 'fa-envelope', MESSENGER: 'fa-comments', REMINDER: 'fa-bell',
+      CALENDAR: 'fa-calendar', LISTS: 'fa-list-check', CONTACTS: 'fa-address-book',
+      MAP: 'fa-map-location-dot', MAPS: 'fa-map-location-dot', DRIVE: 'fa-folder-open',
+      EXECUTOR: 'fa-terminal', BROWSER: 'fa-globe', NETSEARCH: 'fa-magnifying-glass',
+      WEBCAM: 'fa-video', WEBCAM_PRO: 'fa-video', IMAGE_GEN: 'fa-images',
+      MEDIA_PLAYER: 'fa-clapperboard', WEATHER_PRO: 'fa-cloud-sun',
+      NOTIFICATIONS: 'fa-bell', SYS_NET: 'fa-network-wired',
+      FLOWS: 'fa-diagram-project', SUBFLOW: 'fa-puzzle-piece', PACKAGE: 'fa-box-open',
+    };
+    if (mapByMod[prefix]) {
+      icon = mapByMod[prefix];
+      iconColor = window.HecosIconMap.colorFor(icon, '#38bdf8');
+    }
+  }
 
   const params = Object.entries(step.params || {}).slice(0,3)
     .map(([k,v]) => {
@@ -55,7 +83,7 @@ function _tlNodeCard(step, index, total) {
   const brBadgeHtml = brLabel ? `<span class="tl-branch-pill ${brCls}">↳ ${brLabel}</span>` : '';
   return `<div class="tl-node-card${isDisabled ? ' is-disabled' : ''}" data-cat="${cat}" data-lane="${step._tlLane || 'main'}" data-step-id="${step.id}" onclick="tlOpenNodeEditor('${step.id}')" title="${action} — Click to focus &amp; edit">
   <div class="tl-card-top">
-    <div class="tl-card-icon"><i class="fas ${icon}"></i></div>
+    <div class="tl-card-icon" style="background:${iconColor}22;border:1px solid ${iconColor}55;"><i class="fas ${icon}" style="color:${iconColor};"></i></div>
     <div class="tl-card-meta">
       <span class="tl-card-num">#${index+1}</span>
       <span class="tl-card-action">${method}</span>

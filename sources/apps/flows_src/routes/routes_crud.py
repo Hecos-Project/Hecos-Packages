@@ -174,6 +174,127 @@ def register_crud_routes(app, cfg_mgr, base_dir: str, _log):
         except Exception as e:
             return jsonify({"ok": False, "error": str(e)}), 500
 
+    @app.route("/api/flows/events/catalog", methods=["GET"])
+    @login_required
+    def api_flows_events_catalog():
+        """Return live Event Bus topics, payload fields, and suggested filter values from Proactive core."""
+        try:
+            from hecos.core.proactive.events.registry import (
+                get_category_catalog,
+                get_merged_event_catalog,
+            )
+            from hecos.core.proactive.events.emits_loader import load_installed_manifest_emits
+            from hecos.core.proactive.config.store import load_companion_config
+
+            custom_events = None
+            try:
+                comp_cfg = load_companion_config()
+                custom_events = getattr(comp_cfg, "custom_events", None)
+            except Exception:
+                pass
+
+            lang = "en"
+            try:
+                zcfg = cfg_mgr.reload()
+                lang = str(zcfg.get("language") or "en").lower()[:2]
+            except Exception:
+                pass
+
+            categories_meta = get_category_catalog()
+            merged = get_merged_event_catalog(custom_events=custom_events)
+            emits = load_installed_manifest_emits()
+
+            suggested_map = {
+                "audio.sound.classified": {
+                    "category_hint": ["dog_bark"],
+                    "label": ["Dog", "Bark", "Speech", "Music", "Siren", "Glass", "Doorbell", "Applause", "Cough"],
+                },
+                "audio.sound.detected": {
+                    "acoustic_kind": ["speech", "loud_impulse", "soft_sigh", "ambient_steady"],
+                },
+                "vision.pose.detected": {
+                    "posture": ["upright", "hand_raised", "both_hands_up", "lying_or_fall"],
+                },
+                "vision.object.detected": {
+                    "label": ["person", "cat", "dog", "cup", "cell phone", "bottle", "laptop"],
+                },
+                "vision.camera.occluded": {
+                    "reason": ["black_frame", "low_contrast", "blocked_lens"],
+                },
+            }
+
+            events_by_id = {}
+
+            def _label_for(meta):
+                if lang == "it":
+                    return str(meta.get("label_it") or meta.get("label_en") or meta.get("label") or meta.get("id") or "")
+                if lang == "es":
+                    return str(meta.get("label_es") or meta.get("label_en") or meta.get("label") or meta.get("id") or "")
+                return str(meta.get("label_en") or meta.get("label") or meta.get("id") or "")
+
+            def _cat_label(cat_id):
+                cmeta = categories_meta.get(cat_id) or {}
+                if lang == "it":
+                    return str(cmeta.get("label_it") or cmeta.get("label_en") or cat_id.title())
+                if lang == "es":
+                    return str(cmeta.get("label_es") or cmeta.get("label_en") or cat_id.title())
+                return str(cmeta.get("label_en") or cat_id.title())
+
+            for tid, meta in merged.items():
+                if not tid or str(tid).startswith("custom."):
+                    continue
+                cat_id = str(meta.get("category") or "other").strip().lower()
+                fields = [str(f).strip() for f in (meta.get("payload_fields") or []) if str(f).strip()]
+                events_by_id[tid] = {
+                    "id": str(tid),
+                    "label": _label_for(meta),
+                    "category": cat_id,
+                    "category_label": _cat_label(cat_id),
+                    "category_order": int((categories_meta.get(cat_id) or {}).get("order", 99)),
+                    "description": str(meta.get("description") or ""),
+                    "severity": str(meta.get("severity") or "info"),
+                    "payload_fields": fields,
+                    "suggested_values": suggested_map.get(tid, {}),
+                }
+
+            for tid, meta in emits.items():
+                if not tid or tid in events_by_id or str(tid).startswith("custom."):
+                    continue
+                cat_id = str(meta.get("module") or "other").strip().lower()
+                fields = [str(f).strip() for f in (meta.get("payload_fields") or []) if str(f).strip()]
+                events_by_id[tid] = {
+                    "id": str(tid),
+                    "label": _label_for(meta),
+                    "category": cat_id,
+                    "category_label": str(meta.get("module_label") or _cat_label(cat_id)),
+                    "category_order": int((categories_meta.get(cat_id) or {}).get("order", 50)),
+                    "description": str(meta.get("description") or ""),
+                    "severity": str(meta.get("severity") or "info"),
+                    "payload_fields": fields,
+                    "suggested_values": suggested_map.get(tid, {}),
+                }
+
+            events_list = sorted(
+                events_by_id.values(),
+                key=lambda e: (e["category_order"], e["category_label"].lower(), e["id"].lower()),
+            )
+            return jsonify({
+                "ok": True,
+                "events": events_list,
+                "operators": [
+                    {"value": "equals", "label": "equals (==)"},
+                    {"value": "contains", "label": "contains"},
+                    {"value": "not_contains", "label": "not contains"},
+                    {"value": "gte", "label": ">= (gte)"},
+                    {"value": "lte", "label": "<= (lte)"},
+                    {"value": "gt", "label": "> (gt)"},
+                    {"value": "lt", "label": "< (lt)"},
+                ],
+            })
+        except Exception as e:
+            _log.error(f"[Flows.API] GET /api/flows/events/catalog failed: {e}")
+            return jsonify({"ok": False, "error": str(e)}), 500
+
     @app.route("/api/flows/global-presets", methods=["GET"])
     @login_required
     def api_flows_global_presets():

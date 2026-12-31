@@ -70,6 +70,15 @@ def _handle_start(step: Dict, context: Dict, **_) -> Any:
     return True
 
 
+def _handle_trigger(step: Dict, context: Dict, **_) -> Any:
+    """TRIGGER__* — pass-through trigger node so CONTROL__start -> TRIGGER__* runs cleanly."""
+    params = step.get("params") or {}
+    topic = str(params.get("topic") or "").strip()
+    if topic:
+        return {"trigger": step.get("action"), "topic": topic}
+    return True
+
+
 def _handle_delay(step: Dict, context: Dict, run_id: str, emit: Callable) -> None:
     from .temporal_handlers import _sleep_abortable
     seconds = max(0.0, float(render(str(step["params"].get("seconds", 1)), context)))
@@ -259,8 +268,13 @@ from .temporal_handlers import (
 from ..builtins.package_nodes import handle_ensure_package as _handle_ensure_package
 
 LOGIC_HANDLERS: Dict[str, Callable] = {
-    "CONTROL__start":      _handle_start,
-    "PACKAGE__ensure":     _handle_ensure_package,
+    "CONTROL__start":        _handle_start,
+    "TRIGGER__event_bus":    _handle_trigger,
+    "TRIGGER__metric_watch": _handle_trigger,
+    "TRIGGER__cron":         _handle_trigger,
+    "TRIGGER__interval":     _handle_trigger,
+    "TRIGGER__manual":       _handle_trigger,
+    "PACKAGE__ensure":       _handle_ensure_package,
     "LOGIC__delay":        _handle_delay,
     "LOGIC__timer":        _handle_timer,
     "LOGIC__wait_until":   _handle_wait_until,

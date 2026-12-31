@@ -23,9 +23,9 @@ def _is_owned_by_enabled_companion_rule(flow_id: str, ev_type: str, flow_data: D
     """Avoid double-firing when an enabled Companion custom rule already dispatches this flow via trigger_flow."""
     try:
         comp = flow_data.get("companion") or {}
-        comp_topic = str(comp.get("topic") or "").strip() if isinstance(comp, dict) else ""
-        if not comp_topic:
-            return False
+        comp_topic = (
+            str(comp.get("topic") or "").strip() if isinstance(comp, dict) else ""
+        ) or f"custom.{flow_id}"
         from hecos.core.proactive.config.store import load_companion_config
         cfg = load_companion_config()
         cdef = (getattr(cfg, "custom_events", None) or {}).get(comp_topic)

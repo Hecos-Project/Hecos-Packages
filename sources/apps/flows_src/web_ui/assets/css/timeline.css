@@ -185,16 +185,19 @@
 .tl-track-wrap {
   flex: 1;
   min-height: 0;
-  overflow-x: auto;
+  overflow-x: scroll;
   overflow-y: auto;
   display: flex;
   align-items: flex-start;
-  padding: 10px 14px;
+  padding: 10px 14px 12px;
   scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0,212,255,0.45) rgba(255,255,255,0.04);
 }
-.tl-track-wrap::-webkit-scrollbar { height: 6px; width: 6px; }
-.tl-track-wrap::-webkit-scrollbar-track { background: transparent; }
-.tl-track-wrap::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.16); border-radius: 4px; }
+.tl-track-wrap::-webkit-scrollbar { height: 9px; width: 9px; }
+.tl-track-wrap::-webkit-scrollbar-track { background: rgba(255,255,255,0.04); border-radius: 5px; }
+.tl-track-wrap::-webkit-scrollbar-thumb { background: rgba(0,212,255,0.42); border-radius: 5px; border: 2px solid transparent; background-clip: content-box; }
+.tl-track-wrap::-webkit-scrollbar-thumb:hover { background: rgba(0,212,255,0.72); background-clip: content-box; }
 
 /* ── Multi-Track NLE Grid (DaVinci Resolve style) ─────────────── */
 .tl-multitrack {

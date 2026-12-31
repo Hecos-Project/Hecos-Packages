@@ -5,8 +5,10 @@ import FlowPickerField from './node_fields/FlowPickerField.jsx';
 import ChannelPillsField from './node_fields/ChannelPillsField.jsx';
 import GlobalPresetField from './node_fields/GlobalPresetField.jsx';
 import LogicBuilderField from './node_fields/LogicBuilderField.jsx';
+import EventBusTriggerField from './node_fields/EventBusTriggerField.jsx';
 import { buildDefaultParams, resolveParamDefault } from '../utils/paramDefaults.js';
 import { useEditPanelResize } from '../hooks/useEditPanelResize.js';
+import { FlowIcon, getActionIconSpec } from '../utils/flowIcons.jsx';
 
 /**
  * Node Edit Panel — slides in from right when a node is double-clicked.
@@ -79,7 +81,7 @@ export default function NodeEditPanel({ node, catalog, allNodeIds, allVariables,
       outputAs: outputAs.trim(),
       dependsOn: depsArray,
       disableMode,
-      icon: actionDef?.icon || data.icon || '⚡',
+      icon: actionDef?.icon || data.icon || getActionIconSpec(action).cls,
       description: actionDef?.description || data.description || '',
     });
   };
@@ -219,9 +221,9 @@ export default function NodeEditPanel({ node, catalog, allNodeIds, allVariables,
         onDoubleClick={onResizeDoubleClick}
       />
       <div className="hc-edit-panel-header">
-        <h3>
-          <span style={{ marginRight: 6 }}>{actionDef?.icon || '⚡'}</span>
-          Edit Node
+        <h3 style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+          <FlowIcon action={action} icon={actionDef?.icon || data.icon} size="0.9rem" />
+          <span>Edit Node</span>
         </h3>
         <button className="close-btn" onClick={onClose}>
           <i className="fas fa-times" />
@@ -266,7 +268,7 @@ export default function NodeEditPanel({ node, catalog, allNodeIds, allVariables,
                 <optgroup key={cat} label={cat}>
                   {acts.map(a => (
                     <option key={a.name} value={a.name}>
-                      {a.icon} {a.name.replace(/^[^_]+__/, '')}
+                      {a.name.replace(/^[^_]+__/, '')}
                     </option>
                   ))}
                 </optgroup>
@@ -280,7 +282,12 @@ export default function NodeEditPanel({ node, catalog, allNodeIds, allVariables,
           )}
         </div>
 
-        {action === 'LOGIC__if_else' ? (
+        {action === 'TRIGGER__event_bus' ? (
+          <>
+            <hr className="hc-divider" />
+            <EventBusTriggerField params={params} setParam={setParam} />
+          </>
+        ) : action === 'LOGIC__if_else' ? (
           <>
             <hr className="hc-divider" />
             <div className="hc-field">

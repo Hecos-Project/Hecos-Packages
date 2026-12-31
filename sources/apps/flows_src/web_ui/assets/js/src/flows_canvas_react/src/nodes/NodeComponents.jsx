@@ -63,12 +63,13 @@ export function ActionNode({ data, selected }) {
 }
 
 export function TriggerNode({ data, selected }) {
+  const isControlStart = data.action === 'CONTROL__start';
   return (
     <BaseNode
       data={data}
       selected={selected}
-      headerColor="#3b0764"
-      showInputHandle={false}
+      headerColor={isControlStart ? '#1e3a8a' : '#3b0764'}
+      showInputHandle={!isControlStart}
       showOutputHandle={true}
     />
   );
@@ -141,7 +142,7 @@ export function AINode({ data, selected }) {
     : null;
   return (
     <BaseNode
-      data={{ ...data, icon: '🧠' }}
+      data={data}
       selected={selected}
       headerColor="#581c87"
       showInputHandle={true}
@@ -176,7 +177,7 @@ export function HttpNode({ data, selected }) {
   const url = data.params?.url ? String(data.params.url).slice(0, 30) : '';
   return (
     <BaseNode
-      data={{ ...data, icon: '🌐' }}
+      data={data}
       selected={selected}
       headerColor="#134e4a"
       showInputHandle={true}
@@ -208,7 +209,7 @@ export function DelayNode({ data, selected }) {
   const secs = data.params?.seconds ?? '';
   return (
     <BaseNode
-      data={{ ...data, icon: '⏱️' }}
+      data={data}
       selected={selected}
       headerColor="#1e1b4b"
       showInputHandle={true}
@@ -230,7 +231,7 @@ export function DelayNode({ data, selected }) {
 export function VarNode({ data, selected }) {
   return (
     <BaseNode
-      data={{ ...data, icon: '📌' }}
+      data={data}
       selected={selected}
       headerColor="#14532d"
       showInputHandle={true}

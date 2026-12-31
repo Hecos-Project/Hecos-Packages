@@ -26,11 +26,47 @@ def _auto_register_hecos_modules():
             "IMAGE_GEN": "MEDIA", "MEDIA_PLAYER": "MEDIA",
         }
         ICON_MAP = {
-            "AUDIO": "🔊", "REMINDER": "⏰", "CALENDAR": "📅",
-            "MAIL": "📧", "MESSENGER": "💬", "WEATHER": "🌤️",
-            "EXECUTOR": "⚙️", "BROWSER": "🌐", "WEB": "🌐",
-            "WEBCAM": "📷", "AUTOMATION": "🖱️", "MEMORY": "🧠",
-            "IMAGE_GEN": "🎨", "MEDIA_PLAYER": "🎵",
+            "ACTION_PLANS":     "fas fa-list-check",
+            "AUDIO":            "fas fa-volume-up",
+            "AUTOMATION":       "fas fa-computer-mouse",
+            "AWARENESS":        "fas fa-compass",
+            "BROWSER":          "fas fa-globe",
+            "BUILDER":          "fas fa-toolbox",
+            "CALENDAR":         "fas fa-calendar",
+            "CODER":            "fas fa-laptop-code",
+            "COMPANION_CTRL":   "fas fa-robot",
+            "CONTACTS":         "fas fa-address-book",
+            "DASHBOARD":        "fas fa-gauge-high",
+            "DOCS":             "fas fa-file-alt",
+            "DOCUMENT_READER":  "fas fa-book-open",
+            "DRIVE":            "fas fa-folder-open",
+            "EXECUTOR":         "fas fa-terminal",
+            "HELP":             "fas fa-book-open",
+            "IMAGE_GEN":        "fas fa-images",
+            "LISTS":            "fas fa-list-check",
+            "MAIL":             "fas fa-envelope",
+            "MAP":              "fas fa-map-location-dot",
+            "MAPS":             "fas fa-map-location-dot",
+            "MEDIA_PLAYER":     "fas fa-clapperboard",
+            "MEMORY":           "fas fa-brain",
+            "MERMAID_DIAGRAMS": "fas fa-diagram-project",
+            "MESSENGER":        "fas fa-comments",
+            "MODELS":           "fas fa-microchip",
+            "NETSEARCH":        "fas fa-magnifying-glass",
+            "NOTIFICATIONS":    "fas fa-bell",
+            "PERSONALITY":      "fas fa-masks-theater",
+            "QUICK_LINKS":      "fas fa-link",
+            "REMINDER":         "fas fa-bell",
+            "REMOTE_TRIGGERS":  "fas fa-satellite-dish",
+            "SYS_NET":          "fas fa-network-wired",
+            "TEMPLATES":        "fas fa-file-alt",
+            "USERS":            "fas fa-users",
+            "WEATHER":          "fas fa-cloud-sun",
+            "WEATHER_PRO":      "fas fa-cloud-sun",
+            "WEB":              "fas fa-globe",
+            "WEB_UI":           "fas fa-desktop",
+            "WEBCAM":           "fas fa-video",
+            "WEBCAM_PRO":       "fas fa-video",
         }
 
         KNOWN_PARAMS = {
@@ -149,7 +185,7 @@ def _auto_register_hecos_modules():
         for module_tag, module_info in reg.items():
             commands = module_info.get("commands", {})
             category = CATEGORY_MAP.get(module_tag, "PLUGINS")
-            icon = ICON_MAP.get(module_tag, "⚡")
+            icon = ICON_MAP.get(module_tag, "fas fa-cube")
 
             for cmd_name, cmd_desc in commands.items():
                 action_name = f"{module_tag}__{cmd_name}"
