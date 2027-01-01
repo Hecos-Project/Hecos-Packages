@@ -17,6 +17,7 @@
     };
 
     const _history = [];
+    let _lastLogSig = '';
 
     function _esc(s) {
         return String(s ?? '')
@@ -179,12 +180,20 @@
         }
 
         if (!_history.length) {
-            logBox.innerHTML = '<div class="wf-mon-log-empty">Awaiting optical detection or motion telemetry...</div>';
+            if (_lastLogSig !== '__empty__') {
+                _lastLogSig = '__empty__';
+                logBox.innerHTML = '<div class="wf-mon-log-empty">Awaiting optical detection or motion telemetry...</div>';
+            }
             return;
         }
 
         const striped = !(opts && opts.stripedRows === false);
         logBox.classList.toggle('striped-rows', striped);
+
+        const lastSeq = _history[_history.length - 1]?.seq || 0;
+        const sig = `${_history.length}:${lastSeq}:${striped ? 1 : 0}`;
+        if (sig === _lastLogSig) return;
+        _lastLogSig = sig;
 
         logBox.innerHTML = _history.map((ev) => {
             const sev = _esc(ev.severity || 'info');
@@ -202,6 +211,7 @@
 
     function clearHistory() {
         _history.length = 0;
+        _lastLogSig = '__cleared__';
         const logBox = document.getElementById('webcam-feed-monitor-log');
         if (logBox) {
             logBox.innerHTML = '<div class="wf-mon-log-empty">Telemetry log cleared.</div>';

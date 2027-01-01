@@ -1,7 +1,7 @@
 id = "lists"
 manifest_version = "1"
 name = "Lists Manager"
-version = "2.3.0"
+version = "2.3.1"
 author = "Antonio Meloni"
 license = "GPL-3.0"
 description = "Create and manage multiple lists (e.g. groceries, todos) with Hecos. Supports custom colors, archived lists, item states, and LLM autonomous management."
@@ -23,7 +23,7 @@ widgets = [
     { id = "lists_widget", extension_path = "lists_widget/" },
 ]
 update_date = "2026-12-05T09:48:26Z"
-signature = "PhuuoV73az3aIDk9zWjFSTzwW9G/29rWwhw0+k16MMF/x8qwccDJ47E5rwqZNieTBJAHzWfhDr9qI/v7xDC4Bg=="
+signature = "mfVz4rV/qe28LVzMX4kUmUUdxKFGv0sjowz/34vQBM/+SEcLdZjZMToCCmWrMm+NPkShEzoHJmHg9zs0dFTrDQ=="
 
 [backup]
 enabled = true
@@ -465,7 +465,7 @@ notes = "Universal list manager: shopping, to-do, blacklists, any type. Supports
 "api.py" = "9fc96e9573f5b3b2de5dacf8042f52dc36713fc6c7ab462e199d712e2865f6c2"
 "defaults.py" = "b36bb1ef04ddd5eb87abce71ef1a32fe4a2c77f854ddd717450ee4d8aca77b68"
 "main.py" = "7f9311f0aacd2e6fc6927a62e7d1e10a19df3c9d2f4ade00ba8cd8e08462c76e"
-"manifest.json" = "75f6632897715f17d85ad78128fa6f58eea9554e005550d2ec17d63248fe527e"
+"manifest.json" = "4081c3343f193d66e1f9f5beade5806c7c5496afaecfbc6ffa368f69a4ee1fce"
 "preview.png" = "2944f17517a4f92344db59ff4962e4a8e970130d424203a9169bfe0c5b495606"
 "README.md" = "3f7f5cdcc41321ae059cce8feffec6cd79df07ec08a05af2d0b8013c8fbc3ad2"
 "routing_override.yaml" = "14de0f6fc2a40e3911df49117b28e041a3719271ac050baa4cd27a77e2cdda6a"
@@ -480,7 +480,7 @@ notes = "Universal list manager: shopping, to-do, blacklists, any type. Supports
 "lists_widget/locales/es.json" = "67d8a863225fa41db8904466a064f08aaff8e2977b71e86ff663254abc5756c1"
 "lists_widget/locales/it.json" = "51e22ba3971eba24c05098dfdb9591ce217f9fbbfa314483ed42ec89f255de08"
 "lists_widget/static/css/lists_widget.css" = "befc4e3a45f18b385a73ca4f8fbd7c98e63d2b3185a541fe8c044fa19f5b1ad5"
-"lists_widget/static/js/lists_widget.js" = "c2db7e4a13c29d38eb235064cbce413465e30bea241904ed4d7f7d9c710578d0"
+"lists_widget/static/js/lists_widget.js" = "b289b06748495a208271474235571f3dfb11452fdd10a5252448a780ebe46c52"
 "lists_widget/static/js/lists_widget_mic.js" = "e35b2a18f52ab1b71e0972e56c79f1ff03b73c8a89671a561b9bdfd1c6bf59ae"
 "lists_widget/templates/lists_widget_widget.html" = "4cef05e7c9070445664d83e1b166a9b23308f54b3a3f343529ad91e6d488bd23"
 "locales/en.json" = "ce05100bea4f425f6adcfff1ec5dd0f91c081418e37488c55d6b31aa2d935a4f"

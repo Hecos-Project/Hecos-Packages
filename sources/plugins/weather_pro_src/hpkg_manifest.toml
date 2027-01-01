@@ -1,7 +1,7 @@
 id = "weather_pro"
 manifest_version = "1"
 name = "Weather Pro"
-version = "1.1.0"
+version = "1.1.1"
 readme = "README.md"
 hecos_min_version = "0.34.0"
 type = "plugin"
@@ -19,7 +19,7 @@ widgets = [
     { id = "weather_pro_widget", extension_path = "web_ui/extensions/weather_pro_widget/" },
 ]
 update_date = "2026-12-06T08:42:23Z"
-signature = "8OaN74GczeKRWrj1W7SYMQuZNpv/reBzR7FRR8b6eMv4m+wGC5A9BNkZe58BlU24B6x8djfncc/6qbIzlHKZDg=="
+signature = "JIg7jTNl+LQFxhpLEq8S8qeF0+BHaWuXbJaU0J1Mnz53hkc30z8walqZcBaWJN53leuihse/BaBYKNE74RG5CA=="
 changelog = "v1.0.11: Fixed invalid double-comma JSON syntax in weather_pro and weather_pro_widget manifest.json files that prevented Control Room widget registration."
 
 [commands]
@@ -125,7 +125,7 @@ notes = "Hybrid plugin+widget. Uses Open-Meteo & Nominatim (free, no key needed)
 [file_hashes]
 "defaults.py" = "af049e9dfdc3677c52d42019062d956b3e2bf2526bf9b1261bcb972dee0cfbc9"
 "main.py" = "a792efd4d3474b501d48697e71fe4d3a5e4cdd7ee988730692b425d343341ad9"
-"manifest.json" = "6cb3fca76bd96be965220f8ab49636549d98b32c9bc2c276401082ab3bf086ff"
+"manifest.json" = "f997ac2094a1b68a5595939d34d96ce0724d527098dcfa6ccb0c173555c49f37"
 "README.md" = "a95a9d1cc883027fb4af18accb64d60d58ab8fdfceb9aa9ae2eb4b4b38015493"
 "routing_override.yaml" = "eecbd3f32c671b6f7397aeeb6bcbd22e3c9e28bb4d779a202caf05d00b6c91b2"
 "__init__.py" = "b96a9851a81f8bc97b55fc7dc8df339d0273c3feab0950a4ba21fecbbdf142f2"
@@ -169,7 +169,7 @@ notes = "Hybrid plugin+widget. Uses Open-Meteo & Nominatim (free, no key needed)
 "web_ui/extensions/weather_pro_widget/locales/vi.json" = "9c756ff63d045625461474093b425af2ce6cee27b49276137e3cd0f20c8eaf21"
 "web_ui/extensions/weather_pro_widget/locales/zh.json" = "8386aeb60cbe3af7ebc6726dc47d2a9e5cc066932f990fe1cef4a7415e374301"
 "web_ui/extensions/weather_pro_widget/static/css/weather_pro.css" = "4d880ca58a5372195660e78885e51214b1f99bfa99c749d1df22402f46a718aa"
-"web_ui/extensions/weather_pro_widget/static/js/weather_pro_widget.js" = "25307990ca325965d9f03a9d533feb6fecf87548f48e0f1a6611a54873f2fc47"
+"web_ui/extensions/weather_pro_widget/static/js/weather_pro_widget.js" = "7adf7ea3ffd8c75950e35dc84f09b5d5cc783717307a7958e11d48bb2d61a7d2"
 "web_ui/extensions/weather_pro_widget/templates/weather_pro_widget_widget.html" = "88e3233ae2c81ff9b75fdc60ed487235bae473e811a616a0326271ea7cca7fe0"
 
 [guide]

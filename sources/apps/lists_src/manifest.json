@@ -1,7 +1,7 @@
 {
   "tag": "LISTS",
   "name": "Lists Manager",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "description": "Create and manage multiple lists (e.g. groceries, todos) with Hecos. Supports custom colors, archived lists, item states, and LLM autonomous management.",
   "lazy_load": false,
   "is_class_based": true,

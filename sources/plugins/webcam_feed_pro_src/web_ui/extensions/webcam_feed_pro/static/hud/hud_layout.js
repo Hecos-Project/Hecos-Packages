@@ -41,9 +41,10 @@
             if (!widget) return;
             const opts = this.getOptions();
             const panelActive = Boolean(opts.hudEnabled && (opts.showMotion || opts.showLog));
+            const logOpen = Boolean(opts.showLog && !this._logCollapsed);
             const mode = this.getLayoutMode();
 
-            const isWide = panelActive && (mode === 'side' || (mode === 'auto' && widget.clientWidth >= 520));
+            const isWide = panelActive && (mode === 'side' || (mode === 'auto' && logOpen && widget.clientWidth >= 520));
             const isTop = panelActive && mode === 'stack_top';
 
             widget.classList.toggle('wf-hud-wide', isWide);
@@ -149,6 +150,7 @@
                 this._logHeightPx = 0;
             }
             this._applyLogHeight();
+            this._syncWideLayout();
             if (persist) {
                 try { localStorage.setItem(this._LS_KEYS.LOG_COLLAPSED, this._logCollapsed ? 'true' : 'false'); } catch (_) {}
             }

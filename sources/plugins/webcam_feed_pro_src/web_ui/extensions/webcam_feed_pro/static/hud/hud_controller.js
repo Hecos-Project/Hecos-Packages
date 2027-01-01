@@ -471,7 +471,17 @@
             this._bindStageMaskEvents();
             const widget = document.getElementById('webcam-feed-widget');
             if (widget && typeof ResizeObserver !== 'undefined' && !this._resizeObs) {
-                this._resizeObs = new ResizeObserver(() => this.renderFrame());
+                this._resizeRaf = 0;
+                this._resizeObs = new ResizeObserver(() => {
+                    if (this._resizeRaf) return;
+                    this._resizeRaf = requestAnimationFrame(() => {
+                        this._resizeRaf = 0;
+                        this._syncWideLayout();
+                        if (this.getOptions().hudEnabled && window.webcamFeedHudOverlay) {
+                            window.webcamFeedHudOverlay.render(this._lastSnapshot, this.getOptions());
+                        }
+                    });
+                });
                 this._resizeObs.observe(widget);
             }
             this._connectStream();

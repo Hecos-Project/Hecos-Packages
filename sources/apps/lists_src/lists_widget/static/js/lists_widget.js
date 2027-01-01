@@ -516,6 +516,32 @@
         setInterval(_lwFetchLists, 60000);
     }
 
+    global.hecosGetAutoFitHeight = function () {
+        const root = document.getElementById('lists-widget');
+        if (!root) return 0;
+        let probe = document.getElementById('lw-autofit-probe-style');
+        if (!probe && document.head) {
+            probe = document.createElement('style');
+            probe.id = 'lw-autofit-probe-style';
+            probe.textContent = [
+                'html, body { height: auto !important; min-height: 0 !important; overflow: visible !important; }',
+                '#main-wrapper, #main-wrapper #lists-widget, #lists-widget.lw-in-room { height: auto !important; min-height: 0 !important; flex: 0 0 auto !important; }',
+                '#lists-widget .lw-body, #lists-widget.lw-in-room .lw-body { flex: 0 0 auto !important; height: auto !important; }',
+                '#lists-widget .lw-app, #lists-widget.lw-in-room .lw-app { flex: 0 0 auto !important; height: auto !important; min-height: 220px !important; overflow: visible !important; }',
+                '#lists-widget .lw-nav-col, #lists-widget .lw-nav, #lists-widget .lw-content, #lists-widget #lw-items-wrap { flex: 0 0 auto !important; height: auto !important; max-height: none !important; overflow: visible !important; }',
+                '#lists-widget .lw-items-scroll { flex: 0 0 auto !important; height: auto !important; max-height: 520px !important; overflow-y: visible !important; }'
+            ].join('\n');
+            document.head.appendChild(probe);
+        }
+        try {
+            void root.offsetHeight;
+            const measured = Math.ceil(root.getBoundingClientRect().height || root.scrollHeight || 0);
+            return Math.max(320, measured);
+        } finally {
+            if (probe && probe.parentNode) probe.parentNode.removeChild(probe);
+        }
+    };
+
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', _lwInit);
     } else {

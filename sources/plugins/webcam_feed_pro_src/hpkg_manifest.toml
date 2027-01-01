@@ -1,7 +1,7 @@
 id = "webcam_feed_pro"
 manifest_version = "1"
 name = "Webcam Feed Pro"
-version = "1.6.14"
+version = "1.6.15"
 hecos_min_version = "0.35.0"
 type = "plugin"
 category = "PLUGINS"
@@ -32,7 +32,7 @@ keywords = [
 widgets = [
     { id = "webcam_feed_pro", extension_path = "web_ui/extensions/webcam_feed_pro" },
 ]
-signature = "JiSG3XrBB3IHCrGkyS9usPqZQcjmKet2ilKw1CHUc2bD9AEQ9u7qNkUDEPbYvOUJcwekQ7V9dC7zD6mbc8dWAw=="
+signature = "lv6bdxzSIWeB0h18X5gWIp9n5URzkPMAqNZEsShrQkr3ea/SFJ8sKc/5Sco/6VdQuTdQW0SVHBwGauu36LTEBQ=="
 
 [routing]
 instructions = "WEBCAM_PRO CONTROL RULE: When the user asks to control the Webcam Feed widget, turn cameras on/off, switch camera sources, rename cameras (e.g. CAM-01 / Camera Ufficio), zoom, mirror, collapse video/logs, start/stop MP4 video recording or record a VLOG / video diary / video note (use `WEBCAM_PRO__recording_control(action='start', vlog=True, audio=True, title=...)` so mic audio is enabled automatically), switch to Playback mode, find or replay VLOGs/clips by date (e.g. 'today', 'yesterday', 'YYYY-MM-DD') or topic (`WEBCAM_PRO__playback_control` / `WEBCAM_PRO__recordings_library`), return to LIVE mode (`WEBCAM_PRO__playback_control(action='live')`), or toggle Optical HUD reticles/YOLO objects/motion/privacy shutter/sci-fi optical modes (`tactical_red`, `thermal`, `nvg`, `cyber_noir`, `normal`)/HUD colors/trails/telemetry/SFX, ALWAYS use `WEBCAM_PRO__*` tools. NEVER use `BROWSER__open_url` for VLOGs or recordings! SLASH COMMAND EQUIVALENTS (you may alternatively call `EXECUTOR__execute_slash_command` with these direct commands): `/vlog start <title>`, `/vlog stop`, `/vlog play <query|latest|today|yesterday>`, `/vlog list`, `/rec start`, `/rec stop`, `/playback live`. Use `WEBCAM__desktop_screenshot` only when asked to look at the computer screen."
@@ -644,7 +644,7 @@ notes = "Hybrid AI Plugin + Pro Multi-Cam NVR Widget with full voice/LLM tool & 
 "locales/es.json" = "4ca7b78c2d284c4f28c7d66d0d2d7ffaff2404d263284568ad9934bcf68cb3b0"
 "locales/it.json" = "2dde5082e67ac85054cce258321fef298b51724fb3eba81e31e16ab8b333c594"
 "webcam_feed_pro/main.py" = "dec8e6c410977bedd8192804347b8a45765f7124ed82c649afb8a3fb96cb1b38"
-"webcam_feed_pro/manifest.json" = "b05bea97cd02091dc95aeb01bc1193c3e61b883690ce29a4c8db38da5554a701"
+"webcam_feed_pro/manifest.json" = "b10b77500cbabc4cb6359855048b2f4a2e106cdba8bd797c037c4b220618d787"
 "webcam_feed_pro/slash_handlers.py" = "ddcf8c2549aba0b523e76a5b8dc7bf995e345f3b78670b8356cf415b6463ad75"
 "webcam_feed_pro/tools_camera.py" = "4568f01fc38a1fe005c294c382b7932a59e87b1b27dd580a9c9a5fc9b493c608"
 "webcam_feed_pro/tools_hud.py" = "0dc3e98f82a1948158ca46fc9a7407e7593d9711a7823a66dc4ec8527ba05978"
@@ -668,14 +668,14 @@ notes = "Hybrid AI Plugin + Pro Multi-Cam NVR Widget with full voice/LLM tool & 
 "web_ui/extensions/webcam_feed_pro/static/webcam_feed.css" = "c95dc69b17dffdb54dcf64c6f4c8427eefd993937398cbba7610767758487aba"
 "web_ui/extensions/webcam_feed_pro/static/webcam_feed_optics.css" = "62cea9c3ff737defc4b59bbe480324aad7cf340d64a2bd11a358bfa7d33dddd3"
 "web_ui/extensions/webcam_feed_pro/static/webcam_feed_playback.css" = "d3807790ec17b896584d7acb2858695a975c5ee5e15cf99dfc296e1ca8930034"
-"web_ui/extensions/webcam_feed_pro/static/hud/hud_controller.js" = "5b5c2ff6f6aa3743a2a5bd33776882f0ca0f7db69daac3430d377b034036fd80"
+"web_ui/extensions/webcam_feed_pro/static/hud/hud_controller.js" = "6b91cf5941015b1d6884284ebd246ea84f7d251aeacf2a3b50c84e18d64f0931"
 "web_ui/extensions/webcam_feed_pro/static/hud/hud_geometry.js" = "d0d3bcd8da75825d7879f16809b97e059dfdcb150005038003c7a14a51a9deea"
-"web_ui/extensions/webcam_feed_pro/static/hud/hud_layout.js" = "921a52ccdb27e781d71254be86b5be44756168258a6997628be0d7cdb9622d7f"
+"web_ui/extensions/webcam_feed_pro/static/hud/hud_layout.js" = "63454018e7492dc3cad6ed641d2e37095149c56ede27421bcb70b1eb8f405f48"
 "web_ui/extensions/webcam_feed_pro/static/hud/hud_masks.js" = "62af295c25d662740c1afef32c03de85b45bc403f11b2ca6ef56a2f474ef30a1"
 "web_ui/extensions/webcam_feed_pro/static/hud/hud_overlay.js" = "9f8d8dfbc773cab59f06335dce734ded972f5508ebf5b247854254bef66831cc"
 "web_ui/extensions/webcam_feed_pro/static/hud/hud_stream.js" = "8c3b24375d833731c58fef587c3f914018777afb76f6feee2a20d88ad5c894e1"
 "web_ui/extensions/webcam_feed_pro/static/hud/hud_styles.css" = "3aad08bce5697d6b391ae211c2c95a27dc5f946fcfd642950a85feda714c8ba8"
-"web_ui/extensions/webcam_feed_pro/static/hud/hud_ticker.js" = "69532f32dc0df0a7ab3b7e8df2614e49d19806d59164bf07d72fddeffcdb548e"
+"web_ui/extensions/webcam_feed_pro/static/hud/hud_ticker.js" = "1b8f795858c9e9aeed68bbc7739f365673e0cbf523edd6406bf5fba102313595"
 "web_ui/extensions/webcam_feed_pro/static/js/wf_audio.js" = "0c8853645eb187103820c3ff991b422f4d7efc2f67f3b01cd036826b99a76a07"
 "web_ui/extensions/webcam_feed_pro/static/js/wf_camera.js" = "bdab463c84d0c7eef10d015eef639e2084c8e6e02113dc4111abf88359aca992"
 "web_ui/extensions/webcam_feed_pro/static/js/wf_capture.js" = "4b8492ad32e70b624751c4a150463ede714102e083aef79d45d8a73eb8e4b133"

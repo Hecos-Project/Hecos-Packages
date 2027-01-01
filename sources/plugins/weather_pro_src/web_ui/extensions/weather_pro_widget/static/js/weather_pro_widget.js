@@ -956,6 +956,34 @@
         }
     });
 
+    window.hecosGetAutoFitHeight = function () {
+        const root = document.getElementById('wp-root');
+        const bottom = document.getElementById('wp-bottom-pane');
+        if (!root) return 0;
+        const prevBottomH = bottom ? bottom.style.height : '';
+        if (bottom) bottom.style.height = '';
+        let probe = document.getElementById('wp-autofit-probe-style');
+        if (!probe && document.head) {
+            probe = document.createElement('style');
+            probe.id = 'wp-autofit-probe-style';
+            probe.textContent = [
+                'html, body { height: auto !important; min-height: 0 !important; overflow: visible !important; }',
+                '#main-wrapper, #main-wrapper #wp-root, #wp-root.wp-in-room { height: auto !important; min-height: 0 !important; }',
+                '#wp-root.wp-in-room #wp-content, #wp-root.wp-in-room .wp-header { flex: 0 0 auto !important; height: auto !important; overflow: visible !important; }',
+                '#wp-root .wp-bottom-pane { flex: 0 0 auto !important; height: auto !important; max-height: none !important; overflow: visible !important; }',
+                '#wp-root .wp-forecast-shell { flex: 0 0 auto !important; height: auto !important; min-height: 0 !important; overflow: visible !important; }'
+            ].join('\n');
+            document.head.appendChild(probe);
+        }
+        try {
+            void root.offsetHeight;
+            return Math.ceil(root.getBoundingClientRect().height || root.scrollHeight || 0);
+        } finally {
+            if (bottom) bottom.style.height = prevBottomH;
+            if (probe && probe.parentNode) probe.parentNode.removeChild(probe);
+        }
+    };
+
     window.weatherProWidget = {
         refresh: () => fetchWeather(_currentCity, true),
         setLanguage: (code) => window.wpOnLangChange(code)

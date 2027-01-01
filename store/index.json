@@ -1,7 +1,7 @@
 {
   "version": "1",
   "catalog_url": "https://hecos-project.github.io/store/index.json",
-  "generated_at": "2027-01-01T07:52:44Z",
+  "generated_at": "2027-01-01T09:12:36Z",
   "packages": [
     {
       "id": "builder_studio",
@@ -202,13 +202,13 @@
       "name": "Lists Manager",
       "type": "app",
       "level": 5,
-      "version": "2.3.0",
+      "version": "2.3.1",
       "author": "Antonio Meloni",
       "description": "Create and manage multiple lists (e.g. groceries, todos) with Hecos. Supports custom colors, archived lists, item states, and LLM autonomous management.",
       "tags": [],
-      "download_url": "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/packages/apps/lists-2.3.0.hpkg",
-      "size_bytes": 966382,
-      "sha256": "dd75e29cf832bfc8563a930faab3019bf52fbd0876413ddec8bd3c40c0ec1b18",
+      "download_url": "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/packages/apps/lists-2.3.1.hpkg",
+      "size_bytes": 966749,
+      "sha256": "e7a9ff4602afeb90389515251a6b0b0cb862937e0970db53fd99fb1e9dc10b2c",
       "screenshots": [
         "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/sources/apps/lists_src/preview.png"
       ],
@@ -1824,13 +1824,13 @@
       "name": "Weather Pro",
       "type": "plugin",
       "level": 5,
-      "version": "1.1.0",
+      "version": "1.1.1",
       "author": "Antonio Meloni",
       "description": "Hybrid weather module: AI plugin (current weather + 10/14-day & hourly forecasts via Open-Meteo & Nominatim) + interactive multi-day sidebar/Control Room widget. Supports user profile street addresses and live refresh.",
       "tags": [],
-      "download_url": "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/packages/plugins/weather_pro-1.1.0.hpkg",
-      "size_bytes": 85526,
-      "sha256": "a1df80d0aafd0dd799db2a6dfeb2663962c52e045ee7c0f572cc47fa5e4239f0",
+      "download_url": "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/packages/plugins/weather_pro-1.1.1.hpkg",
+      "size_bytes": 85830,
+      "sha256": "b049d6a845c501334e31e230438bd38923cf722d1b5f5d1c9a6e0b070dc94d3b",
       "screenshots": [
         "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/Hecos_module_Image_preview.png"
       ],
@@ -1902,13 +1902,13 @@
       "name": "Webcam Feed Pro",
       "type": "plugin",
       "level": 5,
-      "version": "1.6.14",
+      "version": "1.6.15",
       "author": "Antonio Meloni",
       "description": "Pro multi-camera WebRTC & NVR widget with Smart Masking 2.0 (OpenCV auto-contour, drag/resize, privacy blackout), Sci-Fi Optical Vision Modes (Tactical Red, Thermal, NVG, Cyber Noir), Target Trails, Laser Tripwire, Tactical SFX, VLOG/MP4 recording, AI tools (`WEBCAM_PRO__*`) and HDCS slash commands.",
       "tags": [],
-      "download_url": "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/packages/plugins/webcam_feed_pro-1.6.14.hpkg",
-      "size_bytes": 2641159,
-      "sha256": "6b2b1ecfc59ace41fb00ee27d3d53bd823fbac560e8497925f34f67e6f928d0b",
+      "download_url": "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/packages/plugins/webcam_feed_pro-1.6.15.hpkg",
+      "size_bytes": 2641343,
+      "sha256": "2e230fc647676b600fd178cb9040080e78de0a7ddd1157a95395128a93e76311",
       "screenshots": [
         "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/sources/PLUGINS/webcam_feed_pro_src/preview_1.png"
       ],
