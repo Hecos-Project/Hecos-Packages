@@ -169,44 +169,51 @@ def compile_from_nlp(
     return yaml_text, summary, flow_dict
 
 
-def _call_llm(system_prompt: str, user_message: str, config: Optional[Dict]) -> str:
-    """Call the configured Hecos LLM provider."""
+def _call_llm(system_prompt: str, user_message: str, config: Optional[Dict], preset_id: str = "") -> str:
+    """Call the configured Hecos LLM provider, honoring the Flows Global Preset cascade."""
     try:
         from hecos.app.config import ConfigManager
         cfg = config if config is not None else ConfigManager().config
-        from hecos.core.llm import manager
-
-        # Use the singleton LLM manager directly (it is already loaded)
-        mgr = manager.manager if hasattr(manager, 'manager') else manager.LLMManager()
-        model_name = mgr.resolve_model(tag="FLOWS", config_override=cfg)
-        if not model_name:
-            raise RuntimeError("No LLM model configured for flows. Set a model in Settings â†’ LLM.")
-
-        log.debug(f"[Flows.Compiler] Resolved model: {model_name}")
-        log.debug(f"[Flows.Compiler] User prompt ({len(user_message)} chars): {user_message[:200]}...")
-
-        is_cloud = any(model_name.startswith(p + "/") for p in ["groq", "openai", "anthropic", "gemini", "cohere"])
-        is_kobold = model_name.startswith("kobold/")
-
-        if is_cloud:
-            backend_type = "cloud"
-        elif is_kobold:
-            backend_type = "kobold"
-        else:
-            backend_type = "ollama"
-
-        subconfig = dict(cfg.get("backend", {}).get(backend_type, {}))
-        subconfig["backend_type"] = backend_type
-        subconfig["model"] = model_name
         flows_cfg = (cfg or {}).get("plugins", {}).get("FLOWS", {}) if isinstance(cfg, dict) else {}
         try:
-            subconfig["temperature"] = max(0.0, min(1.0, float(flows_cfg.get("compiler_temperature", 0.1))))
+            def_temp = max(0.0, min(1.0, float(flows_cfg.get("compiler_temperature", 0.1))))
         except Exception:
-            subconfig["temperature"] = 0.1
+            def_temp = 0.1
         try:
-            subconfig["max_tokens"] = max(256, min(8192, int(flows_cfg.get("compiler_max_tokens", 2048))))
+            def_max = max(256, min(8192, int(flows_cfg.get("compiler_max_tokens", 2048))))
         except Exception:
-            subconfig["max_tokens"] = 2048
+            def_max = 2048
+
+        # Cascade: explicit preset_id -> Flows Copilot Dock saved preset -> Hub Flows default -> Active Global
+        eff_preset_id = str(preset_id or "").strip()
+        if not eff_preset_id:
+            try:
+                from hecos.core.copilot.config_store import get_context_config
+                c_pid = str(get_context_config("flows").get("preset_id") or "").strip()
+                if c_pid and c_pid.lower() != "default":
+                    eff_preset_id = c_pid
+            except Exception:
+                pass
+        if not eff_preset_id:
+            eff_preset_id = str(flows_cfg.get("default_global_preset") or "").strip()
+
+        from hecos.core.copilot.presets import resolve_llm_subconfig
+        subconfig, _soul, _pname = resolve_llm_subconfig(
+            eff_preset_id,
+            base_cfg=cfg,
+            tag="FLOWS",
+            default_temp=def_temp,
+            default_max_tokens=def_max,
+        )
+        model_name = str(subconfig.get("model") or "").strip()
+        if not model_name:
+            raise RuntimeError("No LLM model configured for flows. Set a model in Settings -> LLM or pick a Flows Global Preset.")
+
+        if def_temp <= 0.35:
+            subconfig["temperature"] = min(float(subconfig.get("temperature", def_temp)), 0.35)
+
+        log.debug(f"[Flows.Compiler] Resolved preset='{_pname}' model='{model_name}' backend='{subconfig.get('backend_type')}'")
+        log.debug(f"[Flows.Compiler] User prompt ({len(user_message)} chars): {user_message[:200]}...")
 
         from hecos.core.llm.client import generate
         response = generate(
@@ -215,7 +222,7 @@ def _call_llm(system_prompt: str, user_message: str, config: Optional[Dict]) -> 
             config_or_subconfig=subconfig,
         )
 
-        if isinstance(response, str) and (response.startswith("âš ï¸") or response.startswith("[SYSTEM]")):
+        if isinstance(response, str) and (response.startswith("⚠") or response.startswith("[SYSTEM]")):
             raise RuntimeError(response)
 
         result = response.strip() if isinstance(response, str) else ""

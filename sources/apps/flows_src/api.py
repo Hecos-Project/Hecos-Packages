@@ -13,6 +13,7 @@ from .routes.routes_crud import register_crud_routes
 from .routes.routes_runtime import register_runtime_routes
 from .routes.routes_hub import register_hub_routes
 from .routes.routes_folders import register_folder_routes
+from .routes.routes_copilot import register_flows_copilot_routes
 
 log = logging.getLogger("HecosFlows.Routes")
 
@@ -47,6 +48,7 @@ def init_plugin_routes(app, cfg_mgr, hecos_root=None, logger=None, **kwargs):
     register_runtime_routes(app, _log)
     register_hub_routes(app, cfg_mgr, _log)
     register_folder_routes(app, _log)
+    register_flows_copilot_routes(app, _log)
 
     # Ensure persisted cron/interval/event triggers (and Flows.BusBridge subscription)
     # are registered on boot even when HPM loads flows with is_class_based = false.

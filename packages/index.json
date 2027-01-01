@@ -1,7 +1,7 @@
 {
   "version": "1",
   "catalog_url": "https://hecos-project.github.io/store/index.json",
-  "generated_at": "2026-12-31T14:16:01Z",
+  "generated_at": "2027-01-01T07:52:44Z",
   "packages": [
     {
       "id": "builder_studio",
@@ -165,13 +165,13 @@
       "name": "Flows",
       "type": "system_app",
       "level": 5,
-      "version": "1.6.42",
+      "version": "1.6.49",
       "author": "Antonio Meloni",
       "description": "Visual automation engine for Hecos. Build, schedule and run multi-step flows from a node-based canvas.",
       "tags": [],
-      "download_url": "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/packages/apps/flows-1.6.42.hpkg",
-      "size_bytes": 3066501,
-      "sha256": "f6f6564321b936f95d0dafb93e0a9abd1878363feb2e354328a626b6e6ae6d6e",
+      "download_url": "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/packages/apps/flows-1.6.49.hpkg",
+      "size_bytes": 3072119,
+      "sha256": "e908206c6d35e667d27e345634b9ec2894f797f922b9d798830083b0c5533074",
       "screenshots": [
         "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/sources/apps/flows_src/preview_1.png"
       ],
@@ -441,13 +441,13 @@
       "name": "Net Search",
       "type": "system_app",
       "level": 5,
-      "version": "1.3.8",
+      "version": "1.3.9",
       "author": "Antonio Meloni",
       "description": "Hecos Net Search & Intelligence System App. Privacy-preserving ClearWeb multi-engine meta-search, Tor DarkWeb (.onion) hidden services, OSINT identity lookup, media discovery, and deep file hunting.",
       "tags": [],
-      "download_url": "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/packages/core_modules/net_search-1.3.8.hpkg",
-      "size_bytes": 26045582,
-      "sha256": "2478dc07754008f10bceeedbe83e65b4902c5687faad23bbb54d8195faa3766b",
+      "download_url": "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/packages/core_modules/net_search-1.3.9.hpkg",
+      "size_bytes": 25724536,
+      "sha256": "b145529be53776a5502edbf8143781d3b28d1a826a116c6f3012d52dfee6a6e3",
       "screenshots": [
         "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/Hecos_module_Image_preview.png"
       ],
@@ -1383,13 +1383,13 @@
       "name": "Image Generation",
       "type": "plugin",
       "level": 5,
-      "version": "2.3.0",
+      "version": "2.3.1",
       "author": "Antonio Meloni",
       "description": "AI Image Generation - Generates images from text prompts with priority support for local backends (SwarmUI/ComfyUI on port 7801). Additionally supports cloud AI providers including Pollinations, Gemini, OpenAI DALL-E, Stability AI, and HuggingFace. Fully autonomous package with its own TOML configuration.",
       "tags": [],
-      "download_url": "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/packages/plugins/image_gen-2.3.0.hpkg",
-      "size_bytes": 1123726,
-      "sha256": "acc5e7623dbf76d885c55e78622cc809f3738cf78a1b7e0c1030366d616acd26",
+      "download_url": "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/packages/plugins/image_gen-2.3.1.hpkg",
+      "size_bytes": 1127345,
+      "sha256": "d352b14ffd4970ff88233e9a8ff0d797be650acbad925384c676de6c3fefbd86",
       "screenshots": [
         "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/sources/plugins/image_gen_src/preview_1.png"
       ],
@@ -2063,13 +2063,13 @@
       "name": "System Telemetry",
       "type": "widget",
       "level": 5,
-      "version": "1.3.3",
+      "version": "1.3.4",
       "author": "Antonio Meloni",
       "description": "WebUI System Telemetry dashboard widget. Shows system status, CPU/RAM/VRAM hardware metrics, audio statuses (Mic/TTS/PTT), active model and last tool.",
       "tags": [],
-      "download_url": "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/packages/widgets/telemetry_widget-1.3.3.hpkg",
-      "size_bytes": 9196,
-      "sha256": "8099e39c40eb713a09f4ea2db382d1af2643ddbfd0512c4487695bcda73d1da0",
+      "download_url": "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/packages/widgets/telemetry_widget-1.3.4.hpkg",
+      "size_bytes": 10286,
+      "sha256": "1b77a0dfa5b3b023c37a7a12b9eb32223a2d56daf580cab3955a8a27221f5a7e",
       "screenshots": [
         "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/Hecos_module_Image_preview.png"
       ],

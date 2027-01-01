@@ -135,7 +135,10 @@ function _igenPrompt(msg, onSave, defaultVal) {
 function _igenAttachAutoSave() {
     var fields = [
         'igen-provider', 'igen-model', 'igen-enabled', 'igen-cloud-enabled',
-        'igen-hf-provider', 'igen-routing-override', 'horde-nsfw', 'horde-worker-blacklist',
+        'igen-hf-provider', 'igen-routing-override',
+        'igen-ah-guard-enabled', 'igen-ah-guard-prompt',
+        'igen-trigger-phrases', 'igen-default-limit', 'igen-max-per-turn',
+        'horde-nsfw', 'horde-worker-blacklist',
         'igen-aspect-ratio', 'igen-width', 'igen-height', 'igen-seed',
         'igen-sampler', 'igen-scheduler', 'igen-guidance', 'igen-steps',
         'igen-flux-guidance', 'igen-sigma-shift',

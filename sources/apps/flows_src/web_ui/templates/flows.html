@@ -35,6 +35,7 @@
 <link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/timeline.css?v={{ version }}.8">
 <link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/logs.css?v={{ version }}.29">
 <link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/modals.css?v={{ version }}.12">
+<link rel="stylesheet" href="/static/css/copilot_dock.css?v={{ version }}&t=20270101_cd6">
 </head>
 <body>
 
@@ -47,6 +48,7 @@
   <span class="page-title"><i class="fas fa-project-diagram" style="margin-right:.4rem;color:var(--flows-accent);"></i>FLOWS</span>
 
   <nav>
+    <button type="button" class="hcd-trigger-btn" data-hcd-toggle onclick="window.HecosCopilot && window.HecosCopilot.toggle()" title="Toggle unified Hecos Copilot Dock (Flows preset, Floating, Pop-out)"><i class="fas fa-headset"></i> Copilot</button>
     <a href="/home" title="Hecos-Home"><i class="fas fa-home"></i> Home</a>
     <a href="/control-room" class="desktop-only" title="Control Room"><i class="fas fa-th-large"></i> Room</a>
     <a href="/hecos/config/ui" target="_blank" title="Open Central Hub"><i class="fas fa-cog"></i> Hub</a>
@@ -114,7 +116,8 @@
       <button type="button" class="mb-item" id="mb-palette" onclick="flowsMenuRun('palette')"><i class="fas fa-toolbox"></i> Node Palette <span class="mb-key">Tab</span></button>
       <button type="button" class="mb-item" onclick="flowsMenuRun('log')"><i class="fas fa-terminal"></i> Execution Log <span class="mb-key">L</span></button>
       <button type="button" class="mb-item" onclick="flowsMenuRun('timeline')"><i class="fas fa-stream"></i> Timeline <span class="mb-key">T</span></button>
-      <button type="button" class="mb-item" onclick="flowsMenuRun('live_radar')" title="Live Radar shows your Flows and Proactive Companion automations firing in real time (Feed, Lamp, Brain, Bridge)."><i class="fas fa-satellite-dish"></i> Live Radar Panel</button>
+      <button type="button" class="mb-item" id="mb-live-radar" onclick="flowsMenuRun('live_radar')" title="Live Radar shows your Flows and Proactive Companion automations firing in real time (Feed, Lamp, Brain, Bridge)."><i class="fas fa-satellite-dish"></i> Live Radar Panel</button>
+      <button type="button" class="mb-item" onclick="window.HecosCopilot && window.HecosCopilot.toggle()" title="Open/close the unified AI Copilot Dock (supports dedicated Global Preset, Floating, and Pop-out)."><i class="fas fa-headset"></i> AI Copilot Dock</button>
       <div class="mb-sep"></div>
       <button type="button" class="mb-item" onclick="flowsMenuRun('skin_compact')"><i class="fas fa-compress"></i> Node Skin: Compact</button>
       <button type="button" class="mb-item" onclick="flowsMenuRun('skin_debug')"><i class="fas fa-bug"></i> Node Skin: Debug</button>
@@ -539,6 +542,18 @@ window.t = k => window.I18N[k] || k;
 <!-- HDCS Command Palette (self-contained, no ES modules) -->
 <link rel="stylesheet" href="/assets/css/cmd_palette.css?v={{ version }}">
 <script src="/static/js/commands/hecos_cmd_palette.js?v={{ version }}.23"></script>
+<!-- Unified Hecos Copilot Dock (closed by default, remembers state) -->
+{% set copilot_initial_context = 'flows' %}
+{% include 'components/copilot_dock.html' %}
+<script src="/static/js/copilot_dock/cd_markdown.js?v={{ version }}&t=20270101_cd1"></script>
+<script src="/static/js/copilot_dock/cd_presets.js?v={{ version }}&t=20270101_cd1"></script>
+<script src="/static/js/copilot_dock/cd_history.js?v={{ version }}&t=20270101_cd6"></script>
+<script src="/static/js/copilot_dock/cd_voice.js?v={{ version }}&t=20270101_cd1"></script>
+<script src="/static/js/copilot_dock/cd_mic.js?v={{ version }}&t=20270101_cd1"></script>
+<script src="/static/js/copilot_dock/cd_floating.js?v={{ version }}&t=20270101_cd5"></script>
+<script src="/static/js/copilot_dock/cd_core.js?v={{ version }}&t=20270101_cd6"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/flows_copilot_adapter.js?v={{ version }}&t=20270101_cd1"></script>
+
 <!-- Unified Hecos Dark-Glass Tooltip Engine -->
 <script defer src="/static/js/hecos_tooltip.js?v={{ version }}&t=20261230_tt1"></script>
 

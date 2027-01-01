@@ -632,6 +632,9 @@ window.reloadIgenPanel = async function() {
         // 1. Fetch config from server
         var res  = await fetch('/hecos/api/plugins/image_gen/config');
         var data = await res.json();
+        if (data.defaults && typeof data.defaults === 'object') {
+            window._igenDefaults = data.defaults;
+        }
         var cfg  = data.image_gen || {};
 
         // 2. Load presets dropdown FIRST so #igen-preset holds active_preset before any change can fire

@@ -127,6 +127,11 @@ window.collectIgenConfig = function() {
         flux_refiner_instructions: get('igen-flux-refiner-instructions', ''),
         show_metadata_in_chat:     chk('igen-show-metadata', false),
         routing_override:          get('igen-routing-override', ''),
+        anti_hallucination_guard_enabled: chk('igen-ah-guard-enabled', true),
+        anti_hallucination_prompt: get('igen-ah-guard-prompt', ''),
+        trigger_phrases:           get('igen-trigger-phrases', ''),
+        default_per_turn_limit:    Math.max(1, Math.min(30, numInt('igen-default-limit', 1))),
+        max_images_per_turn:       Math.max(1, Math.min(50, numInt('igen-max-per-turn', 20))),
         enabled:                   chk('igen-enabled', true),
         api_key:                   get('igen-api-key', ''),
         horde_api_key:             get('horde-api-key', ''),
@@ -282,6 +287,22 @@ window.applyIgenConfig = function(cfg, opts) {
     if (!fromPreset || cfg.routing_override !== undefined) {
         set('igen-routing-override', cfg.routing_override || '');
     }
+    const defs = window._igenDefaults || {};
+    if (!fromPreset || cfg.anti_hallucination_guard_enabled !== undefined) {
+        chk('igen-ah-guard-enabled', cfg.anti_hallucination_guard_enabled ?? defs.anti_hallucination_guard_enabled ?? true);
+    }
+    if (!fromPreset || cfg.anti_hallucination_prompt !== undefined) {
+        set('igen-ah-guard-prompt', cfg.anti_hallucination_prompt || defs.anti_hallucination_prompt || '');
+    }
+    if (!fromPreset || cfg.trigger_phrases !== undefined) {
+        set('igen-trigger-phrases', cfg.trigger_phrases || defs.trigger_phrases || '');
+    }
+    if (!fromPreset || cfg.default_per_turn_limit !== undefined) {
+        set('igen-default-limit', String(cfg.default_per_turn_limit ?? defs.default_per_turn_limit ?? 1));
+    }
+    if (!fromPreset || cfg.max_images_per_turn !== undefined) {
+        set('igen-max-per-turn', String(cfg.max_images_per_turn ?? defs.max_images_per_turn ?? 20));
+    }
     if (!fromPreset || cfg.enabled !== undefined) {
         chk('igen-enabled', cfg.enabled ?? true);
     }
@@ -312,4 +333,44 @@ window.loadIgenPhotorealRoutingTemplate = function() {
         'NEVER use CGI/3D buzzwords ("hyper-realistic", "photorealistic", "flawless skin", "smooth synthetic skin", "8k", "masterpiece") and never write numeric IDs (like "9800") inside the visual prompt.';
     if (typeof window.saveIgenConfig === 'function') window.saveIgenConfig();
     if (typeof window.showToast === 'function') window.showToast('Loaded Photoreal Flux guide into Directives / Override.', 'info');
+};
+
+window.toggleIgenGuardLock = function() {
+    const ids = ['igen-ah-guard-prompt', 'igen-trigger-phrases', 'igen-default-limit', 'igen-max-per-turn'];
+    const btn = document.getElementById('igen-guard-unlock-btn');
+    const first = document.getElementById(ids[0]);
+    if (!first) return;
+    const unlocking = first.hasAttribute('readonly');
+    ids.forEach(function(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (unlocking) {
+            el.removeAttribute('readonly');
+            el.style.opacity = '1';
+        } else {
+            el.setAttribute('readonly', 'readonly');
+            el.style.opacity = '0.85';
+        }
+    });
+    if (btn) {
+        btn.innerHTML = unlocking
+            ? '<i class="fas fa-lock-open"></i> Lock'
+            : '<i class="fas fa-lock"></i> Unlock Edit';
+    }
+};
+
+window.resetIgenGuardDefaults = function() {
+    const defs = window._igenDefaults || {};
+    const cb = document.getElementById('igen-ah-guard-enabled');
+    const pr = document.getElementById('igen-ah-guard-prompt');
+    const tr = document.getElementById('igen-trigger-phrases');
+    const dl = document.getElementById('igen-default-limit');
+    const mx = document.getElementById('igen-max-per-turn');
+    if (cb) cb.checked = defs.anti_hallucination_guard_enabled ?? true;
+    if (pr && defs.anti_hallucination_prompt !== undefined) pr.value = defs.anti_hallucination_prompt;
+    if (tr && defs.trigger_phrases !== undefined) tr.value = defs.trigger_phrases;
+    if (dl) dl.value = String(defs.default_per_turn_limit ?? 1);
+    if (mx) mx.value = String(defs.max_images_per_turn ?? 20);
+    if (typeof window.saveIgenConfig === 'function') window.saveIgenConfig();
+    if (typeof window.showToast === 'function') window.showToast('Image Gen guard defaults restored.', 'info');
 };

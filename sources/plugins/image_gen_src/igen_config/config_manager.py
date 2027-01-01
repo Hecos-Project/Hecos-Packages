@@ -115,6 +115,25 @@ class ImageGenConfig(BaseModel):
     cloud_enabled: bool = False
     routing_override: str = ""
 
+    # -- Transparent Anti-Hallucination & Limits -----------------------------
+    anti_hallucination_guard_enabled: bool = True
+    anti_hallucination_prompt: str = (
+        "[SYSTEM GUARD — IMAGE_GEN]: The user asked for one or more images/photos "
+        "(or your reply implied images were generated/sent), but NO `IMAGE_GEN__generate_image` "
+        "tool call or `/img` command was executed in this turn — so NO image actually exists!\n"
+        "Do NOT claim you generated or sent images in plain text, and NEVER invent fake file paths or URLs.\n"
+        "Invoke `IMAGE_GEN__generate_image(prompt=...)` (leaving `provider` and `model` empty so the active preset is used) "
+        "OR emit `/img <detailed visual prompt>` on its own line NOW."
+    )
+    trigger_phrases: str = (
+        "foto, fotografie, fotografia, immagine, immagini, selfie, ritratto, ritratti, "
+        "illustrazione, illustrazioni, disegno, disegni, scatto, scatti, "
+        "photo, photos, picture, pictures, image, images, portrait, portraits, "
+        "mandami una foto, fammi una foto, generami una foto, fammi vedere una foto"
+    )
+    default_per_turn_limit: int = 1
+    max_images_per_turn: int = 20
+
     # -- Local Generation ----------------------------------------------------
     local: Dict[str, Any] = Field(default_factory=lambda: LocalConfig().model_dump(mode='json'))
 
@@ -251,6 +270,8 @@ _SNAPSHOT_KEYS = [
     "show_metadata_in_chat", "vae", "loras",
     "cloud_enabled", "horde_nsfw", "horde_worker_blacklist",
     "routing_override",
+    "anti_hallucination_guard_enabled", "anti_hallucination_prompt",
+    "trigger_phrases", "default_per_turn_limit", "max_images_per_turn",
 ]
 
 _PROFILE_KEYS = _SNAPSHOT_KEYS  # backward-compat alias

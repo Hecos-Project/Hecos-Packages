@@ -38,6 +38,11 @@ def init_plugin_routes(app, cfg_mgr, root_dir, logger, get_sm=None):
         # Use get_effective_config to apply the default profile on load
         effective = get_effective_config()
         c = {"image_gen": effective}
+        try:
+            from defaults import get_image_gen_ui_defaults
+            c["defaults"] = get_image_gen_ui_defaults()
+        except Exception:
+            pass
         routing_file = os.path.join(plugin_path, "routing_override.yaml")
         if os.path.exists(routing_file):
             try:

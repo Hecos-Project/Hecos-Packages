@@ -15,7 +15,7 @@ plugin_dir = "."
 readme = "README.md"
 tag = "FLOWS"
 type = "system_app"
-version = "1.6.42"
+version = "1.6.49"
 license = "GPL-3.0"
 date = ""
 widgets = [
@@ -26,7 +26,7 @@ screenshots = [
 ]
 creation_date = "2026-10-15T05:07:20Z"
 build_date = "2026-10-15T05:07:20Z"
-signature = "Bp3Cu/YKRwf0hc9bFrnC7bm9qZloIvHjzyMe6OXKsIpaLBzXQyRmX/8NLdxupMBRkRC8BjUt6swRclv8OQDrDw=="
+signature = "ZjWDInXfHsP8WmTmTtEKr7ir27RE8PXwzxeyz5l+QQbotYSDnXRABwZY6/fbk9jobi3aqcjLCgkC3DluMTnYBg=="
 
 [backup]
 backup_endpoint = "/api/flows/backup"
@@ -121,14 +121,14 @@ tips = [
 ]
 
 [file_hashes]
-"api.py" = "dfb3902a3f945bcc70162e4986436c845f312b641873cab1401860a1c85406df"
+"api.py" = "afd0268f439c8eb292c020f0ed199390b4fe21b86543aa7fea8d771569e021b3"
 "commands.py" = "41f8a75559d8a7f05b8d63720160b0d4e0997cb8aa1cddfdc6809225953d4600"
 "manifest.json" = "fe559b47b7f84381eb229a98c083dfdac0ea3a71f7b079fffc1f3681a0c96e57"
 "preview.png" = "7c4384be682d7210b90448b3c3d9a71801b3a75e38659aaa214d803d42302cc5"
 "preview_1.png" = "b806745a1be99f1a375c32f106a1b0cb1d18ba8935e2948b74f7ccfe857ae28a"
 "README.md" = "53811cb8e3beeaf5c63e535d2e06bbc7387002031daf891c90371c08f9a457cf"
 "__init__.py" = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-"core_logic/compiler.py" = "3599cb1b837e74ce1ad2444b4163457c887c3483f19848dcc5f37f646c16689c"
+"core_logic/compiler.py" = "5bd8a953b9d31a61435102348aeb1859f5fe8f4a5a2f208fbafb8179abb80d08"
 "core_logic/engine.py" = "770da7540725c7751a69ea43ff9ac52190d5e3f2c6b075d52a47d7099a21efb3"
 "core_logic/folders_store.py" = "17f43c6481e5810c311702e7848431c038fd19ae6b6cc589e3c8b85cc797f039"
 "core_logic/main.py" = "ce6943050bcbf0459e1ab6a901d75360f585329cef1c7cd5553992b8161abee3"
@@ -167,6 +167,7 @@ tips = [
 "i18n/es/flows.json" = "9a629321e23e2b0750e6e40478283515cacd21ab1ae3951e6a0f5ca44c0d94b3"
 "i18n/it/flows.json" = "f62dfecea4af5425884da41bc68734251265c7ea923fdf6bc27504b46c013cd2"
 "routes/helpers.py" = "71c8fa975a822b65492a7d96396836b2242dff771440b9c07eb90ef80f8d2541"
+"routes/routes_copilot.py" = "c028c27b31e0a31b6989f0346cba2d0fd189af249882578aa3c590c0d65533ad"
 "routes/routes_crud.py" = "cfe44ba8786b9743de102ae19c1862a647b7e8e90413c10484db424731adb266"
 "routes/routes_folders.py" = "eb007a20a8313f40aca720c02b21be605506bcf28d937ddcf4c6a31391549035"
 "routes/routes_hub.py" = "6092a76b46fdfdf6c50b3f2fbbffce3be44a9b9db9a18aa10dd5ec1090198f2b"
@@ -185,6 +186,7 @@ tips = [
 "web_ui/assets/js/flows_archive.js" = "e25070c700aafafaad64746641171487ef0be64072edeb24eedc99d37aa98970"
 "web_ui/assets/js/flows_canvas.js" = "9806f8ba3a96169f301a9803815b257cc5da61ed8b76b66e5e988a63976b479c"
 "web_ui/assets/js/flows_canvas_shim.js" = "0e222e9d1bb0bb8d62e271ecba18557f9bd5804586d9d384026aabe788edd287"
+"web_ui/assets/js/flows_copilot_adapter.js" = "2d31b3e7ca837fc5ead8abcaabdcbdd15c71c1e54d90e4a4928e9ff9d272441d"
 "web_ui/assets/js/flows_core.js" = "a5630d8a34da223e2bb2dae57662177f8247865304997826ecb6ded3fbd4274c"
 "web_ui/assets/js/flows_editor.js" = "a8ee949cd6b62120571bb33db68b0a95b50eed12fc6d726a3ea76d42bd4230d9"
 "web_ui/assets/js/flows_execution.js" = "eea1cdfcf405ad87b3430bdd398fdd5e3d0a88d3132a27b1139cff7057425d9e"
@@ -253,5 +255,5 @@ tips = [
 "web_ui/assets/js/src/flows_canvas_react/src/utils/palettes.js" = "653d9196f31f49c6acfb80050da657b6eab1dea7d9f383ba758ee90685e14e25"
 "web_ui/assets/js/src/flows_canvas_react/src/utils/paramDefaults.js" = "ec10a44241fc6815b3d293776efd80369736e4f54fe0f9fd7b1c474699093020"
 "web_ui/assets/js/src/flows_canvas_react/src/utils/useUndoHistory.js" = "c71b9f46b634c6d42a671c50ca6bb5737937028e033555e316536da4ae225386"
-"web_ui/templates/flows.html" = "2f901d588065a7e130df16f1d9e0a89255fcc6e3334e126aa6e2b676ef47d690"
+"web_ui/templates/flows.html" = "9e7588e2962a4e03ebc249fb896c96737f06120b7c264505cef29f98746f84d8"
 "web_ui/templates/modules/config_flows.html" = "bf50d48557150acb3a2f5e4d33086171275418224fb1d3adef8c3ca956b07aa0"

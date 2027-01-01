@@ -1,7 +1,7 @@
 id = "telemetry_widget"
 manifest_version = "1"
 name = "System Telemetry"
-version = "1.3.3"
+version = "1.3.4"
 readme = "README.md"
 hecos_min_version = "0.35.0"
 type = "widget"
@@ -13,7 +13,7 @@ description = "WebUI System Telemetry dashboard widget. Shows system status, CPU
 widgets = [
     { id = "telemetry_widget", extension_path = "web_ui/extensions/telemetry_widget" },
 ]
-signature = "Wi0V6FyfzdRp0g+8aZxtS5jm2SQqMPjvsRpm3nFZ4ZwVau1hXVHZW6TlUYfXO4HvdmlFvgovM7VF2tzdt8yrCg=="
+signature = "qYKehKFiEBqQccPnM3hFogJYwBPZnyrpjd6ht0r2ipv5xPsnPLKn1KKQG3bvEHkBNJiQov8zbyf5uKgC96JxCQ=="
 
 [capabilities]
 llm_tools = []
@@ -38,7 +38,7 @@ notes = "Displays live WebUI system metrics and status overview."
 "web_ui/extensions/telemetry_widget/locales/en.json" = "3681a5a8c742743e2dc156be585b6c85335e6a54cb0d6492aaddd5701f338765"
 "web_ui/extensions/telemetry_widget/locales/es.json" = "6c4045c23186013afb944856117cabdf51c5511134b5d90c235c98e66155c19f"
 "web_ui/extensions/telemetry_widget/locales/it.json" = "6a7dec83020fa83a0ca035aeb6787ab67331391d94ceb37498cd0f3821c673cb"
-"web_ui/extensions/telemetry_widget/templates/telemetry_widget_widget.html" = "e43cd1a1c5a9d89fa826548c90f53471a84052765c2f2e42c59717a7b12b255c"
+"web_ui/extensions/telemetry_widget/templates/telemetry_widget_widget.html" = "368a6dc1f3ac9022e5e7fe85b62c87e506b78780fdb9cc6bb7dc128f48f409e1"
 
 [guide]
 guide_html = ""
