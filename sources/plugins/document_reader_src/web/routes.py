@@ -15,7 +15,10 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
+import shutil
 import sys
+import tempfile
+import time
 
 from flask import Response, jsonify, request, send_file, send_from_directory
 
@@ -57,7 +60,54 @@ _load_hotkey_module = _tts_mod.load_hotkey_module
 def init_plugin_routes(app, cfg_mgr, root_dir, logger, get_sm=None):
     plugin_path = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     config_file = os.path.join(plugin_path, "docreader_config.json")
+    temp_root = os.path.abspath(os.path.join(tempfile.gettempdir(), "hecos_docreader_temp"))
+    imported_root = os.path.abspath(os.path.join(
+        os.path.normpath(os.path.join(plugin_path, "..", "..", "..")),
+        "hecos", "media", "documents", "imported"
+    ))
     hk_mod = _load_hotkey_module(plugin_path)
+
+    def _is_within(parent_dir: str, target_path: str) -> bool:
+        try:
+            parent_abs = os.path.abspath(parent_dir)
+            target_abs = os.path.abspath(target_path)
+            return os.path.commonpath([parent_abs, target_abs]) == parent_abs and target_abs != parent_abs
+        except Exception:
+            return False
+
+    def _cleanup_temp_dir(session_id: str | None = None, max_age_sec: int | None = None) -> int:
+        if not os.path.isdir(temp_root):
+            return 0
+        removed = 0
+        if session_id:
+            import re as _re
+            safe_sid = _re.sub(r"[^A-Za-z0-9_-]+", "", str(session_id))[:64]
+            if not safe_sid:
+                return 0
+            cand = os.path.abspath(os.path.join(temp_root, safe_sid))
+            if _is_within(temp_root, cand) and os.path.isdir(cand):
+                shutil.rmtree(cand, ignore_errors=True)
+                removed += 1
+            return removed
+        now = time.time()
+        for entry in list(os.listdir(temp_root)):
+            cand = os.path.abspath(os.path.join(temp_root, entry))
+            if not _is_within(temp_root, cand):
+                continue
+            try:
+                if max_age_sec is not None and (now - os.path.getmtime(cand)) < max_age_sec:
+                    continue
+                if os.path.isdir(cand):
+                    shutil.rmtree(cand, ignore_errors=True)
+                else:
+                    os.remove(cand)
+                removed += 1
+            except Exception:
+                pass
+        return removed
+
+    # Privacy hygiene: wipe any leftover ephemeral drops from previous server session
+    _cleanup_temp_dir()
 
     def _resolve_sm():
         if callable(get_sm):
@@ -95,6 +145,8 @@ def init_plugin_routes(app, cfg_mgr, root_dir, logger, get_sm=None):
             "code_file_mode": "all",
             "last_folder": "",
             "recents": [],
+            "custom_quick_folders": [],
+            "hidden_quick_folders": [],
             "global_hotkey_enabled": True,
             "hotkey_read_selection": "ctrl+alt+space",
             "hotkey_stop": "ctrl+alt+s",
@@ -239,16 +291,271 @@ def init_plugin_routes(app, cfg_mgr, root_dir, logger, get_sm=None):
             logger.error(f"[DocReader] Inspect error: {exc}")
             return jsonify({"ok": False, "error": str(exc)}), 500
 
-    # ── Quick Folders Discovery API ───────────────────────────────────────────
+    # ── Quick Folders Discovery & Management API ──────────────────────────────
+    def _quick_folders_payload(cfg: dict) -> dict:
+        custom_list = cfg.get("custom_quick_folders") if isinstance(cfg.get("custom_quick_folders"), list) else []
+        hidden_list = cfg.get("hidden_quick_folders") if isinstance(cfg.get("hidden_quick_folders"), list) else []
+        folders = _inspect_mod.build_quick_folders(
+            plugin_path,
+            cfg.get("last_folder", ""),
+            custom_folders=custom_list,
+            hidden_folders=hidden_list,
+        )
+        return {
+            "ok": True,
+            "folders": folders,
+            "hidden_count": len(hidden_list),
+            "hidden_ids": [str(x).lower() for x in hidden_list if str(x or "").strip()],
+        }
+
     @app.route("/hecos/api/plugins/document_reader/quick_folders", methods=["GET"])
     @app.route("/api/document_reader/quick_folders", methods=["GET"])
     def get_docreader_quick_folders_api():
         try:
-            cfg = get_config()
-            folders = _inspect_mod.build_quick_folders(plugin_path, cfg.get("last_folder", ""))
-            return jsonify({"ok": True, "folders": folders})
+            return jsonify(_quick_folders_payload(get_config()))
         except Exception as exc:
             logger.error(f"[DocReader] Quick folders error: {exc}")
+            return jsonify({"ok": False, "error": str(exc)}), 500
+
+    @app.route("/hecos/api/plugins/document_reader/quick_folders", methods=["POST"])
+    @app.route("/api/document_reader/quick_folders", methods=["POST"])
+    def add_docreader_quick_folder_api():
+        try:
+            body = request.get_json(force=True) or {}
+            raw_path = _unwrap_local_path(str(body.get("path") or "").strip())
+            if not raw_path:
+                return jsonify({"ok": False, "error": "Folder path is required."}), 400
+            abs_path = os.path.abspath(os.path.expanduser(raw_path))
+            if not os.path.isdir(abs_path):
+                return jsonify({"ok": False, "error": f"Folder not found: {abs_path}"}), 400
+
+            label = str(body.get("label") or "").strip() or os.path.basename(os.path.normpath(abs_path)) or abs_path
+            icon = str(body.get("icon") or "fa-folder").strip() or "fa-folder"
+            norm_key = os.path.normcase(abs_path)
+
+            cfg = get_config()
+            custom_list = list(cfg.get("custom_quick_folders") or []) if isinstance(cfg.get("custom_quick_folders"), list) else []
+            hidden_list = list(cfg.get("hidden_quick_folders") or []) if isinstance(cfg.get("hidden_quick_folders"), list) else []
+
+            # Unhide if it had been hidden before
+            hidden_list = [
+                h for h in hidden_list
+                if str(h or "").strip() and (
+                    not (os.path.isabs(str(h)) or "\\" in str(h) or "/" in str(h))
+                    or os.path.normcase(os.path.abspath(str(h))) != norm_key
+                )
+            ]
+
+            updated = False
+            for item in custom_list:
+                if isinstance(item, dict) and item.get("path") and os.path.normcase(os.path.abspath(str(item["path"]))) == norm_key:
+                    item["label"] = label
+                    item["icon"] = icon
+                    item["path"] = abs_path
+                    updated = True
+                    break
+                if isinstance(item, str) and os.path.normcase(os.path.abspath(item)) == norm_key:
+                    updated = True
+                    break
+            if not updated:
+                custom_list.append({"label": label, "icon": icon, "path": abs_path})
+
+            cfg["custom_quick_folders"] = custom_list
+            cfg["hidden_quick_folders"] = hidden_list
+            save_config(cfg)
+            return jsonify(_quick_folders_payload(cfg))
+        except Exception as exc:
+            logger.error(f"[DocReader] Add quick folder error: {exc}")
+            return jsonify({"ok": False, "error": str(exc)}), 500
+
+    @app.route("/hecos/api/plugins/document_reader/quick_folders", methods=["DELETE"])
+    @app.route("/api/document_reader/quick_folders", methods=["DELETE"])
+    def remove_docreader_quick_folder_api():
+        try:
+            body = request.get_json(force=True) or {}
+            raw_path = str(body.get("path") or "").strip()
+            item_id = str(body.get("id") or "").strip().lower()
+            source = str(body.get("source") or "").strip().lower()
+            norm_key = os.path.normcase(os.path.abspath(raw_path)) if raw_path else ""
+
+            cfg = get_config()
+            custom_list = list(cfg.get("custom_quick_folders") or []) if isinstance(cfg.get("custom_quick_folders"), list) else []
+            hidden_list = list(cfg.get("hidden_quick_folders") or []) if isinstance(cfg.get("hidden_quick_folders"), list) else []
+
+            if norm_key:
+                new_custom = []
+                for item in custom_list:
+                    p = item.get("path") if isinstance(item, dict) else item
+                    if p and os.path.normcase(os.path.abspath(str(p))) == norm_key:
+                        continue
+                    new_custom.append(item)
+                removed_custom = len(new_custom) != len(custom_list)
+                custom_list = new_custom
+            else:
+                removed_custom = False
+
+            if source == "default" or (not removed_custom and item_id and not item_id.startswith("custom_")):
+                token = item_id if item_id and not item_id.startswith("custom_") else raw_path
+                if token and token.lower() not in {str(h).lower() for h in hidden_list}:
+                    hidden_list.append(token)
+            elif not removed_custom and raw_path:
+                if norm_key not in {os.path.normcase(os.path.abspath(str(h))) for h in hidden_list if os.path.isabs(str(h)) or "\\" in str(h) or "/" in str(h)}:
+                    hidden_list.append(raw_path)
+
+            cfg["custom_quick_folders"] = custom_list
+            cfg["hidden_quick_folders"] = hidden_list
+            save_config(cfg)
+
+            # Privacy & disk hygiene: if removing a custom imported folder copy, delete its copy on disk
+            # (NEVER touches real user folders linked by path outside imported_root!)
+            deleted_copy = False
+            if removed_custom and raw_path and _is_within(imported_root, raw_path) and os.path.isdir(raw_path):
+                try:
+                    shutil.rmtree(os.path.abspath(raw_path), ignore_errors=True)
+                    deleted_copy = True
+                except Exception as del_exc:
+                    logger.debug(f"[DocReader] Could not remove imported copy '{raw_path}': {del_exc}")
+
+            payload = _quick_folders_payload(cfg)
+            payload["deleted_copy"] = deleted_copy
+            return jsonify(payload)
+        except Exception as exc:
+            logger.error(f"[DocReader] Remove quick folder error: {exc}")
+            return jsonify({"ok": False, "error": str(exc)}), 500
+
+    @app.route("/hecos/api/plugins/document_reader/quick_folders/reset", methods=["POST"])
+    @app.route("/api/document_reader/quick_folders/reset", methods=["POST"])
+    def reset_docreader_quick_folders_api():
+        try:
+            cfg = get_config()
+            cfg["hidden_quick_folders"] = []
+            save_config(cfg)
+            return jsonify(_quick_folders_payload(cfg))
+        except Exception as exc:
+            logger.error(f"[DocReader] Reset quick folders error: {exc}")
+            return jsonify({"ok": False, "error": str(exc)}), 500
+
+    # ── Folder / File Drop Import (Ephemeral Privacy Mode or Quick Folder Pin) ─
+    @app.route("/hecos/api/plugins/document_reader/upload_folder", methods=["POST"])
+    @app.route("/api/document_reader/upload_folder", methods=["POST"])
+    def upload_docreader_folder_api():
+        import re as _re
+        import uuid as _uuid
+        try:
+            files = request.files.getlist("files")
+            rel_paths = request.form.getlist("rel_paths")
+            raw_folder_name = str(request.form.get("folder_name") or "").strip()
+            pin_qf = str(request.form.get("pin_quick_folder") or "").strip().lower() in ("1", "true", "yes")
+            ephemeral = (not pin_qf) and str(request.form.get("ephemeral") or "true").strip().lower() in ("1", "true", "yes")
+            if not files:
+                return jsonify({"ok": False, "error": "No files found in dropped item."}), 400
+
+            def _safe_seg(name: str, fallback: str = "item") -> str:
+                cleaned = _re.sub(r'[<>:"/\\|?*\x00-\x1f]+', "_", str(name or "").strip()).strip(". ")
+                return cleaned[:100] if cleaned else fallback
+
+            safe_folder = _safe_seg(raw_folder_name, "dropped_folder")
+            session_id = None
+            if ephemeral:
+                _cleanup_temp_dir(max_age_sec=6 * 3600)
+                session_id = f"dr_{_uuid.uuid4().hex[:12]}"
+                base_dest = os.path.abspath(os.path.join(temp_root, session_id))
+                dest_root = os.path.abspath(os.path.join(base_dest, safe_folder))
+                if not _is_within(temp_root, dest_root):
+                    return jsonify({"ok": False, "error": "Invalid temp folder name."}), 400
+            else:
+                dest_root = os.path.abspath(os.path.join(imported_root, safe_folder))
+                if not _is_within(imported_root, dest_root):
+                    return jsonify({"ok": False, "error": "Invalid folder name."}), 400
+            os.makedirs(dest_root, exist_ok=True)
+
+            saved_paths = []
+            max_files = 200
+            for idx, f in enumerate(files[:max_files]):
+                raw_rel = rel_paths[idx] if idx < len(rel_paths) else (f.filename or f"file_{idx}")
+                parts = [p for p in str(raw_rel).replace("\\", "/").split("/") if p and p not in (".", "..")]
+                if not parts:
+                    continue
+                if len(parts) > 1 and _safe_seg(parts[0], "") == safe_folder:
+                    parts = parts[1:]
+                safe_parts = [_safe_seg(p, f"item_{idx}") for p in parts]
+                target = os.path.abspath(os.path.join(dest_root, *safe_parts))
+                if not _is_within(dest_root, target):
+                    continue
+                os.makedirs(os.path.dirname(target), exist_ok=True)
+                f.save(target)
+                saved_paths.append(target)
+
+            if not saved_paths:
+                if session_id:
+                    _cleanup_temp_dir(session_id=session_id)
+                return jsonify({"ok": False, "error": "No valid files could be saved."}), 400
+
+            saved_paths.sort(key=lambda p: (p.count(os.sep), _natural_sort_key(os.path.basename(p))))
+            first_file = next(
+                (p for p in saved_paths if os.path.splitext(p)[1].lower() not in BINARY_SKIP_EXTS),
+                saved_paths[0],
+            )
+
+            qf_payload = None
+            if not ephemeral:
+                cfg = get_config()
+                cfg["last_folder"] = os.path.dirname(first_file)
+                if pin_qf:
+                    norm_key = os.path.normcase(dest_root)
+                    custom_list = list(cfg.get("custom_quick_folders") or []) if isinstance(cfg.get("custom_quick_folders"), list) else []
+                    hidden_list = list(cfg.get("hidden_quick_folders") or []) if isinstance(cfg.get("hidden_quick_folders"), list) else []
+                    hidden_list = [
+                        h for h in hidden_list
+                        if str(h or "").strip() and (
+                            not (os.path.isabs(str(h)) or "\\" in str(h) or "/" in str(h))
+                            or os.path.normcase(os.path.abspath(str(h))) != norm_key
+                        )
+                    ]
+                    exists = any(
+                        os.path.normcase(os.path.abspath(str(it.get("path") if isinstance(it, dict) else it))) == norm_key
+                        for it in custom_list
+                        if (it.get("path") if isinstance(it, dict) else it)
+                    )
+                    if not exists:
+                        custom_list.append({"label": raw_folder_name or safe_folder, "icon": "fa-folder", "path": dest_root})
+                    cfg["custom_quick_folders"] = custom_list
+                    cfg["hidden_quick_folders"] = hidden_list
+                save_config(cfg)
+                if pin_qf:
+                    qf_payload = _quick_folders_payload(cfg)
+
+            return jsonify({
+                "ok": True,
+                "ephemeral": ephemeral,
+                "temp_session_id": session_id,
+                "folder_name": raw_folder_name or safe_folder,
+                "folder_path": dest_root,
+                "first_file": first_file,
+                "saved_count": len(saved_paths),
+                "quick_folders": qf_payload,
+            })
+        except Exception as exc:
+            logger.error(f"[DocReader] Folder upload error: {exc}")
+            return jsonify({"ok": False, "error": str(exc)}), 500
+
+    @app.route("/hecos/api/plugins/document_reader/temp_cleanup", methods=["POST"])
+    @app.route("/api/document_reader/temp_cleanup", methods=["POST"])
+    def cleanup_docreader_temp_api():
+        try:
+            body = request.get_json(silent=True) or {}
+            if not body and request.data:
+                try:
+                    body = json.loads(request.data.decode("utf-8"))
+                except Exception:
+                    body = {}
+            sid = str(body.get("session_id") or "").strip()
+            if not sid:
+                return jsonify({"ok": True, "removed": 0})
+            removed = _cleanup_temp_dir(session_id=sid)
+            return jsonify({"ok": True, "removed": removed})
+        except Exception as exc:
+            logger.debug(f"[DocReader] Temp cleanup error: {exc}")
             return jsonify({"ok": False, "error": str(exc)}), 500
 
     # ── OS Clipboard & External Speak API ─────────────────────────────────────

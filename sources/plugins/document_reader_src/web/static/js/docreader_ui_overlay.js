@@ -2,16 +2,16 @@
  * Hecos Document Reader — Overlay DOM, Global Shortcuts, Drag-Drop & CSS Loader
  */
 
-(function() {
+(function () {
     'use strict';
 
     const H = (window._DocReaderUIHelpers = window._DocReaderUIHelpers || {});
 
-    H.getState = function() {
+    H.getState = function () {
         return (window.DocReaderState && window.DocReaderState.state) ? window.DocReaderState.state : {};
     };
 
-    H.escHtml = function(s) {
+    H.escHtml = function (s) {
         return String(s || '')
             .replace(/&/g, '&amp;')
             .replace(/</g, '&lt;')
@@ -19,7 +19,7 @@
             .replace(/"/g, '&quot;');
     };
 
-    H.docTypeIcon = function(docType) {
+    H.docTypeIcon = function (docType) {
         switch (docType) {
             case 'pdf': return 'fa-file-pdf';
             case 'md': return 'fa-brands fa-markdown';
@@ -43,9 +43,10 @@
             <!-- Header (Single Command Center — No Duplicate Buttons Elsewhere) -->
             <div class="docreader-header">
                 <div class="docreader-header-left">
-                    <button type="button" class="docreader-logo docreader-logo-btn" onclick="window.DocReader.showHome()" title="Paste / Drop Text Canvas">
-                        <i class="fas fa-book-reader"></i>
-                        <span>Reader</span>
+                    <button type="button" class="docreader-logo docreader-logo-btn" onclick="window.DocReader.showHome()" title="Hecos Document Reader — Paste / Drop Text Canvas">
+                        <img src="/assets/Hecos_Logo_SQR_NBG_LogoOnly.png" alt="Hecos" class="docreader-brand-img">
+                        <span class="docreader-brand-text">Hecos</span>
+                        <span class="docreader-brand-badge"><i class="fas fa-book-reader"></i> Reader</span>
                     </button>
 
                     <!-- File & Clipboard Hub -->
@@ -55,8 +56,8 @@
                         </button>
 
                         <div class="docreader-popover-anchor">
-                            <button type="button" class="docreader-btn" id="docreader-folders-btn" onclick="window.DocReaderUI.toggleQuickFoldersMenu(event)" title="Quick Folders (Media, Last Folder, Antigravity, Workspace)">
-                                <i class="fas fa-bolt"></i> <span>Folders</span> <i class="fas fa-chevron-down" style="font-size:0.7em;opacity:0.7;"></i>
+                            <button type="button" class="docreader-btn" id="docreader-folders-btn" onclick="window.DocReaderUI.toggleQuickFoldersMenu(event)" title="Quick Folders — browse, add or remove folders">
+                                <i class="fas fa-folder-tree"></i> <span>Folders</span> <i class="fas fa-chevron-down" style="font-size:0.7em;opacity:0.7;"></i>
                             </button>
                             <div class="docreader-popover" id="docreader-folders-popover"></div>
                         </div>
@@ -162,7 +163,13 @@
                     <button class="docreader-btn-icon" id="docreader-sidebar-btn" style="display:none;" onclick="window.DocReader.toggleSidebar()" title="Outline & Page Navigation">
                         <i class="fas fa-list-ul"></i>
                     </button>
-                    <button class="docreader-btn docreader-btn-close" onclick="window.DocReader.close()">
+                    <button type="button" class="docreader-btn" onclick="window.DocReader.goHome()" title="Close Reader and return to Hecos Home / Chat">
+                        <i class="fas fa-home"></i> <span>Home</span>
+                    </button>
+                    <a href="/hecos/config/ui#document_reader" target="_blank" rel="noopener noreferrer" class="docreader-btn docreader-nav-link" title="Open Document Reader settings in Central Hub">
+                        <i class="fas fa-cog"></i> <span>Hub</span>
+                    </a>
+                    <button class="docreader-btn docreader-btn-close" onclick="window.DocReader.close()" title="Close Document Reader (Esc)">
                         <i class="fas fa-times"></i> <span>Close</span>
                     </button>
                 </div>
@@ -172,7 +179,7 @@
             <div class="docreader-drop-banner" id="docreader-drop-banner">
                 <div class="docreader-drop-box">
                     <i class="fas fa-file-import"></i>
-                    <div>Drop any file or text to read aloud</div>
+                    <div>Drop a file, folder, or text to open &amp; read aloud</div>
                 </div>
             </div>
 
@@ -305,7 +312,7 @@
         });
 
         // Keyboard shortcuts inside Reader (respecting stacked modals like FilePicker and Monaco)
-        document.addEventListener('keydown', function(e) {
+        document.addEventListener('keydown', function (e) {
             const S = H.getState();
             if (!S.isOpen) return;
 
@@ -421,7 +428,7 @@
         // Mouse wheel speed & volume controls
         const speedGroup = overlay.querySelector('#docreader-speed-group');
         if (speedGroup) {
-            speedGroup.addEventListener('wheel', function(e) {
+            speedGroup.addEventListener('wheel', function (e) {
                 e.preventDefault();
                 e.stopPropagation();
                 const delta = e.deltaY < 0 ? 0.05 : -0.05;
@@ -431,7 +438,7 @@
 
         const volGroup = overlay.querySelector('#docreader-volume')?.parentElement;
         if (volGroup) {
-            volGroup.addEventListener('wheel', function(e) {
+            volGroup.addEventListener('wheel', function (e) {
                 e.preventDefault();
                 e.stopPropagation();
                 const S = H.getState();
@@ -492,46 +499,193 @@
             });
         }
 
+        // Shared Drag & Drop folder/path helpers (also reused by Quick Folders popover)
+        const SKIP_DIRS = new Set(['.git', 'node_modules', '__pycache__', '.venv', 'venv', 'dist', 'build']);
+        const MAX_DROP_FILES = 200;
+
+        function _readAllDirEntries(dirReader) {
+            return new Promise((resolve) => {
+                const collected = [];
+                const pump = () => {
+                    dirReader.readEntries((batch) => {
+                        if (!batch || batch.length === 0) {
+                            resolve(collected);
+                            return;
+                        }
+                        collected.push(...batch);
+                        pump();
+                    }, () => resolve(collected));
+                };
+                pump();
+            });
+        }
+
+        async function _walkEntry(entry, prefix, out) {
+            if (!entry || out.length >= MAX_DROP_FILES) return;
+            if (entry.isFile) {
+                const file = await new Promise((resolve) => entry.file(resolve, () => resolve(null)));
+                if (file) {
+                    const rel = prefix ? `${prefix}/${file.name}` : file.name;
+                    out.push({ file, relPath: rel });
+                }
+            } else if (entry.isDirectory) {
+                if (SKIP_DIRS.has(String(entry.name || '').toLowerCase())) return;
+                const nextPrefix = prefix ? `${prefix}/${entry.name}` : entry.name;
+                const children = await _readAllDirEntries(entry.createReader());
+                for (const child of children) {
+                    if (out.length >= MAX_DROP_FILES) break;
+                    await _walkEntry(child, nextPrefix, out);
+                }
+            }
+        }
+
+        async function collectDroppedFolder(dataTransfer) {
+            const items = dataTransfer && dataTransfer.items;
+            if (!items || !items.length) return null;
+            for (let i = 0; i < items.length; i++) {
+                const it = items[i];
+                const entry = (typeof it.webkitGetAsEntry === 'function') ? it.webkitGetAsEntry() : null;
+                if (entry && entry.isDirectory) {
+                    const files = [];
+                    await _walkEntry(entry, '', files);
+                    return { folderName: entry.name || 'imported_folder', files };
+                }
+            }
+            return null;
+        }
+
+        async function uploadDroppedFolder(folderName, files, opts = {}) {
+            const fd = new FormData();
+            fd.append('folder_name', folderName || 'dropped_folder');
+            if (opts.pinQuickFolder) {
+                fd.append('pin_quick_folder', 'true');
+                fd.append('ephemeral', 'false');
+            } else {
+                fd.append('ephemeral', opts.ephemeral === false ? 'false' : 'true');
+            }
+            files.forEach(item => {
+                fd.append('files', item.file, item.file.name);
+                fd.append('rel_paths', item.relPath || item.file.name);
+            });
+            const res = await fetch('/hecos/api/plugins/document_reader/upload_folder', { method: 'POST', body: fd });
+            const data = await res.json().catch(() => ({ ok: false, error: `HTTP ${res.status}` }));
+            if (!res.ok || !data.ok) throw new Error(data.error || 'Folder import failed');
+            return data;
+        }
+
+        function extractDroppedLocalPath(dataTransfer) {
+            if (!dataTransfer) return '';
+            const uriList = (dataTransfer.getData('text/uri-list') || '').trim();
+            if (uriList) {
+                const first = uriList.split(/\r?\n/).find(line => line && !line.startsWith('#')) || '';
+                if (/^file:\/\//i.test(first)) {
+                    let p = decodeURIComponent(first.replace(/^file:\/+/i, ''));
+                    if (/^[A-Za-z]:/.test(p)) return p.replace(/\//g, '\\');
+                    return '/' + p;
+                }
+            }
+            const txt = (dataTransfer.getData('text/plain') || '').trim();
+            if (txt && !txt.includes('\n') && (/^[A-Za-z]:[\\/]/.test(txt) || /^file:\/\//i.test(txt))) {
+                return /^file:\/\//i.test(txt)
+                    ? decodeURIComponent(txt.replace(/^file:\/+/i, '')).replace(/\//g, '\\')
+                    : txt;
+            }
+            return '';
+        }
+
+        H.collectDroppedFolder = collectDroppedFolder;
+        H.uploadDroppedFolder = uploadDroppedFolder;
+        H.extractDroppedLocalPath = extractDroppedLocalPath;
+
         // Drag & Drop support on overlay
         let dragDepth = 0;
         const dropBanner = overlay.querySelector('#docreader-drop-banner');
         overlay.addEventListener('dragenter', (e) => {
+            if (e.target && e.target.closest && e.target.closest('#docreader-folders-popover')) return;
             e.preventDefault();
             dragDepth++;
             if (dropBanner) dropBanner.classList.add('visible');
         });
         overlay.addEventListener('dragover', (e) => {
+            if (e.target && e.target.closest && e.target.closest('#docreader-folders-popover')) return;
             e.preventDefault();
         });
-        overlay.addEventListener('dragleave', () => {
+        overlay.addEventListener('dragleave', (e) => {
+            if (e.target && e.target.closest && e.target.closest('#docreader-folders-popover')) return;
             dragDepth = Math.max(0, dragDepth - 1);
             if (dragDepth === 0 && dropBanner) dropBanner.classList.remove('visible');
         });
         overlay.addEventListener('drop', async (e) => {
+            if (e.target && e.target.closest && e.target.closest('#docreader-folders-popover')) return;
             e.preventDefault();
             dragDepth = 0;
             if (dropBanner) dropBanner.classList.remove('visible');
 
-            const files = e.dataTransfer && e.dataTransfer.files;
-            if (files && files.length > 0) {
-                const file = files[0];
-                const fd = new FormData();
-                fd.append('files', file);
-                try {
-                    const r = await fetch('/api/upload', { method: 'POST', body: fd });
-                    const d = await r.json();
-                    if (d.ok && d.saved_files && d.saved_files.length > 0) {
-                        window.DocReader.open(d.saved_files[0].path);
+            // 1. Folder drop (ephemeral temp session — auto-deleted on close/unload/restart!)
+            try {
+                const droppedFolder = await collectDroppedFolder(e.dataTransfer);
+                if (droppedFolder) {
+                    if (!droppedFolder.files.length) {
+                        if (window.DocReaderUI && window.DocReaderUI.updateStatus) {
+                            window.DocReaderUI.updateStatus('error', `Folder "${droppedFolder.folderName}" is empty`);
+                        }
                         return;
                     }
-                } catch (err) {}
-                try {
-                    const txt = await file.text();
-                    if (txt && window.DocReader) window.DocReader.speakText(txt, file.name);
-                } catch (e2) {}
+                    if (window.DocReaderUI && window.DocReaderUI.updateStatus) {
+                        window.DocReaderUI.updateStatus('ready', `Opening temp "${droppedFolder.folderName}" (${droppedFolder.files.length} files)...`);
+                    }
+                    const imported = await uploadDroppedFolder(droppedFolder.folderName, droppedFolder.files, { pinQuickFolder: false, ephemeral: true });
+                    if (imported.first_file && window.DocReader) {
+                        window.DocReader.open(imported.first_file, {
+                            resume: true,
+                            tempSessionId: imported.temp_session_id || null,
+                            tempRoot: imported.folder_path || null,
+                        });
+                    }
+                    return;
+                }
+            } catch (err) {
+                console.error('[DocReader] Folder drop error:', err);
+                if (window.DocReaderUI && window.DocReaderUI.updateStatus) {
+                    window.DocReaderUI.updateStatus('error', err.message || 'Folder drop failed');
+                }
                 return;
             }
 
+            // 2. Single file drop (ephemeral temp session — NEVER pollutes media/documents!)
+            const files = e.dataTransfer && e.dataTransfer.files;
+            if (files && files.length > 0) {
+                const file = files[0];
+                try {
+                    const imported = await uploadDroppedFolder(
+                        'single_drop',
+                        [{ file, relPath: file.name }],
+                        { pinQuickFolder: false, ephemeral: true }
+                    );
+                    if (imported.first_file && window.DocReader) {
+                        window.DocReader.open(imported.first_file, {
+                            resume: false,
+                            tempSessionId: imported.temp_session_id || null,
+                            tempRoot: imported.folder_path || null,
+                        });
+                        return;
+                    }
+                } catch (err) {
+                    console.debug('[DocReader] Ephemeral file drop fallback to memory:', err);
+                }
+                try {
+                    const txt = await file.text();
+                    if (txt && window.DocReader) window.DocReader.speakText(txt, file.name);
+                } catch (e2) { }
+                return;
+            }
+
+            // 3. Dropped text or local path
+            const droppedPath = extractDroppedLocalPath(e.dataTransfer);
+            if (droppedPath && window.DocReader) {
+                window.DocReader.open(droppedPath, { resume: true });
+                return;
+            }
             const droppedText = e.dataTransfer ? e.dataTransfer.getData('text/plain') : '';
             if (droppedText && droppedText.trim() && window.DocReader) {
                 window.DocReader.speakText(droppedText.trim(), 'Dropped Text');

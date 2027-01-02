@@ -140,22 +140,11 @@ class DocumentReaderTools:
         _add(os.path.join(base_hecos, "documents"))
         _add(r"C:\Hecos\hecos\media\documents")
 
-        ag_brain = os.path.expanduser(os.path.join("~", ".gemini", "antigravity", "brain"))
-        if os.path.isdir(ag_brain):
-            try:
-                conv_dirs = sorted(
-                    (
-                        os.path.join(ag_brain, d)
-                        for d in os.listdir(ag_brain)
-                        if os.path.isdir(os.path.join(ag_brain, d)) and not d.startswith(".")
-                    ),
-                    key=lambda p: os.path.getmtime(p),
-                    reverse=True,
-                )
-                for cd in conv_dirs[:3]:
-                    _add(cd)
-            except Exception:
-                pass
+        for cf in (self._cfg.get("custom_quick_folders") or []):
+            if isinstance(cf, dict):
+                _add(cf.get("path"))
+            elif isinstance(cf, str):
+                _add(cf)
 
         return candidates
 

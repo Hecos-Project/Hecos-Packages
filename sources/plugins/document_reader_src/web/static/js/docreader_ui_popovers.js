@@ -7,56 +7,318 @@
 
     const H = (window._DocReaderUIHelpers = window._DocReaderUIHelpers || {});
     let _cachedQuickFolders = null;
+    let _cachedHiddenCount = 0;
+    let _cachedHiddenIds = new Set();
+    let _qfAddOpen = false;
 
     function _normalizeFolderKey(p) {
         return String(p || '').replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
     }
 
-    async function loadQuickFolders() {
-        let rawList = [];
-        try {
-            const res = await fetch('/hecos/api/plugins/document_reader/quick_folders', { cache: 'no-store' });
-            if (res.ok) {
-                const data = await res.json();
-                if (data.ok && Array.isArray(data.folders)) {
-                    rawList = data.folders;
-                }
-            }
-        } catch (e) {}
+    function _applyQuickFoldersPayload(data) {
+        const rawList = (data && Array.isArray(data.folders)) ? data.folders : [];
+        _cachedHiddenCount = Number(data && data.hidden_count) || 0;
+        _cachedHiddenIds = new Set(
+            ((data && Array.isArray(data.hidden_ids)) ? data.hidden_ids : []).map(x => String(x || '').toLowerCase())
+        );
 
-        // Guarantee Media folder is ALWAYS first, followed by live Last Folder, without duplicates
-        const mediaDefault = 'C:\\Hecos\\hecos\\media';
         const liveLast = window.DocReaderState ? window.DocReaderState.getLastFolder() : '';
         const merged = [];
         const seen = new Set();
 
-        const pushUnique = (label, icon, path) => {
-            if (!path) return;
-            const key = _normalizeFolderKey(path);
+        const pushUnique = (item) => {
+            if (!item || !item.path) return;
+            const key = _normalizeFolderKey(item.path);
             if (!key || seen.has(key)) return;
             seen.add(key);
-            merged.push({ label, icon, path });
+            merged.push(item);
         };
 
-        const serverMedia = rawList.find(f => _normalizeFolderKey(f.path).endsWith('/hecos/media') || f.label === 'Media');
-        pushUnique('Media', 'fa-folder-open', serverMedia ? serverMedia.path : mediaDefault);
-
-        if (liveLast) {
-            pushUnique('Last Folder', 'fa-history', liveLast);
-        }
-
         rawList.forEach(f => {
-            if (f.label === 'Last Folder') return;
-            const lbl = (f.label === 'Hecos Documents') ? 'Documents' : f.label;
-            pushUnique(lbl, f.icon || 'fa-folder', f.path);
+            pushUnique({
+                id: f.id || '',
+                label: (f.label === 'Hecos Documents') ? 'Documents' : (f.label || f.path),
+                icon: f.icon || 'fa-folder',
+                path: f.path,
+                source: f.source || 'default',
+            });
         });
+
+        // Include live browser last_folder only if not explicitly hidden/removed by the user
+        if (liveLast && !_cachedHiddenIds.has('last_folder') && !_cachedHiddenIds.has(_normalizeFolderKey(liveLast))) {
+            const hasLast = merged.some(f => f.id === 'last_folder' || _normalizeFolderKey(f.path) === _normalizeFolderKey(liveLast));
+            if (!hasLast) {
+                const insertAt = merged.length > 0 && merged[0].id === 'media' ? 1 : 0;
+                const entry = { id: 'last_folder', label: 'Last Folder', icon: 'fa-history', path: liveLast, source: 'default' };
+                seen.add(_normalizeFolderKey(liveLast));
+                merged.splice(insertAt, 0, entry);
+            }
+        }
 
         _cachedQuickFolders = merged;
         return merged;
     }
 
+    async function loadQuickFolders() {
+        try {
+            const res = await fetch('/hecos/api/plugins/document_reader/quick_folders', { cache: 'no-store' });
+            if (res.ok) {
+                const data = await res.json();
+                if (data.ok) {
+                    return _applyQuickFoldersPayload(data);
+                }
+            }
+        } catch (e) {}
+        return _cachedQuickFolders || [];
+    }
+
     function closePopovers() {
+        _qfAddOpen = false;
         document.querySelectorAll('.docreader-popover.open').forEach(p => p.classList.remove('open'));
+    }
+
+    function _renderQuickFoldersPopover(pop, folders, errMsg = '') {
+        const STATE = H.getState ? H.getState() : {};
+        const currentFolder = String(STATE.currentFolder || (window.DocReaderState ? window.DocReaderState.getLastFolder() : '') || '').trim();
+        const curAlreadyAdded = currentFolder && folders.some(f => _normalizeFolderKey(f.path) === _normalizeFolderKey(currentFolder));
+
+        let html = `
+            <div class="docreader-pop-section-title docreader-qf-header">
+                <span>Quick Folders</span>
+                <span class="docreader-qf-header-actions">
+                    ${_cachedHiddenCount > 0 ? `<button type="button" class="docreader-link-btn docreader-qf-mini-btn" id="docreader-qf-reset" title="Restore removed default folders">Restore (${_cachedHiddenCount})</button>` : ''}
+                    <button type="button" class="docreader-link-btn docreader-qf-mini-btn" id="docreader-qf-toggle-add" title="Add a custom quick folder">
+                        <i class="fas ${_qfAddOpen ? 'fa-minus' : 'fa-plus'}"></i> ${_qfAddOpen ? 'Close' : 'Add'}
+                    </button>
+                </span>
+            </div>
+        `;
+
+        if (_qfAddOpen) {
+            html += `
+                <div class="docreader-qf-add-box">
+                    ${currentFolder && !curAlreadyAdded ? `
+                        <button type="button" class="docreader-qf-add-current" id="docreader-qf-add-current" title="${H.escHtml(currentFolder)}">
+                            <i class="fas fa-folder-plus"></i> Pin current folder
+                        </button>
+                    ` : ''}
+                    <input type="text" id="docreader-qf-path-input" class="docreader-qf-input" placeholder="Folder path (e.g. D:\\Notes)" autocomplete="off" />
+                    <div class="docreader-qf-add-row">
+                        <input type="text" id="docreader-qf-label-input" class="docreader-qf-input" placeholder="Label (optional)" autocomplete="off" />
+                        <button type="button" class="docreader-qf-save-btn" id="docreader-qf-save-btn">Add</button>
+                    </div>
+                    ${errMsg ? `<div class="docreader-qf-err">${H.escHtml(errMsg)}</div>` : ''}
+                </div>
+            `;
+        }
+
+        if (folders.length === 0) {
+            html += `<div class="docreader-pop-empty">No quick folders configured. Click <strong>+ Add</strong> to pin your folders.</div>`;
+        } else {
+            html += `<div class="docreader-recents-list">`;
+            folders.forEach((f, idx) => {
+                const shortPath = String(f.path || '').replace(/\\/g, '/');
+                const customTag = f.source === 'custom' ? `<span class="docreader-ext-tag docreader-qf-badge">custom</span>` : '';
+                html += `
+                    <div class="docreader-recent-row" data-qf-idx="${idx}" title="${H.escHtml(f.path)}">
+                        <i class="fas ${H.escHtml(f.icon || 'fa-folder')} docreader-recent-icon"></i>
+                        <div class="docreader-recent-meta">
+                            <div class="docreader-recent-name">${H.escHtml(f.label)} ${customTag}</div>
+                            <div class="docreader-recent-sub">${H.escHtml(shortPath)}</div>
+                        </div>
+                        <button type="button" class="docreader-recent-del" data-qf-del-idx="${idx}" title="${f.source === 'custom' ? 'Delete quick folder' : 'Remove from Quick Folders'}">&times;</button>
+                    </div>
+                `;
+            });
+            html += `</div>`;
+        }
+
+        html += `<div class="docreader-qf-drop-hint"><i class="fas fa-shield-halved"></i> Overlay drops are temporary &amp; auto-deleted. Drop a path here to link without copying (imported copies are deleted on &times;).</div>`;
+
+        pop.innerHTML = html;
+
+        if (!pop._qfDropBound) {
+            pop._qfDropBound = true;
+            let qfDragDepth = 0;
+            pop.addEventListener('dragenter', (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
+                qfDragDepth++;
+                pop.classList.add('is-drop-target');
+            });
+            pop.addEventListener('dragover', (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
+                pop.classList.add('is-drop-target');
+            });
+            pop.addEventListener('dragleave', (ev) => {
+                ev.stopPropagation();
+                qfDragDepth = Math.max(0, qfDragDepth - 1);
+                if (qfDragDepth === 0) pop.classList.remove('is-drop-target');
+            });
+            pop.addEventListener('drop', async (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
+                qfDragDepth = 0;
+                pop.classList.remove('is-drop-target');
+
+                // 1. OS folder drop -> import into media/documents/imported/<name> and pin automatically
+                if (typeof H.collectDroppedFolder === 'function' && typeof H.uploadDroppedFolder === 'function') {
+                    const droppedFolder = await H.collectDroppedFolder(ev.dataTransfer);
+                    if (droppedFolder) {
+                        if (!droppedFolder.files.length) {
+                            _renderQuickFoldersPopover(pop, _cachedQuickFolders || [], `Folder "${droppedFolder.folderName}" is empty.`);
+                            return;
+                        }
+                        try {
+                            const imported = await H.uploadDroppedFolder(droppedFolder.folderName, droppedFolder.files, { pinQuickFolder: true });
+                            if (imported.quick_folders && imported.quick_folders.ok) {
+                                const updated = _applyQuickFoldersPayload(imported.quick_folders);
+                                _renderQuickFoldersPopover(pop, updated);
+                            } else {
+                                const refreshed = await loadQuickFolders();
+                                _renderQuickFoldersPopover(pop, refreshed);
+                            }
+                        } catch (err) {
+                            _renderQuickFoldersPopover(pop, _cachedQuickFolders || [], err.message || 'Could not import dropped folder.');
+                        }
+                        return;
+                    }
+                }
+
+                // 2. Dropped local folder path / file:// URI -> pin directly without copying
+                const droppedPath = (typeof H.extractDroppedLocalPath === 'function') ? H.extractDroppedLocalPath(ev.dataTransfer) : '';
+                if (droppedPath) {
+                    const label = droppedPath.replace(/\\/g, '/').split('/').filter(Boolean).pop() || droppedPath;
+                    try {
+                        const res = await fetch('/hecos/api/plugins/document_reader/quick_folders', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ path: droppedPath, label }),
+                        });
+                        const data = await res.json();
+                        if (!res.ok || !data.ok) {
+                            _qfAddOpen = true;
+                            _renderQuickFoldersPopover(pop, _cachedQuickFolders || [], (data && data.error) || 'Could not pin dropped path.');
+                            return;
+                        }
+                        const updated = _applyQuickFoldersPayload(data);
+                        _renderQuickFoldersPopover(pop, updated);
+                    } catch (_) {
+                        _qfAddOpen = true;
+                        _renderQuickFoldersPopover(pop, _cachedQuickFolders || [], 'Network error while pinning folder.');
+                    }
+                } else {
+                    _qfAddOpen = true;
+                    _renderQuickFoldersPopover(pop, _cachedQuickFolders || [], 'Drop a folder (or paste a real path below to link without copying).');
+                }
+            });
+        }
+
+        pop.querySelector('#docreader-qf-toggle-add')?.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            _qfAddOpen = !_qfAddOpen;
+            _renderQuickFoldersPopover(pop, _cachedQuickFolders || folders);
+            if (_qfAddOpen) {
+                setTimeout(() => pop.querySelector('#docreader-qf-path-input')?.focus(), 20);
+            }
+        });
+
+        pop.querySelector('#docreader-qf-reset')?.addEventListener('click', async (ev) => {
+            ev.stopPropagation();
+            try {
+                const res = await fetch('/hecos/api/plugins/document_reader/quick_folders/reset', { method: 'POST' });
+                const data = await res.json();
+                if (data && data.ok) {
+                    const updated = _applyQuickFoldersPayload(data);
+                    _renderQuickFoldersPopover(pop, updated);
+                }
+            } catch (_) {}
+        });
+
+        const submitAdd = async (pathVal, labelVal) => {
+            const cleanPath = String(pathVal || '').trim();
+            if (!cleanPath) {
+                _renderQuickFoldersPopover(pop, _cachedQuickFolders || folders, 'Enter a valid folder path.');
+                return;
+            }
+            try {
+                const res = await fetch('/hecos/api/plugins/document_reader/quick_folders', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ path: cleanPath, label: String(labelVal || '').trim() }),
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) {
+                    _renderQuickFoldersPopover(pop, _cachedQuickFolders || folders, (data && data.error) || 'Could not add folder.');
+                    return;
+                }
+                _qfAddOpen = false;
+                const updated = _applyQuickFoldersPayload(data);
+                _renderQuickFoldersPopover(pop, updated);
+            } catch (err) {
+                _renderQuickFoldersPopover(pop, _cachedQuickFolders || folders, 'Network error while adding folder.');
+            }
+        };
+
+        pop.querySelector('#docreader-qf-add-current')?.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            const label = currentFolder.replace(/\\/g, '/').split('/').filter(Boolean).pop() || currentFolder;
+            submitAdd(currentFolder, label);
+        });
+
+        pop.querySelector('#docreader-qf-save-btn')?.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            const p = pop.querySelector('#docreader-qf-path-input')?.value || '';
+            const l = pop.querySelector('#docreader-qf-label-input')?.value || '';
+            submitAdd(p, l);
+        });
+
+        pop.querySelectorAll('.docreader-qf-input').forEach(inp => {
+            inp.addEventListener('click', ev => ev.stopPropagation());
+            inp.addEventListener('keydown', ev => {
+                ev.stopPropagation();
+                if (ev.key === 'Enter') {
+                    const p = pop.querySelector('#docreader-qf-path-input')?.value || '';
+                    const l = pop.querySelector('#docreader-qf-label-input')?.value || '';
+                    submitAdd(p, l);
+                }
+            });
+        });
+
+        pop.querySelectorAll('[data-qf-del-idx]').forEach(delBtn => {
+            delBtn.addEventListener('click', async (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
+                const f = folders[parseInt(delBtn.dataset.qfDelIdx, 10)];
+                if (!f) return;
+                try {
+                    const res = await fetch('/hecos/api/plugins/document_reader/quick_folders', {
+                        method: 'DELETE',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ id: f.id || '', path: f.path || '', source: f.source || 'default' }),
+                    });
+                    const data = await res.json();
+                    if (data && data.ok) {
+                        const updated = _applyQuickFoldersPayload(data);
+                        _renderQuickFoldersPopover(pop, updated);
+                    }
+                } catch (_) {}
+            });
+        });
+
+        pop.querySelectorAll('[data-qf-idx]').forEach(row => {
+            row.addEventListener('click', (ev) => {
+                if (ev.target.closest('[data-qf-del-idx]')) return;
+                ev.preventDefault();
+                ev.stopPropagation();
+                const f = folders[parseInt(row.dataset.qfIdx, 10)];
+                closePopovers();
+                if (f && f.path) {
+                    window.DocReader.browseFiles(f.path);
+                }
+            });
+        });
     }
 
     async function toggleQuickFoldersMenu(e) {
@@ -75,40 +337,7 @@
 
         const folders = await loadQuickFolders();
         if (!pop.classList.contains('open')) return;
-
-        let html = `<div class="docreader-pop-section-title">Quick Folders</div>`;
-        if (folders.length === 0) {
-            html += `<div class="docreader-pop-empty">No quick folders available.</div>`;
-        } else {
-            html += `<div class="docreader-recents-list">`;
-            folders.forEach((f, idx) => {
-                const shortPath = String(f.path || '').replace(/\\/g, '/');
-                html += `
-                    <div class="docreader-recent-row" data-qf-idx="${idx}" title="${H.escHtml(f.path)}">
-                        <i class="fas ${H.escHtml(f.icon || 'fa-folder')} docreader-recent-icon"></i>
-                        <div class="docreader-recent-meta">
-                            <div class="docreader-recent-name">${H.escHtml(f.label)}</div>
-                            <div class="docreader-recent-sub">${H.escHtml(shortPath)}</div>
-                        </div>
-                    </div>
-                `;
-            });
-            html += `</div>`;
-        }
-
-        pop.innerHTML = html;
-
-        pop.querySelectorAll('[data-qf-idx]').forEach(row => {
-            row.addEventListener('click', (ev) => {
-                ev.preventDefault();
-                ev.stopPropagation();
-                const f = folders[parseInt(row.dataset.qfIdx, 10)];
-                closePopovers();
-                if (f && f.path) {
-                    window.DocReader.browseFiles(f.path);
-                }
-            });
-        });
+        _renderQuickFoldersPopover(pop, folders);
     }
 
     async function toggleRecentsMenu(e) {

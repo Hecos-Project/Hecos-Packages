@@ -238,18 +238,31 @@
     // ── Smart Reader Launcher & File Picker (Remembers Last Folder, Supports All Text/Code/Docs) ──
     window.docReaderOpenFilePicker = async function(options) {
         const opts = options || {};
-        const ready = await _ensureDocReaderLoaded();
 
-        // When clicked from the chat toolbar without browseDirectly:
-        // Restore or open Fullscreen Reader (automatically closes Float Mini-Player if open)
-        if (!opts.browseDirectly && ready && window.DocReader) {
-            if (typeof window.DocReader.restoreOrShowFull === 'function') {
-                await window.DocReader.restoreOrShowFull();
-            } else if (typeof window.DocReader.showHome === 'function') {
-                await window.DocReader.showHome();
+        // Open dedicated standalone /reader tab synchronously inside the click gesture (never blocked by popup blocker)
+        if (!opts.browseDirectly) {
+            const p = String(window.location.pathname || '/').replace(/\/+$/, '') || '/';
+            if (p !== '/reader' && p !== '/document_reader') {
+                const win = window.open('/reader', 'hecos_document_reader');
+                if (win) {
+                    try { win.focus(); } catch (_) {}
+                } else {
+                    window.location.href = '/reader';
+                }
+                return;
+            }
+            const readyNow = await _ensureDocReaderLoaded();
+            if (readyNow && window.DocReader) {
+                if (typeof window.DocReader.restoreOrShowFull === 'function') {
+                    await window.DocReader.restoreOrShowFull();
+                } else if (typeof window.DocReader.showHome === 'function') {
+                    await window.DocReader.showHome();
+                }
             }
             return;
         }
+
+        const ready = await _ensureDocReaderLoaded();
 
         const initialDir = opts.initialPath ||
             (window.DocReaderState ? window.DocReaderState.getLastFolder() : (localStorage.getItem('hecos_docreader_last_folder') || 'C:\\Hecos\\hecos\\media\\documents'));

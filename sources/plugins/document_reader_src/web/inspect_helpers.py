@@ -340,43 +340,72 @@ def resolve_inspect_target(clean_path: str, plugin_path: str) -> str:
     return resolved
 
 
-def build_quick_folders(plugin_path: str, last_folder: str = "") -> list[dict]:
-    """Return deduplicated quick folder descriptors for the Document Reader browser."""
+def _norm_folder_key(raw_dir: str) -> str:
+    return os.path.normcase(os.path.abspath(str(raw_dir).strip())) if raw_dir else ""
+
+
+def build_quick_folders(
+    plugin_path: str,
+    last_folder: str = "",
+    custom_folders: list | None = None,
+    hidden_folders: list | None = None,
+) -> list[dict]:
+    """Return deduplicated dynamic quick folder descriptors (custom + non-hidden defaults)."""
     base_hecos = os.path.normpath(os.path.join(plugin_path, "..", "..", ".."))
     folders = []
     seen = set()
+    hidden = set()
+    for entry in (hidden_folders or []):
+        s = str(entry or "").strip()
+        if not s:
+            continue
+        hidden.add(s.lower())
+        if os.path.isabs(s) or ("\\" in s) or ("/" in s):
+            hidden.add(_norm_folder_key(s))
 
-    def _add_folder(label: str, icon: str, raw_dir: str):
+    def _is_hidden(item_id: str, abs_path: str) -> bool:
+        return (item_id.lower() in hidden) or (_norm_folder_key(abs_path) in hidden)
+
+    def _add_folder(item_id: str, label: str, icon: str, raw_dir: str, source: str = "default"):
         if not raw_dir or not os.path.isdir(raw_dir):
             return
         abs_d = os.path.abspath(raw_dir)
         key = os.path.normcase(abs_d)
         if key in seen:
             return
+        if source == "default" and _is_hidden(item_id, abs_d):
+            return
         seen.add(key)
-        folders.append({"label": label, "icon": icon, "path": abs_d})
+        folders.append({
+            "id": item_id,
+            "label": label,
+            "icon": icon,
+            "path": abs_d,
+            "source": source,
+        })
 
-    _add_folder("Media", "fa-folder-open", os.path.join(base_hecos, "hecos", "media"))
+    _add_folder("media", "Media", "fa-folder-open", os.path.join(base_hecos, "hecos", "media"))
     if last_folder:
-        _add_folder("Last Folder", "fa-history", last_folder)
+        _add_folder("last_folder", "Last Folder", "fa-history", last_folder)
 
-    ag_brain = os.path.expanduser(os.path.join("~", ".gemini", "antigravity", "brain"))
-    if os.path.isdir(ag_brain):
-        try:
-            conv_dirs = [
-                os.path.join(ag_brain, d)
-                for d in os.listdir(ag_brain)
-                if os.path.isdir(os.path.join(ag_brain, d)) and not d.startswith(".")
-            ]
-            if conv_dirs:
-                latest_conv = max(conv_dirs, key=lambda p: os.path.getmtime(p))
-                _add_folder("Antigravity (Latest)", "fa-wand-magic-sparkles", latest_conv)
-        except Exception:
-            pass
-        _add_folder("Antigravity Brain", "fa-brain", ag_brain)
+    # User-defined dynamic quick folders (persisted in docreader_config.json)
+    for idx, cf in enumerate(custom_folders or []):
+        if isinstance(cf, str):
+            raw_path = cf.strip()
+            lbl = os.path.basename(os.path.normpath(raw_path)) or raw_path
+            ico = "fa-folder"
+        elif isinstance(cf, dict):
+            raw_path = str(cf.get("path") or "").strip()
+            lbl = str(cf.get("label") or "").strip() or os.path.basename(os.path.normpath(raw_path)) or raw_path
+            ico = str(cf.get("icon") or "fa-folder").strip() or "fa-folder"
+        else:
+            continue
+        if not raw_path:
+            continue
+        _add_folder(f"custom_{idx}", lbl, ico, raw_path, source="custom")
 
-    _add_folder("Documents", "fa-file-alt", os.path.join(base_hecos, "hecos", "media", "documents"))
-    _add_folder("Action Plans", "fa-list-check", os.path.join(base_hecos, "hecos", "media", "action_plans"))
-    _add_folder("Coding Workspace", "fa-code", os.path.join(base_hecos, "hecos", "media", "workspace"))
-    _add_folder("Hecos Root", "fa-folder-tree", base_hecos)
+    _add_folder("documents", "Documents", "fa-file-alt", os.path.join(base_hecos, "hecos", "media", "documents"))
+    _add_folder("action_plans", "Action Plans", "fa-list-check", os.path.join(base_hecos, "hecos", "media", "action_plans"))
+    _add_folder("workspace", "Coding Workspace", "fa-code", os.path.join(base_hecos, "hecos", "media", "workspace"))
+    _add_folder("hecos_root", "Hecos Root", "fa-folder-tree", base_hecos)
     return folders

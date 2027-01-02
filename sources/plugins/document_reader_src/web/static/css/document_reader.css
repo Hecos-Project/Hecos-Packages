@@ -138,6 +138,9 @@
     background: rgba(239, 68, 68, 0.25);
     border-color: rgba(239, 68, 68, 0.4);
 }
+.docreader-nav-link {
+    text-decoration: none;
+}
 
 /* ── Main Content Area ───────────────────────────────────────────────────── */
 .docreader-body {
@@ -1170,6 +1173,42 @@
 .docreader-logo-btn:hover {
     background: rgba(167, 139, 250, 0.12);
 }
+.docreader-brand-img {
+    height: 28px;
+    width: auto;
+    display: block;
+    flex-shrink: 0;
+}
+.docreader-brand-text {
+    font-weight: 700;
+    font-size: 0.92em;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    background: linear-gradient(135deg, #c4b5fd, #38bdf8);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+.docreader-brand-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.72em;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    color: #ddd6fe;
+    background: rgba(139, 92, 246, 0.16);
+    border: 1px solid rgba(167, 139, 250, 0.32);
+    border-radius: 999px;
+    padding: 2px 8px;
+    line-height: 1.3;
+}
+.docreader-brand-badge i {
+    font-size: 0.95em;
+    color: #a78bfa;
+    -webkit-text-fill-color: currentColor;
+    background: none;
+}
 
 .docreader-file-hub {
     display: inline-flex;
@@ -1331,6 +1370,114 @@
     letter-spacing: 0.06em;
     color: rgba(255, 255, 255, 0.45);
     margin: 4px 0 8px;
+}
+
+.docreader-qf-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+.docreader-qf-header-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    text-transform: none;
+    letter-spacing: 0;
+}
+.docreader-qf-mini-btn {
+    font-size: 0.95em;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 5px;
+    transition: background 0.14s ease, color 0.14s ease;
+}
+.docreader-qf-mini-btn:hover {
+    background: rgba(167, 139, 250, 0.18);
+    color: #ddd6fe;
+}
+.docreader-qf-add-box {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px;
+    margin-bottom: 8px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(167, 139, 250, 0.25);
+}
+.docreader-qf-add-row {
+    display: flex;
+    gap: 6px;
+}
+.docreader-qf-input {
+    width: 100%;
+    min-width: 0;
+    padding: 5px 8px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(10, 12, 22, 0.85);
+    color: #f3f4f6;
+    font-size: 0.78em;
+    font-family: inherit;
+    outline: none;
+}
+.docreader-qf-input:focus {
+    border-color: rgba(167, 139, 250, 0.65);
+}
+.docreader-qf-save-btn {
+    padding: 5px 12px;
+    border-radius: 6px;
+    border: 1px solid rgba(167, 139, 250, 0.55);
+    background: rgba(139, 92, 246, 0.3);
+    color: #f5f3ff;
+    font-size: 0.78em;
+    font-weight: 600;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+.docreader-qf-save-btn:hover {
+    background: rgba(139, 92, 246, 0.5);
+}
+.docreader-qf-add-current {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 5px 8px;
+    border-radius: 6px;
+    border: 1px dashed rgba(167, 139, 250, 0.45);
+    background: rgba(139, 92, 246, 0.1);
+    color: #ddd6fe;
+    font-size: 0.76em;
+    font-weight: 600;
+    cursor: pointer;
+}
+.docreader-qf-add-current:hover {
+    background: rgba(139, 92, 246, 0.24);
+}
+.docreader-qf-err {
+    font-size: 0.74em;
+    color: #fca5a5;
+}
+.docreader-qf-badge {
+    margin-left: 5px;
+    font-size: 0.72em;
+    color: #c4b5fd;
+    background: rgba(139, 92, 246, 0.18);
+    vertical-align: middle;
+}
+.docreader-popover.is-drop-target {
+    border: 1.5px dashed #a78bfa;
+    box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.25), 0 20px 50px rgba(0, 0, 0, 0.75);
+}
+.docreader-qf-drop-hint {
+    margin-top: 8px;
+    padding-top: 7px;
+    border-top: 1px dashed rgba(255, 255, 255, 0.12);
+    font-size: 0.7em;
+    color: rgba(255, 255, 255, 0.42);
+    text-align: center;
 }
 
 .docreader-quick-folders-row {

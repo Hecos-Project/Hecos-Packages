@@ -130,8 +130,12 @@ def build_standalone_reader_html(plugin_path: str, inject_mod, initial_path: str
     let tries = 0;
     function boot() {{
       if (window.DocReader && typeof window.DocReader.open === 'function') {{
-        if (initialPath) {{
-          window.DocReader.open(initialPath, {{ resume: true }});
+        let targetPath = initialPath;
+        if (!targetPath) {{
+          try {{ targetPath = localStorage.getItem('hecos_docreader_standalone_last_path') || ''; }} catch (_) {{ targetPath = ''; }}
+        }}
+        if (targetPath) {{
+          window.DocReader.open(targetPath, {{ resume: true }});
         }} else {{
           window.DocReader.showHome();
         }}
