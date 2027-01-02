@@ -86,7 +86,7 @@ export function flowToRFNodes(flowObj) {
         let handleId = dep.branch ? dep.branch.replace('_branch', '') : 'out';
         if (handleId === 'else') handleId = 'false';
         rfEdges.push({
-          id: `${dep.node}→${step.id}`,
+          id: `${dep.node}:${handleId}→${step.id}`,
           source: dep.node,
           sourceHandle: handleId,
           target: step.id,

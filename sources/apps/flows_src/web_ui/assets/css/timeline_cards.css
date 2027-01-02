@@ -1,0 +1,324 @@
+/* ── Timeline: Multi-Track NLE Grid, Wires, Cards & Execution States ──────── */
+
+/* ── Multi-Track NLE Grid (DaVinci Resolve style) ─────────────── */
+.tl-multitrack {
+  position: relative;
+  display: grid;
+  gap: 10px 26px;
+  min-width: max-content;
+  align-items: stretch;
+  padding-right: 12px;
+}
+.tl-wires-svg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  overflow: visible;
+}
+.tl-wire {
+  fill: none;
+  stroke-width: 1.7;
+  opacity: 0.62;
+  transition: stroke 0.2s, opacity 0.2s, stroke-width 0.2s;
+}
+.tl-wire.is-taken {
+  stroke-width: 2.6;
+  opacity: 1;
+  filter: drop-shadow(0 0 4px currentColor);
+}
+.tl-wire.is-running {
+  stroke-width: 2.8;
+  opacity: 1;
+  stroke-dasharray: 6 5;
+  animation: tl-wire-dash 0.55s linear infinite;
+}
+.tl-wire.is-skipped {
+  stroke-width: 1.2;
+  stroke-dasharray: 4 4;
+  opacity: 0.28;
+}
+@keyframes tl-wire-dash {
+  to { stroke-dashoffset: -22; }
+}
+.tl-multitrack .tl-node-card {
+  z-index: 2;
+}
+.tl-lane-label {
+  position: sticky;
+  left: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 6px;
+  border-radius: 8px;
+  background: rgba(8, 12, 24, 0.94);
+  border: 1px solid color-mix(in srgb, var(--lane-color, #38bdf8) 45%, transparent);
+  border-left: 3px solid var(--lane-color, #38bdf8);
+  color: var(--lane-color, #38bdf8);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: center;
+  min-height: 76px;
+  user-select: none;
+}
+.tl-lane-cell {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  min-height: 76px;
+  position: relative;
+}
+.tl-lane-cell.is-empty {
+  border-radius: 8px;
+  background: rgba(255,255,255,0.015);
+  border: 1px dashed rgba(255,255,255,0.05);
+}
+.tl-branch-pill {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.54rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+.tl-branch-pill.is-true  { color: #4ade80; background: rgba(34,197,94,0.14); border: 1px solid rgba(34,197,94,0.35); }
+.tl-branch-pill.is-false { color: #f87171; background: rgba(239,68,68,0.14); border: 1px solid rgba(239,68,68,0.35); }
+.tl-branch-pill.is-alt   { color: #fbbf24; background: rgba(245,158,11,0.14); border: 1px solid rgba(245,158,11,0.35); }
+.tl-branch-pill.is-par   { color: #c084fc; background: rgba(168,85,247,0.14); border: 1px solid rgba(168,85,247,0.35); }
+
+/* Active Path Only filter */
+.tl-active-only .tl-node-card.skipped {
+  display: none !important;
+}
+.tl-active-only .tl-lane-cell.is-empty {
+  opacity: 0.12;
+}
+.tl-tool-pill {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.14);
+  color: rgba(226,232,240,0.85);
+  border-radius: 5px;
+  padding: 2px 7px;
+  font-size: 0.64rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 6px;
+  transition: all 0.15s ease;
+}
+.tl-tool-pill:hover {
+  border-color: #38bdf8;
+  color: #fff;
+}
+.tl-tool-pill.is-active {
+  background: rgba(34,197,94,0.18);
+  border-color: #22c55e;
+  color: #4ade80;
+}
+
+
+/* ── Track row (holds node cards + connectors) ────────────────── */
+.tl-track {
+  display: flex;
+  align-items: flex-start;
+  gap: 0;
+  min-width: max-content;
+  height: auto;
+  min-height: 100%;
+  padding-bottom: 10px;
+}
+
+/* ── Node card ────────────────────────────────────────────────── */
+.tl-node-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 160px;
+  min-height: 100px;
+  background: rgba(15, 20, 35, 0.9);
+  border: 1.5px solid rgba(255,255,255,0.08);
+  border-radius: 10px;
+  padding: 10px 11px;
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.15s;
+  flex-shrink: 0;
+  user-select: none;
+  overflow: hidden;
+}
+.tl-node-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 9px;
+  background: transparent;
+  transition: background 0.2s;
+  pointer-events: none;
+}
+.tl-node-card:hover {
+  border-color: rgba(255,255,255,0.2);
+  box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  transform: translateY(-2px);
+}
+.tl-node-card:hover::before { background: rgba(255,255,255,0.03); }
+
+/* Category accent line at top */
+.tl-node-card::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 12px; right: 12px;
+  height: 2px;
+  border-radius: 0 0 3px 3px;
+  background: var(--tl-cat-color, rgba(255,255,255,0.2));
+  transition: background 0.2s;
+}
+
+/* ── Execution states ─────────────────────────────────────────── */
+.tl-node-card.running {
+  border-color: var(--flows-accent) !important;
+  box-shadow: 0 0 20px rgba(0,212,255,0.4), 0 4px 20px rgba(0,0,0,0.4) !important;
+  animation: tl-pulse-running 1s ease-in-out infinite alternate;
+  transform: translateY(-3px);
+}
+@keyframes tl-pulse-running {
+  from { box-shadow: 0 0 10px rgba(0,212,255,0.2), 0 4px 20px rgba(0,0,0,0.4); }
+  to   { box-shadow: 0 0 28px rgba(0,212,255,0.6), 0 4px 20px rgba(0,0,0,0.4); }
+}
+.tl-node-card.done {
+  border-color: var(--flows-success) !important;
+  box-shadow: 0 0 12px rgba(34,197,94,0.2) !important;
+}
+.tl-node-card.error {
+  border-color: var(--flows-danger) !important;
+  box-shadow: 0 0 12px rgba(239,68,68,0.2) !important;
+}
+
+/* ── Category colors ──────────────────────────────────────────── */
+.tl-node-card[data-cat="trigger"] { --tl-cat-color: #7c3aed; }
+.tl-node-card[data-cat="logic"]   { --tl-cat-color: #b45309; }
+.tl-node-card[data-cat="audio"]   { --tl-cat-color: #0e7490; }
+.tl-node-card[data-cat="action"]  { --tl-cat-color: #0284c7; }
+.tl-node-card[data-cat="http"]    { --tl-cat-color: #14b8a6; }
+.tl-node-card[data-cat="var"]     { --tl-cat-color: #22c55e; }
+
+/* ── Node card inner content ──────────────────────────────────── */
+.tl-card-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.tl-card-icon {
+  width: 28px; height: 28px;
+  border-radius: 7px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.85rem;
+  flex-shrink: 0;
+  background: var(--tl-cat-color, rgba(255,255,255,0.1));
+  opacity: 0.85;
+  color: #fff;
+}
+.tl-card-meta {
+  display: flex; flex-direction: column; gap: 2px;
+  overflow: hidden; min-width: 0;
+}
+.tl-card-num {
+  font-size: 0.55rem;
+  color: rgba(255,255,255,0.3);
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 700;
+}
+.tl-card-action {
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tl-card-id {
+  font-size: 0.58rem;
+  color: rgba(255,255,255,0.35);
+  font-family: 'JetBrains Mono', monospace;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tl-card-params {
+  font-size: 0.6rem;
+  color: rgba(255,255,255,0.4);
+  font-family: 'JetBrains Mono', monospace;
+  line-height: 1.5;
+  margin-top: 2px;
+  border-top: 1px solid rgba(255,255,255,0.05);
+  padding-top: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tl-card-output {
+  font-size: 0.58rem;
+  color: rgba(0,212,255,0.6);
+  font-family: 'JetBrains Mono', monospace;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tl-card-note {
+  font-size: 0.58rem;
+  color: rgba(255,200,0,0.5);
+  font-style: italic;
+  margin-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tl-card-timing {
+  font-size: 0.58rem;
+  color: rgba(255,255,255,0.25);
+  font-family: 'JetBrains Mono', monospace;
+  margin-top: auto;
+  padding-top: 4px;
+}
+.tl-card-timing.active { color: var(--flows-accent); }
+
+/* ── Connector arrow between nodes ───────────────────────────── */
+.tl-connector {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  color: rgba(0,212,255,0.3);
+  font-size: 1rem;
+  justify-content: center;
+  position: relative;
+}
+.tl-connector::before {
+  content: '';
+  position: absolute;
+  width: 100%;
+  height: 1.5px;
+  background: rgba(0,212,255,0.2);
+  top: 50%;
+  transform: translateY(-50%);
+}
+.tl-connector i {
+  position: relative;
+  z-index: 1;
+  background: var(--flows-bg, #080d14);
+  padding: 0 2px;
+  font-size: 0.55rem;
+  color: rgba(0,212,255,0.5);
+}
+

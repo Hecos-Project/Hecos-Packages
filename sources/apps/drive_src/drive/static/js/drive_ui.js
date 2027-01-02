@@ -33,6 +33,9 @@ document.addEventListener('DOMContentLoaded', () => {
   _installDriveEvents();
   // Build the built-in slideshow modal
   _buildDriveSlideshow();
+  // Sync sort button/menu indicator from persisted state
+  _updateSortUI();
+  _installSortMenuEvents();
 });
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -199,10 +202,196 @@ window.addEventListener('message', (event) => {
   }
 });
 
-function sortBy(key) {
-  sortAsc = (sortKey === key) ? !sortAsc : true;
+function _fileSortExt(name) {
+  const s = String(name || '');
+  const idx = s.lastIndexOf('.');
+  if (idx <= 0 || idx === s.length - 1) return '';
+  return s.slice(idx + 1).toLowerCase();
+}
+
+function _isItalianUi() {
+  return Boolean(window.t && window.t('webui_sysnet_proxy_port') === 'Porta');
+}
+
+function _trDrive(key, fallbackEn, fallbackIt) {
+  if (window.t && window.I18N && Object.prototype.hasOwnProperty.call(window.I18N, key) && window.I18N[key]) {
+    return window.I18N[key];
+  }
+  return _isItalianUi() ? (fallbackIt || fallbackEn) : fallbackEn;
+}
+
+function _persistSortState() {
+  try {
+    localStorage.setItem('hecos_drive_sort_key', sortKey);
+    localStorage.setItem('hecos_drive_sort_asc', String(Boolean(sortAsc)));
+  } catch (_) {}
+}
+
+function _updateSortUI() {
+  const btn = document.getElementById('btn-drive-sort');
+  const icon = document.getElementById('drive-sort-btn-icon');
+  const label = document.getElementById('drive-sort-btn-label');
+
+  const isDefault = (sortKey === 'name' && sortAsc === true);
+  if (btn) btn.classList.toggle('is-sorted', !isDefault);
+
+  let iconClass = 'fas fa-arrow-down-a-z';
+  let shortLabel = _trDrive('webui_drive_sort_name', 'Name', 'Nome');
+  let fullDesc = `${shortLabel} (${sortAsc ? 'A→Z' : 'Z→A'})`;
+
+  if (sortKey === 'modified') {
+    if (sortAsc) {
+      iconClass = 'fas fa-clock-rotate-left';
+      shortLabel = _trDrive('webui_drive_sort_oldest_short', 'Oldest', 'Più vecchi');
+      fullDesc = _trDrive('webui_drive_sort_oldest', 'Oldest first', 'Più vecchio');
+    } else {
+      iconClass = 'fas fa-clock';
+      shortLabel = _trDrive('webui_drive_sort_newest_short', 'Newest', 'Più nuovi');
+      fullDesc = _trDrive('webui_drive_sort_newest', 'Newest first', 'Più nuovo');
+    }
+  } else if (sortKey === 'type') {
+    iconClass = 'fas fa-layer-group';
+    shortLabel = _trDrive('webui_drive_sort_type', 'Type', 'Tipo');
+    fullDesc = `${shortLabel} (${sortAsc ? 'A→Z' : 'Z→A'})`;
+  } else if (sortKey === 'size') {
+    iconClass = sortAsc ? 'fas fa-arrow-up-short-wide' : 'fas fa-arrow-down-wide-short';
+    shortLabel = _trDrive('webui_drive_sort_size', 'Size', 'Dimensione');
+    fullDesc = `${shortLabel} (${sortAsc ? '↑' : '↓'})`;
+  } else {
+    iconClass = sortAsc ? 'fas fa-arrow-down-a-z' : 'fas fa-arrow-up-z-a';
+    shortLabel = _trDrive('webui_drive_sort_name', 'Name', 'Nome');
+    fullDesc = `${shortLabel} (${sortAsc ? 'A→Z' : 'Z→A'})`;
+  }
+
+  if (icon) icon.className = iconClass;
+  if (label) label.textContent = shortLabel;
+  if (btn) btn.title = `${_trDrive('webui_drive_sort_by', 'Sort by', 'Ordina per')}: ${fullDesc}`;
+
+  const menu = document.getElementById('drive-sort-menu');
+  if (!menu) return;
+  menu.querySelectorAll('.drive-sort-opt').forEach(opt => {
+    const preset = opt.dataset.sortPreset;
+    const key = opt.dataset.sortKey;
+    const stateEl = opt.querySelector('.sort-opt-state');
+    let active = false;
+    let badge = '';
+
+    if (preset === 'newest') {
+      active = (sortKey === 'modified' && !sortAsc);
+      if (active) badge = '<i class="fas fa-check"></i>';
+    } else if (preset === 'oldest') {
+      active = (sortKey === 'modified' && sortAsc);
+      if (active) badge = '<i class="fas fa-check"></i>';
+    } else if (key === 'type' || key === 'name') {
+      active = (sortKey === key);
+      if (active) badge = `${sortAsc ? 'A→Z' : 'Z→A'} <i class="fas fa-check"></i>`;
+    } else if (key === 'size') {
+      active = (sortKey === 'size');
+      if (active) badge = `${sortAsc ? '↑' : '↓'} <i class="fas fa-check"></i>`;
+    }
+
+    opt.classList.toggle('active', active);
+    opt.setAttribute('aria-checked', active ? 'true' : 'false');
+    if (stateEl) stateEl.innerHTML = badge;
+  });
+}
+
+function closeSortMenu() {
+  const menu = document.getElementById('drive-sort-menu');
+  const btn = document.getElementById('btn-drive-sort');
+  if (menu) menu.classList.add('hidden');
+  if (btn) {
+    btn.classList.remove('menu-open');
+    btn.setAttribute('aria-expanded', 'false');
+  }
+}
+
+function toggleSortMenu(event) {
+  if (event) event.stopPropagation();
+  const menu = document.getElementById('drive-sort-menu');
+  const btn = document.getElementById('btn-drive-sort');
+  if (!menu || !btn) return;
+  const willOpen = menu.classList.contains('hidden');
+  if (willOpen) {
+    _updateSortUI();
+    menu.classList.remove('hidden');
+    btn.classList.add('menu-open');
+    btn.setAttribute('aria-expanded', 'true');
+  } else {
+    closeSortMenu();
+  }
+}
+
+function applySortPreset(key, asc) {
   sortKey = key;
+  sortAsc = Boolean(asc);
+  _persistSortState();
+  _updateSortUI();
+  closeSortMenu();
   renderTable();
+}
+
+function selectSortMenuKey(key) {
+  if (sortKey === key) {
+    sortAsc = !sortAsc;
+  } else {
+    sortKey = key;
+    sortAsc = (key === 'name' || key === 'type');
+  }
+  _persistSortState();
+  _updateSortUI();
+  closeSortMenu();
+  renderTable();
+}
+
+function _installSortMenuEvents() {
+  document.addEventListener('click', (e) => {
+    const wrap = document.getElementById('drive-sort-wrap');
+    if (!wrap || !wrap.contains(e.target)) {
+      closeSortMenu();
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeSortMenu();
+  });
+}
+
+function sortBy(key) {
+  if (sortKey === key) {
+    sortAsc = !sortAsc;
+  } else {
+    sortKey = key;
+    sortAsc = (key === 'name' || key === 'type');
+  }
+  _persistSortState();
+  _updateSortUI();
+  renderTable();
+}
+
+function _compareDriveEntries(a, b) {
+  if (a.is_dir !== b.is_dir) return a.is_dir ? -1 : 1;
+  const dir = sortAsc ? 1 : -1;
+  const nameCmp = String(a.name || '').localeCompare(String(b.name || ''), undefined, { numeric: true, sensitivity: 'base' });
+
+  if (sortKey === 'modified') {
+    const ma = Number(a.modified) || 0;
+    const mb = Number(b.modified) || 0;
+    if (ma !== mb) return (ma < mb ? -1 : 1) * dir;
+    return nameCmp;
+  }
+  if (sortKey === 'size') {
+    const sa = Number(a.size) || 0;
+    const sb = Number(b.size) || 0;
+    if (sa !== sb) return (sa < sb ? -1 : 1) * dir;
+    return nameCmp;
+  }
+  if (sortKey === 'type') {
+    const ta = _fileSortExt(a.name);
+    const tb = _fileSortExt(b.name);
+    if (ta !== tb) return ta.localeCompare(tb, undefined, { sensitivity: 'base' }) * dir;
+    return nameCmp;
+  }
+  return nameCmp * dir;
 }
 
 // ── Render (progressive chunking for smooth mobile scrolling on huge folders) ──
@@ -222,18 +411,12 @@ function renderTable(keepLimit) {
     _driveLastSortSig = sig;
   }
 
-  const entries = [...allEntries].sort((a, b) => {
-    if (a.is_dir !== b.is_dir) return a.is_dir ? -1 : 1;
-    let va = (a[sortKey] ?? ''), vb = (b[sortKey] ?? '');
-    if (typeof va === 'string') va = va.toLowerCase();
-    if (typeof vb === 'string') vb = vb.toLowerCase();
-    return (va < vb ? -1 : va > vb ? 1 : 0) * (sortAsc ? 1 : -1);
-  });
+  const entries = [...allEntries].sort(_compareDriveEntries);
 
   if (!entries.length) {
     const msg = window.t ? window.t('webui_drive_empty') : 'Folder empty';
     document.getElementById('file-scroll').innerHTML =
-      `<table><tbody><tr class="empty-row"><td colspan="4"><i class="fas fa-folder-open" style="color:#fbbf24;margin-right:6px;"></i>${msg}</td></tr></tbody></table>`;
+      `<table><tbody><tr class="empty-row"><td colspan="5"><i class="fas fa-folder-open" style="color:#fbbf24;margin-right:6px;"></i>${msg}</td></tr></tbody></table>`;
     updateStatusBar();
     return;
   }
@@ -301,21 +484,30 @@ function _renderGrid(entries, remaining = 0) {
   document.getElementById('file-scroll').innerHTML = html;
 }
 
+function _sortHeaderArrow(key) {
+  if (sortKey !== key) return '<span class="sort-ind">↕</span>';
+  return `<span class="sort-ind active">${sortAsc ? '↑' : '↓'}</span>`;
+}
+
 function _renderList(entries, remaining = 0) {
   const colName = window.t ? window.t('webui_chat_name') : 'Name';
-  const colSize = (window.t && window.t('webui_sysnet_proxy_port') === 'Porta') ? 'Dimensione' : 'Size';
-  const colMod  = (window.t && window.t('webui_sysnet_proxy_port') === 'Porta') ? 'Modificato' : 'Modified';
+  const colType = _trDrive('webui_drive_sort_type', 'Type', 'Tipo');
+  const colSize = _trDrive('webui_drive_sort_size', 'Size', 'Dimensione');
+  const colMod  = _isItalianUi() ? 'Modificato' : 'Modified';
   const colAct  = window.t ? window.t('webui_conf_logs_actions') : 'Actions';
 
   let html = `<table><thead><tr>
-    <th onclick="sortBy('name')">${colName} ↕</th>
-    <th onclick="sortBy('size')">${colSize} ↕</th>
-    <th onclick="sortBy('modified')">${colMod} ↕</th>
+    <th onclick="sortBy('name')" class="${sortKey === 'name' ? 'sort-active' : ''}">${colName} ${_sortHeaderArrow('name')}</th>
+    <th onclick="sortBy('type')" class="${sortKey === 'type' ? 'sort-active' : ''}">${colType} ${_sortHeaderArrow('type')}</th>
+    <th onclick="sortBy('size')" class="${sortKey === 'size' ? 'sort-active' : ''}">${colSize} ${_sortHeaderArrow('size')}</th>
+    <th onclick="sortBy('modified')" class="${sortKey === 'modified' ? 'sort-active' : ''}">${colMod} ${_sortHeaderArrow('modified')}</th>
     <th>${colAct}</th>
   </tr></thead><tbody>`;
 
   html += entries.map(e => {
     const ext = _fileExt(e.name);
+    const sortExt = e.is_dir ? '' : _fileSortExt(e.name);
+    const typeLabel = e.is_dir ? '—' : (sortExt ? sortExt.toUpperCase() : 'FILE');
     const isMedia = MEDIA_EXTS.has(ext);
     const type = e.is_dir ? 'dir' : (isMedia ? 'media' : 'file');
 
@@ -328,6 +520,7 @@ function _renderList(entries, remaining = 0) {
         <span class="fname" title="${esc(e.name)}">${esc(e.name)}</span>
         ${e.is_dir ? '<span style="font-size:10px;color:var(--muted);margin-left:6px;"><i class="fas fa-chevron-right"></i></span>' : ''}
       </td>
+      <td class="type-cell">${e.is_dir ? '—' : `<span class="type-badge">${esc(typeLabel)}</span>`}</td>
       <td class="size-cell">${e.is_dir ? '—' : formatSize(e.size)}</td>
       <td class="date-cell">${e.modified ? new Date(e.modified * 1000).toLocaleString() : '—'}</td>
       <td class="actions-cell">

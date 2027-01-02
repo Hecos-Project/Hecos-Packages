@@ -7,6 +7,7 @@ to SSE clients, and provides cooperative & forceful thread-abort primitives.
 
 import ctypes
 import threading
+import time
 from typing import Any, Dict, Optional
 
 from hecos.core.logging import logger
@@ -27,28 +28,76 @@ class FlowEventBus:
     """
     Lightweight pub/sub bus for streaming execution events to SSE clients.
     Each active run gets its own queue that the SSE endpoint consumes.
+    Finished queues are automatically evicted after TTL or when exceeding max
+    retained runs to prevent unbounded memory growth.
     """
 
-    def __init__(self):
+    def __init__(self, max_queues: int = 120, ttl_seconds: float = 300.0):
         self._queues: Dict[str, list] = {}
+        self._queue_meta: Dict[str, Dict[str, Any]] = {}  # run_id -> {"updated": float, "ended": bool}
+        self._max_queues = max_queues
+        self._ttl_seconds = ttl_seconds
         self._lock = threading.Lock()
 
+    def _evict_locked(self, now: float) -> None:
+        """Evict ended queues past TTL, or oldest ended queues if over capacity."""
+        # 1. Drop expired finished queues
+        expired = [
+            rid for rid, meta in self._queue_meta.items()
+            if meta.get("ended") and (now - meta.get("updated", now)) > self._ttl_seconds
+        ]
+        for rid in expired:
+            self._queues.pop(rid, None)
+            self._queue_meta.pop(rid, None)
+
+        # 2. Cap total retained finished queues
+        if len(self._queues) > self._max_queues:
+            ended_sorted = sorted(
+                ((meta.get("updated", 0.0), rid) for rid, meta in self._queue_meta.items() if meta.get("ended")),
+                key=lambda x: x[0],
+            )
+            overflow = len(self._queues) - self._max_queues
+            for _, rid in ended_sorted[:overflow]:
+                self._queues.pop(rid, None)
+                self._queue_meta.pop(rid, None)
+
+    def cleanup_stale_queues(self) -> int:
+        with self._lock:
+            before = len(self._queues)
+            self._evict_locked(time.monotonic())
+            return before - len(self._queues)
+
+    def release_queue(self, run_id: str) -> None:
+        with self._lock:
+            self._queues.pop(run_id, None)
+            self._queue_meta.pop(run_id, None)
+
     def subscribe(self, run_id: str) -> list:
+        now = time.monotonic()
         with self._lock:
             if run_id not in self._queues:
                 self._queues[run_id] = []
+                self._queue_meta[run_id] = {"updated": now, "ended": False}
             return self._queues[run_id]
 
     def unsubscribe(self, run_id: str):
-        # We no longer aggressively pop the queue here, because multiple clients 
-        # (or reconnections) might need the history of the run.
-        pass
+        # Retain briefly after stream_end so reconnecting SSE clients can read history;
+        # eviction happens automatically on TTL / max capacity.
+        with self._lock:
+            self._evict_locked(time.monotonic())
 
     def emit(self, run_id: str, event: Dict[str, Any]):
+        now = time.monotonic()
         with self._lock:
             if run_id not in self._queues:
                 self._queues[run_id] = []
+                self._queue_meta[run_id] = {"updated": now, "ended": False}
             self._queues[run_id].append(event)
+            meta = self._queue_meta.setdefault(run_id, {"updated": now, "ended": False})
+            meta["updated"] = now
+            if isinstance(event, dict) and event.get("type") == "stream_end":
+                meta["ended"] = True
+                self._evict_locked(now)
 
 
 # Singleton bus
@@ -69,7 +118,9 @@ _aborted_runs: set = set()                # run_ids that should be cancelled
 _active_runs: Dict[str, str] = {}         # flow_id → run_id
 _active_runs_lock = threading.Lock()
 _run_threads: Dict[str, int] = {}         # run_id → parent thread ident
+_run_thread_objs: Dict[str, threading.Thread] = {}  # run_id → parent Thread object
 _run_worker_threads: Dict[str, set] = {}  # run_id → {parallel/timeout worker thread idents}
+_run_worker_objs: Dict[str, set] = {}     # run_id → {parallel/timeout worker Thread objects}
 _run_threads_lock = threading.Lock()
 _run_children: Dict[str, set] = {}        # parent_run_id → {child_run_ids}
 _run_children_lock = threading.Lock()
@@ -79,16 +130,20 @@ _pause_lock = threading.Lock()
 
 
 def register_worker_thread(run_id: str, thread_id: Optional[int] = None) -> None:
-    """Track a parallel or timeout worker thread so abort_run() kills it instantly."""
-    tid = thread_id if thread_id is not None else threading.current_thread().ident
+    """Track a parallel or timeout worker thread so abort_run() stops it cleanly."""
+    cur_t = threading.current_thread()
+    tid = thread_id if thread_id is not None else cur_t.ident
     if tid is None:
         return
     with _run_threads_lock:
         _run_worker_threads.setdefault(run_id, set()).add(tid)
+        if thread_id is None:
+            _run_worker_objs.setdefault(run_id, set()).add(cur_t)
 
 
 def unregister_worker_thread(run_id: str, thread_id: Optional[int] = None) -> None:
-    tid = thread_id if thread_id is not None else threading.current_thread().ident
+    cur_t = threading.current_thread()
+    tid = thread_id if thread_id is not None else cur_t.ident
     if tid is None:
         return
     with _run_threads_lock:
@@ -97,6 +152,11 @@ def unregister_worker_thread(run_id: str, thread_id: Optional[int] = None) -> No
             workers.discard(tid)
             if not workers:
                 _run_worker_threads.pop(run_id, None)
+        wobjs = _run_worker_objs.get(run_id)
+        if wobjs:
+            wobjs.discard(cur_t)
+            if not wobjs:
+                _run_worker_objs.pop(run_id, None)
 
 
 def _silence_audio_playback() -> None:
@@ -209,11 +269,16 @@ def _inject_exception(thread_id: int, exc_type: type) -> bool:
     return True
 
 
-def abort_run(run_id: str):
-    """Immediately kill a running flow, ALL its parallel/timeout worker threads, audio, and children."""
+def abort_run(run_id: str, grace_sec: float = 0.4):
+    """
+    Cooperative-first abort for a running flow:
+      1. Sets abort flag, unblocks pause & input gates, silences audio, cascades to children.
+      2. Gives tracked threads up to `grace_sec` to exit cooperatively (clean locks/files).
+      3. Falls back to `PyThreadState_SetAsyncExc` ONLY for threads still stuck after grace.
+    """
     _aborted_runs.add(run_id)
 
-    # Unblock any pause gate so paused flows die immediately
+    # Unblock any pause gate so paused flows exit immediately
     with _pause_lock:
         ev = _paused_runs.pop(run_id, None)
         for fid in [k for k, v in _paused_flows.items() if v == run_id]:
@@ -221,32 +286,52 @@ def abort_run(run_id: str):
         if ev is not None:
             ev.set()
 
-    # ── Cascade: abort all child sub-runs first ────────────────────────────────
+    # Cascade: abort all child sub-runs first
     with _run_children_lock:
         children = set(_run_children.get(run_id, set()))
     for child_run_id in children:
         log.info(f"[Flows.Engine] ☠️ Cascade aborting child run '{child_run_id}' (parent={run_id})")
-        abort_run(child_run_id)
+        abort_run(child_run_id, grace_sec=grace_sec)
 
-    # ── Kill ALL worker threads (parallel branches & timeout pools) ────────────
-    with _run_threads_lock:
-        worker_ids = list(_run_worker_threads.get(run_id, ()))
-        parent_id = _run_threads.get(run_id)
-    for wid in worker_ids:
-        _inject_exception(wid, FlowAbortException)
-        log.info(f"[Flows.Engine] ☠️ Killed worker thread {wid} (run={run_id})")
-
-    # ── Kill the parent thread ─────────────────────────────────────────────────
-    if parent_id is not None:
-        _inject_exception(parent_id, FlowAbortException)
-        log.info(f"[Flows.Engine] ☠️ Killed parent thread {parent_id} (run={run_id})")
-
-    # ── Stop active audio immediately (no trailing SFX after kill) ─────────────
+    # Stop active audio immediately (no trailing SFX after stop)
     _silence_audio_playback()
 
     # Unblock any pending input gate so the thread can exit cleanly
     from .input_gate import _cancel_pending_input
     _cancel_pending_input(run_id)
+
+    # Cooperative grace wait for tracked threads to unwind cleanly
+    with _run_threads_lock:
+        worker_objs = list(_run_worker_objs.get(run_id, ()))
+        parent_obj = _run_thread_objs.get(run_id)
+        cur_tid = threading.current_thread().ident
+    all_objs = [t for t in worker_objs + ([parent_obj] if parent_obj else []) if t and t.ident != cur_tid]
+    if all_objs and grace_sec > 0:
+        deadline = time.monotonic() + float(grace_sec)
+        for t in all_objs:
+            rem = deadline - time.monotonic()
+            if rem <= 0:
+                break
+            if t.is_alive():
+                t.join(timeout=rem)
+
+    # Last-resort forceful interrupt ONLY for threads that ignored cooperative abort
+    with _run_threads_lock:
+        worker_ids = list(_run_worker_threads.get(run_id, ()))
+        parent_id = _run_threads.get(run_id)
+        still_alive_workers = {t.ident for t in _run_worker_objs.get(run_id, ()) if t.is_alive()}
+        parent_alive = bool(_run_thread_objs.get(run_id) and _run_thread_objs[run_id].is_alive())
+
+    for wid in worker_ids:
+        if wid == cur_tid:
+            continue
+        if wid in still_alive_workers or not all_objs:
+            _inject_exception(wid, FlowAbortException)
+            log.warning(f"[Flows.Engine] Force-killed unresponsive worker thread {wid} (run={run_id})")
+
+    if parent_id is not None and parent_id != cur_tid and (parent_alive or not all_objs):
+        _inject_exception(parent_id, FlowAbortException)
+        log.warning(f"[Flows.Engine] Force-killed unresponsive parent thread {parent_id} (run={run_id})")
 
 
 def is_run_aborted(run_id: str) -> bool:
@@ -260,10 +345,12 @@ def get_active_run(flow_id: str) -> Optional[str]:
 
 
 def _register_active_run(flow_id: str, run_id: str):
+    cur_t = threading.current_thread()
     with _active_runs_lock:
         _active_runs[flow_id] = run_id
     with _run_threads_lock:
-        _run_threads[run_id] = threading.current_thread().ident
+        _run_threads[run_id] = cur_t.ident
+        _run_thread_objs[run_id] = cur_t
 
 
 def _unregister_active_run(flow_id: str, run_id: str):
@@ -272,7 +359,9 @@ def _unregister_active_run(flow_id: str, run_id: str):
             del _active_runs[flow_id]
     with _run_threads_lock:
         _run_threads.pop(run_id, None)
+        _run_thread_objs.pop(run_id, None)
         _run_worker_threads.pop(run_id, None)
+        _run_worker_objs.pop(run_id, None)
     with _pause_lock:
         ev = _paused_runs.pop(run_id, None)
         if ev is not None:

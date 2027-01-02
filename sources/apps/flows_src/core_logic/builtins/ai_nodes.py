@@ -46,7 +46,7 @@ def _setup_ai_wrappers():
 
             if cfg_mgr is None:
                 log.error("[Flows.AI] Config manager not available — cannot call AI.")
-                return "[AI__prompt error: config_manager not found]"
+                raise RuntimeError("AI__prompt error: config_manager not found")
 
             from hecos.modules.flows.core_logic.preset_resolver import resolve_merged_config
             merged_cfg, preset_id, preset_name = resolve_merged_config(
@@ -147,7 +147,7 @@ def _setup_ai_wrappers():
             raise
         except Exception as e:
             log.error(f"[Flows.AI] Error calling AgentExecutor: {e}")
-            return f"[AI__prompt error: {e}]"
+            raise RuntimeError(f"AI__prompt error: {e}") from e
 
     _REGISTRY["AI__prompt"] = {
         "name": "AI__prompt",

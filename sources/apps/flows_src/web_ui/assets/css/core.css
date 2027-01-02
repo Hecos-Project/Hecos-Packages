@@ -115,6 +115,42 @@ html, body {
 .flow-live-pill.is-error .dot { background: var(--flows-danger); }
 .flow-live-pill.is-aborted { border-color: rgba(251,146,60,.55); color: #fdba74; background: rgba(251,146,60,.12); }
 .flow-live-pill.is-aborted .dot { background: #fb923c; }
+.flow-live-pill.is-dry-run {
+  border-color: rgba(245,158,11,.75);
+  color: #fde68a;
+  background: rgba(245,158,11,.2);
+  box-shadow: 0 0 10px rgba(245,158,11,.25);
+}
+.flow-live-pill.is-dry-run .dot {
+  background: #f59e0b;
+  box-shadow: 0 0 8px #f59e0b;
+  animation: hc-dot-pulse 1s infinite;
+}
+.tb-btn.dry-run {
+  border-color: rgba(245,158,11,.6);
+  color: #fbbf24;
+  background: rgba(245,158,11,.08);
+  font-weight: 600;
+}
+.tb-btn.dry-run:hover:not(:disabled) {
+  background: rgba(245,158,11,.22);
+  border-color: #f59e0b;
+  color: #fef3c7;
+}
+.tb-btn.dry-run:disabled { opacity: .45; cursor: not-allowed; }
+.archive-mode-badge {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: .58rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  background: rgba(245,158,11,.22);
+  border: 1px solid rgba(245,158,11,.55);
+  color: #fde68a;
+  vertical-align: middle;
+}
 .flw-kbd {
   display: inline-block; padding: 2px 7px; border-radius: 5px;
   background: rgba(255,255,255,.08); border: 1px solid var(--flows-border);
@@ -171,6 +207,25 @@ html, body {
   color: var(--flows-accent2);
   border-color: var(--flows-accent2);
   background: rgba(168,85,247,.1);
+}
+
+/* Unsaved changes indicator on Save button */
+.tb-btn#btn-save .unsaved-dot {
+  display: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #f59e0b;
+  box-shadow: 0 0 6px rgba(245, 158, 11, 0.85);
+  margin-left: 3px;
+}
+.tb-btn#btn-save.is-dirty {
+  border-color: #f59e0b;
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.14);
+}
+.tb-btn#btn-save.is-dirty .unsaved-dot {
+  display: inline-block;
 }
 
 #flows-tabs {

@@ -32,6 +32,8 @@ def register_pending_input(
     flow_id: str,
     intercept_mode: str = "auto",
     multi_run_priority: str = "first",
+    accept_chat: bool = True,
+    channels: Optional[List[str]] = None,
 ) -> threading.Event:
     """
     Register a run as waiting for user input.
@@ -45,8 +47,10 @@ def register_pending_input(
             "flow_id":           flow_id,
             "intercept_mode":    intercept_mode,
             "multi_run_priority": multi_run_priority,
+            "accept_chat":       bool(accept_chat),
+            "channels":          list(channels) if channels is not None else ["webui_chat", "execution_log"],
         }
-    log.info(f"[Flows.Engine] ⏸️ Run '{run_id}' waiting for user input (mode={intercept_mode}).")
+    log.info(f"[Flows.Engine] ⏸️ Run '{run_id}' waiting for user input (mode={intercept_mode}, channels={_PENDING_INPUTS[run_id]['channels']}).")
     return event
 
 

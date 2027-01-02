@@ -1,63 +1,8 @@
-// ── Flows Sidebar: Order, Render, Filter & Drag-Sort ─────────────────────────
+// ── Flows Sidebar: Render, Actions & Group Tree ──────────────────────────────
+// Filter/sort helpers live in flows_sidebar_sort.js.
+// Drag-sort & cross-tab sync live in flows_sidebar_sync.js.
 // Group controls/resizer live in flows_sidebar_groups.js.
 // Single-flow settings modal lives in flows_settings_modal.js.
-
-const FLOWS_ORDER_KEY = 'hecos_flows_order';
-const FLOWS_CAT_FILTER_KEY = 'hecos_flows_sidebar_cat_filter';
-
-window.setFlowsSidebarCategory = function(cat) {
-  try { localStorage.setItem(FLOWS_CAT_FILTER_KEY, String(cat || '')); } catch (_) {}
-  filterFlowsList();
-};
-
-function _syncResetFiltersButton() {
-  const btn = document.getElementById('btn-flows-reset-filters');
-  if (!btn) return;
-  const query = (document.getElementById('flows-search-input')?.value || '').trim();
-  const state = document.getElementById('flows-state-filter')?.value || '';
-  const tag = document.getElementById('flows-tag-filter')?.value || '';
-  const category = document.getElementById('flows-category-filter')?.value || '';
-  const sortVal = document.getElementById('flows-sort-order')?.value || 'custom';
-  const hasAny = Boolean(query || state || tag || category || (sortVal && sortVal !== 'custom'));
-  btn.disabled = !hasAny;
-  btn.classList.toggle('is-active', hasAny);
-}
-
-window.resetFlowsSidebarFilters = function() {
-  const searchEl = document.getElementById('flows-search-input');
-  const stateEl = document.getElementById('flows-state-filter');
-  const tagEl = document.getElementById('flows-tag-filter');
-  const catEl = document.getElementById('flows-category-filter');
-  const sortEl = document.getElementById('flows-sort-order');
-  if (searchEl) searchEl.value = '';
-  if (stateEl) stateEl.value = '';
-  if (tagEl) tagEl.value = '';
-  if (catEl) catEl.value = '';
-  if (sortEl) sortEl.value = 'custom';
-  try { localStorage.removeItem(FLOWS_CAT_FILTER_KEY); } catch (_) {}
-  filterFlowsList();
-};
-
-function getSavedOrder() {
-  try { return JSON.parse(localStorage.getItem(FLOWS_ORDER_KEY)) || []; }
-  catch { return []; }
-}
-
-function saveOrder(ids) {
-  localStorage.setItem(FLOWS_ORDER_KEY, JSON.stringify(ids));
-}
-
-function sortFlowsByOrder(flows) {
-  const order = getSavedOrder();
-  if (!order.length) return flows;
-  const ranked = [];
-  const remaining = [...flows];
-  order.forEach(id => {
-    const idx = remaining.findIndex(f => f.id === id);
-    if (idx !== -1) ranked.push(remaining.splice(idx, 1)[0]);
-  });
-  return [...ranked, ...remaining];
-}
 
 let _sidebarViewMode = localStorage.getItem('flows_sidebar_view') || 'compact';
 
@@ -153,29 +98,9 @@ function renderSidebar(flows) {
   }
   if(empty) empty.style.display = 'none';
 
-  let sorted = [...flows];
   const sortSelect = document.getElementById('flows-sort-order');
   const sortMode = sortSelect ? sortSelect.value : 'custom';
-
-  if (sortMode === 'custom') {
-    sorted = sortFlowsByOrder(sorted);
-  } else if (sortMode === 'name') {
-    sorted.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
-  } else if (sortMode === 'updated') {
-    sorted.sort((a, b) => new Date(b.updated_at || b.created_at || 0) - new Date(a.updated_at || a.created_at || 0));
-  } else if (sortMode === 'created') {
-    sorted.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
-  } else if (sortMode === 'last_run_desc') {
-    sorted.sort((a, b) => new Date(b.last_run || 0) - new Date(a.last_run || 0));
-  } else if (sortMode === 'last_run_asc') {
-    sorted.sort((a, b) => {
-      const ta = a.last_run ? new Date(a.last_run).getTime() : Infinity;
-      const tb = b.last_run ? new Date(b.last_run).getTime() : Infinity;
-      return ta - tb;
-    });
-  } else if (sortMode === 'never_run') {
-    sorted = sorted.filter(f => !f.last_run).concat(sorted.filter(f => !!f.last_run));
-  }
+  const sorted = _sortSidebarFlows(flows, sortMode);
 
   const tagFilter = document.getElementById('flows-tag-filter');
   if (tagFilter && tagFilter.options.length <= 1 && _allFlows.length) {
@@ -458,11 +383,13 @@ function renderSidebar(flows) {
     window.HecosFlowsPinnedRecent.render(_allFlows);
   }
 
+  const _sortGroupsByMode = (groupObjs) => _sortSidebarGroupsByMode(groupObjs, sortMode);
+
   if (window.HecosFlowsFolders && window.HecosFlowsSidebarFolders) {
     const tree = window.HecosFlowsFolders.buildHierarchy(sorted, { showEmptyCustom: !hasActiveFilter });
     const renderOpts = { forceOpen: hasActiveFilter, buildGroupEl, buildFlowEl };
     tree.customFolders.forEach(m => list.appendChild(window.HecosFlowsSidebarFolders.buildMacroFolderElement(m, renderOpts)));
-    tree.rootGroups.forEach(g => list.appendChild(buildGroupEl(g, { forceOpen: hasActiveFilter })));
+    _sortGroupsByMode(tree.rootGroups).forEach(g => list.appendChild(buildGroupEl(g, { forceOpen: hasActiveFilter })));
     tree.autoFolders.forEach(m => list.appendChild(window.HecosFlowsSidebarFolders.buildMacroFolderElement(m, renderOpts)));
   } else {
     const groups = {};
@@ -471,8 +398,9 @@ function renderSidebar(flows) {
       if (!groups[g]) groups[g] = [];
       groups[g].push(f);
     });
-    Object.keys(groups).sort().forEach(gName => {
-      list.appendChild(buildGroupEl({ name: gName, displayName: gName, items: groups[gName] }, { forceOpen: hasActiveFilter }));
+    const groupObjs = Object.keys(groups).sort().map(gName => ({ name: gName, displayName: gName, items: groups[gName] }));
+    _sortGroupsByMode(groupObjs).forEach(gObj => {
+      list.appendChild(buildGroupEl(gObj, { forceOpen: hasActiveFilter }));
     });
   }
 
@@ -481,225 +409,3 @@ function renderSidebar(flows) {
   initSidebarDragSort();
 }
 
-function _syncCategoryFilterOptions() {
-  const catFilter = document.getElementById('flows-category-filter');
-  if (!catFilter) return;
-  let savedCat = '';
-  try { savedCat = localStorage.getItem(FLOWS_CAT_FILTER_KEY) || ''; } catch (_) {}
-  const curVal = catFilter.value || savedCat;
-  const counts = new Map();
-  (_allFlows || []).forEach(f => {
-    const g = f.group || 'General';
-    counts.set(g, (counts.get(g) || 0) + 1);
-  });
-  catFilter.innerHTML = `<option value="">All Categories (${(_allFlows || []).length})</option>`;
-  Array.from(counts.keys()).sort((a, b) => a.localeCompare(b)).forEach(g => {
-    const opt = document.createElement('option');
-    opt.value = g;
-    opt.textContent = `${g} (${counts.get(g)})`;
-    catFilter.appendChild(opt);
-  });
-  if (curVal && counts.has(curVal)) {
-    catFilter.value = curVal;
-  } else {
-    catFilter.value = '';
-    if (savedCat) { try { localStorage.removeItem(FLOWS_CAT_FILTER_KEY); } catch (_) {} }
-  }
-}
-
-function filterFlowsList() {
-  _syncResetFiltersButton();
-  const query = (document.getElementById('flows-search-input')?.value || '').toLowerCase();
-  const tag = document.getElementById('flows-tag-filter')?.value || '';
-  const state = document.getElementById('flows-state-filter')?.value || '';
-  const category = document.getElementById('flows-category-filter')?.value || '';
-  const runningMap = (typeof _lastKnownRunning !== 'undefined' && _lastKnownRunning) || {};
-  const actObj = (typeof _lastKnownActivity !== 'undefined' && _lastKnownActivity) || {};
-  const byFlow = actObj.by_flow || {};
-  const byTopic = actObj.by_topic || {};
-
-  let filtered = _allFlows.filter(f => {
-    const fGroup = f.group || 'General';
-    const matchCategory = !category || fGroup === category;
-    const matchQuery = !query || (f.name && f.name.toLowerCase().includes(query)) || (f.id && f.id.toLowerCase().includes(query)) || (fGroup.toLowerCase().includes(query));
-    const matchTag = !tag || (f.tags && f.tags.includes(tag));
-    let matchState = true;
-    if (state === 'running') {
-      const af = byFlow[f.id] || null;
-      const at = f.topic ? (byTopic[f.topic] || null) : null;
-      const act = (at && (!af || (at.last_ts || 0) >= (af.last_ts || 0))) ? at : af;
-      matchState = Boolean(runningMap[f.id]) || Boolean(act && act.in_afterglow);
-    }
-    else if (state === 'enabled') matchState = f.enabled !== false;
-    else if (state === 'disabled') matchState = f.enabled === false;
-    else if (state === 'pack') matchState = Boolean(f.is_pack_flow && !f.is_core_builtin);
-    else if (state === 'core') matchState = Boolean(f.is_core_builtin);
-    else if (state === 'companion') matchState = (f.group === 'Proactive Companion') || String(f.group || '').startsWith('Companion ·') || (Array.isArray(f.tags) && f.tags.includes('proactive'));
-    return matchCategory && matchQuery && matchTag && matchState;
-  });
-  renderSidebar(filtered);
-}
-
-function initSidebarDragSort() {
-  const list = document.getElementById('flows-list');
-  if (!list) return;
-
-  let dragSrc = null;
-
-  list.querySelectorAll('.flow-item[draggable]').forEach(item => {
-    item.addEventListener('dragstart', e => {
-      dragSrc = item;
-      item.classList.add('dragging');
-      e.dataTransfer.effectAllowed = 'move';
-      e.dataTransfer.setData('text/plain', item.dataset.id);
-      e.dataTransfer.setData('application/x-hecos-flow-item', item.dataset.id);
-      if (item.dataset.inCustomFolder === 'true' && window.HecosFlowsSidebarFolders) {
-        window.HecosFlowsSidebarFolders.setRootDropZoneVisible(true);
-      }
-    });
-
-    item.addEventListener('dragend', () => {
-      item.classList.remove('dragging');
-      list.querySelectorAll('.flow-item').forEach(el => {
-        el.classList.remove('drag-over-top', 'drag-over-bottom');
-      });
-      if (window.HecosFlowsSidebarFolders) {
-        window.HecosFlowsSidebarFolders.setRootDropZoneVisible(false);
-      }
-      dragSrc = null;
-      const ids = [...list.querySelectorAll('.flow-item[data-id]')].map(el => el.dataset.id);
-      saveOrder(ids);
-    });
-
-    item.addEventListener('dragover', e => {
-      if (!dragSrc || dragSrc === item || dragSrc.parentElement !== item.parentElement) return;
-      e.preventDefault();
-      e.dataTransfer.dropEffect = 'move';
-      list.querySelectorAll('.flow-item').forEach(el => {
-        el.classList.remove('drag-over-top', 'drag-over-bottom');
-      });
-      const rect = item.getBoundingClientRect();
-      const mid  = rect.top + rect.height / 2;
-      if (e.clientY < mid) {
-        item.classList.add('drag-over-top');
-      } else {
-        item.classList.add('drag-over-bottom');
-      }
-    });
-
-    item.addEventListener('dragleave', () => {
-      item.classList.remove('drag-over-top', 'drag-over-bottom');
-    });
-
-    item.addEventListener('drop', e => {
-      if (!dragSrc || dragSrc === item || dragSrc.parentElement !== item.parentElement) return;
-      e.preventDefault();
-      const rect = item.getBoundingClientRect();
-      const mid  = rect.top + rect.height / 2;
-      if (e.clientY < mid) {
-        item.parentElement.insertBefore(dragSrc, item);
-      } else {
-        item.after(dragSrc);
-      }
-      item.classList.remove('drag-over-top', 'drag-over-bottom');
-    });
-  });
-}
-
-// ── Live Cross-Tab Sync (Flows Tab Bar ↔ Flows Sidebar ↔ Central Hub ↔ Panic Freeze) ──
-(function _bindFlowsStudioStateSync() {
-  if (window._flowsStudioStateSyncBound || !window.HecosFlowsSync) return;
-  window._flowsStudioStateSyncBound = true;
-
-  function _syncYamlEnabledLine(targetEnabled) {
-    try {
-      if (typeof cmEditor === 'undefined' || !cmEditor) return;
-      const cur = cmEditor.getValue();
-      if (!cur || !cur.trim()) return;
-      const desired = targetEnabled ? 'true' : 'false';
-      let next = cur;
-      if (/^enabled\s*:/m.test(cur)) {
-        next = cur.replace(/^enabled\s*:\s*(true|false)\b/m, `enabled: ${desired}`);
-      } else {
-        next = cur.replace(/^(name\s*:[^\n]*\n)/m, `$1enabled: ${desired}\n`);
-      }
-      if (next !== cur) {
-        const scrollInfo = cmEditor.getScrollInfo();
-        cmEditor.setValue(next);
-        cmEditor.scrollTo(scrollInfo.left, scrollInfo.top);
-      }
-    } catch (_) {}
-  }
-
-  function _refreshSidebarLoopIcon(el, flowObj) {
-    if (!el || !flowObj || !window.HecosFlowsSync) return;
-    const ind = el.querySelector('.flw-loop-ind');
-    if (!ind) return;
-    const frozen = window.HecosFlowsSync.isFrozen();
-    const info = window.HecosFlowsSync.describeTrigger(flowObj);
-    const stateCls = frozen ? 'is-frozen' : (info.enabled ? 'is-armed' : 'is-off');
-    ind.className = `flw-loop-ind ${stateCls}`;
-    ind.title = info.tooltip;
-    const ic = ind.querySelector('i');
-    if (ic) ic.className = `fas ${frozen ? 'fa-snowflake' : 'fa-arrows-spin'}`;
-  }
-
-  function _applySingleFlowEnabledLocal(flowId, enabled) {
-    const flowObj = (_allFlows || []).find(x => x.id === flowId);
-    if (flowObj) flowObj.enabled = Boolean(enabled);
-
-    const el = document.querySelector(`#flows-list .flow-item[data-id="${CSS.escape(flowId)}"]`);
-    if (el) {
-      el.dataset.enabled = enabled ? 'true' : 'false';
-      const togBtn = el.querySelector('.flow-item-toggle');
-      if (togBtn) {
-        togBtn.dataset.enabled = enabled ? 'true' : 'false';
-        togBtn.title = enabled ? 'Disable flow' : 'Enable flow';
-        const ic = togBtn.querySelector('i');
-        if (ic) ic.className = `fas ${enabled ? 'fa-toggle-on' : 'fa-toggle-off'}`;
-      }
-      if (flowObj) _refreshSidebarLoopIcon(el, flowObj);
-    }
-
-    if (typeof currentFlowId !== 'undefined' && currentFlowId === flowId && typeof currentFlowData !== 'undefined' && currentFlowData) {
-      currentFlowData.enabled = Boolean(enabled);
-      _syncYamlEnabledLine(Boolean(enabled));
-      window.HecosFlowsSync.renderTabTriggerBar(currentFlowData, { flowId: currentFlowId });
-    }
-  }
-
-  window.HecosFlowsSync.onSync((msg) => {
-    if (!msg || !msg.type) return;
-
-    if (msg.type === 'flow_toggle' && msg.flow_id) {
-      _applySingleFlowEnabledLocal(msg.flow_id, Boolean(msg.enabled));
-      if (typeof _applyRunningBadges === 'function') _applyRunningBadges(_lastKnownRunning);
-      if (msg.companion_synced > 0 && typeof window.refreshFlowsCompanionBadge === 'function') {
-        window.refreshFlowsCompanionBadge();
-      }
-      return;
-    }
-
-    if (msg.type === 'group_toggle' && Array.isArray(msg.flow_ids)) {
-      msg.flow_ids.forEach((fid) => _applySingleFlowEnabledLocal(fid, Boolean(msg.enabled)));
-      if (typeof _applyRunningBadges === 'function') _applyRunningBadges(_lastKnownRunning);
-      if (typeof window.refreshFlowsCompanionBadge === 'function') window.refreshFlowsCompanionBadge();
-      return;
-    }
-
-    if (msg.type === 'freeze_changed') {
-      (_allFlows || []).forEach((f) => {
-        const el = document.querySelector(`#flows-list .flow-item[data-id="${CSS.escape(f.id)}"]`);
-        if (el) _refreshSidebarLoopIcon(el, f);
-      });
-      if (typeof currentFlowId !== 'undefined' && currentFlowId && typeof currentFlowData !== 'undefined' && currentFlowData) {
-        window.HecosFlowsSync.renderTabTriggerBar(currentFlowData, { flowId: currentFlowId, frozen: Boolean(msg.frozen) });
-      }
-      return;
-    }
-
-    if (msg.type === 'flows_changed' && msg.fromRemote) {
-      if (typeof loadFlowsList === 'function') loadFlowsList();
-    }
-  });
-})();

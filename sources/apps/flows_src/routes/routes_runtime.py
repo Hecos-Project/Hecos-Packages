@@ -29,12 +29,13 @@ def register_runtime_routes(app, _log):
                 return jsonify({"ok": False, "error": f"Flow '{flow_id}' not found."}), 404
             body = request.get_json(silent=True) or {}
             start_from_step_id = str(body.get("start_from_step_id") or "").strip() or None
+            dry_run = bool(body.get("dry_run", False))
             pipeline = flow_data.get("pipeline", [])
             if start_from_step_id:
                 if not any(n.get("id") == start_from_step_id for n in pipeline):
                     return jsonify({"ok": False, "error": f"Step '{start_from_step_id}' not found in flow."}), 404
-                run_id = engine.run_flow_async(flow_data, start_from_step_id=start_from_step_id)
-                return jsonify({"ok": True, "run_id": run_id, "start_from_step_id": start_from_step_id})
+                run_id = engine.run_flow_async(flow_data, start_from_step_id=start_from_step_id, dry_run=dry_run)
+                return jsonify({"ok": True, "run_id": run_id, "start_from_step_id": start_from_step_id, "run_mode": "dry_run" if dry_run else "live"})
             start_nodes = [n for n in pipeline if n.get("action") == "CONTROL__start"]
             if not start_nodes:
                 return jsonify({"ok": False, "error": "Flow cannot start: missing CONTROL__start node."}), 400
@@ -44,8 +45,8 @@ def register_runtime_routes(app, _log):
             )
             if all_disabled:
                 return jsonify({"ok": False, "error": "Flow cannot start: CONTROL__start node is stopped."}), 400
-            run_id = engine.run_flow_async(flow_data)
-            return jsonify({"ok": True, "run_id": run_id})
+            run_id = engine.run_flow_async(flow_data, dry_run=dry_run)
+            return jsonify({"ok": True, "run_id": run_id, "run_mode": "dry_run" if dry_run else "live"})
         except Exception as e:
             return jsonify({"ok": False, "error": str(e)}), 500
 

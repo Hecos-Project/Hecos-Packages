@@ -1,10 +1,15 @@
 import React, { useState, useEffect, useMemo } from 'react';
 
-export default function ChannelPillsField({ label, value, onChange }) {
-  const [available, setAvailable] = useState([]);
-  const [loading, setLoading] = useState(true);
+export default function ChannelPillsField({ label, value, onChange, options, emptyHint }) {
+  const [available, setAvailable] = useState(Array.isArray(options) ? options : []);
+  const [loading, setLoading] = useState(!Array.isArray(options));
 
   useEffect(() => {
+    if (Array.isArray(options)) {
+      setAvailable(options);
+      setLoading(false);
+      return;
+    }
     fetch('/api/flows/channels')
       .then(r => r.json())
       .then(data => {
@@ -12,7 +17,7 @@ export default function ChannelPillsField({ label, value, onChange }) {
         setLoading(false);
       })
       .catch(() => setLoading(false));
-  }, []);
+  }, [options]);
 
   const selected = useMemo(() => {
     if (Array.isArray(value)) return value.map(v => String(v).trim()).filter(Boolean);
@@ -76,7 +81,7 @@ export default function ChannelPillsField({ label, value, onChange }) {
       )}
       {selected.length === 0 && !loading && (
         <div style={{ fontSize: '0.58rem', opacity: 0.5, marginTop: 4 }}>
-          No channel selected — defaults to Companion rule default.
+          {emptyHint || 'No channel selected — defaults to Companion rule default.'}
         </div>
       )}
     </div>

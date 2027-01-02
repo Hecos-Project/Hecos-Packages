@@ -2,6 +2,19 @@
 let _allFlows = [];
 
 
+window._flowDirty = false;
+window.setFlowDirty = function(dirty) {
+  const isDirty = Boolean(dirty);
+  window._flowDirty = isDirty;
+  const btn = document.getElementById('btn-save');
+  if (btn) {
+    btn.classList.toggle('is-dirty', isDirty);
+    btn.title = isDirty
+      ? 'Unsaved changes — click Save (Ctrl+S) or Run to persist to disk'
+      : 'Save Flow (Ctrl+S)';
+  }
+};
+
 async function selectFlow(flowId) {
   try {
     const res = await fetch(`/api/flows/${flowId}`);
@@ -26,7 +39,7 @@ async function selectFlow(flowId) {
       tlInput.title = `ID: ${flowId}`;
     }
 
-    ['btn-run','btn-save','btn-delete','btn-palette','btn-export','btn-flow-settings'].forEach(id => {
+    ['btn-run','btn-dry-run','btn-save','btn-delete','btn-palette','btn-export','btn-flow-settings'].forEach(id => {
       const btn = document.getElementById(id);
       if (btn) btn.disabled = false;
     });
@@ -113,7 +126,7 @@ async function saveCurrentFlow(silent = false, opts = {}) {
       return;
     }
     currentFlowId = d.flow_id;
-    ['btn-run','btn-save','btn-delete','btn-palette','btn-export','btn-flow-settings'].forEach(id => {
+    ['btn-run','btn-dry-run','btn-save','btn-delete','btn-palette','btn-export','btn-flow-settings'].forEach(id => {
       const btn = document.getElementById(id);
       if (btn) btn.disabled = false;
     });
@@ -131,6 +144,7 @@ async function saveCurrentFlow(silent = false, opts = {}) {
       } catch (_) {}
       tlInput.title = `ID: ${currentFlowId}`;
     }
+    if (typeof window.setFlowDirty === 'function') window.setFlowDirty(false);
     if (!silent) {
       toast('ok','✓ Synced');
       loadFlowsList();
@@ -338,6 +352,7 @@ function importFlowFromFile(inputEl) {
     }
 
     const stepCount = hasPipeline ? parsed.pipeline.length : '?';
+    if (typeof window.setFlowDirty === 'function') window.setFlowDirty(true);
     toast('ok', window.t('flows_import_done').replace('{name}', flowName).replace('{count}', stepCount));
     const yamlTabBtn = document.querySelector('.tab-btn[data-tab="yaml"]');
     if (yamlTabBtn) yamlTabBtn.click();
@@ -348,7 +363,12 @@ function importFlowFromFile(inputEl) {
 
 // ── Manual Flow Creation ──────────────────────────────────────────
 
-function newEmptyCanvas() {
+function newEmptyCanvas(opts = {}) {
+  const isInitial = Boolean(opts && opts.initial);
+  const now = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  const defaultName = `New Flow ${stamp}`;
   currentFlowId = 'new_flow_' + Date.now().toString(36);
   const startNode = {
     id: 'start_1',
@@ -357,34 +377,36 @@ function newEmptyCanvas() {
     disable_mode: 'stop',
     position: { x: 200, y: 150 }
   };
-  currentFlowData = { name: 'New Flow', trigger: { type: 'manual' }, pipeline: [startNode] };
+  currentFlowData = { name: defaultName, trigger: { type: 'manual' }, pipeline: [startNode] };
   
   const tlInput = document.getElementById('flow-title');
   if (tlInput) {
-    tlInput.value = 'New Flow';
+    tlInput.value = defaultName;
     tlInput.disabled = false;
   }
   
   if (typeof renderCanvasFromFlow === 'function') renderCanvasFromFlow(currentFlowData);
-  if (cmEditor) cmEditor.setValue(`id: ${currentFlowId}\nname: New Flow\ntrigger:\n  type: manual\npipeline:\n  - id: start_1\n    action: CONTROL__start\n    params:\n      priority: 0\n    disable_mode: stop\n    position:\n      x: 200\n      y: 150`);
+  if (cmEditor) cmEditor.setValue(`id: ${currentFlowId}\nname: "${defaultName}"\ntrigger:\n  type: manual\npipeline:\n  - id: start_1\n    action: CONTROL__start\n    params:\n      priority: 0\n    disable_mode: stop\n    position:\n      x: 200\n      y: 150`);
   
-  // Add a temporary unsaved entry to the sidebar so the new flow is visible
+  // Add a temporary unsaved entry only when explicitly invoked via File > New Canvas
   document.querySelectorAll('.flow-item').forEach(el => el.classList.remove('active'));
   const _list = document.getElementById('flows-list');
   const _emptyHint = document.getElementById('flows-sidebar-empty');
-  if (_emptyHint) _emptyHint.style.display = 'none';
   if (_list) {
     const prev = _list.querySelector('.flow-item-unsaved');
     if (prev) prev.remove();
-    const newEl = document.createElement('div');
-    newEl.className = 'flow-item active flow-item-unsaved';
-    newEl.innerHTML = `
-      <div class="flow-item-name">
-        <span class="flow-status-dot disabled"></span>
-        ✦ New Flow <em style="font-size:.7rem;opacity:.6">(unsaved)</em>
-      </div>
-      <div class="flow-item-meta"><span><i class="fas fa-bolt" style="font-size:.6rem"></i> manual</span><span>0 steps</span></div>`;
-    _list.prepend(newEl);
+    if (!isInitial) {
+      if (_emptyHint) _emptyHint.style.display = 'none';
+      const newEl = document.createElement('div');
+      newEl.className = 'flow-item active flow-item-unsaved';
+      newEl.innerHTML = `
+        <div class="flow-item-name">
+          <span class="flow-status-dot disabled"></span>
+          ✦ ${defaultName} <em style="font-size:.7rem;opacity:.6">(unsaved)</em>
+        </div>
+        <div class="flow-item-meta"><span><i class="fas fa-bolt" style="font-size:.6rem"></i> manual</span><span>1 step</span></div>`;
+      _list.prepend(newEl);
+    }
   }
   
   // Enable save, palette, and flow settings; disable run/delete for now
@@ -392,11 +414,12 @@ function newEmptyCanvas() {
     const btn = document.getElementById(id);
     if (btn) btn.disabled = false;
   });
-  ['btn-run', 'btn-delete'].forEach(id => {
+  ['btn-run', 'btn-dry-run', 'btn-delete'].forEach(id => {
     const btn = document.getElementById(id);
     if (btn) btn.disabled = true;
   });
   
+  if (typeof window.setFlowDirty === 'function') window.setFlowDirty(false);
   if (typeof renderTimeline === 'function') renderTimeline(currentFlowData);
 }
 
@@ -429,13 +452,13 @@ async function initFlowsAutosave() {
       const ms = intervalMinutes * 60000;
       autosaveTimer = setInterval(() => {
         const saveBtn = document.getElementById('btn-save');
-        if (currentFlowId && saveBtn && !saveBtn.disabled) saveCurrentFlow(true);
+        if (currentFlowId && saveBtn && !saveBtn.disabled && window._flowDirty) saveCurrentFlow(true);
       }, ms);
     }
   } catch(e) {
     autosaveTimer = setInterval(() => {
       const saveBtn = document.getElementById('btn-save');
-      if (currentFlowId && saveBtn && !saveBtn.disabled) saveCurrentFlow(true);
+      if (currentFlowId && saveBtn && !saveBtn.disabled && window._flowDirty) saveCurrentFlow(true);
     }, 60000);
   }
 }

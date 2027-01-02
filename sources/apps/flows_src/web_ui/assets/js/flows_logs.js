@@ -40,13 +40,19 @@ function appendLog(ev) {
   let cls='info', icon='fa-circle', text='';
   const ts = ev.ts ? ev.ts.slice(11,19) : '';
   
-  if (ev.type==='flow_start')    { cls='start'; icon='fa-play-circle';   text=`▶ Flow started: ${ev.flow_id}`;
+  if (ev.type==='flow_start')    {
+    const isDry = ev.run_mode === 'dry_run';
+    cls='start'; icon=isDry?'fa-flask':'fa-play-circle';
+    text=isDry ? `🧪 [TEST / DRY-RUN] Flow started: ${ev.flow_id} (side-effects simulated)` : `▶ Flow started: ${ev.flow_id}`;
     if (typeof resetNodeStates === 'function') resetNodeStates();
     if (typeof resetTimelineNodeStates === 'function') resetTimelineNodeStates();
     const _sc = (typeof currentFlowData !== 'undefined' && currentFlowData && Array.isArray(currentFlowData.pipeline)) ? currentFlowData.pipeline.length : undefined;
     if (typeof startTimelineRun === 'function') startTimelineRun(ev.flow_id, _sc);
   }
-  else if (ev.type==='flow_done')    { cls='ok';    icon='fa-check-circle';  text=`✅ Flow completed`;
+  else if (ev.type==='flow_done')    {
+    const isDry = ev.run_mode === 'dry_run';
+    cls='ok'; icon=isDry?'fa-flask':'fa-check-circle';
+    text=isDry ? `🧪 [TEST / DRY-RUN] Simulation completed (no real changes made)` : `✅ Flow completed`;
     if (window.HecosFlowsBridge?._api?.finalizeRunStates) window.HecosFlowsBridge._api.finalizeRunStates();
     if (typeof finishTimelineRun === 'function') finishTimelineRun('done');
     if (typeof applyFlowOutcome === 'function') applyFlowOutcome(currentFlowId || ev.flow_id, 'done');
@@ -129,95 +135,171 @@ function appendLog(ev) {
     if (typeof window.toast === 'function') window.toast(ev.level || 'info', ev.message);
     return;
   }
+  else if (ev.type==='step_warning') {
+    cls='warn'; icon='fa-triangle-exclamation';
+    text=`  ⚠ ${ev.step_id ? ev.step_id + ': ' : ''}${ev.message || ev.reason || 'Warning'}`;
+  }
   else if (ev.type==='step_skipped' || ev.type==='step_skip') { cls='info'; icon='fa-forward'; text=`  ↷ ${ev.step_id} ${ev.type==='step_skip' ? 'bypassed' : 'skipped'}`;
     if (typeof setNodeState === 'function') setNodeState(ev.step_id, 'skipped', { action: ev.action, ts: ev.ts });
     if (typeof setTimelineNodeState === 'function') setTimelineNodeState(ev.step_id, 'skipped');
   }
   else if (ev.type==='step_waiting_input') {
-    if (typeof window.toast === 'function') window.toast('info', '⏳ Flow is waiting for your input...');
-    
-    const line = document.createElement('div');
-    line.className = `log-line info`;
-    line.innerHTML = `<span class="ts">${ts}</span><span class="evt"><i class="fas fa-microphone"></i> <strong>Waiting for input:</strong> ${ev.prompt}</span>`;
-    
-    const inputDiv = document.createElement('div');
-    inputDiv.style.padding = '8px';
-    inputDiv.style.marginTop = '4px';
-    inputDiv.style.background = 'rgba(0,0,0,0.2)';
-    inputDiv.style.borderRadius = '4px';
-    inputDiv.style.display = 'flex';
-    inputDiv.style.gap = '8px';
-    
-    const inputField = document.createElement('input');
-    inputField.type = 'text';
-    inputField.placeholder = ev.intercept_mode === 'explicit' ? 'Type @flow [your answer]' : 'Type your answer...';
-    inputField.style.flex = '1';
-    inputField.style.background = 'rgba(255,255,255,0.05)';
-    inputField.style.border = '1px solid rgba(255,255,255,0.1)';
-    inputField.style.color = '#fff';
-    inputField.style.padding = '6px 10px';
-    inputField.style.borderRadius = '4px';
-    
-    const btn = document.createElement('button');
-    btn.textContent = 'Send';
-    btn.className = 'hc-btn primary';
-    btn.style.padding = '4px 12px';
-    
-    const submit = () => {
-      let text = inputField.value.trim();
-      if (!text) return;
-      if (ev.intercept_mode === 'explicit' && !text.toLowerCase().startsWith('@flow ')) {
-        text = '@flow ' + text;
-      }
-      btn.disabled = true;
-      inputField.disabled = true;
-      fetch(`/api/flows/run/${ev.run_id}/input`, {
-        method: 'POST',
-        body: JSON.stringify({ text })
-      }).then(r => r.json()).then(d => {
-        if (!d.ok && typeof window.toast === 'function') window.toast('error', d.error);
-        else {
-          btn.textContent = 'Sent';
-          btn.style.background = 'var(--flows-ok)';
+    const _escapeHtml = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const channels = Array.isArray(ev.channels) && ev.channels.length
+      ? ev.channels.map(c => String(c).toLowerCase())
+      : ['webui_chat', 'execution_log'];
+
+    const buildPromptCard = (opts = {}) => {
+      const card = document.createElement('div');
+      card.className = 'log-line log-input-prompt' + (opts.extraClass ? ` ${opts.extraClass}` : '');
+
+      const header = document.createElement('div');
+      header.className = 'log-input-prompt-header';
+      const label = opts.label || 'Waiting for input:';
+      header.innerHTML = `<span class="ts">${_escapeHtml(ts)}</span><span class="evt"><i class="fas fa-microphone"></i> <strong>${_escapeHtml(label)}</strong> ${_escapeHtml(ev.prompt || 'Enter response')}</span>`;
+
+      const row = document.createElement('div');
+      row.className = 'log-input-prompt-row';
+
+      const inputField = document.createElement('input');
+      inputField.type = 'text';
+      inputField.className = 'log-input-prompt-field';
+      inputField.name = `hecos_flow_reply_${String(ev.run_id || 'x')}_${Math.random().toString(36).slice(2, 7)}`;
+      inputField.placeholder = ev.intercept_mode === 'explicit'
+        ? 'Type your answer (sent directly to this flow)…'
+        : 'Type your answer and press Enter…';
+      // Block Chrome / Edge / Firefox / password-manager username ("admin") autofill
+      inputField.setAttribute('autocomplete', 'one-time-code');
+      inputField.setAttribute('autocorrect', 'off');
+      inputField.setAttribute('autocapitalize', 'off');
+      inputField.setAttribute('spellcheck', 'false');
+      inputField.setAttribute('data-lpignore', 'true');
+      inputField.setAttribute('data-1p-ignore', 'true');
+      inputField.setAttribute('data-bwignore', 'true');
+      inputField.setAttribute('data-form-type', 'other');
+      inputField.setAttribute('role', 'textbox');
+      inputField.setAttribute('aria-autocomplete', 'none');
+      inputField.readOnly = true;
+      const _unlockInput = () => { inputField.readOnly = false; };
+      inputField.addEventListener('pointerdown', _unlockInput, { once: true });
+      inputField.addEventListener('mousedown', _unlockInput, { once: true });
+      inputField.addEventListener('touchstart', _unlockInput, { once: true, passive: true });
+      inputField.addEventListener('focus', () => {
+        setTimeout(() => { inputField.readOnly = false; }, 30);
+      }, { once: true });
+      // Also unlock automatically shortly after insertion so keyboard typing works immediately
+      setTimeout(() => { inputField.readOnly = false; }, 220);
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'log-input-prompt-send';
+      btn.innerHTML = '<i class="fas fa-paper-plane"></i> Send';
+
+      const statusEl = document.createElement('div');
+      statusEl.className = 'log-input-prompt-status';
+
+      const submit = async () => {
+        const text = inputField.value.trim();
+        if (!text) {
+          statusEl.textContent = 'Enter a value before sending.';
+          statusEl.className = 'log-input-prompt-status is-error';
+          inputField.focus();
+          return;
         }
-      });
+        btn.disabled = true;
+        inputField.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending…';
+        statusEl.textContent = '';
+        statusEl.className = 'log-input-prompt-status';
+
+        try {
+          const r = await fetch(`/api/flows/run/${encodeURIComponent(ev.run_id)}/input`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({ text }),
+          });
+          const d = await r.json().catch(() => ({ ok: false, error: `HTTP ${r.status}` }));
+          if (!r.ok || !d.ok) {
+            const errMsg = d.error || `HTTP ${r.status}`;
+            statusEl.textContent = `Error: ${errMsg}`;
+            statusEl.className = 'log-input-prompt-status is-error';
+            btn.disabled = false;
+            inputField.disabled = false;
+            btn.innerHTML = '<i class="fas fa-paper-plane"></i> Send';
+            if (typeof window.toast === 'function') window.toast('error', errMsg);
+            return;
+          }
+          // Sync all rendered copies (Execution Log + Copilot Dock) for this run_id
+          document.querySelectorAll(`.log-input-prompt[data-run-id="${CSS.escape(String(ev.run_id || ''))}"]`).forEach(el => {
+            const inp = el.querySelector('.log-input-prompt-field');
+            const sbtn = el.querySelector('.log-input-prompt-send');
+            const st = el.querySelector('.log-input-prompt-status');
+            if (inp) { inp.value = text; inp.disabled = true; }
+            if (sbtn) { sbtn.disabled = true; sbtn.classList.add('is-sent'); sbtn.innerHTML = '<i class="fas fa-check"></i> Sent'; }
+            if (st) { st.textContent = `Delivered: "${text}"`; st.className = 'log-input-prompt-status is-ok'; }
+          });
+        } catch (err) {
+          statusEl.textContent = `Network error: ${err.message}`;
+          statusEl.className = 'log-input-prompt-status is-error';
+          btn.disabled = false;
+          inputField.disabled = false;
+          btn.innerHTML = '<i class="fas fa-paper-plane"></i> Send';
+          if (typeof window.toast === 'function') window.toast('error', err.message);
+        }
+      };
+
+      btn.onclick = submit;
+      inputField.onkeydown = e => {
+        if (e.key === 'Enter') { e.preventDefault(); submit(); }
+      };
+
+      card.dataset.runId = String(ev.run_id || '');
+      row.appendChild(inputField);
+      row.appendChild(btn);
+      card.appendChild(header);
+      card.appendChild(row);
+      card.appendChild(statusEl);
+      return { card, inputField };
     };
-    
-    btn.onclick = submit;
-    inputField.onkeydown = e => { if (e.key === 'Enter') submit(); };
-    
-    inputDiv.appendChild(inputField);
-    inputDiv.appendChild(btn);
-    line.appendChild(inputDiv);
-    
-    // Auto focus the input field
-    setTimeout(() => inputField.focus(), 100);
-    
-    // Also append to the other log if it exists
-    if (log1 && log2) {
-      if (log1) { log1.appendChild(line); log1.scrollTop = log1.scrollHeight; }
-      if (log2 && log1) { 
-        const lineClone = line.cloneNode(true);
-        // We'd need to re-bind events for the clone. For simplicity in wait_input, 
-        // we'll just append it to whichever log is currently visible, or both, but only one will have the working button.
-        // Actually, better to just append the original to both? No, a node can only be in one place.
-        // Let's just append to log2 (the overlay) if it exists, otherwise log1.
-        if (log2) {
-          log2.appendChild(line);
-          log2.scrollTop = log2.scrollHeight;
-        } else if (log1) {
-          log1.appendChild(line);
-          log1.scrollTop = log1.scrollHeight;
-        }
+
+    window.flowsBuildInputPromptCard = buildPromptCard;
+
+    let focusTarget = null;
+    if (channels.includes('execution_log')) {
+      if (typeof window.toast === 'function') window.toast('info', '⏳ Flow is waiting for your input...');
+      if (log1) {
+        const built = buildPromptCard();
+        log1.appendChild(built.card);
+        log1.scrollTop = log1.scrollHeight;
+        focusTarget = built.inputField;
+      }
+      if (log2) {
+        const built = buildPromptCard();
+        log2.appendChild(built.card);
+        log2.scrollTop = log2.scrollHeight;
+        focusTarget = built.inputField;
       }
     } else {
-      const targetLog = log2 || log1;
-      if (targetLog) {
-        targetLog.appendChild(line);
-        targetLog.scrollTop = targetLog.scrollHeight;
-      }
+      // Still log a lightweight status line in Execution Log when another channel handles input
+      const note = `<span class="ts">${_escapeHtml(ts)}</span><span class="evt"><i class="fas fa-microphone"></i> Waiting for input via: ${_escapeHtml(channels.join(', '))}</span>`;
+      [log1, log2].forEach(el => {
+        if (!el) return;
+        const div = document.createElement('div');
+        div.className = 'log-line info';
+        div.innerHTML = note;
+        el.appendChild(div);
+        el.scrollTop = el.scrollHeight;
+      });
     }
-    
+
+    if (channels.includes('copilot_dock') && typeof window.flowsCopilotShowInputPrompt === 'function') {
+      const cpInput = window.flowsCopilotShowInputPrompt(ev, buildPromptCard);
+      if (cpInput && !focusTarget) focusTarget = cpInput;
+    }
+
+    if (focusTarget) setTimeout(() => { try { focusTarget.focus(); } catch (_) {} }, 120);
+
     return;
   }
   else return;

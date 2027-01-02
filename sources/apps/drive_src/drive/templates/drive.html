@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/css/core/variables.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="/drive_static/css/drive.css?v=20261229_rt1">
+  <link rel="stylesheet" href="/drive_static/css/drive.css?v=20270102_sort1">
   <link rel="stylesheet" href="/ext/calendar/static/css/hecos_wheel_picker.css?v={{ version }}">
 </head>
 <body>
@@ -107,11 +107,47 @@
 
     <!-- location bar -->
     <div id="location-bar">
-      <div class="loc-left">{{ t('webui_drive_current_pos') or 'Current position' }}: <span id="loc-path" class="loc-path">/</span>
-        <button id="btn-bookmark" class="btn btn-sm" onclick="toggleBookmark()" title="Preferito / Bookmark" style="background:transparent; border:none; color:var(--muted); margin-left:8px; font-size:14px; cursor:pointer;"><i class="far fa-star"></i></button>
+      <div class="loc-left">
+        <span class="loc-left-text"><span class="hide-on-mobile">{{ t('webui_drive_current_pos') or 'Current position' }}: </span><span id="loc-path" class="loc-path">/</span></span>
+        <button id="btn-bookmark" class="btn btn-sm" onclick="toggleBookmark()" title="Preferito / Bookmark" style="background:transparent; border:none; color:var(--muted); margin-left:4px; font-size:14px; cursor:pointer; flex-shrink:0;"><i class="far fa-star"></i></button>
       </div>
       <div class="loc-right">
         <span id="loc-count" style="color:var(--muted)">—</span>
+        <div class="drive-sort-wrap" id="drive-sort-wrap">
+          <button id="btn-drive-sort" type="button" class="btn btn-sm loc-icon-btn drive-sort-btn" onclick="toggleSortMenu(event)" aria-haspopup="menu" aria-expanded="false" aria-controls="drive-sort-menu" title="{{ t('webui_drive_sort_by', default=('Ordina per' if t('webui_sysnet_proxy_port') == 'Porta' else 'Sort by')) }}">
+            <i id="drive-sort-btn-icon" class="fas fa-arrow-down-a-z"></i>
+            <span id="drive-sort-btn-label" class="sort-btn-label">{{ t('webui_drive_sort', default=('Ordina' if t('webui_sysnet_proxy_port') == 'Porta' else 'Sort')) }}</span>
+          </button>
+          <div id="drive-sort-menu" class="drive-sort-menu hidden" role="menu" aria-label="{{ t('webui_drive_sort_by', default=('Ordina per' if t('webui_sysnet_proxy_port') == 'Porta' else 'Sort by')) }}">
+            <div class="drive-sort-menu-hdr"><i class="fas fa-sort"></i> <span>{{ t('webui_drive_sort_by', default=('Ordina per' if t('webui_sysnet_proxy_port') == 'Porta' else 'Sort by')) }}</span></div>
+            <button type="button" class="drive-sort-opt" role="menuitemradio" aria-checked="false" data-sort-preset="newest" onclick="applySortPreset('modified', false)">
+              <i class="fas fa-clock"></i>
+              <span class="sort-opt-label">{{ t('webui_drive_sort_newest', default=('Più nuovo' if t('webui_sysnet_proxy_port') == 'Porta' else 'Newest first')) }}</span>
+              <span class="sort-opt-state"></span>
+            </button>
+            <button type="button" class="drive-sort-opt" role="menuitemradio" aria-checked="false" data-sort-preset="oldest" onclick="applySortPreset('modified', true)">
+              <i class="fas fa-clock-rotate-left"></i>
+              <span class="sort-opt-label">{{ t('webui_drive_sort_oldest', default=('Più vecchio' if t('webui_sysnet_proxy_port') == 'Porta' else 'Oldest first')) }}</span>
+              <span class="sort-opt-state"></span>
+            </button>
+            <div class="drive-sort-sep"></div>
+            <button type="button" class="drive-sort-opt" role="menuitemradio" aria-checked="false" data-sort-key="type" onclick="selectSortMenuKey('type')">
+              <i class="fas fa-layer-group"></i>
+              <span class="sort-opt-label">{{ t('webui_drive_sort_type', default=('Tipo' if t('webui_sysnet_proxy_port') == 'Porta' else 'Type')) }}</span>
+              <span class="sort-opt-state"></span>
+            </button>
+            <button type="button" class="drive-sort-opt" role="menuitemradio" aria-checked="false" data-sort-key="name" onclick="selectSortMenuKey('name')">
+              <i class="fas fa-arrow-down-a-z"></i>
+              <span class="sort-opt-label">{{ t('webui_drive_sort_name', default=t('webui_chat_name')) }}</span>
+              <span class="sort-opt-state"></span>
+            </button>
+            <button type="button" class="drive-sort-opt" role="menuitemradio" aria-checked="false" data-sort-key="size" onclick="selectSortMenuKey('size')">
+              <i class="fas fa-weight-hanging"></i>
+              <span class="sort-opt-label">{{ t('webui_drive_sort_size', default=('Dimensione' if t('webui_sysnet_proxy_port') == 'Porta' else 'Size')) }}</span>
+              <span class="sort-opt-state"></span>
+            </button>
+          </div>
+        </div>
         <button id="btn-recents-mobile" type="button" class="btn btn-sm mobile-only-btn" onclick="toggleRecentsSection()" title="Recent folders"><i class="fas fa-clock-rotate-left" style="color:#fbbf24"></i></button>
         <button id="btn-drive-refresh" type="button" class="btn btn-sm loc-icon-btn" onclick="manualRefreshDrive()" title="Refresh folder"><i class="fas fa-sync-alt"></i></button>
       </div>
@@ -135,13 +171,14 @@
         <thead>
           <tr>
             <th onclick="sortBy('name')">{{ t('webui_chat_name') }} ↕</th>
-            <th onclick="sortBy('size')">{{ 'Dimensione' if t('webui_sysnet_proxy_port') == 'Porta' else 'Size' }} ↕</th>
+            <th onclick="sortBy('type')">{{ t('webui_drive_sort_type', default=('Tipo' if t('webui_sysnet_proxy_port') == 'Porta' else 'Type')) }} ↕</th>
+            <th onclick="sortBy('size')">{{ t('webui_drive_sort_size', default=('Dimensione' if t('webui_sysnet_proxy_port') == 'Porta' else 'Size')) }} ↕</th>
             <th onclick="sortBy('modified')">{{ 'Modificato' if t('webui_sysnet_proxy_port') == 'Porta' else 'Modified' }} ↕</th>
             <th>{{ t('webui_conf_logs_actions') or 'Actions' }}</th>
           </tr>
         </thead>
         <tbody id="file-tbody">
-          <tr class="empty-row"><td colspan="4">{{ t('webui_conf_msg_loading') }}</td></tr>
+          <tr class="empty-row"><td colspan="5">{{ t('webui_conf_msg_loading') }}</td></tr>
         </tbody>
       </table>
     </div>
@@ -205,10 +242,10 @@
   };
 </script>
 <script src="/drive_static/js/drive_utils.js"></script>
-<script src="/drive_static/js/drive_state.js"></script>
-<script src="/drive_static/js/drive_ui.js?v=20261229_perf1"></script>
+<script src="/drive_static/js/drive_state.js?v=20270102_sort1"></script>
+<script src="/drive_static/js/drive_ui.js?v=20270102_sort1"></script>
 <script src="/drive_static/js/drive_search.js?v=20261229_perf1"></script>
-<script src="/drive_static/js/drive_core.js?v=20261229_rt1"></script>
+<script src="/drive_static/js/drive_core.js?v=20270102_sort1"></script>
 <script src="/drive_static/js/drive_quicklinks.js?v=20261229_rt1"></script>
 <script src="/drive_static/js/drive_main.js?v=20261229_rt1"></script>
 

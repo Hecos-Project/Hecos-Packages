@@ -73,6 +73,10 @@ function openFlowSettings() {
   document.getElementById('fs-tags').value = tags.join(', ');
   document.getElementById('fs-description').value = meta.description || '';
   const fullData = (typeof currentFlowData !== 'undefined' && currentFlowData && typeof currentFlowData === 'object') ? currentFlowData : meta;
+  const emEl = document.getElementById('fs-execution-mode');
+  const mpEl = document.getElementById('fs-max-parallel');
+  if (emEl) emEl.value = String(fullData.execution_mode || meta.execution_mode || 'single').toLowerCase();
+  if (mpEl) mpEl.value = Number(fullData.max_parallel || 4);
   const rEl = document.getElementById('fs-reusable');
   const iEl = document.getElementById('fs-inputs');
   const oEl = document.getElementById('fs-outputs');
@@ -142,6 +146,8 @@ function saveFlowSettings() {
   const newGroup = document.getElementById('fs-group').value.trim();
   const newTags = document.getElementById('fs-tags').value.split(',').map(t => t.trim()).filter(t => t);
   const newDesc = document.getElementById('fs-description').value.trim();
+  const newExecMode = (document.getElementById('fs-execution-mode')?.value || 'single').trim().toLowerCase();
+  const newMaxParallel = Math.max(1, Math.min(16, Number(document.getElementById('fs-max-parallel')?.value || 4)));
   const newGlobalPreset = (document.getElementById('fs-global-preset')?.value || '').trim();
   const isReusable = Boolean(document.getElementById('fs-reusable')?.checked);
   const parsedInputs = _parseSubflowInputs(document.getElementById('fs-inputs')?.value || '');
@@ -162,6 +168,8 @@ function saveFlowSettings() {
     if (newGroup) flowObj.group = newGroup; else delete flowObj.group;
     if (newTags.length > 0) flowObj.tags = newTags; else delete flowObj.tags;
     if (newDesc) flowObj.description = newDesc; else delete flowObj.description;
+    if (newExecMode && newExecMode !== 'single') flowObj.execution_mode = newExecMode; else delete flowObj.execution_mode;
+    if (newExecMode === 'parallel') flowObj.max_parallel = newMaxParallel; else delete flowObj.max_parallel;
     if (newGlobalPreset) flowObj.default_global_preset = newGlobalPreset; else delete flowObj.default_global_preset;
     if (isReusable) flowObj.reusable = true; else delete flowObj.reusable;
     if (parsedInputs.length || parsedOutputs.length) {

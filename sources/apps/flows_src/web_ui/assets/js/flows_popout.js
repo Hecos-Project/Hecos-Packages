@@ -202,9 +202,12 @@
              <button type="button" class="overlay-close" id="po-tl-close" title="Close &amp; Dock Back"><i class="fas fa-times"></i></button>
            </div>
          </div>
-         <div class="tl-ruler" id="po-tl-ruler"><div class="tl-playhead" id="po-tl-playhead"></div></div>
-         <div class="tl-track-wrap" style="flex:1 1 auto;min-height:0;overflow-x:auto;overflow-y:auto;">
-           <div class="tl-track" id="po-tl-steps"></div>
+         <div class="tl-stage" id="po-tl-stage">
+           <div class="tl-ruler" id="po-tl-ruler"><div class="tl-ruler-inner" id="po-tl-ruler-inner"></div></div>
+           <div class="tl-playhead" id="po-tl-playhead" aria-hidden="true"></div>
+           <div class="tl-track-wrap" style="flex:1 1 auto;min-height:0;overflow-x:scroll;overflow-y:auto;">
+             <div class="tl-track" id="po-tl-steps"></div>
+           </div>
          </div>
        </div>`
     );
@@ -212,6 +215,7 @@
 
     const dstSteps = w.document.getElementById('po-tl-steps');
     const dstRuler = w.document.getElementById('po-tl-ruler');
+    const dstPlayhead = w.document.getElementById('po-tl-playhead');
     const dstName = w.document.getElementById('po-tl-name');
     const dstCnt = w.document.getElementById('po-tl-count');
     const dstDur = w.document.getElementById('po-tl-dur');
@@ -223,11 +227,16 @@
       const sc = document.getElementById('ctl-step-count');
       const sd = document.getElementById('ctl-duration');
       const ss = document.getElementById('ctl-status');
+      const sp = document.getElementById('ctl-playhead');
       if (sn && dstName) dstName.textContent = sn.textContent;
       if (sc && dstCnt) dstCnt.textContent = sc.textContent;
       if (sd && dstDur) dstDur.textContent = sd.textContent;
       if (ss && dstStatus) dstStatus.innerHTML = ss.innerHTML;
       if (dstRuler) dstRuler.innerHTML = srcRuler.innerHTML;
+      if (sp && dstPlayhead) {
+        dstPlayhead.style.left = sp.style.left;
+        dstPlayhead.className = sp.className;
+      }
       if (dstSteps) {
         dstSteps.innerHTML = srcSteps.innerHTML;
         dstSteps.querySelectorAll('.tl-node-card[data-step-id]').forEach(card => {

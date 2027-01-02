@@ -12,6 +12,8 @@ when Panic Stop All (`abort_all_runs`) is triggered.
 from __future__ import annotations
 
 import datetime
+import os
+import sqlite3
 import threading
 import time
 from typing import Any, Callable, Dict, Optional
@@ -26,6 +28,77 @@ _ACTIVE_TIMERS: Dict[str, threading.Timer] = {}
 _DEBOUNCE_LOCK = threading.RLock()
 _DEBOUNCE_LAST_TS: Dict[str, float] = {}
 _DEBOUNCE_SEQ: Dict[str, int] = {}
+
+
+from .temporal_store import (
+    _db_clear_all_timers,
+    _db_delete_timer,
+    _db_get_debounce,
+    _db_load_active_timers,
+    _db_save_debounce,
+    _db_save_timer,
+    _get_temporal_db_path,
+    _init_temporal_db,
+)
+
+
+def _arm_timer_callback(timer_id: str, delay_sec: float, seconds: float, target_flow_id: str, event_topic: str, flow_id: str) -> None:
+    def _on_fire():
+        with _TIMERS_LOCK:
+            _ACTIVE_TIMERS.pop(timer_id, None)
+        _db_delete_timer(timer_id)
+        logger.info("FLOWS", f"[Flows.Timer] Timer '{timer_id}' expired ({seconds}s).")
+        if event_topic:
+            try:
+                from hecos.core.events import bus as core_bus
+                core_bus.emit(
+                    event_topic,
+                    {"timer_id": timer_id, "seconds": seconds, "source_flow_id": flow_id},
+                    source=f"FLOW_TIMER:{timer_id}",
+                )
+            except Exception as exc:
+                logger.debug("FLOWS", f"[Flows.Timer] Event emit error: {exc}")
+        if target_flow_id:
+            try:
+                from ..storage import get_flow
+                from .runner import run_flow_async
+                tf = get_flow(target_flow_id)
+                if tf:
+                    run_flow_async(tf, initial_vars={"timer_id": timer_id, "timer_seconds": seconds})
+            except Exception as exc:
+                logger.debug("FLOWS", f"[Flows.Timer] Target flow error: {exc}")
+
+    t = threading.Timer(max(0.05, delay_sec), _on_fire)
+    t.daemon = True
+    _ACTIVE_TIMERS[timer_id] = t
+    t.start()
+
+
+def restore_persisted_timers() -> int:
+    """Re-arm non-blocking timers persisted before shutdown/restart."""
+    rows = _db_load_active_timers()
+    if not rows:
+        return 0
+
+    now = time.time()
+    restored = 0
+    for timer_id, fire_at, seconds, target_flow_id, event_topic, source_flow_id in rows:
+        rem = float(fire_at) - now
+        with _TIMERS_LOCK:
+            if timer_id in _ACTIVE_TIMERS:
+                continue
+            _arm_timer_callback(
+                str(timer_id),
+                max(0.1, rem),
+                float(seconds),
+                str(target_flow_id or ""),
+                str(event_topic or ""),
+                str(source_flow_id or ""),
+            )
+            restored += 1
+    if restored:
+        logger.info("FLOWS", f"[Flows.Temporal] Restored {restored} persisted timer(s) from SQLite.")
+    return restored
 
 _DAY_ALIASES = {
     "mon": 0, "monday": 0, "lun": 0,
@@ -45,6 +118,7 @@ def cancel_flow_timer(timer_id: str) -> bool:
         return False
     with _TIMERS_LOCK:
         t = _ACTIVE_TIMERS.pop(tid, None)
+    _db_delete_timer(tid)
     if t is not None:
         try:
             t.cancel()
@@ -59,6 +133,7 @@ def cancel_all_flow_timers() -> int:
     with _TIMERS_LOCK:
         items = list(_ACTIVE_TIMERS.items())
         _ACTIVE_TIMERS.clear()
+    _db_clear_all_timers()
     for _, t in items:
         try:
             t.cancel()
@@ -177,34 +252,8 @@ def handle_timer(step: Dict, context: Dict, run_id: str, emit: Callable) -> Dict
                 pass
             _ACTIVE_TIMERS.pop(timer_id, None)
 
-        def _on_fire():
-            with _TIMERS_LOCK:
-                _ACTIVE_TIMERS.pop(timer_id, None)
-            logger.info("FLOWS", f"[Flows.Timer] Timer '{timer_id}' expired ({seconds}s).")
-            if event_topic:
-                try:
-                    from hecos.core.events import bus as core_bus
-                    core_bus.emit(
-                        event_topic,
-                        {"timer_id": timer_id, "seconds": seconds, "source_flow_id": flow_id},
-                        source=f"FLOW_TIMER:{timer_id}",
-                    )
-                except Exception as exc:
-                    logger.debug("FLOWS", f"[Flows.Timer] Event emit error: {exc}")
-            if target_flow_id:
-                try:
-                    from ..storage import get_flow
-                    from .runner import run_flow_async
-                    tf = get_flow(target_flow_id)
-                    if tf:
-                        run_flow_async(tf, initial_vars={"timer_id": timer_id, "timer_seconds": seconds})
-                except Exception as exc:
-                    logger.debug("FLOWS", f"[Flows.Timer] Target flow error: {exc}")
-
-        t = threading.Timer(seconds, _on_fire)
-        t.daemon = True
-        _ACTIVE_TIMERS[timer_id] = t
-        t.start()
+        _db_save_timer(timer_id, time.time() + seconds, seconds, target_flow_id, event_topic, flow_id)
+        _arm_timer_callback(timer_id, seconds, seconds, target_flow_id, event_topic, flow_id)
 
     return {"status": "armed", "timer_id": timer_id, "seconds": seconds, "mode": mode}
 
@@ -346,14 +395,17 @@ def handle_debounce(step: Dict, context: Dict, run_id: str, emit: Callable) -> D
         _set_branch(context, step_id, "true_branch" if passed else "false_branch")
         return {"passed": passed, "mode": "trailing", "key": key, "window_seconds": win_sec}
 
-    # Leading (rate-limit / anti-burst)
-    now_m = time.monotonic()
+    # Leading (rate-limit / anti-burst — wall-clock persisted in SQLite across restarts)
+    now_w = time.time()
     with _DEBOUNCE_LOCK:
         last = _DEBOUNCE_LAST_TS.get(key, 0.0)
-        if last > 0.0 and (now_m - last) < win_sec:
+        if last == 0.0:
+            last = _db_get_debounce(key)
+        if last > 0.0 and (now_w - last) < win_sec:
             passed = False
         else:
-            _DEBOUNCE_LAST_TS[key] = now_m
+            _DEBOUNCE_LAST_TS[key] = now_w
+            _db_save_debounce(key, now_w)
             passed = True
     _set_branch(context, step_id, "true_branch" if passed else "false_branch")
     return {"passed": passed, "mode": "leading", "key": key, "window_seconds": win_sec}

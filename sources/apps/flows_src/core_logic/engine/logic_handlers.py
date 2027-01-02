@@ -79,10 +79,19 @@ def _handle_trigger(step: Dict, context: Dict, **_) -> Any:
     return True
 
 
-def _handle_delay(step: Dict, context: Dict, run_id: str, emit: Callable) -> None:
+def _handle_delay(step: Dict, context: Dict, run_id: str, emit: Callable) -> Any:
     from .temporal_handlers import _sleep_abortable
     seconds = max(0.0, float(render(str(step["params"].get("seconds", 1)), context)))
+    if context.get("_dry_run"):
+        _sleep_abortable(min(seconds, 0.05), run_id, emit, str(context.get("_flow_id") or ""), str(step.get("id") or ""))
+        return f"[DRY-RUN] Would wait {seconds}s"
     _sleep_abortable(seconds, run_id, emit, str(context.get("_flow_id") or ""), str(step.get("id") or ""))
+    return None
+
+
+def _handle_merge(step: Dict, context: Dict, **_) -> Any:
+    """LOGIC__merge — pass-through convergence node (`join_mode`: any | all)."""
+    return context.get("_last_step_output")
 
 
 def _handle_set_variable(step: Dict, context: Dict, **_) -> None:
@@ -143,12 +152,35 @@ def _handle_if_else(step: Dict, context: Dict, run_id: str, emit: Callable) -> A
 
 
 def _handle_switch(step: Dict, context: Dict, run_id: str, emit: Callable) -> Any:
-    expr     = str(render(step["params"].get("expression", ""), context))
+    expr = str(render(str(step["params"].get("expression", "")), context)).strip()
     branches = step["params"].get("branches", {})
     context.setdefault("_branch_results", {})
-    matched_key = expr if (isinstance(branches, dict) and expr in branches) else None
-    branch = branches.get(matched_key) if matched_key is not None else step["params"].get("default")
-    context["_branch_results"][step["id"]] = f"branch_{matched_key}" if matched_key is not None else "false_branch"
+
+    matched_key = None
+    if isinstance(branches, dict):
+        if expr in branches:
+            matched_key = expr
+        else:
+            # Loose string/case comparison fallback
+            for k in branches.keys():
+                if str(k).strip() == expr:
+                    matched_key = k
+                    break
+        branch = branches.get(matched_key) if matched_key is not None else step["params"].get("default")
+    elif isinstance(branches, list):
+        # Support ordered list of case values (e.g. ["a", "b", "c"])
+        for k in branches:
+            if str(k).strip() == expr:
+                matched_key = str(k).strip()
+                break
+        branch = None
+    else:
+        branch = step["params"].get("default")
+
+    if matched_key is not None:
+        context["_branch_results"][step["id"]] = f"branch_{matched_key}"
+    else:
+        context["_branch_results"][step["id"]] = "default"
     return _execute_branch(branch, f"{step['id']}_branch_{expr}", context, run_id, emit)
 
 
@@ -221,32 +253,65 @@ def _handle_or_gate(step: Dict, context: Dict, run_id: str, emit: Callable) -> A
 
 def _handle_http_request(step: Dict, context: Dict, **_) -> Any:
     import urllib.request, urllib.error, json
-    method    = step["params"].get("method", "GET").upper()
-    url       = render(step["params"].get("url", ""), context)
-    headers   = render_params(step["params"].get("headers", {}), context)
-    body      = step["params"].get("body")
-    output_as = step["params"].get("output_as", "http_response")
+    from ..secret_store import redact_secrets
 
-    req = urllib.request.Request(url, method=method)
-    for k, v in headers.items():
-        req.add_header(k, str(v))
-
-    if body and method in ("POST", "PUT", "PATCH"):
-        body_str = json.dumps(body) if isinstance(body, dict) else str(body)
-        req.data = body_str.encode("utf-8")
-        req.add_header("Content-Type", "application/json")
-
+    params    = step.get("params") or {}
+    method    = str(params.get("method", "GET")).upper()
+    url       = str(render(str(params.get("url", "")), context))
+    headers   = render_params(params.get("headers", {}) if isinstance(params.get("headers"), dict) else {}, context)
+    body      = params.get("body")
+    if isinstance(body, dict):
+        body = render_params(body, context)
+    elif isinstance(body, str):
+        body = render(body, context)
+    output_as = params.get("output_as", "http_response")
     try:
-        with urllib.request.urlopen(req, timeout=15) as resp:
-            raw = resp.read().decode("utf-8")
-            try:
-                result = json.loads(raw)
-            except Exception:
-                result = raw
+        timeout = max(1.0, float(render(str(params.get("timeout", 15)), context)))
+    except Exception:
+        timeout = 15.0
+    try:
+        retries = max(0, min(5, int(render(str(params.get("retries", 0)), context))))
+    except Exception:
+        retries = 0
+
+    if context.get("_dry_run"):
+        safe_url = redact_secrets(url)
+        summary = f"[DRY-RUN] Would send HTTP {method} {safe_url}"
+        result = {"dry_run": True, "method": method, "url": safe_url, "summary": summary}
         context[output_as] = result
         return result
-    except urllib.error.HTTPError as e:
-        raise RuntimeError(f"HTTP {e.code} {e.reason} for {url}")
+
+    last_err = None
+    for attempt in range(retries + 1):
+        req = urllib.request.Request(url, method=method)
+        for k, v in headers.items():
+            req.add_header(str(k), str(v))
+
+        if body and method in ("POST", "PUT", "PATCH"):
+            body_str = json.dumps(body) if isinstance(body, dict) else str(body)
+            req.data = body_str.encode("utf-8")
+            if not any(hk.lower() == "content-type" for hk in headers):
+                req.add_header("Content-Type", "application/json")
+
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                raw = resp.read().decode("utf-8")
+                try:
+                    result = json.loads(raw)
+                except Exception:
+                    result = raw
+            context[output_as] = result
+            return result
+        except urllib.error.HTTPError as e:
+            last_err = RuntimeError(f"HTTP {e.code} {e.reason} for {redact_secrets(url)}")
+            if e.code < 500 or attempt >= retries:
+                raise last_err
+        except Exception as e:
+            last_err = RuntimeError(f"HTTP request error for {redact_secrets(url)}: {redact_secrets(str(e))}")
+            if attempt >= retries:
+                raise last_err
+        time.sleep(min(2.0 ** attempt, 4.0))
+    raise last_err or RuntimeError(f"HTTP request failed for {redact_secrets(url)}")
 
 
 def _handle_abort(step: Dict, context: Dict, **_) -> None:
@@ -282,6 +347,7 @@ LOGIC_HANDLERS: Dict[str, Callable] = {
     "LOGIC__debounce":     _handle_debounce,
     "LOGIC__set_variable": _handle_set_variable,
     "LOGIC__template":     _handle_template,
+    "LOGIC__merge":        _handle_merge,
     "LOGIC__if_else":      _handle_if_else,
     "LOGIC__switch":       _handle_switch,
     "LOGIC__loop":         _handle_loop,

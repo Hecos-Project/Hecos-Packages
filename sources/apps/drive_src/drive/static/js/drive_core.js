@@ -18,6 +18,7 @@ function _parentPathOf(p) {
 async function loadDir(path, opts) {
   const _opts = opts || {};
   currentPath = path;
+  if (typeof closeSortMenu === "function") closeSortMenu();
   if (_loadDirAbort) {
     try { _loadDirAbort.abort(); } catch (_) {}
   }
@@ -26,7 +27,7 @@ async function loadDir(path, opts) {
   // Show loading state that works in both list and grid modes
   const msgLoading = window.t ? window.t('webui_conf_msg_loading') : 'Loading...';
   document.getElementById('file-scroll').innerHTML =
-    `<table><tbody><tr class="empty-row"><td colspan="4"><i class="fas fa-spinner fa-spin" style="margin-right:6px;"></i>${msgLoading}</td></tr></tbody></table>`;
+    `<table><tbody><tr class="empty-row"><td colspan="5"><i class="fas fa-spinner fa-spin" style="margin-right:6px;"></i>${msgLoading}</td></tr></tbody></table>`;
 
   const t0 = performance.now();
   try {
@@ -86,7 +87,7 @@ async function loadDir(path, opts) {
   } catch (e) {
     if (e && e.name === 'AbortError') return;
     showMsg("Errore di rete: " + e, "err");
-    setTbody(`<tr class="empty-row"><td colspan="4">${e}</td></tr>`);
+    setTbody(`<tr class="empty-row"><td colspan="5">${e}</td></tr>`);
   }
 }
 

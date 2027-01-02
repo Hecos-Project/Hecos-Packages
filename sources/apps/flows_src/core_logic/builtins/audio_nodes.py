@@ -35,7 +35,7 @@ def _setup_audio_wrappers():
             return f"[{preset_lbl} · {eff_eng}] {text}"
         except Exception as e:
             log.error(f"Cannot speak: {e}")
-            return f"[speak error: {e}]"
+            raise RuntimeError(f"AUDIO__speak failed: {e}") from e
 
     def _audio_play_alarm(sound: str = "default", max_duration_sec: float = 5.0, **kwargs):
         import os

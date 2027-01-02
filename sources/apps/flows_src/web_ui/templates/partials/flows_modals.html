@@ -1,0 +1,222 @@
+<!-- ── NLP Modal ─────────────────────────────────────────────────── -->
+<div id="nlp-modal-bg" class="modal-bg" onclick="if(event.target===this)closeNlpModal()">
+  <div id="nlp-modal" class="modal-content nlp-modal-card" role="dialog" aria-modal="true" aria-label="Create Flow with AI">
+    <div class="nlp-modal-header">
+      <div>
+        <h2><i class="fas fa-wand-magic-sparkles"></i> Create Flow with AI</h2>
+        <p>Describe your automation in plain Italian or English. Hecos compiles it into a validated visual flow with <code>CONTROL__start</code>.</p>
+      </div>
+      <button type="button" class="nlp-close-btn" onclick="closeNlpModal()" title="Close (Esc)" aria-label="Close"><i class="fas fa-times"></i></button>
+    </div>
+
+    <div class="nlp-meta-row">
+      <div class="nlp-field">
+        <label for="nlp-name-input">Flow Name <span class="nlp-opt">(optional)</span></label>
+        <input type="text" id="nlp-name-input" autocomplete="off" placeholder="e.g. 🌅 Morning Routine">
+      </div>
+      <div class="nlp-field nlp-field-preset">
+        <label for="nlp-preset-select">AI Preset <span class="nlp-opt">(compiler)</span></label>
+        <select id="nlp-preset-select">
+          <option value="">Active Flows / Global Default</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="nlp-field">
+      <div class="nlp-label-row">
+        <label for="nlp-textarea">Describe Your Flow</label>
+        <span class="nlp-hint">Ctrl+Enter to compile</span>
+      </div>
+      <textarea id="nlp-textarea" rows="4" placeholder="e.g. Every morning at 7 check the weather; if it's cold notify me with voice and toast to wear a coat, otherwise wish me a great day…"></textarea>
+    </div>
+
+    <div class="nlp-tools-row">
+      <button type="button" id="nlp-voice-btn" onclick="toggleVoiceInput()"><i class="fas fa-microphone"></i> Speak your flow</button>
+      <div class="nlp-chips">
+        <button type="button" class="nlp-chip" onclick="nlpFillExample('cron')"><i class="fas fa-clock"></i> Cron</button>
+        <button type="button" class="nlp-chip" onclick="nlpFillExample('ram')"><i class="fas fa-memory"></i> RAM Alert</button>
+        <button type="button" class="nlp-chip" onclick="nlpFillExample('event')"><i class="fas fa-satellite-dish"></i> Event</button>
+        <button type="button" class="nlp-chip" onclick="nlpFillExample('ask')"><i class="fas fa-comments"></i> Ask Input</button>
+      </div>
+    </div>
+
+    <div id="nlp-compile-progress">
+      <i class="fas fa-circle-notch spinner"></i> <span>Hecos AI is compiling and validating your flow…</span>
+    </div>
+
+    <div id="nlp-error-card" role="alert"></div>
+
+    <div id="nlp-summary-card"></div>
+
+    <details id="nlp-yaml-preview-wrap" class="nlp-yaml-details">
+      <summary><i class="fas fa-code"></i> Preview generated YAML</summary>
+      <pre id="nlp-yaml-preview"></pre>
+    </details>
+
+    <div class="modal-actions nlp-actions">
+      <button type="button" class="btn-cancel" onclick="closeNlpModal()">Cancel</button>
+      <button type="button" class="btn-compile-primary" id="btn-compile" onclick="compileFlow()"><i class="fas fa-wand-magic-sparkles"></i> Compile</button>
+      <button type="button" class="btn-save" id="btn-save-compiled" style="display:none" onclick="saveCompiledFlow()"><i class="fas fa-save"></i> Save &amp; Open</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Confirm Modal ───────────────────────────────────────────── -->
+<div id="confirm-modal-bg" class="modal-bg" style="z-index:9999;">
+  <div class="modal-content" style="max-width:400px; text-align:center;">
+    <h2 style="margin-top:0;"><i class="fas fa-exclamation-triangle" style="color:#ff4a4a;"></i> {{ translations.get('flows_confirm_delete_title', 'Conferma') }}</h2>
+    <p id="confirm-modal-text" style="margin:20px 0;">{{ translations.get('flows_confirm_delete_title', 'Conferma') }}?</p>
+    <div class="modal-actions" style="justify-content:center; gap: 15px;">
+      <button class="btn-cancel" onclick="document.getElementById('confirm-modal-bg').style.display='none'">{{ translations.get('flows_confirm_delete_cancel', 'Annulla') }}</button>
+      <button class="btn-save" style="background:#ff4a4a; color:white; border:none;" id="confirm-modal-yes">{{ translations.get('flows_confirm_delete_yes', 'Elimina') }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- Flow Settings Modal -->
+<div id="modal-flow-settings" class="modal-bg" style="z-index:10000;" onclick="if(event.target===this)closeFlowSettings()">
+  <div class="modal-content" role="dialog" aria-modal="true" aria-label="Flow Settings" style="max-width:420px;">
+    <h2><i class="fas fa-cog"></i> Flow Settings</h2>
+    <div style="display:flex; flex-direction:column; gap:12px; margin-top:15px;">
+      <div>
+        <label>Name</label>
+        <input type="text" id="fs-name" style="width:100%;margin-top:4px;padding:7px 10px;border-radius:6px;border:1px solid var(--flows-border);background:var(--flows-node-bg,#1e2030);color:var(--flows-text);">
+      </div>
+      <div>
+        <label>Group / Folder</label>
+        <input type="text" id="fs-group" placeholder="e.g. System, Automations..." style="width:100%;margin-top:4px;padding:7px 10px;border-radius:6px;border:1px solid var(--flows-border);background:var(--flows-node-bg,#1e2030);color:var(--flows-text);">
+      </div>
+      <div>
+        <label>Tags <span style="font-weight:400;text-transform:none;">(comma separated)</span></label>
+        <input type="text" id="fs-tags" placeholder="e.g. daily, test, api" style="width:100%;margin-top:4px;padding:7px 10px;border-radius:6px;border:1px solid var(--flows-border);background:var(--flows-node-bg,#1e2030);color:var(--flows-text);">
+      </div>
+      <div>
+        <label>Default Global Preset <span style="font-weight:400;text-transform:none;">(voice, TTS &amp; AI brain)</span></label>
+        <select id="fs-global-preset" style="width:100%;margin-top:4px;padding:7px 10px;border-radius:6px;border:1px solid var(--flows-border);background:var(--flows-node-bg,#1e2030);color:var(--flows-text);">
+          <option value="">Use Active Global Preset (Default)</option>
+        </select>
+      </div>
+      <div>
+        <label>Concurrency Mode <span style="font-weight:400;text-transform:none;">(when multiple triggers fire while running)</span></label>
+        <div style="display:flex;gap:8px;margin-top:4px;">
+          <select id="fs-execution-mode" style="flex:1;padding:7px 10px;border-radius:6px;border:1px solid var(--flows-border);background:var(--flows-node-bg,#1e2030);color:var(--flows-text);">
+            <option value="single">single — ignore new trigger if already running</option>
+            <option value="restart">restart — preempt only if equal/higher priority</option>
+            <option value="queued">queued — queue by priority (runs in order)</option>
+            <option value="parallel">parallel — run concurrently up to max</option>
+          </select>
+          <input type="number" id="fs-max-parallel" min="1" max="16" value="4" title="Max parallel runs (used when mode=parallel)" style="width:68px;padding:7px 8px;border-radius:6px;border:1px solid var(--flows-border);background:var(--flows-node-bg,#1e2030);color:var(--flows-text);">
+        </div>
+      </div>
+      <div>
+        <label>Description</label>
+        <textarea id="fs-description" style="width:100%;margin-top:4px;padding:7px 10px;border-radius:6px;border:1px solid var(--flows-border);background:var(--flows-node-bg,#1e2030);color:var(--flows-text);resize:vertical;min-height:70px;font-family:inherit;"></textarea>
+      </div>
+      <div style="border-top:1px solid var(--flows-border);padding-top:10px;margin-top:2px;display:flex;flex-direction:column;gap:8px;">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;text-transform:none;font-weight:600;color:#fbbf24;">
+          <input type="checkbox" id="fs-one-shot">
+          <span><i class="fas fa-crosshairs"></i> One-Shot Trigger (auto-disarm after 1 run)</span>
+        </label>
+        <div style="font-size:.72rem;color:var(--flows-muted);line-height:1.35;">
+          ON: fires automatically <strong>once</strong> when triggered (event / cron / interval / watch), then disarms itself until re-armed. OFF: normal continuous Auto-Loop.
+        </div>
+      </div>
+      <div style="border-top:1px solid var(--flows-border);padding-top:10px;margin-top:2px;display:flex;flex-direction:column;gap:8px;">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;text-transform:none;font-weight:600;color:#c084fc;">
+          <input type="checkbox" id="fs-companion-expose" onchange="const row=document.getElementById('fs-companion-cat-row');if(row)row.style.display=this.checked?'block':'none';">
+          <span><i class="fas fa-brain"></i> Expose in Proactive Companion</span>
+        </label>
+        <div style="font-size:.72rem;color:var(--flows-muted);line-height:1.35;">
+          ON: appears in Proactive Companion (channels, cooldown, styles, presets). OFF: runs as a pure / stealth Flow in Hecos Flows only.
+        </div>
+        <div id="fs-companion-cat-row" style="display:none;">
+          <label>Companion Category</label>
+          <select id="fs-companion-category" style="width:100%;margin-top:4px;padding:7px 10px;border-radius:6px;border:1px solid var(--flows-border);background:var(--flows-node-bg,#1e2030);color:var(--flows-text);">
+            <option value="flows">Flows &amp; Automations</option>
+            <option value="security">Security &amp; Alerts</option>
+            <option value="vision">Vision &amp; Camera</option>
+            <option value="audio">Audio &amp; Voice</option>
+            <option value="system">System &amp; Telemetry</option>
+            <option value="network">Network &amp; LAN</option>
+            <option value="care">Care &amp; Reminders</option>
+            <option value="routine">Daily Routine</option>
+            <option value="assistant">Assistant &amp; Chat</option>
+            <option value="other">Other / Custom</option>
+          </select>
+        </div>
+      </div>
+      <div style="border-top:1px solid var(--flows-border);padding-top:10px;margin-top:2px;display:flex;flex-direction:column;gap:8px;">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;text-transform:none;font-weight:600;color:var(--flows-accent,#38bdf8);">
+          <input type="checkbox" id="fs-reusable">
+          <span><i class="fas fa-puzzle-piece"></i> Reusable Subflow (show in Palette as a Node)</span>
+        </label>
+        <div>
+          <label>Inputs <span style="font-weight:400;text-transform:none;">(comma separated, optional default: <code>city=Rome, units=celsius</code>)</span></label>
+          <input type="text" id="fs-inputs" placeholder="e.g. city=Rome, user_name" style="width:100%;margin-top:4px;padding:7px 10px;border-radius:6px;border:1px solid var(--flows-border);background:var(--flows-node-bg,#1e2030);color:var(--flows-text);font-family:monospace;font-size:.82rem;">
+        </div>
+        <div>
+          <label>Outputs <span style="font-weight:400;text-transform:none;">(comma separated, optional map: <code>report=weather_report</code>)</span></label>
+          <input type="text" id="fs-outputs" placeholder="e.g. report=weather_report" style="width:100%;margin-top:4px;padding:7px 10px;border-radius:6px;border:1px solid var(--flows-border);background:var(--flows-node-bg,#1e2030);color:var(--flows-text);font-family:monospace;font-size:.82rem;">
+        </div>
+      </div>
+    </div>
+    <div class="modal-actions" style="margin-top:18px;">
+      <button type="button" class="btn-cancel" onclick="closeFlowSettings()">Cancel</button>
+      <button type="button" class="btn-save" onclick="saveFlowSettings()"><i class="fas fa-check"></i> Apply</button>
+    </div>
+  </div>
+</div>
+
+<!-- Secrets Vault Modal -->
+<div id="modal-flows-secrets" class="modal-bg" style="z-index:10000;" onclick="if(event.target===this)closeSecretsModal()">
+  <div class="modal-content" role="dialog" aria-modal="true" aria-label="Secrets Vault" style="max-width:480px;">
+    <h2><i class="fas fa-key" style="color:#7dd3fc;"></i> Flows Secrets Vault</h2>
+    <p style="font-size:.76rem;color:var(--flows-muted);margin-bottom:12px;">
+      Stored in local <code>.flows_secrets.db</code> outside Flow YAML files. Reference inside nodes via <code>&#123;&#123; secret.KEY_NAME &#125;&#125;</code>. Values are automatically redacted in Dry-Run &amp; HTTP logs.
+    </p>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;">
+      <div style="display:flex;gap:8px;">
+        <input type="text" id="fsv-key" name="hecos_vault_key_name" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" spellcheck="false" placeholder="KEY_NAME (e.g. API_TOKEN)" style="flex:1;padding:7px 10px;border-radius:6px;border:1px solid var(--flows-border);background:var(--flows-node-bg,#1e2030);color:var(--flows-text);font-family:monospace;font-size:.8rem;">
+        <input type="password" id="fsv-value" name="hecos_vault_secret_value" autocomplete="new-password" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" placeholder="Secret value" style="flex:1;padding:7px 10px;border-radius:6px;border:1px solid var(--flows-border);background:var(--flows-node-bg,#1e2030);color:var(--flows-text);font-size:.8rem;">
+      </div>
+      <div style="display:flex;gap:8px;">
+        <input type="text" id="fsv-desc" placeholder="Description (optional)" style="flex:1;padding:7px 10px;border-radius:6px;border:1px solid var(--flows-border);background:var(--flows-node-bg,#1e2030);color:var(--flows-text);font-size:.8rem;">
+        <button type="button" class="btn-save" onclick="saveFlowSecret()"><i class="fas fa-plus"></i> Save Secret</button>
+      </div>
+    </div>
+    <div id="fsv-list" style="display:flex;flex-direction:column;gap:6px;max-height:240px;overflow:auto;"></div>
+    <div class="modal-actions" style="margin-top:14px;">
+      <button type="button" class="btn-cancel" onclick="closeSecretsModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Keyboard Shortcuts Modal -->
+<div id="modal-flows-shortcuts" class="modal-bg" style="z-index:10000;" onclick="if(event.target===this)toggleShortcutsModal(false)">
+  <div class="modal-content" role="dialog" aria-modal="true" aria-label="Keyboard Shortcuts" style="max-width:440px;">
+    <h2><i class="fas fa-keyboard"></i> Flows Shortcuts</h2>
+    <div style="display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:.82rem;align-items:center;">
+      <kbd class="flw-kbd">Shift + Esc</kbd><span style="color:#f87171;font-weight:600;">Panic Stop ALL running flows &amp; audio</span>
+      <kbd class="flw-kbd">F5</kbd><span>Run / Stop active flow</span>
+      <kbd class="flw-kbd">Ctrl + B</kbd><span>Show / hide sidebar</span>
+      <kbd class="flw-kbd">Tab</kbd><span>Toggle Node Palette</span>
+      <kbd class="flw-kbd">L / T</kbd><span>Toggle Execution Log / Timeline</span>
+      <kbd class="flw-kbd">A / B</kbd><span>Select mode / Pan (hand) mode</span>
+      <kbd class="flw-kbd">1 – 9</kbd><span>Wire output pin # (True/False/Elif) to next/2nd node</span>
+      <kbd class="flw-kbd">C / Y</kbd><span>Chain selected nodes in click order (A → B → C)</span>
+      <kbd class="flw-kbd">U / Shift+U</kbd><span>Unlink selected edge/pair / Extract all links</span>
+      <kbd class="flw-kbd">R</kbd><span>Reverse direction of selected edge</span>
+      <kbd class="flw-kbd">D / X</kbd><span>Enable / Disable selected node</span>
+      <kbd class="flw-kbd">Ctrl + S</kbd><span>Save active flow</span>
+      <kbd class="flw-kbd">Ctrl + N</kbd><span>Create flow with AI</span>
+      <kbd class="flw-kbd">Ctrl + E</kbd><span>Export active flow (.heflow)</span>
+      <kbd class="flw-kbd">Del</kbd><span>Delete selected node</span>
+      <kbd class="flw-kbd">Esc</kbd><span>Close modal / overlay panel</span>
+      <kbd class="flw-kbd">?</kbd><span>Show this cheatsheet</span>
+    </div>
+    <div class="modal-actions" style="margin-top:16px;">
+      <button type="button" class="btn-save" onclick="toggleShortcutsModal(false)">Close</button>
+    </div>
+  </div>
+</div>
+

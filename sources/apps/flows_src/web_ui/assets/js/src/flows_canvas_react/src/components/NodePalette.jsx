@@ -4,7 +4,7 @@ import { FlowIcon, getCategoryIconSpec } from '../utils/flowIcons.jsx';
 
 const PALETTE_EXPANDED_KEY = 'hecos_flows_palette_expanded';
 
-export default function NodePalette({ catalog, onClose }) {
+export default function NodePalette({ catalog, onAddNode, onClose }) {
   const [query, setQuery] = useState('');
   const [expanded, setExpanded] = useState(() => {
     try { return JSON.parse(localStorage.getItem(PALETTE_EXPANDED_KEY) || '{}') || {}; }
@@ -184,9 +184,18 @@ export default function NodePalette({ catalog, onClose }) {
                     <div
                       key={action.name}
                       className="hc-pal-item"
+                      role="button"
+                      tabIndex={0}
                       draggable
                       onDragStart={e => onDragStart(e, action.name)}
-                      title={action.description || action.name}
+                      onClick={() => onAddNode && onAddNode(action.name)}
+                      onKeyDown={e => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          if (onAddNode) onAddNode(action.name);
+                        }
+                      }}
+                      title={`${action.description || action.name} — Click to insert or drag onto canvas`}
                     >
                       <span className="pal-icon" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 16 }}>
                         <FlowIcon action={action.name} icon={action.icon} category={cat} size="0.78rem" />

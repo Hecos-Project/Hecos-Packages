@@ -83,7 +83,10 @@ def register_crud_routes(app, cfg_mgr, base_dir: str, _log):
             if not is_valid:
                 return jsonify({"ok": False, "errors": errors}), 422
             flow_id = storage.save_flow(flow_dict, raw_yaml=yaml_text)
-            engine.schedule_flow(flow_dict)
+            # Re-read the saved flow so schedule_flow / Companion sync see the
+            # normalized `triggers:` and `trigger:` headers produced by storage!
+            saved_flow = storage.get_flow(flow_id) or flow_dict
+            engine.schedule_flow(saved_flow)
             async_sync = bool(payload.get("async_sync", False))
 
             def _post_save_sync():
@@ -95,7 +98,7 @@ def register_crud_routes(app, cfg_mgr, base_dir: str, _log):
                 ct = None
                 try:
                     from hecos.core.proactive.flows_bridge import sync_flow_to_companion
-                    ct = sync_flow_to_companion(flow_dict)
+                    ct = sync_flow_to_companion(saved_flow)
                 except Exception:
                     pass
                 return ct
@@ -107,7 +110,7 @@ def register_crud_routes(app, cfg_mgr, base_dir: str, _log):
                 _threading.Thread(target=_post_save_sync, daemon=True, name=f"FlowsSync-{flow_id}").start()
             else:
                 companion_topic = _post_save_sync()
-                companion_changed = bool(companion_topic) or (flow_dict.get("companion") is False)
+                companion_changed = bool(companion_topic) or (saved_flow.get("companion") is False)
             return jsonify({
                 "ok": True,
                 "flow_id": flow_id,
@@ -144,9 +147,10 @@ def register_crud_routes(app, cfg_mgr, base_dir: str, _log):
     @login_required
     def api_flows_compile():
         try:
-            payload = request.get_json(force=True)
-            description = payload.get("description", "").strip()
-            flow_name = payload.get("flow_name", "").strip() or None
+            payload = request.get_json(force=True) or {}
+            description = str(payload.get("description") or "").strip()
+            flow_name = str(payload.get("flow_name") or "").strip() or None
+            preset_id = str(payload.get("preset_id") or "").strip()
             if not description:
                 return jsonify({"ok": False, "error": "No description provided."}), 400
             storage, engine, validator, compiler, *_ = get_flows_core()
@@ -154,6 +158,7 @@ def register_crud_routes(app, cfg_mgr, base_dir: str, _log):
                 description=description,
                 flow_name=flow_name,
                 config=cfg_mgr.reload(),
+                preset_id=preset_id,
             )
             return jsonify({"ok": True, "yaml": yaml_text, "summary": summary, "flow": flow_dict})
         except Exception as e:
@@ -357,6 +362,47 @@ def register_crud_routes(app, cfg_mgr, base_dir: str, _log):
                 except Exception:
                     pass
             return jsonify({"ok": True, "variables": sorted(list(variables))})
+        except Exception as e:
+            return jsonify({"ok": False, "error": str(e)}), 500
+
+    @app.route("/api/flows/secrets", methods=["GET"])
+    @login_required
+    def api_flows_secrets_list():
+        try:
+            from hecos.modules.flows.core_logic.secret_store import list_secrets_meta
+            return jsonify({"ok": True, "secrets": list_secrets_meta()})
+        except Exception as e:
+            return jsonify({"ok": False, "error": str(e)}), 500
+
+    @app.route("/api/flows/secrets", methods=["POST"])
+    @login_required
+    def api_flows_secrets_set():
+        try:
+            from hecos.modules.flows.core_logic.secret_store import set_secret
+            data = request.get_json(force=True) or {}
+            key = str(data.get("key") or "").strip()
+            val = data.get("value")
+            desc = str(data.get("description") or "").strip()
+            if not key or val is None:
+                return jsonify({"ok": False, "error": "Missing 'key' or 'value'."}), 400
+            ok = set_secret(key, str(val), description=desc)
+            if not ok:
+                return jsonify({"ok": False, "error": "Failed to save secret."}), 500
+            return jsonify({"ok": True, "key": key})
+        except ValueError as ve:
+            return jsonify({"ok": False, "error": str(ve)}), 400
+        except Exception as e:
+            return jsonify({"ok": False, "error": str(e)}), 500
+
+    @app.route("/api/flows/secrets/<key>", methods=["DELETE"])
+    @login_required
+    def api_flows_secrets_delete(key):
+        try:
+            from hecos.modules.flows.core_logic.secret_store import delete_secret
+            ok = delete_secret(key)
+            if not ok:
+                return jsonify({"ok": False, "error": f"Secret '{key}' not found."}), 404
+            return jsonify({"ok": True, "key": key})
         except Exception as e:
             return jsonify({"ok": False, "error": str(e)}), 500
 

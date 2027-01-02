@@ -69,6 +69,9 @@ export default function ContextMenu({ menu, onClose, onAction }) {
 
       {menu.type === 'node' && menu.node?.type === 'groupNode' && (
         <React.Fragment>
+          <div className="hc-cm-item" onClick={() => onAction('OPEN_GROUP', menu.node)}>
+            <i className="fas fa-eye" style={{ width: '20px', color: '#38bdf8' }} /> Open &amp; Edit Group
+          </div>
           <div className="hc-cm-item" onClick={() => onAction('TOGGLE_GROUP', menu.node)}>
             {menu.node?.data?.collapsed === false ? (
                <><i className="fas fa-compress-arrows-alt" style={{ width: '20px', color: '#0ea5e9' }} /> Collapse Group</>

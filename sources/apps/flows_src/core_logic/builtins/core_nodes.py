@@ -7,6 +7,15 @@ def _bootstrap_builtin_actions():
 
     builtin = [
         {
+            "name": "LOGIC__merge",
+            "description": "Explicit convergence node after IF/ELSE/SWITCH branches. join_mode='any' runs when at least one branch runs; 'all' requires every incoming branch.",
+            "params": {
+                "join_mode": "select:any|all (default: any)",
+            },
+            "category": "LOGIC",
+            "icon": "🔗",
+        },
+        {
             "name": "LOGIC__if_else",
             "description": "Evaluates a list of Jinja2 logical expressions (branches). Executes the first branch that evaluates to True.",
             "params": {
@@ -146,12 +155,14 @@ def _bootstrap_builtin_actions():
         },
         {
             "name": "LOGIC__http_request",
-            "description": "Makes an HTTP request and stores the JSON response as a flow variable.",
+            "description": "Makes an HTTP request and stores the JSON response as a flow variable. Supports {{ secret.KEY }} for tokens.",
             "params": {
-                "method":    "string (GET, POST, PUT, DELETE)",
-                "url":       "string (target URL, supports Jinja2)",
+                "method":    "select:GET|POST|PUT|PATCH|DELETE",
+                "url":       "string (target URL, supports Jinja2 & {{ secret.KEY }})",
                 "headers":   "dict (optional headers)",
-                "body":      "dict|string (optional request body for POST/PUT)",
+                "body":      "dict|string (optional request body for POST/PUT/PATCH)",
+                "timeout":   "number (default 15 — request timeout in seconds)",
+                "retries":   "integer (default 0 — retry count on network/5xx errors, max 5)",
                 "output_as": "string (variable name to store parsed JSON response)",
             },
             "category": "LOGIC",
@@ -216,8 +227,9 @@ def _flows_run_flow(flow_id: str, wait: bool = True, pass_context: bool = True,
 
         target_flow = get_flow(flow_id)
         if not target_flow:
-            log.error(f"FLOWS__run_flow: Flow '{flow_id}' not found.")
-            return False
+            msg = f"FLOWS__run_flow: Flow '{flow_id}' not found."
+            log.error(msg)
+            raise RuntimeError(msg)
 
         parent_ctx = kwargs.get("_context") if isinstance(kwargs.get("_context"), dict) else {}
         subflow_stack = list(parent_ctx.get("_subflow_stack") or [])
@@ -309,14 +321,22 @@ def _flows_run_flow(flow_id: str, wait: bool = True, pass_context: bool = True,
         if wait:
             sub_out_ctx = {}
             if parent_run_id:
-                # Start mirroring in a daemon thread, run flow synchronously
                 import threading
                 mirror_t = threading.Thread(target=_mirror_events, daemon=True)
                 mirror_t.start()
                 run_flow(target_flow, run_id=sub_run_id, out_context=sub_out_ctx)
-                mirror_t.join(timeout=5)  # Wait for mirror to drain
+                mirror_t.join(timeout=5)
             else:
                 run_flow(target_flow, run_id=sub_run_id, out_context=sub_out_ctx)
+
+            # Propagate subflow errors / aborts to parent step (respecting continue_on_error)
+            sub_events = get_event_bus().subscribe(sub_run_id)
+            for _ev in sub_events:
+                if _ev.get("type") == "flow_error":
+                    raise RuntimeError(f"Subflow '{flow_id}' failed: {_ev.get('error', 'unknown error')}")
+                if _ev.get("type") == "flow_aborted" and parent_run_id and is_run_aborted(parent_run_id):
+                    from hecos.modules.flows.core_logic.engine import FlowAbortException
+                    raise FlowAbortException()
 
             if return_output:
                 if iface["outputs"]:
@@ -343,7 +363,7 @@ def _flows_run_flow(flow_id: str, wait: bool = True, pass_context: bool = True,
 
     except Exception as e:
         log.error(f"Cannot run flow {flow_id}: {e}")
-        return False
+        raise
 
 _REGISTRY["FLOWS__run_flow"] = {
     "name": "FLOWS__run_flow",
@@ -398,158 +418,10 @@ def _logic_get_global(key: str, default: Any = None, **kwargs):
     return get_global_variable(key, default)
 
 
-
-# ── USER__ask_input ────────────────────────────────────────────────────────────
-
-def _user_ask_input(
-    prompt: str = "Please respond:",
-    speak: bool = True,
-    global_preset: str = "",
-    tts_engine: str = "inherit",
-    force_speak: bool = True,
-    intercept_mode: str = "auto",   # "auto" | "explicit" | "api_only"
-    multi_run_priority: str = "first",  # "first" | "all"
-    **kwargs
-):
-    """
-    Pauses the flow and waits for a user response via chat or voice.
-
-    intercept_mode:
-      - "auto"      → any chat message while this run is waiting is treated as the answer
-      - "explicit"  → user must prefix with @flow (e.g. "@flow yes")
-      - "api_only"  → only /api/flows/<run_id>/input endpoint counts (manual or programmatic)
-
-    multi_run_priority:
-      - "first"  → if multiple flows are waiting, the oldest (first) one gets the reply
-      - "all"    → broadcast the same reply to all waiting flows simultaneously
-    """
-    import time
-
-    run_id = kwargs.get("_run_id", "unknown")
-    timeout_seconds = int(kwargs.get("_timeout_seconds", 0))
-    start_time = kwargs.get("_start_time", time.time())
-
-    try:
-        from hecos.modules.flows.core_logic.engine import (
-            register_pending_input,
-            get_pending_input_value,
-            is_run_aborted,
-            get_event_bus,
-        )
-
-        # 1. Post the prompt to chat
-        try:
-            from hecos.memory.brain_interface import save_message
-            save_message(
-                role="assistant",
-                message=prompt,
-                user_id="admin",
-                session_id=None,
-                persona_name="Flows",
-                broadcast_sse=True,
-            )
-        except Exception as e:
-            log.warning(f"[USER__ask_input] Could not write to chat: {e}")
-
-        # 2. Speak aloud if requested (inherits Flow/Active Global Preset voice)
-        if speak:
-            try:
-                from hecos.core.audio import voice
-                from hecos.modules.flows.core_logic.preset_resolver import resolve_voice_overrides
-                force_flag = str(force_speak).lower() not in ("false", "0", "no", "off")
-                ov, _plbl = resolve_voice_overrides(
-                    node_preset=global_preset,
-                    flow_default_preset=kwargs.get("_default_global_preset", ""),
-                    tts_engine=tts_engine,
-                    force_speak=force_flag,
-                )
-                voice.speak(prompt, session_overrides=ov or None)
-            except Exception as e:
-                log.warning(f"[USER__ask_input] TTS failed: {e}")
-
-        # 3. Register this run as waiting for input + emit SSE event
-        event = register_pending_input(
-            run_id,
-            kwargs.get("_flow_id", "unknown"),
-            intercept_mode=intercept_mode,
-            multi_run_priority=multi_run_priority
-        )
-        bus = get_event_bus()
-        bus.emit(run_id, {
-            "type":           "step_waiting_input",
-            "run_id":         run_id,
-            "prompt":         prompt,
-            "intercept_mode": intercept_mode,
-            "ts":             __import__("datetime").datetime.now().isoformat(),
-        })
-
-        # 4. Block the thread until answer arrives or timeout
-        effective_timeout = None
-        if timeout_seconds and timeout_seconds > 0:
-            elapsed = time.time() - start_time
-            remaining = timeout_seconds - elapsed
-            if remaining > 0:
-                effective_timeout = remaining
-            else:
-                effective_timeout = 0.1  # already expired
-
-        answered = event.wait(timeout=effective_timeout)
-
-        # 5. If aborted during wait, raise
-        if is_run_aborted(run_id):
-            from hecos.modules.flows.core_logic.engine import FlowAbortException
-            raise FlowAbortException("Flow aborted while waiting for user input.")
-
-        # 6. Retrieve the value
-        value = get_pending_input_value(run_id)
-
-        if not answered or value is None:
-            log.warning(f"[USER__ask_input] Timed out waiting for input on run '{run_id}'.")
-            return ""
-
-        # 7. Echo reply into chat as a user message
-        try:
-            from hecos.memory.brain_interface import save_message
-            save_message(
-                role="user",
-                message=value,
-                user_id="admin",
-                session_id=None,
-                persona_name=None,
-                broadcast_sse=True,
-            )
-        except Exception:
-            pass
-
-        log.info(f"[USER__ask_input] Got answer for run '{run_id}': {value[:80]}")
-        return value
-
-    except Exception as e:
-        log.error(f"[USER__ask_input] Error: {e}")
-        raise
-
-
-_REGISTRY["USER__ask_input"] = {
-    "name": "USER__ask_input",
-    "description": (
-        "Pauses the flow and waits for a user response (typed or spoken). "
-        "The answer is stored in the output variable and can be used by LOGIC__if_else. "
-        "intercept_mode controls how the answer is captured from chat."
-    ),
-    "params": {
-        "prompt":             "string (Question to ask the user — shown in chat and spoken aloud)",
-        "speak":              "boolean (Speak the prompt via TTS — default: true)",
-        "global_preset":      "global_preset (optional override; blank = Flow/Active Global Preset)",
-        "tts_engine":         "select:inherit|piper|kokoro|xtts2|fish_speech",
-        "force_speak":        "boolean (speak even if global Voice F6 toggle is OFF — default: true)",
-        "intercept_mode":     "select:auto|explicit|api_only (How to capture the user reply from chat)",
-        "multi_run_priority": "select:first|all (If multiple flows wait at once: answer only the first, or all)",
-        "timeout_seconds":    "integer (Seconds to wait before giving up — 0 = wait forever)",
-        "on_timeout_continue":"boolean (Continue with empty string on timeout instead of failing)",
-    },
-    "category": "USER",
-    "icon": "🎤",
-    "fn": _user_ask_input,
-}
-
-
+# ── USER__ask_input (extracted to user_input_nodes.py) ────────────────────────
+from .user_input_nodes import (  # noqa: E402, F401
+    _ASK_INPUT_CHANNEL_ALIASES,
+    _normalize_ask_input_channels,
+    _user_ask_input,
+    register_user_input_nodes,
+)

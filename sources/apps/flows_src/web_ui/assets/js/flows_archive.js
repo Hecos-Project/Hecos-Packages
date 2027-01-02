@@ -67,10 +67,13 @@ function renderArchiveList(runs) {
                 else durationStr = `${(ms/1000).toFixed(1)}s`;
             }
             
+            const modeBadge = run.run_mode === 'dry_run'
+                ? ' <span class="archive-mode-badge">DRY-RUN</span>'
+                : '';
             itemEl.innerHTML = `
                 <div class="archive-item-icon"><i class="fas ${icon}" style="color:${color}"></i></div>
                 <div class="archive-item-content">
-                    <div class="archive-item-title">${run.flow_name || run.flow_id}</div>
+                    <div class="archive-item-title">${run.flow_name || run.flow_id}${modeBadge}</div>
                     <div class="archive-item-meta">${timeStr} &bull; ${run.step_count || 0} steps ${durationStr ? '&bull; ' + durationStr : ''}</div>
                 </div>
             `;
@@ -114,7 +117,8 @@ async function loadArchivedRun(runId) {
         let outcomeStr = `<span style="color:var(--flows-success)">Done</span>`;
         if (run.outcome === 'error') outcomeStr = `<span style="color:var(--flows-danger)">Error</span>`;
         if (run.outcome === 'aborted') outcomeStr = `<span style="color:#a855f7">Aborted</span>`;
-        document.getElementById('ad-outcome').innerHTML = outcomeStr;
+        const runModeBadge = run.run_mode === 'dry_run' ? ' <span class="archive-mode-badge">TEST / DRY-RUN</span>' : '';
+        document.getElementById('ad-outcome').innerHTML = outcomeStr + runModeBadge;
         
         headerEl.style.display = 'block';
         

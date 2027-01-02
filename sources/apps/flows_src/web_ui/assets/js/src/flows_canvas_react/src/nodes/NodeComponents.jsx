@@ -64,6 +64,7 @@ export function ActionNode({ data, selected }) {
 
 export function TriggerNode({ data, selected }) {
   const isControlStart = data.action === 'CONTROL__start';
+  const prio = isControlStart ? (data.params?.priority ?? 0) : null;
   return (
     <BaseNode
       data={data}
@@ -71,7 +72,21 @@ export function TriggerNode({ data, selected }) {
       headerColor={isControlStart ? '#1e3a8a' : '#3b0764'}
       showInputHandle={!isControlStart}
       showOutputHandle={true}
-    />
+    >
+      {isControlStart && (
+        <div style={{
+          marginTop: 5,
+          display: 'inline-flex', alignItems: 'center', gap: 4,
+          padding: '2px 7px', borderRadius: 999,
+          fontSize: '0.58rem', fontWeight: 700,
+          background: 'rgba(59,130,246,0.18)',
+          border: '1px solid rgba(96,165,250,0.45)',
+          color: '#93c5fd',
+        }}>
+          <i className="fas fa-arrow-down-1-9" /> Priority {prio}
+        </div>
+      )}
+    </BaseNode>
   );
 }
 
@@ -109,7 +124,68 @@ export function LogicNode({ data, selected }) {
     );
   }
 
-  const hasBranches = ['switch', 'and_gate', 'or_gate', 'wait_until', 'time_window', 'debounce'].includes(method);
+  // Dynamic per-case handles matching logic_handlers._handle_switch (`branch_<key>` + `default`)
+  if (method === 'switch') {
+    const rawBranches = data.params?.branches;
+    const keys = Array.isArray(rawBranches)
+      ? rawBranches.map(k => String(k).trim()).filter(Boolean)
+      : (rawBranches && typeof rawBranches === 'object' ? Object.keys(rawBranches) : []);
+    const customHandles = keys.map(k => ({
+      id: `branch_${k}`,
+      label: k,
+      color: '#38bdf8',
+    }));
+    customHandles.push({ id: 'default', label: 'Default', color: '#f59e0b' });
+    return (
+      <BaseNode
+        data={data}
+        selected={selected}
+        headerColor="#78350f"
+        showInputHandle={true}
+        showOutputHandle={false}
+        customHandles={customHandles}
+      />
+    );
+  }
+
+  if (method === 'merge') {
+    const jm = String(data.params?.join_mode || 'any').toUpperCase();
+    return (
+      <BaseNode
+        data={data}
+        selected={selected}
+        headerColor="#0f766e"
+        showInputHandle={true}
+        showOutputHandle={true}
+      >
+        <div style={{
+          marginTop: 5, fontSize: '0.6rem', fontWeight: 700, color: '#5eead4',
+          display: 'inline-flex', alignItems: 'center', gap: 4,
+        }}>
+          <i className="fas fa-code-merge" /> JOIN: {jm}
+        </div>
+      </BaseNode>
+    );
+  }
+
+  if (method === 'loop') {
+    const customHandles = [
+      { id: 'each', label: 'Each Item', color: '#a855f7' },
+      { id: 'done', label: 'Done', color: '#22c55e' },
+    ];
+    return (
+      <BaseNode
+        data={data}
+        selected={selected}
+        headerColor="#581c87"
+        showInputHandle={true}
+        showOutputHandle={false}
+        customHandles={customHandles}
+      />
+    );
+  }
+
+  const hasBranches = ['and_gate', 'or_gate', 'wait_until', 'time_window', 'debounce'].includes(method);
   let instChild = null;
   if (skin === 'instrument') {
     if (method === 'timer') instChild = <TimerInstrument data={data} />;

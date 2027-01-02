@@ -1,29 +1,122 @@
 """
-Hecos Flows â€” NLP Compiler
+Hecos Flows — NLP Compiler
 ============================
 Translates a natural-language description (Italian or English, voice or text)
 into a valid Flow YAML using the configured LLM.
 
-The LLM is given a rigid system prompt with the schema specification so it
-always outputs a well-formed YAML that the validator can accept.
+The system prompt dynamically reads the live Flows action catalog from
+`registry.get_catalog()`, includes `event`/`metric_watch` triggers, multi-trigger
+`triggers: []`, and enforces Opzione A (`CONTROL__start -> TRIGGER__*`).
 """
 
-import json
-from typing import Dict, Any, Optional, Tuple
+import re
+from typing import Any, Dict, Optional, Tuple
 
 from hecos.core.logging import logger
+
+
 class FlowLogger:
     def info(self, msg): logger.info("FLOWS", msg)
     def error(self, msg): logger.error("FLOWS", msg)
     def warning(self, msg): logger.debug("FLOWS", f"[WARN] {msg}")
     def debug(self, msg): logger.debug("FLOWS", msg)
 
+
 log = FlowLogger()
 
 
-# â”€â”€ System prompt â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+_CORE_CATEGORIES = {
+    "CONTROL", "TRIGGER", "LOGIC", "USER", "COMPANION", "AI", "AUDIO", "FLOWS",
+}
 
-_SYSTEM_PROMPT = """You are the Hecos Flow Compiler. Your ONLY task is to convert a natural-language automation description into a valid Hecos Flow YAML.
+_CATEGORY_KEYWORDS = {
+    "MAIL": ("mail", "email", "posta", "inbox"),
+    "MESSENGER": ("telegram", "whatsapp", "message", "messaggio", "chat"),
+    "REMINDER": ("remind", "promemoria", "ricord", "sveglia", "alarm"),
+    "CALENDAR": ("calendar", "calendario", "evento", "meeting", "appuntamento"),
+    "LISTS": ("list", "lista", "spesa", "todo", "task"),
+    "CONTACTS": ("contact", "contatt", "telefono", "numero"),
+    "WEATHER_PRO": ("weather", "meteo", "tempo", "pioggia", "freddo", "caldo", "temperature"),
+    "NETSEARCH": ("search", "cerca", "web", "news", "notizie", "internet"),
+    "BROWSER": ("browser", "sito", "pagina", "url", "chrome", "apri"),
+    "WEBCAM_PRO": ("webcam", "camera", "vlog", "video", "riproduci", "play"),
+    "WEBCAM": ("webcam", "camera", "foto", "scatta"),
+    "MEDIA_PLAYER": ("music", "musica", "media", "video", "player", "canzone", "audio"),
+    "IMAGE_GEN": ("image", "immagine", "disegna", "genera", "foto"),
+    "DRIVE": ("drive", "file", "cartella", "salva", "folder"),
+    "MAPS": ("map", "mappa", "strada", "percorso", "naviga", "meteo"),
+    "MAP": ("map", "mappa", "strada", "percorso", "naviga"),
+    "EXECUTOR": ("shell", "cmd", "command", "comando", "script", "terminal", "slash"),
+    "SYS_NET": ("wifi", "rete", "network", "ip", "vpn", "lan", "internet", "offline"),
+    "NOTIFICATIONS": ("notif", "avvis", "alert", "toast", "tray"),
+    "CODER": ("code", "codice", "python", "debug", "git"),
+    "DOCUMENT_MAKER": ("doc", "pdf", "report", "documento", "crea file"),
+    "DOCUMENT_READER": ("read", "leggi", "pdf", "documento"),
+    "PC_AUTOMATION": ("pc", "mouse", "tastiera", "schermo", "finestra", "desktop"),
+}
+
+
+def _build_live_actions_section(user_prompt: str = "") -> str:
+    """Build a compact, context-aware AVAILABLE ACTIONS block from the live Flows registry.
+
+    Always includes full details for core categories (CONTROL/TRIGGER/LOGIC/USER/
+    COMPANION/AI/AUDIO/FLOWS) and any module matching keywords in `user_prompt`.
+    Other auto-discovered actions are emitted as compact `NAME(params)` entries
+    to keep prompts fast and within local LLM context limits.
+    """
+    try:
+        from .registry import get_catalog
+        cat = get_catalog() or {}
+        if cat:
+            prompt_l = str(user_prompt or "").lower()
+            detailed_cats = set(_CORE_CATEGORIES)
+            for c_name, kws in _CATEGORY_KEYWORDS.items():
+                if any(kw in prompt_l for kw in kws):
+                    detailed_cats.add(c_name)
+
+            detailed_lines = []
+            compact_lines = []
+            for category in sorted(cat.keys()):
+                actions = cat[category] or []
+                is_det = category.upper() in detailed_cats
+                if is_det:
+                    detailed_lines.append(f"# -- {category} --")
+                for act in sorted(actions, key=lambda a: a.get("name", "")):
+                    name = act.get("name", "")
+                    params = act.get("params") or {}
+                    p_keys = [k for k in params.keys() if k not in ("timeout_seconds", "on_timeout_continue")]
+                    p_sig = ", ".join(p_keys) if p_keys else ""
+                    if is_det:
+                        desc = str(act.get("description") or "").replace("\n", " ").strip()[:100]
+                        detailed_lines.append(f"{name}({p_sig}) — {desc}")
+                    else:
+                        compact_lines.append(f"{name}({p_sig})")
+            out = "\n".join(detailed_lines)
+            if compact_lines:
+                out += "\n# -- OTHER AVAILABLE ACTIONS (compact) --\n" + "\n".join(compact_lines)
+            return out
+    except Exception as exc:
+        log.debug(f"[Flows.Compiler] Live catalog fallback: {exc}")
+    return (
+        "CONTROL__start(priority) — Required entry point gatekeeper\n"
+        "TRIGGER__cron(expression) — Cron trigger\n"
+        "TRIGGER__interval(every, unit) — Interval trigger\n"
+        "TRIGGER__event_bus(topic, match_field, match_operator, match_value) — Event Bus trigger\n"
+        "TRIGGER__metric_watch(metric, target, operator, threshold) — System metric trigger\n"
+        "LOGIC__if_else(branches) — Multi-branch router (branch_0, branch_1, false_branch)\n"
+        "LOGIC__merge(join_mode) — Convergence node after IF/ELSE/SWITCH\n"
+        "LOGIC__switch(expression, branches, default) — Key router\n"
+        "LOGIC__delay(seconds) — Abort-aware sleep\n"
+        "LOGIC__set_variable(name, value) — Set variable\n"
+        "USER__ask_input(prompt, channels) — Pause and ask user input\n"
+        "AI__prompt(prompt) — Query Hecos AI\n"
+        "COMPANION__announce(message, channels, severity) — Speak/notify via Companion"
+    )
+
+
+def _build_system_prompt(user_prompt: str = "") -> str:
+    actions_block = _build_live_actions_section(user_prompt)
+    return f"""You are the Hecos Flow Compiler. Your ONLY task is to convert a natural-language description into a valid Hecos Flow YAML.
 
 === FLOW YAML SCHEMA ===
 id: <slug, lowercase_underscore, max 64 chars>        # REQUIRED
@@ -31,129 +124,84 @@ name: <display name with emoji>                         # REQUIRED
 description: <short description>
 version: 1
 enabled: true
+execution_mode: <single | restart | queued | parallel>  # optional
 
 trigger:
-  type: <cron | interval | manual>
-  expression: "0 7 * * *"   # for cron (minute hour dom month dow)
-  # OR for interval:
-  every: 30
-  unit: <seconds | minutes | hours>
+  type: <cron | interval | event | metric_watch | manual>
+  expression: "0 7 * * *"        # for cron (minute hour dom month dow)
+  # OR for interval: every: 30, unit: <seconds | minutes | hours>
+  # OR for event: topic: "vision.object.detected", match_field: "label", match_operator: "contains", match_value: "cat"
+  # OR for metric_watch: metric: "ram_pct", operator: "gte", threshold: 85
 
 variables:
   key: value   # optional static variables
 
 pipeline:      # REQUIRED, list of steps
+  - id: start_1
+    action: CONTROL__start
+    params:
+      priority: 0
   - id: <unique_step_id>                               # REQUIRED
     action: <MODULE__method>                            # REQUIRED
     params:
-      key: "{{ variable }}"   # Jinja2 template references supported
+      key: "{{{{ variable }}}}"   # Jinja2 template references supported
     output_as: <variable_name>   # optional: store action result
-    depends_on: [<step_id>]      # optional: list of step IDs this depends on
+    depends_on: [start_1]        # list of step IDs or {{node: id, branch: branch_0|false_branch}}
 
-=== AVAILABLE ACTIONS ===
-# ── Audio ────────────────────────────────────────────────────────────────────
-AUDIO__speak: params: {text: "...", global_preset: "", tts_engine: "inherit", force_speak: true} — Make Hecos speak via TTS (inherits Global Preset voice)
-AUDIO__play_alarm: params: {sound: "default"} — Play an alarm or SFX file from assets/sounds/
-
-# ── Reminder / Weather / Mail / Messenger / Calendar / Executor ──────────────
-REMINDER__set_reminder: params: {title: "...", when: "YYYY-MM-DD HH:MM or 'in X minutes'"} — Schedule a reminder with TTS + notification
-REMINDER__list_reminders: params: {} — List active reminders → output_as reminders
-REMINDER__cancel_reminder: params: {reminder_id: "..."} — Cancel a reminder by ID
-WEATHER__get_current_weather: params: {city: "..."} — Current weather → output_as weather_data
-WEATHER__get_weather_forecast: params: {city: "..."} — 7-day forecast → output_as forecast
-MAIL__send_email: params: {to: "...", subject: "...", body: "..."} — Send email
-MESSENGER__send_message: params: {platform: "whatsapp", to: "+39...", text: "..."} — Send WhatsApp/Telegram/Discord
-CALENDAR__list_events: params: {} — List upcoming events → output_as events
-CALENDAR__add_event: params: {title: "...", start: "YYYY-MM-DD HH:MM", end: "YYYY-MM-DD HH:MM"} — Create an event
-EXECUTOR__get_time: params: {} — Get current local time → output_as current_time
-EXECUTOR__get_date: params: {} — Get current date → output_as current_date
-EXECUTOR__get_system_health: params: {} — Get CPU/RAM/disk snapshot → output_as sys_health
-EXECUTOR__run_python_code: params: {code: "..."} — Run safe Python code → output_as result
-
-# ── Logic (native, no plugin needed) ─────────────────────────────────────────
-CONTROL__start: params: {priority: 0} — Explicit entry point node (REQUIRED at root of every visual flow)
-LOGIC__if_else: params: {branches: ["cpu >= 90", "cpu >= 70"]} — Multi-branch router (depends_on branch: branch_0, branch_1, false_branch)
-LOGIC__and_gate: params: {conditions: ["cpu >= 80", "mode == 'alert'"]} — Routes true_branch if ALL pass, else false_branch
-LOGIC__or_gate: params: {conditions: ["cpu >= 95", "disk_free <= 5"]} — Routes true_branch if ANY pass, else false_branch
-LOGIC__timer: params: {timer_id: "auto_off", seconds: 10, mode: "restart|start|cancel|wait", event_topic: "", target_flow_id: ""} — Countdown timer (ui_skin: analog|digital)
-LOGIC__wait_until: params: {wait_type: "event|time", topic: "vision.object.detected", until_time: "08:00", timeout_seconds: 60} — Radar wait with true_branch/false_branch
-LOGIC__time_window: params: {start_time: "08:00", end_time: "22:00", days: "mon,tue,wed,thu,fri"} — Schedule gate (supports overnight e.g. 22:00 to 07:00)
-LOGIC__debounce: params: {key: "btn_1", window_seconds: 5, mode: "leading|trailing"} — Anti-burst gate (true_branch allowed, false_branch suppressed)
-LOGIC__delay: params: {seconds: 5} — Abort-aware blocking sleep (ui_skin: analog|digital)
-LOGIC__set_variable: params: {name: "my_var", value: "{{ other_var }}"}
-LOGIC__template: params: {template: "...", output_as: "msg"}
-AI__prompt: params: {prompt: "...", global_preset: "", save_to_chat: false} — Query Hecos AI using resolved Global Preset
-
-# ── Companion & Event Bus (Proactive integration) ────────────────────────────
-COMPANION__announce: params: {message: "...", channels: "voice_tts,webui_chat", severity: "info"} — Speak & notify via Proactive Companion (active Soul, Quiet Hours, Journal)
-EXECUTOR__execute_slash_command: params: {command: "/img ..."} — Run any Hecos direct slash command
-EXECUTOR__execute_shell_command: params: {command: "..."} — Run a local shell/console command
+=== AVAILABLE ACTIONS (LIVE CATALOG) ===
+{actions_block}
 
 === RULES ===
-1. Output ONLY the YAML â€” no markdown fences, no explanation, no commentary.
-2. Every step MUST have a unique 'id' (lowercase_underscore, e.g. step_greet).
-3. Use depends_on to define order. Steps with no depends_on run first.
-4. Use output_as when a step's result is needed by a later step.
-5. Use Jinja2 {{ variable_name }} to reference outputs from previous steps. IMPORTANT: Tools return raw strings, NOT dictionaries. DO NOT access sub-properties (e.g. use {{ weather_data }}, NEVER {{ weather_data.temperature }}).
-6. For conditional logic (if/else), use LOGIC__if_else.
-7. For weather-based clothing advice: get weather first, then LOGIC__if_else on temperature.
-8. The 'id' field must be a slug (no spaces, no special chars, max 64).
-9. DO NOT invent action names. ONLY use the actions listed above.
+1. Output ONLY the YAML — no markdown fences, no explanation, no commentary.
+2. Every flow MUST start with CONTROL__start (params: {{priority: 0}}). Place any TRIGGER__* node immediately AFTER CONTROL__start via depends_on: [start_1].
+3. Multiple triggers in the same canvas are allowed — give each its own CONTROL__start with its own priority (lower number = higher priority).
+4. Every step MUST have a unique 'id' (lowercase_underscore). Never create circular dependencies.
+5. For conditional branching use LOGIC__if_else (branch_0, branch_1, ..., false_branch). Use LOGIC__merge to rejoin branches.
+6. Reference event trigger data using {{{{ trigger.payload.<field> }}}} or {{{{ trigger.topic }}}}.
+7. DO NOT invent action names. ONLY use actions listed in AVAILABLE ACTIONS above.
+8. For API keys or tokens, use {{{{ secret.KEY_NAME }}}} — never hardcode secrets.
+9. For COMPANION__announce `channels`, ONLY use canonical IDs: webui_chat, webui_toast, voice_tts, os_tray, presenter_feed, notifications_ext. For USER__ask_input `channels`, you may also use: execution_log, copilot_dock.
 10. Respond with ONLY valid YAML. Any non-YAML text will cause a fatal error.
-11. DO NOT invent dummy URLs for WEB tools. Only fetch real URLs if explicitly requested.
 """
 
 
-_SUMMARY_PROMPT = """Given this Hecos Flow YAML, write a concise 1-sentence Italian summary for the user (max 120 chars). 
-Start with "Ho creato il flusso:". List the key steps separated by â†’. End with the trigger info if it's scheduled.
+_SUMMARY_PROMPT = """Given this Hecos Flow YAML, write a concise 1-sentence English summary for the user (max 120 chars).
+Start with "Created flow:". List the key steps separated by ->. End with the trigger info if it's scheduled.
 YAML:
 {yaml}
 """
 
 
-# â”€â”€ Compiler â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# ── Compiler ──────────────────────────────────────────────────────────────────
 
 def compile_from_nlp(
     description: str,
     flow_name: Optional[str] = None,
     config: Optional[Dict] = None,
+    preset_id: str = "",
 ) -> Tuple[str, str, Dict[str, Any]]:
     """
     Compile a natural-language description into a Flow YAML using the LLM.
-
-    Args:
-        description: User's natural-language description of the desired automation.
-        flow_name:   Optional name override for the flow.
-        config:      Hecos config dict (for LLM provider selection).
-
-    Returns:
-        Tuple of (yaml_string, summary_card_text, flow_dict)
-
-    Raises:
-        ValueError: If the LLM output cannot be parsed or validated.
     """
     user_prompt = description
     if flow_name:
         user_prompt = f"Flow name: {flow_name}\n\n{description}"
 
-    yaml_text = _call_llm(_SYSTEM_PROMPT, user_prompt, config)
-
-    # Clean markdown fences if LLM added them anyway
+    sys_prompt = _build_system_prompt(user_prompt)
+    yaml_text = _call_llm(sys_prompt, user_prompt, config, preset_id=preset_id)
     yaml_text = _strip_markdown_fences(yaml_text)
 
-    # Validate
     from .validator import validate_yaml_string
     is_valid, errors, flow_dict = validate_yaml_string(yaml_text)
 
     if not is_valid:
         log.warning(f"[Flows.Compiler] LLM output has validation errors: {errors}")
-        # Attempt auto-fix by asking LLM again
         fix_prompt = (
-            f"The YAML you generated has the following errors:\n" +
-            "\n".join(f"- {e}" for e in errors) +
-            f"\n\nOriginal YAML:\n{yaml_text}\n\nPlease output a corrected YAML only."
+            "The YAML you generated has the following errors:\n"
+            + "\n".join(f"- {e}" for e in errors)
+            + f"\n\nOriginal YAML:\n{yaml_text}\n\nPlease output a corrected YAML only."
         )
-        yaml_text = _call_llm(_SYSTEM_PROMPT, fix_prompt, config)
+        yaml_text = _call_llm(sys_prompt, fix_prompt, config, preset_id=preset_id)
         yaml_text = _strip_markdown_fences(yaml_text)
         is_valid, errors, flow_dict = validate_yaml_string(yaml_text)
 
@@ -162,9 +210,7 @@ def compile_from_nlp(
                 f"LLM could not generate a valid flow after retry. Errors: {'; '.join(errors)}"
             )
 
-    # Generate summary card
-    summary = _generate_summary(yaml_text, config)
-
+    summary = _generate_summary(yaml_text, config, preset_id=preset_id)
     log.info(f"[Flows.Compiler] Compiled flow '{flow_dict.get('id')}' successfully.")
     return yaml_text, summary, flow_dict
 
@@ -184,7 +230,6 @@ def _call_llm(system_prompt: str, user_message: str, config: Optional[Dict], pre
         except Exception:
             def_max = 2048
 
-        # Cascade: explicit preset_id -> Flows Copilot Dock saved preset -> Hub Flows default -> Active Global
         eff_preset_id = str(preset_id or "").strip()
         if not eff_preset_id:
             try:
@@ -232,18 +277,25 @@ def _call_llm(system_prompt: str, user_message: str, config: Optional[Dict], pre
         raise RuntimeError(f"[Flows.Compiler] LLM call failed: {e}")
 
 
-def _generate_summary(yaml_text: str, config: Optional[Dict]) -> str:
+def _generate_summary(yaml_text: str, config: Optional[Dict], preset_id: str = "") -> str:
     """Generate a short Italian summary card for the compiled flow."""
     try:
         prompt = _SUMMARY_PROMPT.format(yaml=yaml_text[:1500])
-        return _call_llm("You are a concise assistant. Reply only with the summary sentence.", prompt, config)
+        return _call_llm("You are a concise assistant. Reply only with the summary sentence.", prompt, config, preset_id=preset_id)
     except Exception:
-        return "Ho creato il flusso richiesto con successo."
+        return "Flow created successfully."
+
+
+_YAML_FENCE_RE = re.compile(r"```(?:ya?ml)?\s*\n([\s\S]*?)```", re.IGNORECASE)
 
 
 def _strip_markdown_fences(text: str) -> str:
-    """Remove ```yaml ... ``` or ``` ... ``` wrappers from LLM output."""
-    lines = text.strip().splitlines()
+    """Extract YAML from markdown code fences even if surrounded by prose."""
+    raw = str(text or "").strip()
+    m = _YAML_FENCE_RE.search(raw)
+    if m:
+        return m.group(1).strip()
+    lines = raw.splitlines()
     if lines and lines[0].strip().startswith("```"):
         lines = lines[1:]
     if lines and lines[-1].strip() == "```":
@@ -251,13 +303,8 @@ def _strip_markdown_fences(text: str) -> str:
     return "\n".join(lines).strip()
 
 
-# â”€â”€ Rule-based fallback parser â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-
 def compile_from_template(template_name: str, params: Dict[str, Any]) -> Dict[str, Any]:
-    """
-    Generate a flow from a pre-defined template (offline/no-LLM fallback).
-    Templates are stored as YAML files in hecos/modules/flows/templates/.
-    """
+    """Generate a flow from a pre-defined template (offline/no-LLM fallback)."""
     import os
     import yaml
 

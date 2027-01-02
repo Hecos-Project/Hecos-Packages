@@ -4,7 +4,7 @@ import SoundField from './node_fields/SoundField.jsx';
 import FlowPickerField from './node_fields/FlowPickerField.jsx';
 import ChannelPillsField from './node_fields/ChannelPillsField.jsx';
 import GlobalPresetField from './node_fields/GlobalPresetField.jsx';
-import LogicBuilderField from './node_fields/LogicBuilderField.jsx';
+import { SwitchBranchEditor, IfElseBranchEditor } from './node_fields/BranchEditors.jsx';
 import EventBusTriggerField from './node_fields/EventBusTriggerField.jsx';
 import { buildDefaultParams, resolveParamDefault } from '../utils/paramDefaults.js';
 import { useEditPanelResize } from '../hooks/useEditPanelResize.js';
@@ -14,6 +14,29 @@ import { FlowIcon, getActionIconSpec } from '../utils/flowIcons.jsx';
  * Node Edit Panel — slides in from right when a node is double-clicked.
  * Shows a dynamic form generated from the action's params definition in the catalog.
  */
+const ASK_INPUT_CHANNELS = [
+  { id: 'webui_chat',    label: 'Chat',          icon: 'fa-comment-dots' },
+  { id: 'execution_log', label: 'Execution Log', icon: 'fa-terminal' },
+  { id: 'copilot_dock',  label: 'Copilot',       icon: 'fa-headset' },
+  { id: 'voice_tts',     label: 'Voice TTS',     icon: 'fa-volume-high' },
+  { id: 'webui_toast',   label: 'Toast',         icon: 'fa-bell' },
+  { id: 'os_tray',       label: 'OS Tray',       icon: 'fa-desktop' },
+];
+
+function _canonicalSnap(obj) {
+  const norm = (v) => {
+    if (v === undefined || v === null) return '';
+    if (Array.isArray(v)) return v.map(norm);
+    if (typeof v === 'object') {
+      const out = {};
+      Object.keys(v).sort().forEach(k => { out[k] = norm(v[k]); });
+      return out;
+    }
+    return v;
+  };
+  return JSON.stringify(norm(obj));
+}
+
 export default function NodeEditPanel({ node, catalog, allNodeIds, allVariables, onSave, onClose }) {
   const data = node.data || {};
   const [stepId, setStepId] = useState(data.stepId || node.id || '');
@@ -22,6 +45,7 @@ export default function NodeEditPanel({ node, catalog, allNodeIds, allVariables,
   const [outputAs, setOutputAs] = useState(data.outputAs || '');
   const [dependsOn, setDependsOn] = useState((data.dependsOn || []).join(', '));
   const [disableMode, setDisableMode] = useState(data.disableMode || (action === 'CONTROL__start' ? 'stop' : 'skip'));
+  const [baselineSnap, setBaselineSnap] = useState(null);
   const panelRef = useRef(null);
   const { width: panelWidth, isResizing, onResizePointerDown, onResizeDoubleClick } = useEditPanelResize();
 
@@ -47,11 +71,29 @@ export default function NodeEditPanel({ node, catalog, allNodeIds, allVariables,
     [allActions, action]
   );
 
-  // When action or catalog definition changes, populate missing params from real defaults
+  // Capture initial baseline once & hydrate missing params from real defaults
+  const hydratedRef = useRef(false);
   useEffect(() => {
-    if (!actionDef) return;
-    setParams(prev => buildDefaultParams(actionDef, prev));
+    if (!actionDef) {
+      if (!hydratedRef.current) {
+        hydratedRef.current = true;
+        setBaselineSnap(_canonicalSnap({ stepId, action, params, outputAs, dependsOn, disableMode }));
+      }
+      return;
+    }
+    const next = buildDefaultParams(actionDef, params);
+    setParams(next);
+    if (!hydratedRef.current) {
+      hydratedRef.current = true;
+      setBaselineSnap(_canonicalSnap({ stepId, action, params: next, outputAs, dependsOn, disableMode }));
+    }
   }, [action, actionDef]);
+
+  const currentSnap = useMemo(
+    () => _canonicalSnap({ stepId, action, params, outputAs, dependsOn, disableMode }),
+    [stepId, action, params, outputAs, dependsOn, disableMode]
+  );
+  const isDirty = baselineSnap !== null && currentSnap !== baselineSnap;
 
   const setParam = (key, value) => {
     setParams(p => ({ ...p, [key]: value }));
@@ -128,6 +170,19 @@ export default function NodeEditPanel({ node, catalog, allNodeIds, allVariables,
 
     if (key === 'global_preset' || t.includes('global_preset')) {
       return <GlobalPresetField key={key} label="Global Preset (Soul / Voice / AI)" value={val} onChange={(v) => setParam(key, v)} />;
+    }
+
+    if (t.startsWith('input_channels') || (action === 'USER__ask_input' && key === 'channels')) {
+      return (
+        <ChannelPillsField
+          key={key}
+          label="Input & Prompt Channels"
+          value={val}
+          onChange={(v) => setParam(key, v)}
+          options={ASK_INPUT_CHANNELS}
+          emptyHint="No channel selected — defaults to Chat, Execution Log & Voice TTS."
+        />
+      );
     }
 
     if (key === 'channels' || t.startsWith('channels')) {
@@ -208,7 +263,7 @@ export default function NodeEditPanel({ node, catalog, allNodeIds, allVariables,
   const panelEl = (
     <div
       ref={panelRef}
-      className={`hc-edit-panel${isResizing ? ' is-resizing' : ''}`}
+      className={`hc-edit-panel${isResizing ? ' is-resizing' : ''}${isDirty ? ' is-dirty' : ''}`}
       style={{ width: `${panelWidth}px` }}
       onMouseDown={bringToFront}
     >
@@ -221,9 +276,15 @@ export default function NodeEditPanel({ node, catalog, allNodeIds, allVariables,
         onDoubleClick={onResizeDoubleClick}
       />
       <div className="hc-edit-panel-header">
-        <h3 style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+        <h3 style={{ display: 'inline-flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
           <FlowIcon action={action} icon={actionDef?.icon || data.icon} size="0.9rem" />
           <span>Edit Node</span>
+          {isDirty && (
+            <span className="hc-dirty-badge" title="Unapplied changes — click Apply to update the canvas">
+              <span className="hc-dirty-dot" />
+              Modified
+            </span>
+          )}
         </h3>
         <button className="close-btn" onClick={onClose}>
           <i className="fas fa-times" />
@@ -287,41 +348,10 @@ export default function NodeEditPanel({ node, catalog, allNodeIds, allVariables,
             <hr className="hc-divider" />
             <EventBusTriggerField params={params} setParam={setParam} />
           </>
+        ) : action === 'LOGIC__switch' ? (
+          <SwitchBranchEditor params={params} setParam={setParam} renderVarPicker={renderVarPicker} />
         ) : action === 'LOGIC__if_else' ? (
-          <>
-            <hr className="hc-divider" />
-            <div className="hc-field">
-              <label>Branches (If / Elif)</label>
-              {(Array.isArray(params.branches) ? params.branches : []).map((branchCond, i) => (
-                <div key={i} style={{ border: '1px solid rgba(255,255,255,0.1)', padding: 10, borderRadius: 6, marginBottom: 10, background: 'rgba(0,0,0,0.2)' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 5 }}>
-                    <strong style={{ color: '#00d4ff', fontSize: '0.8rem' }}>{i === 0 ? 'IF' : `ELIF ${i}`}</strong>
-                    <button type="button" onClick={() => {
-                      const newBranches = [...(Array.isArray(params.branches) ? params.branches : [])];
-                      newBranches.splice(i, 1);
-                      setParam('branches', newBranches);
-                    }} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer' }}><i className="fas fa-trash"></i></button>
-                  </div>
-                  <LogicBuilderField
-                    value={branchCond}
-                    onChange={(v) => {
-                      const newBranches = [...(Array.isArray(params.branches) ? params.branches : [])];
-                      newBranches[i] = v;
-                      setParam('branches', newBranches);
-                    }}
-                    allVariables={allVariables}
-                  />
-                </div>
-              ))}
-              <button type="button" className="hc-btn secondary" onClick={() => {
-                const newBranches = [...(Array.isArray(params.branches) ? params.branches : [])];
-                newBranches.push('');
-                setParam('branches', newBranches);
-              }} style={{ width: '100%' }}>
-                <i className="fas fa-plus" style={{ marginRight: 5 }}></i> Add Branch
-              </button>
-            </div>
-          </>
+          <IfElseBranchEditor params={params} setParam={setParam} allVariables={allVariables} />
         ) : (
           actionDef && Object.keys(actionDef.params || {}).length > 0 && (
             <>
@@ -353,6 +383,16 @@ export default function NodeEditPanel({ node, catalog, allNodeIds, allVariables,
             <option value="skip">Skip (Bypass node, run children)</option>
             <option value="stop">Stop (Halt execution of this branch)</option>
           </select>
+        </div>
+
+        <div className="hc-field">
+          <label>Mock Output <span style={{ opacity: 0.45, fontSize: '0.6rem' }}>used ONLY in Test / Dry-Run mode</span></label>
+          <input
+            type="text"
+            value={params.mock_output ?? ''}
+            onChange={e => setParam('mock_output', e.target.value)}
+            placeholder="Optional fake output for Dry-Run testing"
+          />
         </div>
 
         <div className="hc-field">
@@ -395,8 +435,12 @@ export default function NodeEditPanel({ node, catalog, allNodeIds, allVariables,
 
       <div className="hc-edit-panel-footer">
         <button className="hc-btn secondary" onClick={onClose}>Cancel</button>
-        <button className="hc-btn primary" onClick={handleSave}>
-          <i className="fas fa-check" style={{ marginRight: 5 }} />Save Node
+        <button
+          className={`hc-btn primary${isDirty ? ' is-dirty-apply' : ''}`}
+          onClick={handleSave}
+          title="Apply changes to the canvas (click Save or Run to persist to disk)"
+        >
+          <i className="fas fa-check" style={{ marginRight: 5 }} />{isDirty ? 'Apply Changes' : 'Apply'}
         </button>
       </div>
     </div>

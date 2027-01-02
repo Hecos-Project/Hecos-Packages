@@ -21,6 +21,50 @@
   transition: none !important;
   animation: none !important;
 }
+/* Unapplied edits visual state — calm, unmistakable warm amber tint */
+.hc-edit-panel.is-dirty {
+  background: linear-gradient(180deg, rgba(36, 28, 16, 0.97) 0%, rgba(18, 17, 26, 0.98) 100%);
+  border-left: 2px solid #f59e0b;
+  box-shadow: -10px 0 36px rgba(245, 158, 11, 0.16), -8px 0 32px rgba(0, 0, 0, 0.5);
+}
+.hc-edit-panel.is-dirty .hc-edit-panel-header {
+  background: rgba(245, 158, 11, 0.13);
+  border-bottom-color: rgba(245, 158, 11, 0.32);
+}
+.hc-edit-panel.is-dirty .hc-edit-panel-footer {
+  background: rgba(245, 158, 11, 0.09);
+  border-top-color: rgba(245, 158, 11, 0.28);
+}
+.hc-dirty-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #fef3c7;
+  background: rgba(245, 158, 11, 0.25);
+  border: 1px solid rgba(245, 158, 11, 0.55);
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.25);
+}
+.hc-dirty-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fbbf24;
+}
+.hc-btn.primary.is-dirty-apply {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #1c1002;
+  font-weight: 700;
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.35);
+}
+.hc-btn.primary.is-dirty-apply:hover {
+  opacity: 0.94;
+}
 .hc-edit-panel-resizer {
   position: absolute;
   top: 0;

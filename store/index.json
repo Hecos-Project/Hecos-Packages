@@ -1,7 +1,7 @@
 {
   "version": "1",
   "catalog_url": "https://hecos-project.github.io/store/index.json",
-  "generated_at": "2027-01-01T09:12:36Z",
+  "generated_at": "2027-01-02T07:32:23Z",
   "packages": [
     {
       "id": "builder_studio",
@@ -134,17 +134,17 @@
       "name": "Hecos Drive",
       "type": "system_app",
       "level": 5,
-      "version": "1.5.9",
+      "version": "1.5.10",
       "author": "Hecos Community",
       "description": "Native file manager and Monaco Workspace IDE for Hecos. Provides Web UI file manager, live project explorer, Git diff/history, diagnostics, and CLI/Aider bridge.",
       "tags": [],
-      "download_url": "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/packages/apps/drive-1.5.9.hpkg",
-      "size_bytes": 129815,
-      "sha256": "09210650647ddda155f5aa9bc9a52d082ef3030b3a84db371e7a2468dd06ef2b",
+      "download_url": "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/packages/apps/drive-1.5.10.hpkg",
+      "size_bytes": 132679,
+      "sha256": "da07a68b5b38ab090733202068e1b8a4bfa346d3f85909789de94fca14d01031",
       "screenshots": [
         "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/Hecos_module_Image_preview.png"
       ],
-      "changelog": "v1.5.9: Updated navigation link to Hecos-Home (/home) with home icon.",
+      "changelog": "v1.5.10: Added compact mobile-friendly sort popover menu (Newest first, Oldest first, Type, Name, Size) with auto-close, persistence, desktop Type column with active sort arrows, and mobile location-bar overflow protection. Synced editor.html mermaid cache-buster.",
       "homepage": "https://hecos-project.github.io/store/#drive",
       "fa_icon": "fa-box",
       "featured": false,
@@ -165,13 +165,13 @@
       "name": "Flows",
       "type": "system_app",
       "level": 5,
-      "version": "1.6.49",
+      "version": "1.8.0",
       "author": "Antonio Meloni",
       "description": "Visual automation engine for Hecos. Build, schedule and run multi-step flows from a node-based canvas.",
       "tags": [],
-      "download_url": "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/packages/apps/flows-1.6.49.hpkg",
-      "size_bytes": 3072119,
-      "sha256": "e908206c6d35e667d27e345634b9ec2894f797f922b9d798830083b0c5533074",
+      "download_url": "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/packages/apps/flows-1.8.0.hpkg",
+      "size_bytes": 3129612,
+      "sha256": "36a2691d4420ff810b0a8dbad79f78d7357f5a397c47f1c8f8519f66b286a096",
       "screenshots": [
         "https://raw.githubusercontent.com/Hecos-Project/Hecos-Packages/main/sources/apps/flows_src/preview_1.png"
       ],

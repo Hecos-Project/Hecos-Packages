@@ -1,15 +1,10 @@
 /**
  * flows_timeline.js
  * =================
- * Multi-Track NLE Timeline rendering, cards, ruler, playhead,
- * interactive card actions, and live execution state/stopwatch.
+ * Multi-Track NLE Timeline rendering, cards & interactive card actions.
+ * Ruler, scroll sync, playhead & stopwatch live in flows_timeline_playhead.js.
  * Companion SVG arrow overlay lives in flows_timeline_arrows.js.
  */
-
-// Shared timeline state
-let _tlRunStartTs    = null;
-let _tlDurationTimer = null;
-let _tlFlowName      = '';
 
 window._tlStepStates = {};
 window._tlActiveOnly = false;
@@ -255,39 +250,14 @@ window.renderTimeline = function(flow) {
   const html = _tlBuildMultiTrackHtml(flow.pipeline);
   if (stepsTab)    stepsTab.innerHTML    = html;
   if (stepsCanvas) stepsCanvas.innerHTML = html;
-  _tlBuildRuler(window._tlMaxDepth + 1);
-  requestAnimationFrame(() => window.drawTimelineArrows && window.drawTimelineArrows());
+  _tlBindTrackSync();
+  requestAnimationFrame(() => {
+    _tlBuildRuler(window._tlMaxDepth + 1);
+    _tlUpdatePlayheadPosition({ instant: true });
+    if (window.drawTimelineArrows) window.drawTimelineArrows();
+  });
 };
 
-/** Draw ruler ticks on both rulers */
-function _tlBuildRuler(stepCount) {
-  ['ttl-ruler','ctl-ruler'].forEach(id => {
-    const ruler = document.getElementById(id);
-    if (!ruler) return;
-    ruler.querySelectorAll('.tl-ruler-tick').forEach(t => t.remove());
-    if (stepCount <= 0) return;
-    const ticks = Math.min(stepCount * 2, 40);
-    for (let i=0; i<=ticks; i++) {
-      const major = i % 4 === 0;
-      const tick  = document.createElement('div');
-      tick.className = `tl-ruler-tick tl-ruler-tick-${major?'major':'minor'}`;
-      tick.style.left = `${(i/ticks)*100}%`;
-      const line = document.createElement('div'); line.className='tl-ruler-line'; tick.appendChild(line);
-      if (major) {
-        const lbl = document.createElement('span'); lbl.className='tl-ruler-label';
-        lbl.textContent = `${(i*0.5).toFixed(1)}s`; tick.appendChild(lbl);
-      }
-      ruler.appendChild(tick);
-    }
-  });
-}
-
-function _tlSetPlayhead(fraction) {
-  ['ttl-playhead','ctl-playhead'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.style.left = `${Math.min(1,fraction)*100}%`;
-  });
-}
 
 /** Open node editor, highlight timeline card, and center camera on the canvas */
 window.tlOpenNodeEditor = function(stepId) {
@@ -342,47 +312,6 @@ window.tlRunFromNode = async function(stepId) {
   }
 };
 
-/** Update header info bars (both timelines) */
-window._tlUpdateHeaders = function({ name, steps, status, currentStep, duration }) {
-  const sets = [
-    { name:'ttl-flow-name', count:'ttl-step-count', dur:'ttl-duration', stat:'ttl-status', cur:'ttl-current-step' },
-    { name:'ctl-flow-name', count:'ctl-step-count', dur:'ctl-duration', stat:'ctl-status', cur:null },
-  ];
-  sets.forEach(s => {
-    const n  = document.getElementById(s.name);
-    const c  = document.getElementById(s.count);
-    const d  = document.getElementById(s.dur);
-    const st = document.getElementById(s.stat);
-    const cu = s.cur ? document.getElementById(s.cur) : null;
-    if (n  && name       !==undefined) n.textContent  = name||'—';
-    if (c  && steps      !==undefined) c.textContent  = steps;
-    if (d  && duration   !==undefined) d.textContent  = duration;
-    if (cu && currentStep!==undefined) cu.innerHTML = currentStep ? `<i class="fas fa-bolt" style="color:var(--flows-accent);"></i> ${currentStep}` : '';
-    if (st && status     !==undefined) {
-      const m = { idle:{i:'fa-circle',c:'var(--flows-muted)',l:'idle'}, running:{i:'fa-spinner fa-spin',c:'var(--flows-accent)',l:'running'}, done:{i:'fa-check-circle',c:'var(--flows-success)',l:'done'}, error:{i:'fa-times-circle',c:'var(--flows-danger)',l:'error'} };
-      const v = m[status]||m.idle;
-      st.innerHTML = `<i class="fas ${v.i}" style="color:${v.c}"></i> ${v.l}`;
-    }
-  });
-};
-
-function _tlMovePlayheadToCard(stepId) {
-  const cont = document.getElementById('canvas-timeline-steps') || document.getElementById('timeline-steps');
-  if (!cont) return;
-  const card = cont.querySelector(`.tl-node-card[data-step-id="${stepId}"]`);
-  if (!card) return;
-  const cell = card.closest('.tl-lane-cell');
-  if (cell && cell.dataset.depth !== undefined) {
-    const d = Number(cell.dataset.depth) || 0;
-    const maxD = Math.max(1, window._tlMaxDepth || 1);
-    _tlSetPlayhead(d / maxD);
-    return;
-  }
-  const cards = Array.from(cont.querySelectorAll('.tl-node-card'));
-  const idx = cards.findIndex(c => c.dataset.stepId === stepId);
-  if (idx === -1) return;
-  _tlSetPlayhead(cards.length === 1 ? 0.5 : (idx / (cards.length - 1)));
-}
 
 /** Highlight a node in both timelines, sync playhead to it, and scroll to center */
 window.setTimelineNodeState = function(stepId, state) {
@@ -418,34 +347,3 @@ window.setTimelineNodeState = function(stepId, state) {
   }
 };
 
-/** Reset all cards to neutral */
-window.resetTimelineNodeStates = function() {
-  window._tlStepStates = {};
-  document.querySelectorAll('.tl-node-card').forEach(c => c.classList.remove('running','done','error','skipped'));
-  requestAnimationFrame(() => window.drawTimelineArrows && window.drawTimelineArrows());
-  document.querySelectorAll('.tl-card-timing').forEach(el => { el.textContent=''; el.className='tl-card-timing'; });
-  _tlSetPlayhead(0);
-  if (typeof _tlUpdateHeaders === 'function') _tlUpdateHeaders({ status:'idle', currentStep:'', duration:'0.0s' });
-  if (_tlDurationTimer) { clearInterval(_tlDurationTimer); _tlDurationTimer=null; }
-  _tlRunStartTs=null;
-};
-
-/** Start live stopwatch (playhead follows the REAL active node) */
-window.startTimelineRun = function(flowName, stepCount) {
-  _tlRunStartTs=Date.now();
-  _tlSetPlayhead(0);
-  if (typeof _tlUpdateHeaders === 'function') _tlUpdateHeaders({ name:flowName||_tlFlowName, steps:stepCount, status:'running', currentStep:'', duration:'0.0s' });
-  if (_tlDurationTimer) clearInterval(_tlDurationTimer);
-  _tlDurationTimer=setInterval(() => {
-    const ms=Date.now()-_tlRunStartTs;
-    if (typeof _tlUpdateHeaders === 'function') _tlUpdateHeaders({ duration:`${(ms/1000).toFixed(1)}s` });
-  }, 100);
-};
-
-/** Finish run */
-window.finishTimelineRun = function(status) {
-  if (_tlDurationTimer) { clearInterval(_tlDurationTimer); _tlDurationTimer=null; }
-  const ms=_tlRunStartTs?Date.now()-_tlRunStartTs:0;
-  if (typeof _tlUpdateHeaders === 'function') _tlUpdateHeaders({ status, currentStep:'', duration:ms>0?`${(ms/1000).toFixed(2)}s`:'—' });
-  if (status === 'done') _tlSetPlayhead(1);
-};

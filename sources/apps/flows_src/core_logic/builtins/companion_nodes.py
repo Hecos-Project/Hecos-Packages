@@ -135,9 +135,54 @@ def _setup_companion_wrappers() -> None:
                 offline_safe=True,
             )
             eng = get_proactive_engine()
-            res = eng.process_event(env, cfg_override=cfg, ignore_cooldowns=True)
-            ev_out = (res or {}).get("event") or {}
-            return str(ev_out.get("text") or text)
+            ctx = kwargs.get("_context") if isinstance(kwargs.get("_context"), dict) else {}
+            is_dry_run = bool(ctx.get("_dry_run", False))
+            run_id = str(kwargs.get("_run_id") or "").strip()
+            res = eng.process_event(env, cfg_override=cfg, ignore_cooldowns=True, dry_run=is_dry_run) or {}
+
+            if is_dry_run:
+                ev_out = res.get("event") or {}
+                out_txt = str(ev_out.get("text") or text)
+                return f"[DRY-RUN] {out_txt}"
+
+            if res.get("suppressed") or res.get("delivered") is False:
+                reason = str(res.get("reason") or "suppressed").strip()
+                reason_labels = {
+                    "session_dnd_paused": "Companion is PAUSED (DND ON) — message NOT delivered",
+                    "companion_disabled": "Proactive Companion is disabled — message NOT delivered",
+                    "quiet_hours":        "Quiet Hours active — message NOT delivered",
+                    "rule_disabled":      "Companion rule disabled — message NOT delivered",
+                    "min_severity":       "Below Companion minimum severity — NOT delivered",
+                    "cooldown":           "Companion cooldown active — NOT delivered",
+                    "empty_channels":     "No delivery channels enabled — NOT delivered",
+                    "global_disabled":    "Proactive Companion is disabled — message NOT delivered",
+                    "dnd_paused":         "Companion is PAUSED (DND ON) — message NOT delivered",
+                }
+                human = reason_labels.get(reason, f"Companion blocked delivery ({reason})")
+                log.warning(f"[Flows.Companion] SUPPRESSED announce for '{flow_id}': {human}")
+                if run_id:
+                    try:
+                        from hecos.modules.flows.core_logic.engine import get_event_bus
+                        eb = get_event_bus()
+                        eb.emit(run_id, {
+                            "type": "step_warning",
+                            "step_id": str(kwargs.get("_step_id") or "COMPANION__announce"),
+                            "message": human,
+                            "reason": reason,
+                            "ts": __import__("datetime").datetime.now().isoformat(),
+                        })
+                        eb.emit(run_id, {
+                            "type": "toast",
+                            "level": "warning",
+                            "message": f"⚠️ {human}",
+                        })
+                    except Exception:
+                        pass
+                return f"[SUPPRESSED: {reason}] {human} | {text}"
+
+            ev_out = res.get("event") or {}
+            out_txt = str(ev_out.get("text") or text)
+            return out_txt
         except Exception as exc:
             log.error(f"[Flows.Companion] COMPANION__announce failed: {exc}")
             return f"⚠️ Companion announce error: {exc}"

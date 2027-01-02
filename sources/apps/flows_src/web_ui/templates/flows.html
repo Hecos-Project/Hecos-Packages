@@ -21,20 +21,23 @@
 <!-- js-yaml -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js"></script>
 <!-- ReactFlow canvas bundle (built from flows_canvas_react/) -->
-<link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/js/dist/flows_canvas.css?v={{ version }}.31">
-<script src="/hpm_plugin/flows/web_ui/assets/js/dist/flows_canvas.bundle.js?v={{ version }}.33" charset="utf-8"></script>
+<link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/js/dist/flows_canvas.css?v={{ version }}.35">
+<script src="/hpm_plugin/flows/web_ui/assets/js/dist/flows_canvas.bundle.js?v={{ version }}.41" charset="utf-8"></script>
 <script>
 (function(){
   var saved = localStorage.getItem('hecos-ui-theme')||'cyberpunk';
   if(saved && saved!=='default') document.documentElement.classList.add('theme-'+saved);
 })();
 </script>
-<link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/core.css?v={{ version }}.22">
-<link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/header.css?v={{ version }}.17">
-<link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/sidebar.css?v={{ version }}.37">
-<link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/timeline.css?v={{ version }}.8">
-<link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/logs.css?v={{ version }}.29">
-<link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/modals.css?v={{ version }}.12">
+<link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/core.css?v={{ version }}.24">
+<link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/header.css?v={{ version }}.18">
+<link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/sidebar.css?v={{ version }}.38">
+<link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/sidebar_quick.css?v={{ version }}.1">
+<link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/sidebar_groups.css?v={{ version }}.1">
+<link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/timeline.css?v={{ version }}.10">
+<link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/timeline_cards.css?v={{ version }}.1">
+<link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/logs.css?v={{ version }}.31">
+<link rel="stylesheet" href="/hpm_plugin/flows/web_ui/assets/css/modals.css?v={{ version }}.13">
 <link rel="stylesheet" href="/static/css/copilot_dock.css?v={{ version }}&t=20270101_cd6">
 </head>
 <body>
@@ -46,6 +49,16 @@
     <span class="brand">HECOS</span>
   </div>
   <span class="page-title"><i class="fas fa-project-diagram" style="margin-right:.4rem;color:var(--flows-accent);"></i>FLOWS</span>
+  <div class="flows-status-pills" aria-label="System Status">
+    <div id="tb-server-pill" class="tb-status-pill is-unknown" title="Hecos Server: Checking...">
+      <span id="tb-status-dot" class="tb-status-dot"></span>
+      <i class="fas fa-server tb-status-icon" aria-hidden="true"></i>
+    </div>
+    <div id="tb-backend-pill" class="tb-status-pill is-unknown" title="AI Backend: Checking...">
+      <span id="tb-backend-dot" class="tb-status-dot"></span>
+      <i id="tb-backend-icon" class="fas fa-microchip tb-status-icon" aria-hidden="true"></i>
+    </div>
+  </div>
 
   <nav>
     <button type="button" class="hcd-trigger-btn" data-hcd-toggle onclick="window.HecosCopilot && window.HecosCopilot.toggle()" title="Toggle unified Hecos Copilot Dock (Flows preset, Floating, Pop-out)"><i class="fas fa-headset"></i> Copilot</button>
@@ -71,6 +84,7 @@
       <button type="button" class="mb-item" onclick="flowsMenuRun('import')"><i class="fas fa-file-import"></i> Import YAML / Bundle…</button>
       <div class="mb-sep"></div>
       <button type="button" class="mb-item" onclick="flowsMenuRun('settings_global')"><i class="fas fa-sliders"></i> Global Flows Settings…</button>
+      <button type="button" class="mb-item" onclick="window.openSecretsModal && window.openSecretsModal()"><i class="fas fa-key" style="color:#7dd3fc;"></i> Secrets Vault…</button>
     </div>
   </div>
   <div class="mb-menu">
@@ -101,6 +115,7 @@
     <button type="button" class="mb-trigger">Run</button>
     <div class="mb-dropdown" role="menu">
       <button type="button" class="mb-item" id="mb-run" onclick="flowsMenuRun('run')"><i class="fas fa-play"></i> <span id="mb-run-label">Run Active Flow</span> <span class="mb-key">F5</span></button>
+      <button type="button" class="mb-item" id="mb-dry-run" onclick="window.runCurrentFlowDryRun && window.runCurrentFlowDryRun()"><i class="fas fa-flask" style="color:#fbbf24;"></i> <span>Test / Dry-Run</span></button>
       <button type="button" class="mb-item" id="mb-pause" onclick="flowsMenuRun('pause_resume')"><i class="fas fa-pause"></i> <span id="mb-pause-label">Pause Active Flow</span></button>
       <div class="mb-sep"></div>
       <button type="button" class="mb-item is-danger" id="mb-stop-all" onclick="flowsMenuRun('stop_all')"><i class="fas fa-hand"></i> <span id="mb-stop-all-label">Panic Stop All</span> <span class="mb-key">Shift+Esc</span></button>
@@ -235,12 +250,14 @@
       </div>
       <div class="sep"></div>
       <button type="button" class="tb-btn run"    id="btn-run"      onclick="runCurrentFlow()" disabled title="Run Flow (F5)"><i class="fas fa-play"></i> Run</button>
+      <button type="button" class="tb-btn dry-run" id="btn-dry-run" onclick="runCurrentFlowDryRun()" disabled title="Test / Dry-Run — runs all IF/ELSE & logic nodes for real, intercepts side-effect actions (zero real damage)"><i class="fas fa-flask"></i> Test</button>
       <button type="button" class="tb-btn pause"  id="btn-pause"    onclick="togglePauseCurrentFlow()" disabled title="Pause / Resume active flow between nodes"><i class="fas fa-pause"></i> Pause</button>
       <button type="button" class="tb-btn panic"  id="btn-stop-all" onclick="stopAllFlows()" disabled title="No active flows to stop (Shift+Esc still silences audio)">
         <i class="fas fa-hand"></i> Stop All <span id="stop-all-count" style="display:none;margin-left:2px;">(0)</span>
       </button>
-      <button type="button" class="tb-btn"        id="btn-save"     onclick="saveCurrentFlow()" disabled title="Save Flow (Ctrl+S)"><i class="fas fa-save"></i> Save</button>
+      <button type="button" class="tb-btn"        id="btn-save"     onclick="saveCurrentFlow()" disabled title="Save Flow (Ctrl+S)"><i class="fas fa-save"></i> Save<span class="unsaved-dot" aria-hidden="true"></span></button>
       <div class="sep"></div>
+      <button type="button" class="tb-btn" id="btn-secrets-vault" onclick="window.openSecretsModal && window.openSecretsModal()" title="Secrets Vault — store API keys/tokens outside YAML (&#123;&#123; secret.KEY &#125;&#125;)"><i class="fas fa-key"></i></button>
       <button type="button" class="tb-btn" id="btn-palette" onclick="togglePalette()" title="Node Palette (Tab)" disabled><i class="fas fa-toolbox"></i> Palette</button>
       <button type="button" class="tb-btn" id="btn-toggle-log" onclick="toggleLogPanel()" title="Toggle Execution Log (L)"><i class="fas fa-terminal"></i> Log</button>
       <button type="button" class="tb-btn" id="btn-toggle-timeline" onclick="toggleTimelinePanel()" title="Toggle Timeline (T)"><i class="fas fa-stream"></i> Timeline</button>
@@ -305,9 +322,12 @@
               <button class="overlay-close" onclick="toggleTimelinePanel()" title="Close"><i class="fas fa-times"></i></button>
             </div>
           </div>
-          <div class="tl-ruler" id="ctl-ruler"><div class="tl-playhead" id="ctl-playhead"></div></div>
-          <div class="tl-track-wrap">
-            <div class="tl-track" id="canvas-timeline-steps"></div>
+          <div class="tl-stage" id="ctl-stage">
+            <div class="tl-ruler" id="ctl-ruler"><div class="tl-ruler-inner" id="ctl-ruler-inner"></div></div>
+            <div class="tl-playhead" id="ctl-playhead" aria-hidden="true"></div>
+            <div class="tl-track-wrap" id="ctl-track-wrap">
+              <div class="tl-track" id="canvas-timeline-steps"></div>
+            </div>
           </div>
         </div>
       </div>
@@ -360,148 +380,7 @@
 </div><!-- /flows-body -->
 
 
-<!-- ── NLP Modal ─────────────────────────────────────────────────── -->
-<div id="nlp-modal-bg" class="modal-bg" onclick="if(event.target===this)closeNlpModal()">
-  <div id="nlp-modal" role="dialog" aria-modal="true" aria-label="Create new flow">
-    <h2><i class="fas fa-magic"></i> Create Flow with AI</h2>
-    <p>Describe your automation in natural language. Hecos will compile it into a visual flow automatically.</p>
-    <input type="text" id="nlp-name-input" placeholder="Flow name (optional, e.g. 🌅 Morning Routine)">
-    <textarea id="nlp-textarea" placeholder="Describe the flow… e.g. Every morning at 7 wake me up, read news, check weather and if it's cold tell me to wear a coat, then send a WhatsApp to my partner…"></textarea>
-    <button id="nlp-voice-btn" onclick="toggleVoiceInput()"><i class="fas fa-microphone"></i> Speak your flow</button>
-    <div id="nlp-compile-progress">
-      <i class="fas fa-cog spinner"></i> <span>Hecos AI is compiling your flow…</span>
-    </div>
-    <div id="nlp-summary-card"></div>
-    <div class="modal-actions">
-      <button class="btn-cancel" onclick="closeNlpModal()">Cancel</button>
-      <button class="tb-btn" id="btn-compile" onclick="compileFlow()"><i class="fas fa-cog"></i> Compile</button>
-      <button class="btn-save" id="btn-save-compiled" style="display:none" onclick="saveCompiledFlow()"><i class="fas fa-save"></i> Save & Open</button>
-    </div>
-  </div>
-</div>
-
-<!-- ── Confirm Modal ───────────────────────────────────────────── -->
-<div id="confirm-modal-bg" class="modal-bg" style="z-index:9999;">
-  <div class="modal-content" style="max-width:400px; text-align:center;">
-    <h2 style="margin-top:0;"><i class="fas fa-exclamation-triangle" style="color:#ff4a4a;"></i> {{ translations.get('flows_confirm_delete_title', 'Conferma') }}</h2>
-    <p id="confirm-modal-text" style="margin:20px 0;">{{ translations.get('flows_confirm_delete_title', 'Conferma') }}?</p>
-    <div class="modal-actions" style="justify-content:center; gap: 15px;">
-      <button class="btn-cancel" onclick="document.getElementById('confirm-modal-bg').style.display='none'">{{ translations.get('flows_confirm_delete_cancel', 'Annulla') }}</button>
-      <button class="btn-save" style="background:#ff4a4a; color:white; border:none;" id="confirm-modal-yes">{{ translations.get('flows_confirm_delete_yes', 'Elimina') }}</button>
-    </div>
-  </div>
-</div>
-
-<!-- Flow Settings Modal -->
-<div id="modal-flow-settings" class="modal-bg" style="z-index:10000;" onclick="if(event.target===this)closeFlowSettings()">
-  <div class="modal-content" role="dialog" aria-modal="true" aria-label="Flow Settings" style="max-width:420px;">
-    <h2><i class="fas fa-cog"></i> Flow Settings</h2>
-    <div style="display:flex; flex-direction:column; gap:12px; margin-top:15px;">
-      <div>
-        <label>Name</label>
-        <input type="text" id="fs-name" style="width:100%;margin-top:4px;padding:7px 10px;border-radius:6px;border:1px solid var(--flows-border);background:var(--flows-node-bg,#1e2030);color:var(--flows-text);">
-      </div>
-      <div>
-        <label>Group / Folder</label>
-        <input type="text" id="fs-group" placeholder="e.g. System, Automations..." style="width:100%;margin-top:4px;padding:7px 10px;border-radius:6px;border:1px solid var(--flows-border);background:var(--flows-node-bg,#1e2030);color:var(--flows-text);">
-      </div>
-      <div>
-        <label>Tags <span style="font-weight:400;text-transform:none;">(comma separated)</span></label>
-        <input type="text" id="fs-tags" placeholder="e.g. daily, test, api" style="width:100%;margin-top:4px;padding:7px 10px;border-radius:6px;border:1px solid var(--flows-border);background:var(--flows-node-bg,#1e2030);color:var(--flows-text);">
-      </div>
-      <div>
-        <label>Default Global Preset <span style="font-weight:400;text-transform:none;">(voice, TTS &amp; AI brain)</span></label>
-        <select id="fs-global-preset" style="width:100%;margin-top:4px;padding:7px 10px;border-radius:6px;border:1px solid var(--flows-border);background:var(--flows-node-bg,#1e2030);color:var(--flows-text);">
-          <option value="">Use Active Global Preset (Default)</option>
-        </select>
-      </div>
-      <div>
-        <label>Description</label>
-        <textarea id="fs-description" style="width:100%;margin-top:4px;padding:7px 10px;border-radius:6px;border:1px solid var(--flows-border);background:var(--flows-node-bg,#1e2030);color:var(--flows-text);resize:vertical;min-height:70px;font-family:inherit;"></textarea>
-      </div>
-      <div style="border-top:1px solid var(--flows-border);padding-top:10px;margin-top:2px;display:flex;flex-direction:column;gap:8px;">
-        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;text-transform:none;font-weight:600;color:#fbbf24;">
-          <input type="checkbox" id="fs-one-shot">
-          <span><i class="fas fa-crosshairs"></i> One-Shot Trigger (auto-disarm after 1 run)</span>
-        </label>
-        <div style="font-size:.72rem;color:var(--flows-muted);line-height:1.35;">
-          ON: fires automatically <strong>once</strong> when triggered (event / cron / interval / watch), then disarms itself until re-armed. OFF: normal continuous Auto-Loop.
-        </div>
-      </div>
-      <div style="border-top:1px solid var(--flows-border);padding-top:10px;margin-top:2px;display:flex;flex-direction:column;gap:8px;">
-        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;text-transform:none;font-weight:600;color:#c084fc;">
-          <input type="checkbox" id="fs-companion-expose" onchange="const row=document.getElementById('fs-companion-cat-row');if(row)row.style.display=this.checked?'block':'none';">
-          <span><i class="fas fa-brain"></i> Expose in Proactive Companion</span>
-        </label>
-        <div style="font-size:.72rem;color:var(--flows-muted);line-height:1.35;">
-          ON: appears in Proactive Companion (channels, cooldown, styles, presets). OFF: runs as a pure / stealth Flow in Hecos Flows only.
-        </div>
-        <div id="fs-companion-cat-row" style="display:none;">
-          <label>Companion Category</label>
-          <select id="fs-companion-category" style="width:100%;margin-top:4px;padding:7px 10px;border-radius:6px;border:1px solid var(--flows-border);background:var(--flows-node-bg,#1e2030);color:var(--flows-text);">
-            <option value="flows">Flows &amp; Automations</option>
-            <option value="security">Security &amp; Alerts</option>
-            <option value="vision">Vision &amp; Camera</option>
-            <option value="audio">Audio &amp; Voice</option>
-            <option value="system">System &amp; Telemetry</option>
-            <option value="network">Network &amp; LAN</option>
-            <option value="care">Care &amp; Reminders</option>
-            <option value="routine">Daily Routine</option>
-            <option value="assistant">Assistant &amp; Chat</option>
-            <option value="other">Other / Custom</option>
-          </select>
-        </div>
-      </div>
-      <div style="border-top:1px solid var(--flows-border);padding-top:10px;margin-top:2px;display:flex;flex-direction:column;gap:8px;">
-        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;text-transform:none;font-weight:600;color:var(--flows-accent,#38bdf8);">
-          <input type="checkbox" id="fs-reusable">
-          <span><i class="fas fa-puzzle-piece"></i> Reusable Subflow (show in Palette as a Node)</span>
-        </label>
-        <div>
-          <label>Inputs <span style="font-weight:400;text-transform:none;">(comma separated, optional default: <code>city=Rome, units=celsius</code>)</span></label>
-          <input type="text" id="fs-inputs" placeholder="e.g. city=Rome, user_name" style="width:100%;margin-top:4px;padding:7px 10px;border-radius:6px;border:1px solid var(--flows-border);background:var(--flows-node-bg,#1e2030);color:var(--flows-text);font-family:monospace;font-size:.82rem;">
-        </div>
-        <div>
-          <label>Outputs <span style="font-weight:400;text-transform:none;">(comma separated, optional map: <code>report=weather_report</code>)</span></label>
-          <input type="text" id="fs-outputs" placeholder="e.g. report=weather_report" style="width:100%;margin-top:4px;padding:7px 10px;border-radius:6px;border:1px solid var(--flows-border);background:var(--flows-node-bg,#1e2030);color:var(--flows-text);font-family:monospace;font-size:.82rem;">
-        </div>
-      </div>
-    </div>
-    <div class="modal-actions" style="margin-top:18px;">
-      <button type="button" class="btn-cancel" onclick="closeFlowSettings()">Cancel</button>
-      <button type="button" class="btn-save" onclick="saveFlowSettings()"><i class="fas fa-check"></i> Apply</button>
-    </div>
-  </div>
-</div>
-
-<!-- Keyboard Shortcuts Modal -->
-<div id="modal-flows-shortcuts" class="modal-bg" style="z-index:10000;" onclick="if(event.target===this)toggleShortcutsModal(false)">
-  <div class="modal-content" role="dialog" aria-modal="true" aria-label="Keyboard Shortcuts" style="max-width:440px;">
-    <h2><i class="fas fa-keyboard"></i> Flows Shortcuts</h2>
-    <div style="display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:.82rem;align-items:center;">
-      <kbd class="flw-kbd">Shift + Esc</kbd><span style="color:#f87171;font-weight:600;">Panic Stop ALL running flows &amp; audio</span>
-      <kbd class="flw-kbd">F5</kbd><span>Run / Stop active flow</span>
-      <kbd class="flw-kbd">Ctrl + B</kbd><span>Show / hide sidebar</span>
-      <kbd class="flw-kbd">Tab</kbd><span>Toggle Node Palette</span>
-      <kbd class="flw-kbd">L / T</kbd><span>Toggle Execution Log / Timeline</span>
-      <kbd class="flw-kbd">A / B</kbd><span>Select mode / Pan (hand) mode</span>
-      <kbd class="flw-kbd">1 – 9</kbd><span>Wire output pin # (True/False/Elif) to next/2nd node</span>
-      <kbd class="flw-kbd">C / Y</kbd><span>Chain selected nodes in click order (A → B → C)</span>
-      <kbd class="flw-kbd">U / Shift+U</kbd><span>Unlink selected edge/pair / Extract all links</span>
-      <kbd class="flw-kbd">R</kbd><span>Reverse direction of selected edge</span>
-      <kbd class="flw-kbd">D / X</kbd><span>Enable / Disable selected node</span>
-      <kbd class="flw-kbd">Ctrl + S</kbd><span>Save active flow</span>
-      <kbd class="flw-kbd">Ctrl + N</kbd><span>Create flow with AI</span>
-      <kbd class="flw-kbd">Ctrl + E</kbd><span>Export active flow (.heflow)</span>
-      <kbd class="flw-kbd">Del</kbd><span>Delete selected node</span>
-      <kbd class="flw-kbd">Esc</kbd><span>Close modal / overlay panel</span>
-      <kbd class="flw-kbd">?</kbd><span>Show this cheatsheet</span>
-    </div>
-    <div class="modal-actions" style="margin-top:16px;">
-      <button type="button" class="btn-save" onclick="toggleShortcutsModal(false)">Close</button>
-    </div>
-  </div>
-</div>
+{% include 'partials/flows_modals.html' %}
 
 <!-- ── Toast container ───────────────────────────────────────────── -->
 <div id="flows-toast"></div>
@@ -513,27 +392,33 @@ window.t = k => window.I18N[k] || k;
 
 <script src="/assets/js/aesthetic_picker/palettes.js?v={{ version }}"></script>
 <script src="/hpm_plugin/flows/web_ui/assets/js/flows_modal.js?v={{ version }}.2"></script>
-<script src="/hpm_plugin/flows/web_ui/assets/js/flows_core.js?v={{ version }}.30"></script>
-<script src="/hpm_plugin/flows/web_ui/assets/js/flows_popout.js?v={{ version }}.30"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/flows_core.js?v={{ version }}.31"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/flows_status_pills.js?v={{ version }}.1"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/flows_popout.js?v={{ version }}.31"></script>
 <script src="/hpm_plugin/flows/web_ui/assets/js/flows_menubar.js?v={{ version }}.32"></script>
 <script src="/hpm_plugin/flows/web_ui/assets/js/flows_trigger_sync.js?v={{ version }}.6"></script>
 <script src="/hpm_plugin/flows/web_ui/assets/js/flows_folders_engine.js?v={{ version }}.1"></script>
 <script src="/hpm_plugin/flows/web_ui/assets/js/flows_pinned_recent.js?v={{ version }}.1"></script>
-<script src="/hpm_plugin/flows/web_ui/assets/js/flows_api.js?v={{ version }}.19"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/flows_api.js?v={{ version }}.22"></script>
 <script src="/hpm_plugin/flows/web_ui/assets/js/flows_sidebar_groups.js?v={{ version }}.5"></script>
 <script src="/hpm_plugin/flows/web_ui/assets/js/flows_sidebar_folders.js?v={{ version }}.1"></script>
-<script src="/hpm_plugin/flows/web_ui/assets/js/flows_settings_modal.js?v={{ version }}.5"></script>
-<script src="/hpm_plugin/flows/web_ui/assets/js/flows_sidebar.js?v={{ version }}.38"></script>
-<script src="/hpm_plugin/flows/web_ui/assets/js/flows_archive.js?v={{ version }}"></script>
-<script src="/hpm_plugin/flows/web_ui/assets/js/flows_execution.js?v={{ version }}.32"></script>
-<script src="/hpm_plugin/flows/web_ui/assets/js/flows_timeline.js?v={{ version }}.2"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/flows_settings_modal.js?v={{ version }}.6"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/flows_secrets_modal.js?v={{ version }}.1"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/flows_sidebar_sort.js?v={{ version }}.1"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/flows_sidebar_sync.js?v={{ version }}.1"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/flows_sidebar.js?v={{ version }}.40"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/flows_archive.js?v={{ version }}.1"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/flows_execution_status.js?v={{ version }}.1"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/flows_execution.js?v={{ version }}.34"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/flows_timeline_playhead.js?v={{ version }}.1"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/flows_timeline.js?v={{ version }}.4"></script>
 <script src="/hpm_plugin/flows/web_ui/assets/js/flows_timeline_arrows.js?v={{ version }}.2"></script>
-<script src="/hpm_plugin/flows/web_ui/assets/js/flows_canvas_shim.js?v={{ version }}.33"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/flows_canvas_shim.js?v={{ version }}.35"></script>
 <script src="/assets/vendor/mermaid/hecos_mermaid.js?v={{ version }}"></script>
 <script src="/hpm_plugin/flows/web_ui/assets/js/flows_timeline_diagram.js?v={{ version }}.2"></script>
-<script src="/hpm_plugin/flows/web_ui/assets/js/flows_editor.js?v={{ version }}.15"></script>
-<script src="/hpm_plugin/flows/web_ui/assets/js/flows_logs.js?v={{ version }}.23"></script>
-<script src="/hpm_plugin/flows/web_ui/assets/js/flows_nlp.js?v={{ version }}"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/flows_editor.js?v={{ version }}.16"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/flows_logs.js?v={{ version }}.28"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/flows_nlp.js?v={{ version }}.3"></script>
 <link rel="stylesheet" href="/static/css/components/hecos_live_radar.css?v={{ version }}.14">
 <link rel="stylesheet" href="/static/css/components/hecos_live_radar_visual.css?v={{ version }}.9">
 <script src="/static/js/components/hecos_live_radar_sfx.js?v={{ version }}.8"></script>
@@ -552,7 +437,7 @@ window.t = k => window.I18N[k] || k;
 <script src="/static/js/copilot_dock/cd_mic.js?v={{ version }}&t=20270101_cd1"></script>
 <script src="/static/js/copilot_dock/cd_floating.js?v={{ version }}&t=20270101_cd5"></script>
 <script src="/static/js/copilot_dock/cd_core.js?v={{ version }}&t=20270101_cd6"></script>
-<script src="/hpm_plugin/flows/web_ui/assets/js/flows_copilot_adapter.js?v={{ version }}&t=20270101_cd1"></script>
+<script src="/hpm_plugin/flows/web_ui/assets/js/flows_copilot_adapter.js?v={{ version }}&t=20270102_in1"></script>
 
 <!-- Unified Hecos Dark-Glass Tooltip Engine -->
 <script defer src="/static/js/hecos_tooltip.js?v={{ version }}&t=20261230_tt1"></script>

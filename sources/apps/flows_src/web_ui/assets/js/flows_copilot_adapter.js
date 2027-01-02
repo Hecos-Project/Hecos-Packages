@@ -131,6 +131,27 @@
     },
   };
 
+  function _showCopilotInputPrompt(ev, buildPromptCard) {
+    try {
+      if (window.HecosCopilot && typeof window.HecosCopilot.open === 'function') {
+        window.HecosCopilot.open();
+      }
+      const box = document.getElementById('hcd-messages');
+      if (!box) return null;
+      const factory = typeof buildPromptCard === 'function' ? buildPromptCard : window.flowsBuildInputPromptCard;
+      if (typeof factory !== 'function') return null;
+      const built = factory({ label: `Flow Input (${ev.flow_id || 'flow'}):`, extraClass: 'is-copilot-card' });
+      built.card.style.margin = '8px 4px';
+      box.appendChild(built.card);
+      box.scrollTop = box.scrollHeight;
+      return built.inputField;
+    } catch (e) {
+      console.warn('[Flows.Copilot] Could not render input prompt:', e);
+      return null;
+    }
+  }
+  window.flowsCopilotShowInputPrompt = _showCopilotInputPrompt;
+
   function _register() {
     if (window.HecosCopilot) {
       window.HecosCopilot.registerAdapter('flows', flowsAdapter);

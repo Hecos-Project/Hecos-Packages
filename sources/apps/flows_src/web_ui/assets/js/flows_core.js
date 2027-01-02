@@ -234,7 +234,11 @@ document.addEventListener('DOMContentLoaded', () => {
     Promise.resolve(loadFlowsList()).then(() => {
       try {
         const openId = new URLSearchParams(window.location.search).get('open');
-        if (openId && typeof selectFlow === 'function') selectFlow(openId);
+        if (openId && typeof selectFlow === 'function') {
+          selectFlow(openId);
+        } else if (!currentFlowId && typeof newEmptyCanvas === 'function') {
+          newEmptyCanvas({ initial: true });
+        }
       } catch (_) {}
     });
   }

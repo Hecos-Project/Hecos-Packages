@@ -121,8 +121,13 @@ function _normalizeFlowBranches(flowObj) {
   return { ...flowObj, pipeline };
 }
 
+let _suppressDirtyUntil = 0;
+
 function renderCanvasFromFlow(flowObj) {
+  _suppressDirtyUntil = Date.now() + 350;
+  if (typeof window.setFlowDirty === 'function') window.setFlowDirty(false);
   const normalized = _normalizeFlowBranches(flowObj);
+  _lastTlSignature = _timelineSignature(normalized);
   _withBridge(b => b.renderCanvasFromFlow(normalized));
   if (typeof renderTimeline === 'function') renderTimeline(normalized);
 }
@@ -183,6 +188,25 @@ window.deleteSelectedNodes = function() {
   _withBridge(b => b.deleteSelectedNodes());
 };
 
+let _tlRefreshTimer = null;
+let _lastTlSignature = '';
+
+function _timelineSignature(flowObj) {
+  const pipe = Array.isArray(flowObj?.pipeline) ? flowObj.pipeline : [];
+  return JSON.stringify({
+    name: flowObj?.name || '',
+    steps: pipe.map(s => ({
+      id: s.id,
+      action: s.action,
+      deps: s.depends_on || [],
+      disabled: Boolean(s.disabled),
+      muted: Boolean(s.muted),
+      params: s.params || {},
+      output_as: s.output_as || '',
+    })),
+  });
+}
+
 // ── Wire YAML editor → canvas sync ───────────────────────────────────────────
 function _initBridgeSync() {
   if (!window.HecosFlowsBridge) return;
@@ -196,11 +220,27 @@ function _initBridgeSync() {
     if (!merged.name) merged.name = (typeof currentFlowId !== 'undefined' && currentFlowId) ? currentFlowId.replace(/_/g, ' ') : 'New Flow';
     if (!merged.trigger) merged.trigger = { type: 'manual' };
 
+    if (typeof currentFlowData !== 'undefined') currentFlowData = merged;
+
     const newYaml = jsyaml.dump(merged, { indent: 2, lineWidth: -1 });
     const scrollInfo = cmEditor.getScrollInfo();
     cmEditor.setValue(newYaml);
     cmEditor.scrollTo(scrollInfo.left, scrollInfo.top);
     if (typeof validateYaml === 'function') validateYaml(newYaml);
+
+    // Live-refresh Timeline whenever structure/params/wiring change (ignore pure X/Y drags)
+    const sig = _timelineSignature(merged);
+    if (sig !== _lastTlSignature && typeof renderTimeline === 'function') {
+      _lastTlSignature = sig;
+      clearTimeout(_tlRefreshTimer);
+      _tlRefreshTimer = setTimeout(() => {
+        renderTimeline(merged);
+      }, 60);
+    }
+
+    if (Date.now() > _suppressDirtyUntil && typeof window.setFlowDirty === 'function') {
+      window.setFlowDirty(true);
+    }
   };
 }
 
