@@ -176,7 +176,7 @@ async function saveCompiledFlow() {
     closeNlpModal();
     if (typeof toast === 'function') toast('ok', 'Flow saved!');
     if (typeof loadFlowsList === 'function') await loadFlowsList();
-    if (typeof selectFlow === 'function') selectFlow(d.flow_id);
+    if (typeof selectFlow === 'function') selectFlow(d.flow_id, { trackOpen: false });
   } catch (e) {
     if (errBox) {
       errBox.textContent = 'Save failed: ' + e.message;

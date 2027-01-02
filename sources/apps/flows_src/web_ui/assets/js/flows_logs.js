@@ -16,6 +16,24 @@ function startLogStream(runId, onDone) {
       sseSource.close();
       if (status) status.textContent = 'Done';
       if (typeof onDone === 'function') onDone();
+      fetch('/api/flows/list')
+        .then(r => r.json())
+        .then(d => {
+          if (!d || !d.ok || !Array.isArray(d.flows) || typeof _allFlows === 'undefined' || !Array.isArray(_allFlows)) return;
+          const byId = new Map(d.flows.map(x => [x.id, x]));
+          _allFlows.forEach(item => {
+            const fresh = byId.get(item.id);
+            if (!fresh) return;
+            item.run_count = fresh.run_count;
+            item.open_count = fresh.open_count;
+            item.last_run = fresh.last_run;
+            item.last_opened = fresh.last_opened;
+            if (typeof window.updateFlowTooltipById === 'function') {
+              window.updateFlowTooltipById(item.id);
+            }
+          });
+        })
+        .catch(() => {});
     }
   };
   sseSource.onerror = () => { 

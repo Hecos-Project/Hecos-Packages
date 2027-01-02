@@ -2,11 +2,33 @@
 
 const FLOWS_ORDER_KEY = 'hecos_flows_order';
 const FLOWS_CAT_FILTER_KEY = 'hecos_flows_sidebar_cat_filter';
+const FLOWS_SORT_ORDER_KEY = 'hecos_flows_sort_order';
+let _flowsSortOrderRestored = false;
 
 window.setFlowsSidebarCategory = function(cat) {
   try { localStorage.setItem(FLOWS_CAT_FILTER_KEY, String(cat || '')); } catch (_) {}
   filterFlowsList();
 };
+
+window.setFlowsSortOrder = function(sortMode) {
+  const mode = String(sortMode || 'custom');
+  try { localStorage.setItem(FLOWS_SORT_ORDER_KEY, mode); } catch (_) {}
+  filterFlowsList();
+};
+
+function _restoreSortOrderOnce() {
+  if (_flowsSortOrderRestored) return;
+  _flowsSortOrderRestored = true;
+  const sortEl = document.getElementById('flows-sort-order');
+  if (!sortEl) return;
+  let saved = '';
+  try { saved = localStorage.getItem(FLOWS_SORT_ORDER_KEY) || ''; } catch (_) {}
+  if (saved && Array.from(sortEl.options).some(opt => opt.value === saved)) {
+    sortEl.value = saved;
+  } else if (saved) {
+    try { localStorage.removeItem(FLOWS_SORT_ORDER_KEY); } catch (_) {}
+  }
+}
 
 function _syncResetFiltersButton() {
   const btn = document.getElementById('btn-flows-reset-filters');
@@ -33,6 +55,7 @@ window.resetFlowsSidebarFilters = function() {
   if (catEl) catEl.value = '';
   if (sortEl) sortEl.value = 'custom';
   try { localStorage.removeItem(FLOWS_CAT_FILTER_KEY); } catch (_) {}
+  try { localStorage.removeItem(FLOWS_SORT_ORDER_KEY); } catch (_) {}
   filterFlowsList();
 };
 
@@ -67,6 +90,34 @@ function _sortSidebarFlows(flows, sortMode) {
     sorted.sort((a, b) => new Date(b.updated_at || b.created_at || 0) - new Date(a.updated_at || a.created_at || 0));
   } else if (sortMode === 'created') {
     sorted.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+  } else if (sortMode === 'opens_desc') {
+    sorted.sort((a, b) => {
+      const diff = (Number(b.open_count) || 0) - (Number(a.open_count) || 0);
+      if (diff !== 0) return diff;
+      const td = new Date(b.last_opened || 0).getTime() - new Date(a.last_opened || 0).getTime();
+      if (td !== 0) return td;
+      return (a.name || '').localeCompare(b.name || '');
+    });
+  } else if (sortMode === 'opens_asc') {
+    sorted.sort((a, b) => {
+      const diff = (Number(a.open_count) || 0) - (Number(b.open_count) || 0);
+      if (diff !== 0) return diff;
+      return (a.name || '').localeCompare(b.name || '');
+    });
+  } else if (sortMode === 'runs_desc') {
+    sorted.sort((a, b) => {
+      const diff = (Number(b.run_count) || 0) - (Number(a.run_count) || 0);
+      if (diff !== 0) return diff;
+      const td = new Date(b.last_run || 0).getTime() - new Date(a.last_run || 0).getTime();
+      if (td !== 0) return td;
+      return (a.name || '').localeCompare(b.name || '');
+    });
+  } else if (sortMode === 'runs_asc') {
+    sorted.sort((a, b) => {
+      const diff = (Number(a.run_count) || 0) - (Number(b.run_count) || 0);
+      if (diff !== 0) return diff;
+      return (a.name || '').localeCompare(b.name || '');
+    });
   } else if (sortMode === 'last_run_desc') {
     sorted.sort((a, b) => new Date(b.last_run || 0) - new Date(a.last_run || 0));
   } else if (sortMode === 'last_run_asc') {
@@ -98,12 +149,37 @@ function _sidebarGroupTimestamp(items, sortMode) {
   return 0;
 }
 
+function _sidebarGroupUsageSum(items, sortMode) {
+  if (!Array.isArray(items) || !items.length) return 0;
+  if (sortMode === 'opens_desc' || sortMode === 'opens_asc') {
+    return items.reduce((acc, f) => acc + (Number(f.open_count) || 0), 0);
+  }
+  if (sortMode === 'runs_desc' || sortMode === 'runs_asc') {
+    return items.reduce((acc, f) => acc + (Number(f.run_count) || 0), 0);
+  }
+  return 0;
+}
+
 function _sortSidebarGroupsByMode(groupObjs, sortMode) {
   if (sortMode === 'updated' || sortMode === 'created' || sortMode === 'last_run_desc') {
     return [...groupObjs].sort((a, b) => _sidebarGroupTimestamp(b.items, sortMode) - _sidebarGroupTimestamp(a.items, sortMode));
   }
   if (sortMode === 'last_run_asc') {
     return [...groupObjs].sort((a, b) => _sidebarGroupTimestamp(a.items, sortMode) - _sidebarGroupTimestamp(b.items, sortMode));
+  }
+  if (sortMode === 'opens_desc' || sortMode === 'runs_desc') {
+    return [...groupObjs].sort((a, b) => {
+      const diff = _sidebarGroupUsageSum(b.items, sortMode) - _sidebarGroupUsageSum(a.items, sortMode);
+      if (diff !== 0) return diff;
+      return (a.displayName || a.name || '').localeCompare(b.displayName || b.name || '');
+    });
+  }
+  if (sortMode === 'opens_asc' || sortMode === 'runs_asc') {
+    return [...groupObjs].sort((a, b) => {
+      const diff = _sidebarGroupUsageSum(a.items, sortMode) - _sidebarGroupUsageSum(b.items, sortMode);
+      if (diff !== 0) return diff;
+      return (a.displayName || a.name || '').localeCompare(b.displayName || b.name || '');
+    });
   }
   return groupObjs;
 }
@@ -135,6 +211,7 @@ function _syncCategoryFilterOptions() {
 }
 
 function filterFlowsList() {
+  _restoreSortOrderOnce();
   _syncResetFiltersButton();
   const query = (document.getElementById('flows-search-input')?.value || '').toLowerCase();
   const tag = document.getElementById('flows-tag-filter')?.value || '';

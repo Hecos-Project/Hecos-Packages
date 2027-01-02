@@ -70,6 +70,19 @@ def register_crud_routes(app, cfg_mgr, base_dir: str, _log):
             _log.error(f"[Flows.API] GET /api/flows/{flow_id} failed: {e}")
             return jsonify({"ok": False, "error": str(e)}), 500
 
+    @app.route("/api/flows/<flow_id>/open", methods=["POST"])
+    @login_required
+    def api_flows_record_open(flow_id):
+        try:
+            storage, *_ = get_flows_core()
+            if storage.get_flow(flow_id) is None:
+                return jsonify({"ok": False, "error": f"Flow '{flow_id}' not found."}), 404
+            stats = storage.record_flow_open(flow_id)
+            return jsonify({"ok": True, "flow_id": flow_id, "stats": stats})
+        except Exception as e:
+            _log.error(f"[Flows.API] POST /api/flows/{flow_id}/open failed: {e}")
+            return jsonify({"ok": False, "error": str(e)}), 500
+
     @app.route("/api/flows/save", methods=["POST"])
     @login_required
     def api_flows_save():

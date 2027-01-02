@@ -190,15 +190,39 @@ export default function NodeEditPanel({ node, catalog, allNodeIds, allVariables,
     }
 
     if (t.includes('select:')) {
-      const optionsStr = t.split('select:')[1].split(' ')[0];
+      const rawAfter = String(typeDesc || '').split(/select:/i)[1] || '';
+      const optionsStr = rawAfter.split(' ')[0];
       const options = optionsStr.split('|');
+      const hintMatch = rawAfter.match(/\(([^)]+)\)/);
+      const selectHint = hintMatch ? hintMatch[1].trim() : '';
       const currentVal = val ?? fallbackVal ?? options[0];
+      const isTimerMode = action === 'LOGIC__timer' && key === 'mode';
+      const timerModeHints = {
+        wait: 'Blocks this flow until the countdown finishes, then runs the next connected node.',
+        restart: 'Non-blocking: resets the named background timer and immediately continues this flow. Needs target_flow_id or event_topic to act on expiry.',
+        start: 'Non-blocking: starts the named background timer only if it is not already running, then immediately continues this flow.',
+        cancel: 'Cancels the currently running background timer with matching timer_id immediately.',
+      };
+      const showBgTargetWarn = isTimerMode
+        && (currentVal === 'restart' || currentVal === 'start')
+        && !String(params?.target_flow_id || '').trim()
+        && !String(params?.event_topic || '').trim();
       return (
         <div className="hc-field" key={key}>
           <label>{label}</label>
           <select value={currentVal} onChange={e => setParam(key, e.target.value)}>
             {options.map(opt => <option key={opt || '__empty__'} value={opt}>{opt || 'Inherit Default'}</option>)}
           </select>
+          {(isTimerMode ? timerModeHints[currentVal] : selectHint) && (
+            <div style={{ marginTop: 4, fontSize: '0.68rem', color: 'rgba(148,163,184,0.88)', lineHeight: 1.35 }}>
+              {isTimerMode ? timerModeHints[currentVal] : selectHint}
+            </div>
+          )}
+          {showBgTargetWarn && (
+            <div style={{ marginTop: 4, fontSize: '0.67rem', color: '#fbbf24', lineHeight: 1.35 }}>
+              No target_flow_id or event_topic set — nothing visible will happen when this background timer expires. Use <strong>wait</strong> to pause this flow.
+            </div>
+          )}
         </div>
       );
     }

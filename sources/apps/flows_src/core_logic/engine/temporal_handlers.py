@@ -224,7 +224,7 @@ def handle_timer(step: Dict, context: Dict, run_id: str, emit: Callable) -> Dict
     """
     params = step.get("params") or {}
     timer_id = render(str(params.get("timer_id") or f"timer_{step.get('id', 't')}"), context).strip()
-    mode = render(str(params.get("mode") or "restart"), context).strip().lower()
+    mode = render(str(params.get("mode") or "wait"), context).strip().lower()
     try:
         seconds = max(0.0, float(render(str(params.get("seconds", 10)), context)))
     except Exception:

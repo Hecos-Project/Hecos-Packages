@@ -62,13 +62,13 @@ def _bootstrap_builtin_actions():
         },
         {
             "name": "LOGIC__timer",
-            "description": "Named countdown timer (non-blocking start/restart/cancel, or abort-aware blocking wait). On expiry can trigger another flow and/or emit an Event Bus topic.",
+            "description": "Countdown timer. 'wait' (default) pauses the flow until the countdown ends. Non-blocking modes ('restart'/'start') arm a background timer that fires target_flow_id and/or event_topic without blocking; 'cancel' stops an active named timer.",
             "params": {
                 "timer_id":       "string (unique timer name, e.g. auto_off_office)",
                 "seconds":        "number (countdown duration in seconds)",
-                "mode":           "select:restart|start|cancel|wait (restart resets active countdown)",
-                "target_flow_id": "string (optional flow ID to trigger on expiry)",
-                "event_topic":    "string (optional Event Bus topic to emit on expiry)",
+                "mode":           "select:wait|restart|start|cancel (wait blocks flow; restart resets background timer; start ignores if active; cancel stops it)",
+                "target_flow_id": "string (optional flow ID to trigger on expiry — background modes)",
+                "event_topic":    "string (optional Event Bus topic to emit on expiry — background modes)",
             },
             "category": "LOGIC",
             "icon": "⏳",

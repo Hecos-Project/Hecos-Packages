@@ -106,6 +106,31 @@ def make_db_helpers(get_flows_dir: Callable[[], str]):
             cols = {row[1] for row in conn.execute("PRAGMA table_info(log_archive)").fetchall()}
             if "run_mode" not in cols:
                 conn.execute("ALTER TABLE log_archive ADD COLUMN run_mode TEXT DEFAULT 'live'")
+            has_stats_table = conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='flow_stats'"
+            ).fetchone() is not None
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS flow_stats (
+                    flow_id TEXT PRIMARY KEY,
+                    open_count INTEGER NOT NULL DEFAULT 0,
+                    run_count INTEGER NOT NULL DEFAULT 0,
+                    last_opened_at TEXT,
+                    last_run_at TEXT
+                )
+                """
+            )
+            if not has_stats_table:
+                # One-time backfill from existing log_archive history so run counts start accurate
+                conn.execute(
+                    """
+                    INSERT OR IGNORE INTO flow_stats (flow_id, open_count, run_count, last_run_at)
+                    SELECT flow_id, 0, COUNT(*), MAX(started_at)
+                    FROM log_archive
+                    WHERE flow_id IS NOT NULL AND flow_id != ''
+                    GROUP BY flow_id
+                    """
+                )
             conn.commit()
         finally:
             conn.close()
@@ -135,6 +160,21 @@ def make_db_helpers(get_flows_dir: Callable[[], str]):
                     """,
                     (run_id, flow_id, flow_name, started_at, ended_at, outcome, events_str, step_count, error_msg, mode_val),
                 )
+                if flow_id:
+                    conn.execute(
+                        """
+                        INSERT INTO flow_stats (flow_id, open_count, run_count, last_run_at)
+                        VALUES (?, 0, 1, ?)
+                        ON CONFLICT(flow_id) DO UPDATE SET
+                            run_count = run_count + 1,
+                            last_run_at = CASE
+                                WHEN excluded.last_run_at IS NOT NULL AND (flow_stats.last_run_at IS NULL OR excluded.last_run_at >= flow_stats.last_run_at)
+                                THEN excluded.last_run_at
+                                ELSE flow_stats.last_run_at
+                            END
+                        """,
+                        (str(flow_id), started_at),
+                    )
                 conn.execute(
                     """
                     DELETE FROM log_archive
@@ -147,18 +187,89 @@ def make_db_helpers(get_flows_dir: Callable[[], str]):
         except Exception as e:
             log.error(f"Failed to save run '{run_id}' to archive: {e}")
 
-    def get_last_runs_map() -> Dict[str, str]:
+    def record_flow_open(flow_id: str) -> Dict[str, Any]:
+        fid = str(flow_id or "").strip()
+        if not fid:
+            return {"open_count": 0, "run_count": 0, "last_opened": None, "last_run": None}
         _init_archive_db()
+        now = datetime.datetime.now().isoformat()
         try:
             conn = sqlite3.connect(_get_archive_db_path())
             try:
-                rows = conn.execute("SELECT flow_id, MAX(started_at) FROM log_archive GROUP BY flow_id").fetchall()
+                conn.execute(
+                    """
+                    INSERT INTO flow_stats (flow_id, open_count, run_count, last_opened_at)
+                    VALUES (?, 1, 0, ?)
+                    ON CONFLICT(flow_id) DO UPDATE SET
+                        open_count = open_count + 1,
+                        last_opened_at = excluded.last_opened_at
+                    """,
+                    (fid, now),
+                )
+                row = conn.execute(
+                    "SELECT open_count, run_count, last_opened_at, last_run_at FROM flow_stats WHERE flow_id = ?",
+                    (fid,),
+                ).fetchone()
+                conn.commit()
             finally:
                 conn.close()
-            return {str(r[0]): str(r[1]) for r in rows if r[0] and r[1]}
+            if row:
+                return {
+                    "open_count": int(row[0] or 0),
+                    "run_count": int(row[1] or 0),
+                    "last_opened": str(row[2]) if row[2] else None,
+                    "last_run": str(row[3]) if row[3] else None,
+                }
         except Exception as e:
-            log.debug(f"Could not read last_runs_map: {e}")
-            return {}
+            log.error(f"Failed to record flow open for '{fid}': {e}")
+        return {"open_count": 0, "run_count": 0, "last_opened": None, "last_run": None}
+
+    def get_flow_stats_map() -> Dict[str, Dict[str, Any]]:
+        _init_archive_db()
+        stats: Dict[str, Dict[str, Any]] = {}
+        try:
+            conn = sqlite3.connect(_get_archive_db_path())
+            try:
+                rows = conn.execute(
+                    "SELECT flow_id, open_count, run_count, last_opened_at, last_run_at FROM flow_stats"
+                ).fetchall()
+                for r in rows:
+                    if not r[0]:
+                        continue
+                    stats[str(r[0])] = {
+                        "open_count": int(r[1] or 0),
+                        "run_count": int(r[2] or 0),
+                        "last_opened": str(r[3]) if r[3] else None,
+                        "last_run": str(r[4]) if r[4] else None,
+                    }
+                # Merge any newer timestamps from log_archive (safety net)
+                archive_rows = conn.execute(
+                    "SELECT flow_id, MAX(started_at) FROM log_archive GROUP BY flow_id"
+                ).fetchall()
+                for r in archive_rows:
+                    if not r[0] or not r[1]:
+                        continue
+                    fid = str(r[0])
+                    ts = str(r[1])
+                    entry = stats.get(fid)
+                    if entry is None:
+                        stats[fid] = {
+                            "open_count": 0,
+                            "run_count": 0,
+                            "last_opened": None,
+                            "last_run": ts,
+                        }
+                    elif not entry.get("last_run") or ts > entry["last_run"]:
+                        entry["last_run"] = ts
+            finally:
+                conn.close()
+        except Exception as e:
+            log.debug(f"Could not read flow_stats_map: {e}")
+        return stats
+
+    def get_last_runs_map() -> Dict[str, str]:
+        stats = get_flow_stats_map()
+        return {fid: str(s["last_run"]) for fid, s in stats.items() if s.get("last_run")}
 
     def list_archived_runs(limit: int = 50, offset: int = 0) -> List[Dict[str, Any]]:
         _init_archive_db()
@@ -210,6 +321,8 @@ def make_db_helpers(get_flows_dir: Callable[[], str]):
         "_get_archive_db_path": _get_archive_db_path,
         "_init_archive_db": _init_archive_db,
         "save_run_to_archive": save_run_to_archive,
+        "record_flow_open": record_flow_open,
+        "get_flow_stats_map": get_flow_stats_map,
         "get_last_runs_map": get_last_runs_map,
         "list_archived_runs": list_archived_runs,
         "get_archived_run": get_archived_run,

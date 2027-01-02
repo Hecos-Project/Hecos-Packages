@@ -15,7 +15,8 @@ window.setFlowDirty = function(dirty) {
   }
 };
 
-async function selectFlow(flowId) {
+async function selectFlow(flowId, opts = {}) {
+  const trackOpen = opts.trackOpen !== false;
   try {
     const res = await fetch(`/api/flows/${flowId}`);
     const d = await res.json();
@@ -30,6 +31,24 @@ async function selectFlow(flowId) {
     });
     if (window.HecosFlowsPinnedRecent && typeof window.HecosFlowsPinnedRecent.recordRecent === 'function') {
       window.HecosFlowsPinnedRecent.recordRecent(flowId);
+    }
+    if (trackOpen) {
+      fetch(`/api/flows/${encodeURIComponent(flowId)}/open`, { method: 'POST' })
+        .then(r => r.json())
+        .then(resData => {
+          if (!resData || !resData.ok || !resData.stats) return;
+          const target = _allFlows.find(x => x.id === flowId);
+          if (target) {
+            target.open_count = resData.stats.open_count;
+            target.run_count = resData.stats.run_count;
+            target.last_opened = resData.stats.last_opened;
+            if (resData.stats.last_run) target.last_run = resData.stats.last_run;
+          }
+          if (typeof window.updateFlowTooltipById === 'function') {
+            window.updateFlowTooltipById(flowId);
+          }
+        })
+        .catch(() => {});
     }
 
     // Populate toolbar
@@ -286,7 +305,7 @@ function importFlowFromFile(inputEl) {
         }
         toast('ok', `Imported ${okCount}/${bundleFlows.length} flows from bundle.`);
         await loadFlowsList();
-        if (lastId) selectFlow(lastId);
+        if (lastId) selectFlow(lastId, { trackOpen: false });
       })();
       return;
     }

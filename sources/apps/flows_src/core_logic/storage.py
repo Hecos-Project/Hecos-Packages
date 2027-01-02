@@ -58,6 +58,8 @@ get_global_variable  = _db["get_global_variable"]
 _get_archive_db_path = _db["_get_archive_db_path"]
 _init_archive_db     = _db["_init_archive_db"]
 save_run_to_archive  = _db["save_run_to_archive"]
+record_flow_open     = _db["record_flow_open"]
+get_flow_stats_map   = _db["get_flow_stats_map"]
 get_last_runs_map    = _db["get_last_runs_map"]
 list_archived_runs   = _db["list_archived_runs"]
 get_archived_run     = _db["get_archived_run"]
@@ -96,7 +98,14 @@ def _get_pack_flows_map() -> Dict[str, Any]:
     return merged
 
 
-def _summarize_flow_dict(flow_id: str, data: Dict[str, Any], pack_meta: Optional[Dict[str, Any]] = None, is_overridden: bool = False, last_run_override: Optional[str] = None) -> Dict[str, Any]:
+def _summarize_flow_dict(
+    flow_id: str,
+    data: Dict[str, Any],
+    pack_meta: Optional[Dict[str, Any]] = None,
+    is_overridden: bool = False,
+    last_run_override: Optional[str] = None,
+    stats: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
     default_group = (pack_meta.get("pack_name") if pack_meta else None) or "General"
     is_core = bool(pack_meta and pack_meta.get("is_core_builtin"))
     comp = data.get("companion") if isinstance(data.get("companion"), dict) else {}
@@ -115,7 +124,10 @@ def _summarize_flow_dict(flow_id: str, data: Dict[str, Any], pack_meta: Optional
         "execution_mode": str(data.get("execution_mode") or "single").lower(),
         "step_count":   len(data.get("pipeline", [])),
         "version":      data.get("version", 1),
-        "last_run":     last_run_override or data.get("_meta", {}).get("last_run", None),
+        "last_run":     last_run_override or (stats.get("last_run") if stats else None) or data.get("_meta", {}).get("last_run", None),
+        "last_opened":  stats.get("last_opened") if stats else None,
+        "open_count":   int(stats.get("open_count") or 0) if stats else 0,
+        "run_count":    int(stats.get("run_count") or 0) if stats else 0,
         "created_at":   data.get("_meta", {}).get("created_at", None),
         "updated_at":   data.get("_meta", {}).get("updated_at", None),
         "tags":         data.get("tags", []),
@@ -139,16 +151,17 @@ def list_flows() -> List[Dict[str, Any]]:
     Returns a summary list of all flows, merging:
       1. Active HPM Flow Packs (`hpm/flow_packs/<id>/flows/*.yaml` & plugins with `flows/`)
       2. Local user flows & overrides (`workspace/flows/*.yaml`, always wins on ID collision)
-    `last_run` is read from `flows_archive.db` so runs never dirty flow YAML files.
+    `last_run`, `last_opened`, `open_count`, and `run_count` are read from `flows_archive.db` so stats never dirty flow YAML files.
     """
     flows_dir = _get_flows_dir()
     pack_map = _get_pack_flows_map()
-    last_runs = get_last_runs_map()
+    stats_map = get_flow_stats_map()
     by_id: Dict[str, Dict[str, Any]] = {}
 
     # 1. Start with installed Flow Pack entries (immutable defaults)
     for fid, (pdata, _raw_yaml, pmeta) in pack_map.items():
-        by_id[fid] = _summarize_flow_dict(fid, pdata, pack_meta=pmeta, is_overridden=False, last_run_override=last_runs.get(fid))
+        st = stats_map.get(fid)
+        by_id[fid] = _summarize_flow_dict(fid, pdata, pack_meta=pmeta, is_overridden=False, last_run_override=st.get("last_run") if st else None, stats=st)
 
     # 2. Overlay local workspace/flows/*.yaml (user flows & overrides)
     for fname in sorted(os.listdir(flows_dir)):
@@ -160,7 +173,8 @@ def list_flows() -> List[Dict[str, Any]]:
             real_id = str(data.get("id") or flow_id)
             p_entry = pack_map.get(real_id) or pack_map.get(flow_id)
             pmeta = p_entry[2] if p_entry else None
-            by_id[real_id] = _summarize_flow_dict(real_id, data, pack_meta=pmeta, is_overridden=bool(pmeta), last_run_override=last_runs.get(real_id))
+            st = stats_map.get(real_id)
+            by_id[real_id] = _summarize_flow_dict(real_id, data, pack_meta=pmeta, is_overridden=bool(pmeta), last_run_override=st.get("last_run") if st else None, stats=st)
         except Exception as e:
             log.warning(f"[Flows.Storage] Could not read {fname}: {e}")
 

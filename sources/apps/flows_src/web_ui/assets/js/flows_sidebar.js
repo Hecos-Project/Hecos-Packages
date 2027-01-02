@@ -26,7 +26,7 @@ async function duplicateFlowById(flowId) {
     if (!sd.ok) throw new Error((sd.errors || [sd.error]).join('; '));
     toast('ok', `Duplicated as "${obj.name}"`);
     await loadFlowsList();
-    if (typeof selectFlow === 'function') selectFlow(sd.flow_id);
+    if (typeof selectFlow === 'function') selectFlow(sd.flow_id, { trackOpen: false });
   } catch (err) {
     toast('error', 'Duplicate failed: ' + err.message);
   }
@@ -49,7 +49,7 @@ async function resetPackFlowById(flowId, flowName) {
     if (!d.ok) throw new Error(d.error || 'Reset failed');
     toast('ok', `Reset "${flowName || flowId}" to Flow Pack default.`);
     await loadFlowsList();
-    if (currentFlowId === flowId && typeof selectFlow === 'function') selectFlow(flowId);
+    if (currentFlowId === flowId && typeof selectFlow === 'function') selectFlow(flowId, { trackOpen: false });
   } catch (err) {
     toast('error', 'Reset failed: ' + err.message);
   }
@@ -123,6 +123,32 @@ function renderSidebar(flows) {
 
   const savedGroupState = _getGroupsState();
 
+  function _buildFlowTooltip(f) {
+    const opensLine = `Opens: ${Number(f.open_count) || 0}${f.last_opened ? ' (last: ' + new Date(f.last_opened).toLocaleString() + ')' : ''}`;
+    const runsLine = `Runs: ${Number(f.run_count) || 0}`;
+    return [
+      f.description ? f.description : null,
+      f.is_pack_flow ? `Flow Pack: ${f.source_pack_name || f.source_pack_id}${f.is_overridden_pack ? ' (edited locally)' : ' (read-only default)'}` : null,
+      `Trigger: ${f.trigger_type}${f.trigger_expr?' ('+f.trigger_expr+')':''}`,
+      `Steps: ${f.step_count}`,
+      `Tags: ${(f.tags && f.tags.length) ? f.tags.join(', ') : 'None'}`,
+      opensLine,
+      runsLine,
+      `Last Run: ${f.last_run ? new Date(f.last_run).toLocaleString() : 'Never'}`,
+      'Tip: Ctrl+Click to multi-select & group into folders'
+    ].filter(x=>x).join('\n');
+  }
+  window._buildFlowTooltip = _buildFlowTooltip;
+  window.updateFlowTooltipById = function(flowId) {
+    const f = (_allFlows || []).find(x => x.id === flowId);
+    if (!f) return;
+    const tip = _buildFlowTooltip(f);
+    const escId = (window.CSS && typeof CSS.escape === 'function') ? CSS.escape(String(flowId)) : String(flowId).replace(/"/g, '\\"');
+    document.querySelectorAll(`.flow-item[data-id="${escId}"]`).forEach(el => {
+      el.title = tip;
+    });
+  };
+
   function buildFlowEl(f, gName, opts = {}) {
     const inCustomFolder = opts.inCustomFolder || null;
     const el = document.createElement('div');
@@ -134,15 +160,7 @@ function renderSidebar(flows) {
     el.dataset.group = gName;
     if (inCustomFolder) el.dataset.inCustomFolder = 'true';
     el.draggable = true;
-    const tooltip = [
-      f.description ? f.description : null,
-      f.is_pack_flow ? `Flow Pack: ${f.source_pack_name || f.source_pack_id}${f.is_overridden_pack ? ' (edited locally)' : ' (read-only default)'}` : null,
-      `Trigger: ${f.trigger_type}${f.trigger_expr?' ('+f.trigger_expr+')':''}`,
-      `Steps: ${f.step_count}`,
-      `Tags: ${(f.tags && f.tags.length) ? f.tags.join(', ') : 'None'}`,
-      `Last Run: ${f.last_run ? new Date(f.last_run).toLocaleString() : 'Never'}`,
-      'Tip: Ctrl+Click to multi-select & group into folders'
-    ].filter(x=>x).join('\n');
+    const tooltip = _buildFlowTooltip(f);
     const packPill = f.is_pack_flow
       ? (f.is_core_builtin && !f.is_overridden_pack
           ? `<span style="font-size:.58rem;padding:1px 5px;border-radius:999px;border:1px solid rgba(168,85,247,.45);color:#c084fc;background:rgba(168,85,247,.12);flex-shrink:0;" title="Built-in Proactive Companion rule (save creates local override)">Core</span>`
